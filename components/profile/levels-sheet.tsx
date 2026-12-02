@@ -13,12 +13,20 @@ import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
 import { FRAMES, canUseFrame, levelIndex, type FrameId } from "@/lib/profile-cosmetics";
 import { LevelMap } from "@/components/profile/level-map";
+import { ProfileAnim } from "@/components/profile/profile-anim";
+import { ANIMS, ROYAL_CROWN_NEED } from "@/lib/profile-anims";
 
 type Level = { label: string; min: number; max: number | null; color: string; count: number };
-type Data = { total: number; levels: Level[]; frame: string | null; buddies: boolean; owned: string[]; isMe: boolean; balance: number | null };
+type Data = { total: number; levels: Level[]; frame: string | null; anim: string | null; crown: boolean; buddies: boolean; owned: string[]; isMe: boolean; balance: number | null };
 
 const BADGE: Record<string, string> = { Blue: "blue", Green: "green", Yellow: "yellow", Orange: "orange", Red: "red" };
 const n = (x: number) => Math.round(x).toLocaleString("en-US");
+/** 100000 -> 100K, 2500000 -> 2.5M, 1000000000 -> 1B */
+const short = (x: number) => x >= 1e9 ? `${+(x / 1e9).toFixed(1)}B` : x >= 1e6 ? `${+(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${+(x / 1e3).toFixed(1)}K` : String(x);
+function AvatarDot({ avatar, size }: { avatar: string | null; size: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return avatar ? <img src={avatar} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} /> : <span className="block rounded-full bg-muted" style={{ width: size, height: size }} />;
+}
 
 function Preview({ frame, avatar, size = 52 }: { frame: FrameId | null; avatar: string | null; size?: number }) {
   const inner = avatar
@@ -91,8 +99,55 @@ export function LevelsPanel({ wallet, avatar }: { wallet: string; avatar: string
           {/* Animations : sur son propre profil seulement */}
           {d.isMe && (
             <>
+              {/* Animations d'avatar : débloquées avec le solde Omero */}
               <div className="mt-5 flex items-center justify-between">
-                <p className="text-[16px] font-bold">{tr("Animations")}</p>
+                <p className="text-[16px] font-bold">{tr("Avatar animations")}</p>
+                {d.balance != null && <p className="num text-[13px] font-semibold text-muted-foreground">{n(d.balance)} Omero</p>}
+              </div>
+              {(() => {
+                const bal = d.balance ?? 0;
+                const crownOk = bal >= ROYAL_CROWN_NEED;
+                return (
+                  <button
+                    onClick={() => crownOk ? act({ action: "crown", on: !d.crown }, "crown") : undefined}
+                    disabled={!!busy || !crownOk}
+                    className={`mt-2 flex w-full items-center gap-3 rounded-[18px] border p-3 text-left ${d.crown ? "border-foreground" : "border-border"} bg-card`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/profile/royal-crown.png" alt="" className="h-7 w-auto" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-bold">{tr("Royal crown")}</span>
+                      <span className="num block text-[12px] text-muted-foreground">1B Omero</span>
+                    </span>
+                    {crownOk
+                      ? <span className={`h-8 rounded-full px-4 text-[12px] font-bold leading-8 ${d.crown ? "bg-foreground text-background" : "bg-muted"}`}>{busy === "crown" ? <Mirage className="mx-auto size-3.5" /> : d.crown ? tr("Worn") : tr("Wear")}</span>
+                      : <Lock className="size-4 text-muted-foreground" />}
+                  </button>
+                );
+              })()}
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {ANIMS.map((a) => {
+                  const ok = (d.balance ?? 0) >= a.need;
+                  const worn = d.anim === a.id;
+                  const k = `a:${a.id}`;
+                  return (
+                    <div key={a.id} className={`flex flex-col items-center rounded-[18px] border p-3 ${worn ? "border-foreground" : "border-border"} bg-card`}>
+                      <div className="flex h-[76px] items-center justify-center"><ProfileAnim anim={a.id} size={42}><AvatarDot avatar={avatar} size={42} /></ProfileAnim></div>
+                      <p className="mt-1 truncate text-[12px] font-bold">{tr(a.label)}</p>
+                      {worn ? (
+                        <button onClick={() => act({ action: "anim", anim: null }, k)} disabled={!!busy} className="mt-2 h-8 w-full rounded-full bg-foreground text-[12px] font-bold text-background">{busy === k ? <Mirage className="mx-auto size-3.5" /> : tr("Worn")}</button>
+                      ) : ok ? (
+                        <button onClick={() => act({ action: "anim", anim: a.id }, k)} disabled={!!busy} className="mt-2 h-8 w-full rounded-full bg-muted text-[12px] font-bold">{busy === k ? <Mirage className="mx-auto size-3.5" /> : tr("Wear")}</button>
+                      ) : (
+                        <span className="num mt-2 flex h-8 w-full items-center justify-center gap-1 rounded-full bg-muted/50 text-[12px] font-semibold text-muted-foreground"><Lock className="size-3" />{short(a.need)}</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-5 flex items-center justify-between">
+                <p className="text-[16px] font-bold">{tr("Frames")}</p>
                 {d.balance != null && <p className="num text-[13px] font-semibold text-muted-foreground">{n(d.balance)} Omero</p>}
               </div>
               <div className="mt-2 grid grid-cols-3 gap-2">

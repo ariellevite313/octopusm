@@ -3,6 +3,8 @@
  *   { action: "equip", frame: FrameId | null }  porte un contour (niveau atteint ou acheté) ou l'enlève
  *   { action: "buy", frame: FrameId }           achète un contour de la boutique en Omero
  *   { action: "buddies", on: boolean }          affiche ou cache les mascottes de la bannière
+ *   { action: "anim", anim: AnimId | null }     porte une animation d'avatar (solde Omero suffisant) ou l'enlève
+ *   { action: "crown", on: boolean }            pose ou retire la couronne royale (1 milliard d'Omero)
  */
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -10,6 +12,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireSessionWallet } from "@/lib/social/session";
 import { limited } from "@/lib/limit";
 import { canUseFrame, frameOf, isFrameId } from "@/lib/profile-cosmetics";
+import { ROYAL_CROWN_NEED, animOf, canUseAnim, isAnimId, omeroBalance } from "@/lib/profile-anims";
 
 const isEvm = (w: string) => /^0x[0-9a-fA-F]{40}$/.test(w);
 const ERRORS: Record<string, [string, number]> = {
@@ -22,7 +25,7 @@ export async function POST(req: Request) {
   const s = await requireSessionWallet();
   if ("error" in s) return s.error;
   const wallet = s.wallet;
-  const b = (await req.json().catch(() => ({}))) as { action?: string; frame?: unknown; on?: unknown };
+  const b = (await req.json().catch(() => ({}))) as { action?: string; frame?: unknown; on?: unknown; anim?: unknown };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
   const by = isEvm(wallet) ? "ilike" : "eq";
@@ -30,6 +33,25 @@ export async function POST(req: Request) {
 
   if (b.action === "buddies") {
     const { error } = await db.from("wallets").update({ profile_buddies: b.on === true })[by]("address", wallet);
+    if (error) return NextResponse.json({ error: "Could not update right now" }, { status: 500 });
+    return done();
+  }
+
+  if (b.action === "anim") {
+    if (b.anim !== null && !isAnimId(b.anim)) return NextResponse.json({ error: "Unknown animation" }, { status: 400 });
+    if (b.anim !== null) {
+      const a = animOf(b.anim as string)!;
+      if (a.need > 0 && !canUseAnim(a, await omeroBalance(db, wallet))) return NextResponse.json({ error: "Not enough Omero for this animation" }, { status: 403 });
+    }
+    const { error } = await db.from("wallets").update({ profile_anim: b.anim })[by]("address", wallet);
+    if (error) return NextResponse.json({ error: "Could not update right now" }, { status: 500 });
+    return done();
+  }
+
+  if (b.action === "crown") {
+    const on = b.on === true;
+    if (on && (await omeroBalance(db, wallet)) < ROYAL_CROWN_NEED) return NextResponse.json({ error: "Not enough Omero for the royal crown" }, { status: 403 });
+    const { error } = await db.from("wallets").update({ profile_crown: on })[by]("address", wallet);
     if (error) return NextResponse.json({ error: "Could not update right now" }, { status: 500 });
     return done();
   }

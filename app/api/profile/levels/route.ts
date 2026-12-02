@@ -34,6 +34,8 @@ export async function GET(req: Request) {
     getWalletAddress(),
   ]);
   const isMe = !!me && same(me, wallet);
+  // Colonnes ajoutées par 20261228_profile_anims.sql : une erreur (migration pas encore passée) ne casse pas le reste
+  const { data: ax } = await db.from("wallets").select("profile_anim, profile_crown")[isEvm(wallet) ? "ilike" : "eq"]("address", wallet).maybeSingle();
   let balance: number | null = null;
   if (isMe) {
     const { data: tx } = await db.from("octo_transactions").select("amount")[isEvm(wallet) ? "ilike" : "eq"]("wallet_address", wallet).limit(50_000);
@@ -43,6 +45,8 @@ export async function GET(req: Request) {
     total: Number(lb?.total_octo ?? 0),
     levels: OCTO_TIERS.map((t, i) => ({ label: t.label, min: t.min, max: Number.isFinite(t.max) ? t.max : null, color: t.color, count: countsCache!.v[i] ?? 0 })),
     frame: w?.profile_frame ?? null,
+    anim: ax?.profile_anim ?? null,
+    crown: ax?.profile_crown === true,
     buddies: w?.profile_buddies ?? true,
     owned: ((own ?? []) as { item: string }[]).map((x) => x.item),
     isMe,

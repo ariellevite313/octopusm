@@ -23,6 +23,8 @@ import { memberFaces } from "@/lib/social/communities";
 import Link from "next/link";
 import { JanusBadgeIcon } from "@/components/janus/janus-icon";
 import { FrameWrap } from "@/components/profile/profile-flair";
+import { ProfileAnim } from "@/components/profile/profile-anim";
+import { animOf, type AnimId } from "@/lib/profile-anims";
 import { hasCrown } from "@/lib/top-earner";
 import { LevelsButton } from "@/components/profile/levels-sheet";
 import { frameOf, levelIndex, type FrameId } from "@/lib/profile-cosmetics";
@@ -109,6 +111,12 @@ function ProfileSkeleton() {
   );
 }
 
+/** Avatar du profil : animation débloquée avec le solde Omero (et couronne royale), sinon l'ancien contour. */
+function AvatarDeco({ anim, royal, frame, crown, children }: { anim: AnimId | null; royal: boolean; frame: FrameId | null; crown: boolean; children: React.ReactNode }) {
+  if (anim || royal) return <ProfileAnim anim={anim} crown={royal} size={96}>{children}</ProfileAnim>;
+  return <FrameWrap frame={frame} crown={crown}>{children}</FrameWrap>;
+}
+
 // ─── Profile content (async, data-fetching) ───────────────────────────────────
 
 async function ProfileContent({ wallet }: { wallet: string }) {
@@ -121,6 +129,8 @@ async function ProfileContent({ wallet }: { wallet: string }) {
   // Bannière lue hors cache (le profil public est mis en cache 60 s)
   let bannerSrc: string | null = null;
   let frame: FrameId | null = null;
+  let anim: AnimId | null = null;
+  let royal = false;
   let aiOwner: { wallet: string; name: string } | null = null;
   let aido: string | null = null;
   let aidoHandle: string | null = null;
@@ -137,6 +147,10 @@ async function ProfileContent({ wallet }: { wallet: string }) {
       const lvlOk = !f || !("level" in f.unlock) || levelIndex(data.stats.octo_balance) >= OCTO_TIERS.findIndex((t) => t.label === (f.unlock as { level: string }).level);
       frame = f && lvlOk ? f.id : null;
     }
+    // Animation d'avatar et couronne royale (colonnes ajoutées par 20261228_profile_anims)
+    const { data: ax } = await admin.from("wallets").select("profile_anim, profile_crown").eq("address", wallet).maybeSingle();
+    anim = animOf(ax?.profile_anim)?.id ?? null;
+    royal = ax?.profile_crown === true;
     if (b?.ai_owner) {
       const { data: o } = await admin.from("wallets").select("display_name, username").eq("address", b.ai_owner).maybeSingle();
       aiOwner = { wallet: b.ai_owner, name: o?.display_name || o?.username || shortAddress(b.ai_owner) };
@@ -197,24 +211,24 @@ async function ProfileContent({ wallet }: { wallet: string }) {
         {/* Le contenu remonte sur la bannière en courbe */}
         <div className="relative -mt-7 rounded-t-[28px] bg-card px-5 pb-5">
           {/* Avatar — large, overlapping the banner */}
-          <div className="relative z-10 -mt-[72px] mb-3 flex items-end justify-between">
-            <FrameWrap frame={frame} crown={crown}>
+          <div className="relative z-10 -mt-[56px] mb-3 flex items-end justify-between">
+            <AvatarDeco anim={anim} royal={royal} frame={frame} crown={crown}>
             {avatarSrc ? (
               <AvatarZoom src={avatarSrc} alt={displayName}>
                 <Image
                   src={avatarSrc}
                   alt={displayName}
-                  width={120}
-                  height={120}
-                  className={`size-[120px] shrink-0 rounded-full object-cover ring-[6px] ring-card ${data.stats.rank && data.stats.rank <= 3 ? "avatar-glow" : ""}`}
+                  width={96}
+                  height={96}
+                  className={`size-[96px] shrink-0 rounded-full object-cover ring-[6px] ring-card ${data.stats.rank && data.stats.rank <= 3 ? "avatar-glow" : ""}`}
                 />
               </AvatarZoom>
             ) : (
-              <div className={`flex size-[120px] shrink-0 items-center justify-center rounded-full bg-primary text-5xl font-bold text-white ring-[6px] ring-card ${data.stats.rank && data.stats.rank <= 3 ? "avatar-glow" : ""}`}>
+              <div className={`flex size-[96px] shrink-0 items-center justify-center rounded-full bg-primary text-4xl font-bold text-white ring-[6px] ring-card ${data.stats.rank && data.stats.rank <= 3 ? "avatar-glow" : ""}`}>
                 {displayName[0].toUpperCase()}
               </div>
             )}
-            </FrameWrap>
+            </AvatarDeco>
             <div className="flex items-center gap-2 pb-1">
               {data.wallet?.twitter_handle && (
                 <a
