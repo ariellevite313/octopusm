@@ -63,8 +63,10 @@ export function NftCard({ href, mint, image, name, collection, price, sub, likes
   return (
     <div className="flex min-w-0 flex-col rounded-[34px] border border-border bg-card p-2 shadow-[0_10px_30px_rgba(0,0,0,0.08)]">
       <Link href={href} className="block overflow-hidden rounded-[28px] bg-zinc-900">
-        <div className="relative aspect-[1/0.92] overflow-hidden rounded-b-[28px] bg-muted">
-          {image && <img src={image} alt="" loading="lazy" className="size-full object-cover" />}
+        {/* Image entière dans le cadre : jamais coupée ; si elle n'est pas carrée, une copie floue remplit les bords */}
+        <div className="relative aspect-square overflow-hidden rounded-[28px] bg-muted">
+          {image && <img src={image} alt="" aria-hidden className="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-xl" />}
+          {image && <img src={image} alt="" loading="lazy" className="relative size-full object-contain" />}
         </div>
         <p className="truncate px-4 py-2 text-center text-[12px] font-semibold text-zinc-300">{sub || collection || "Solana NFT"}</p>
       </Link>
