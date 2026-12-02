@@ -4,6 +4,7 @@
  */
 import { NextResponse } from "next/server";
 import { requireWallet } from "@/lib/social/session";
+import { createAdminClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,18 @@ export async function GET() {
         collection: a.grouping?.find((g) => g.group_key === "collection")?.group_value ?? null,
         compressed: !!a.compression?.compressed,
       }));
-    return NextResponse.json({ items });
+    // Ventes en cours sur OM et offres reçues, pour chaque NFT du wallet
+    const mints = items.map((i) => i.mint);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const db = createAdminClient() as any;
+    const [{ data: ls }, { data: os }] = mints.length ? await Promise.all([
+      db.from("nft_listings").select("id, mint, price, currency, reserved_for").eq("seller", s.wallet).eq("status", "active").in("mint", mints),
+      db.from("nft_offers").select("mint").eq("owner", s.wallet).eq("status", "open").in("mint", mints),
+    ]).catch(() => [{ data: [] }, { data: [] }]) : [{ data: [] }, { data: [] }];
+    const lmap = new Map(((ls ?? []) as { mint: string }[]).map((l) => [l.mint, l]));
+    const ocount = new Map<string, number>();
+    for (const o of (os ?? []) as { mint: string }[]) ocount.set(o.mint, (ocount.get(o.mint) ?? 0) + 1);
+    return NextResponse.json({ items: items.map((i) => ({ ...i, listing: lmap.get(i.mint) ?? null, offers: ocount.get(i.mint) ?? 0 })) });
   } catch {
     return NextResponse.json({ error: "Could not read your NFTs right now", items: [] }, { status: 503 });
   }

@@ -1,0 +1,39 @@
+"use client";
+/**
+ * Navigateur : demande au serveur la transaction NFT (vente, retrait, achat), la fait signer par le wallet
+ * (le wallet signe en premier), puis la renvoie au serveur qui l'envoie et enregistre le résultat.
+ */
+import { Transaction } from "@solana/web3.js";
+import { getProviderByType, type WalletType } from "@/lib/wallet/adapters";
+import { OPEN_IN_WALLET_MSG, openInWalletBrowser } from "@/lib/wallet/sign-fallback";
+
+async function post<T>(url: string, body: unknown): Promise<T> {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = (await r.json().catch(() => ({}))) as T & { error?: string; pending?: boolean };
+  if (!r.ok && r.status !== 202) throw new Error(j.error ?? "Something went wrong, please try again");
+  return j;
+}
+
+export type NftTxResult = { signature?: string; listingId?: string; done?: boolean; pending?: boolean };
+
+/** kind : "list" { mint, price, currency, offerId? } · "cancel" { listingId } · "buy" { listingId } */
+export async function nftTx(kind: "list" | "cancel" | "buy", body: Record<string, unknown>, walletType: WalletType | null): Promise<NftTxResult> {
+  const prep = await post<{ id?: string; tx?: string; done?: boolean; listingId?: string }>(`/api/nft/${kind}`, body);
+  if (prep.done || !prep.id || !prep.tx) return { done: true, listingId: prep.listingId };
+  const provider = walletType ? getProviderByType(walletType) : null;
+  if (!provider || typeof provider.signTransaction !== "function") {
+    // Mobile sans wallet injecté : la page s'ouvre dans le navigateur du wallet
+    if (walletType && openInWalletBrowser(walletType)) return new Promise<NftTxResult>(() => {});
+    throw new Error(OPEN_IN_WALLET_MSG);
+  }
+  const tx = Transaction.from(Buffer.from(prep.tx, "base64"));
+  const signed = (await provider.signTransaction(tx)) as Transaction;
+  const raw = Buffer.from(signed.serialize({ requireAllSignatures: false, verifySignatures: false })).toString("base64");
+  let res = await post<NftTxResult>("/api/nft/tx", { id: prep.id, tx: raw });
+  // Pas encore confirmée : on redemande quelques fois (le serveur regarde où en est la transaction)
+  for (let i = 0; res.pending && i < 6; i++) {
+    await new Promise((r) => setTimeout(r, 4000));
+    res = await post<NftTxResult>("/api/nft/tx", { id: prep.id, tx: raw }).catch(() => res);
+  }
+  return res;
+}

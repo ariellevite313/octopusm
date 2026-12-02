@@ -1,0 +1,121 @@
+"use client";
+/* eslint-disable @next/next/no-img-element */
+/** Morceaux d'interface du marché NFT : carte d'un NFT (cadre avec like), feuille du bas, choix de la monnaie, prix. */
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import { Heart, X } from "lucide-react";
+import { SolanaMark } from "@/components/shared/solana-mark";
+
+export type Cur = "SOL" | "USDC";
+
+export const fmtPrice = (p: number | string, cur: string) => {
+  const n = Number(p);
+  const s = n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 0 }) : n >= 1 ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : n.toLocaleString("en-US", { maximumFractionDigits: 4 });
+  return `${s} ${cur}`;
+};
+
+export function CurIcon({ cur, className = "size-4" }: { cur: string; className?: string }) {
+  return cur === "USDC" ? <img src="/usdc-coin.png" alt="USDC" className={`${className} rounded-full`} /> : <SolanaMark className={className} />;
+}
+
+/** Like d'un NFT : met à jour tout de suite, puis suit la réponse du serveur. */
+export function useLike(mint: string, liked0: boolean, likes0: number) {
+  const [st, setSt] = useState({ liked: liked0, likes: likes0 });
+  useEffect(() => { setSt({ liked: liked0, likes: likes0 }); }, [mint, liked0, likes0]);
+  async function toggle() {
+    setSt((s) => ({ liked: !s.liked, likes: s.likes + (s.liked ? -1 : 1) }));
+    const r = await fetch("/api/nft/like", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mint }) }).catch(() => null);
+    if (r?.status === 401) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); setSt({ liked: liked0, likes: likes0 }); return; }
+    const j = await r?.json().catch(() => null);
+    if (j && typeof j.likes === "number") setSt({ liked: !!j.liked, likes: j.likes });
+  }
+  return { ...st, toggle };
+}
+
+export function LikeButton({ mint, liked, likes, className = "" }: { mint: string; liked: boolean; likes: number; className?: string }) {
+  const l = useLike(mint, liked, likes);
+  return (
+    <button
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); void l.toggle(); }}
+      aria-label="Like"
+      className={`flex h-9 items-center gap-1.5 rounded-full bg-black/65 pl-2.5 pr-3 text-[12px] font-bold text-white backdrop-blur-md ${className}`}
+    >
+      <Heart className="size-[16px]" fill={l.liked ? "currentColor" : "none"} strokeWidth={2.2} />
+      <span className="num">{l.likes}</span>
+    </button>
+  );
+}
+
+/** Carte d'un NFT : image carrée, nom, prix et like. */
+export function NftCard({ href, mint, image, name, collection, price, sub, likes = 0, liked = false, action }: {
+  href: string; mint: string; image: string | null; name: string; collection?: string | null; price?: string | null; sub?: string | null;
+  likes?: number; liked?: boolean; action?: React.ReactNode;
+}) {
+  const num = name.match(/#\s?\d[\d,]*/)?.[0] ?? null;
+  const title = collection || (num ? name.replace(num, "").trim() : name) || name;
+  return (
+    <div className="relative flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-border bg-card">
+      <Link href={href} className="flex flex-1 flex-col">
+        <div className="relative aspect-square bg-muted">{image && <img src={image} alt="" loading="lazy" className="size-full object-cover" />}</div>
+        <div className="flex flex-1 flex-col p-3">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="min-w-0 flex-1 truncate text-[14px] font-bold">{title}</span>
+            {num && <span className="num shrink-0 rounded-lg bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">{num.replace(/\s/, "")}</span>}
+          </div>
+          {price && <p className="num mt-2 truncate text-[17px] font-bold">{price}</p>}
+          {sub && <p className="mt-0.5 truncate text-[12px] text-muted-foreground">{sub}</p>}
+        </div>
+      </Link>
+      {action && <div className="px-3 pb-3">{action}</div>}
+      <LikeButton mint={mint} liked={liked} likes={likes} className="absolute right-2 top-2" />
+    </div>
+  );
+}
+
+/** Feuille qui monte du bas de l'écran. */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [onClose]);
+  if (!mounted) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex flex-col justify-end sm:items-center sm:justify-center">
+      <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/60" />
+      <div className="relative max-h-[90vh] w-full overflow-y-auto rounded-t-[28px] bg-background p-5 pb-8 sm:max-w-md sm:rounded-[28px]">
+        <div className="mb-4 flex items-center justify-between">
+          <p className="text-[18px] font-bold">{title}</p>
+          <button onClick={onClose} aria-label="Close" className="flex size-9 items-center justify-center rounded-full bg-muted"><X className="size-4" /></button>
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Saisie d'un prix avec le choix SOL ou USDC. */
+export function PriceInput({ value, onChange, cur, onCur }: { value: string; onChange: (v: string) => void; cur: Cur; onCur: (c: Cur) => void }) {
+  return (
+    <div className="flex items-center gap-2 rounded-2xl border border-border bg-card p-2 pl-4">
+      <input
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(",", ".").replace(/[^0-9.]/g, ""))}
+        placeholder="0.00"
+        className="num min-w-0 flex-1 bg-transparent text-[24px] font-bold outline-none"
+      />
+      <div className="flex shrink-0 gap-1 rounded-full bg-muted p-1">
+        {(["SOL", "USDC"] as const).map((c) => (
+          <button key={c} onClick={() => onCur(c)} className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-bold ${cur === c ? "bg-foreground text-background" : "text-muted-foreground"}`}>
+            <CurIcon cur={c} className="size-3.5" />{c}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
