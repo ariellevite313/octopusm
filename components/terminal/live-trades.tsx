@@ -23,7 +23,12 @@ export function LiveTrades({ chain, pool, mint }: { chain: TerminalChain; pool: 
   const [rows, setRows] = useState<LiveTrade[] | null>(null);
   const [side, setSide] = useState<"all" | "buy" | "sell">("all");
   // Filtres : tout le monde ou seulement les wallets que je suis ; robots (snipers, rythmes de machine) masqués ou non
-  const [who, setWho] = useState<"all" | "following">("all");
+  const [who, setWho] = useState<"all" | "kol" | "following">("all");
+  const [kols, setKols] = useState<Map<string, string | null> | null>(null);
+  useEffect(() => {
+    if (who !== "kol" || kols) return;
+    fetch("/api/terminal/kols").then((r) => (r.ok ? r.json() : { wallets: [] })).then((j: { wallets?: { address: string; name: string | null }[] }) => setKols(new Map((j.wallets ?? []).map((w) => [w.address, w.name])))).catch(() => setKols(new Map()));
+  }, [who, kols]);
   const [noBots, setNoBots] = useState(false);
   const [following, setFollowing] = useState<Set<string> | null>(null);
   const [bots, setBots] = useState<Set<string>>(new Set());
@@ -96,7 +101,7 @@ export function LiveTrades({ chain, pool, mint }: { chain: TerminalChain; pool: 
 
   const base = chain === "solana" ? "https://solscan.io" : isEvmChain(chain) ? EVM_CHAINS[chain].explorer : EXTRA_EXPLORERS[chain] ?? null;
   const list = rows.filter((r) => (side === "all" || r.side === side)
-    && (who === "all" || !!following?.has(r.wallet))
+    && (who === "all" || (who === "kol" ? !!kols?.has(r.wallet) : !!following?.has(r.wallet)))
     && (!noBots || !bots.has(r.wallet)));
   const buys = rows.filter((r) => r.side === "buy").reduce((s, r) => s + r.usd, 0);
   const sells = rows.filter((r) => r.side === "sell").reduce((s, r) => s + r.usd, 0);
@@ -114,9 +119,9 @@ export function LiveTrades({ chain, pool, mint }: { chain: TerminalChain; pool: 
         <p className="num text-[12px] text-muted-foreground"><span className="text-up">{usd(buys)}</span> / <span className="text-down">{usd(sells)}</span></p>
       </div>
       <div className="flex items-center gap-2 pb-2">
-        {(["all", "following"] as const).map((k) => (
+        {(chain === "solana" ? (["all", "kol", "following"] as const) : (["all", "following"] as const)).map((k) => (
           <button key={k} onClick={() => setWho(k)} className={`h-8 rounded-full px-3.5 text-[12px] font-bold ${who === k ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`}>
-            {k === "all" ? tr("Everyone") : tr("Following")}
+            {k === "all" ? tr("Everyone") : k === "kol" ? "KOL" : tr("Following")}
           </button>
         ))}
         {chain === "solana" && (
@@ -135,7 +140,7 @@ export function LiveTrades({ chain, pool, mint }: { chain: TerminalChain; pool: 
           <span className="num text-muted-foreground">{ago(r.t)}</span>
           <span className={`num font-semibold ${r.side === "buy" ? "text-up" : "text-down"}`}>{r.side === "buy" ? "+" : "-"}{usd(r.usd)}</span>
           <span className="num text-right text-foreground">{qty(r.amount)}</span>
-          {base ? <a href={`${base}/${chain === "solana" ? "account" : "address"}/${r.wallet}`} target="_blank" rel="noopener noreferrer" className="num truncate text-right text-foreground/80 hover:text-foreground">{short(r.wallet)}</a>
+          {base ? <a href={`${base}/${chain === "solana" ? "account" : "address"}/${r.wallet}`} target="_blank" rel="noopener noreferrer" className="num truncate text-right text-foreground/80 hover:text-foreground">{kols?.get(r.wallet) || short(r.wallet)}</a>
             : <span className="num truncate text-right text-foreground/80">{short(r.wallet)}</span>}
           {base ? <a href={`${base}/tx/${r.tx}`} target="_blank" rel="noopener noreferrer" aria-label={tr("Explorer")} className="text-muted-foreground hover:text-foreground"><ExternalLink className="size-3.5" /></a> : <span />}
         </div>
