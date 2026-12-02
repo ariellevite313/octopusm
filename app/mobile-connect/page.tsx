@@ -99,6 +99,27 @@ function MobileConnectInner() {
         return;
       }
 
+      // Wallets EVM (MetaMask, Brume) : signature EVM (personal_sign), pas la signature Solana.
+      // Le flux commun ouvre la session ici, puis on renvoie ses jetons comme pour les wallets Solana.
+      if (walletParam === "metamask" || walletParam === "brume") {
+        try {
+          setStatus("signing");
+          const { connectWalletAndAuth } = await import("@/lib/wallet/auth");
+          const r = await connectWalletAndAuth(walletParam);
+          if (!r.success) throw new Error(r.error ?? "Authentication failed.");
+          const { data: sess } = await createClient().auth.getSession();
+          if (!sess.session) throw new Error("Authentication failed.");
+          setStatus("redirecting");
+          goBack(`#twa_session=${encodeURIComponent(btoa(JSON.stringify({ access_token: sess.session.access_token, refresh_token: sess.session.refresh_token, wallet_type: "metamask" })))}`);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "An error occurred.";
+          if (/reject|cancel|denied|refused/i.test(msg)) { goBack(); return; }
+          setStatus("error");
+          setError(msg);
+        }
+        return;
+      }
+
       try {
         // 2. Connecter le wallet
         await provider.connect();
