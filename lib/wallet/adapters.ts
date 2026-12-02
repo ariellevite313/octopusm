@@ -255,7 +255,7 @@ export function normalizeSolanaProvider(p: SolanaProvider): SolanaProvider {
   if (hit) return hit;
   let lastKey: SolanaPublicKey | undefined;
   const proxy = new Proxy(p, {
-    get(target, prop, receiver) {
+    get(target, prop) {
       const t = target as unknown as Record<string | symbol, unknown>;
       if (prop === "publicKey") return (t.publicKey as SolanaPublicKey | undefined) ?? lastKey;
       if (prop === "connect") return async (opts?: { onlyIfTrusted?: boolean }) => {
@@ -285,7 +285,9 @@ export function normalizeSolanaProvider(p: SolanaProvider): SolanaProvider {
         const r = await target.signAndSendTransaction!(tx, o as never);
         return { signature: sigToString(r) };
       };
-      const v = Reflect.get(target, prop, receiver);
+      // Lecture sur le wallet lui-même (pas sur le Proxy) : les wallets écrits en classes avec champs privés
+      // (Solflare, Backpack…) lèvent « Cannot read private member » si un getter est lu à travers le Proxy.
+      const v = Reflect.get(target, prop);
       return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(target) : v;
     },
   });
