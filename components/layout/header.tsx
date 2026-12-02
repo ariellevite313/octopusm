@@ -1,7 +1,7 @@
 "use client";
 
 import { StoreIcon } from "@/components/shared/store-icon";
-import { NotificationMenuLink, useUnreadNotifications } from "@/components/social/notification-bell";
+import { MessagesMenuLink, NotificationMenuLink, useUnreadNotifications } from "@/components/social/notification-bell";
 import { useEffect, useState } from "react";
 import { SearchButton } from "@/components/social/search-overlay";
 import Link from "next/link";
@@ -182,6 +182,7 @@ export function Header() {
             </div>
             <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto p-3">
               <NotificationMenuLink active={pathname.startsWith("/notifications")} onClick={() => setOpen(false)} />
+              <MessagesMenuLink active={pathname.startsWith("/messages")} onClick={() => setOpen(false)} />
               {links.map(({ href, label, badge, disabled, external }) =>
                 disabled ? (
                   <span

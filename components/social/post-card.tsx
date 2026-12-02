@@ -252,6 +252,12 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
     else toast.error(tr((await r.json().catch(() => ({}))).error ?? "Something went wrong"));
   }
 
+  async function pinToProfile() {
+    setMenu(false);
+    const r = await fetch("/api/profile/pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: post.id }) });
+    if (r.ok) toast.success(tr("Pinned to your profile")); else toast.error(tr("Something went wrong"));
+  }
+
   async function remove() {
     setMenu(false);
     const r = await fetch(`/api/posts/${post.id}`, { method: "DELETE" });
@@ -263,6 +269,11 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
       {post.images.length > 0 && (
         <button onClick={saveImages} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">
           <Download className="size-[18px]" />{tr("Save image")}
+        </button>
+      )}
+      {post.mine && (
+        <button onClick={pinToProfile} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">
+          <Pin className="size-[18px]" />{tr("Pin to profile")}
         </button>
       )}
       {post.mine ? (

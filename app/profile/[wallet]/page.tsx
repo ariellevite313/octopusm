@@ -5,6 +5,8 @@ import { Megaphone } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getPublicProfile } from "@/services/profile-service";
 import { ProfileWorth } from "@/components/profile/profile-worth";
+import { MessageButton, ViewStatsButton } from "@/components/profile/profile-actions";
+import { ProfilePinnedPost, type PinnedPost } from "@/components/profile/profile-pinned";
 import { ProfileTabs } from "@/components/profile/profile-tabs";
 import { OctoBadge } from "@/components/leaderboard/octo-tier-badge";
 import { fmt, shortAddress } from "@/lib/format";
@@ -151,11 +153,18 @@ async function ProfileContent({ wallet }: { wallet: string }) {
   let ambassador = false;
   let ambInfo: { since: string | null; referred: number; community: { slug: string; name: string; members: number } | null } | null = null;
   let pinned: PinnedCommunity | null = null;
+  let pinnedPost: PinnedPost | null = null;
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const admin = createAdminClient() as any;
     const { data: w } = await admin.from("wallets").select("bio, pinned_community_id").eq("address", wallet).maybeSingle();
     bio = w?.bio ?? null;
+    // Post épinglé (colonne de la migration 20261227)
+    const { data: pw, error: pwErr } = await admin.from("wallets").select("pinned_post_id").eq("address", wallet).maybeSingle();
+    if (!pwErr && pw?.pinned_post_id) {
+      const { data: pp } = await admin.from("posts").select("id, body, created_at, images, hidden").eq("id", pw.pinned_post_id).maybeSingle();
+      if (pp && !pp.hidden) pinnedPost = { id: pp.id, text: String(pp.body ?? ""), at: pp.created_at, image: Array.isArray(pp.images) ? pp.images[0] ?? null : null };
+    }
     const { data: amb } = await admin.from("ambassadors").select("active, approved_at, community_id").eq("wallet", wallet).maybeSingle();
     ambassador = !!amb?.active;
     if (ambassador) {
@@ -178,16 +187,17 @@ async function ProfileContent({ wallet }: { wallet: string }) {
       <div className="-mx-4 overflow-hidden border-b border-border bg-card sm:mx-0 sm:rounded-[24px] sm:border">
         {/* Banner */}
         <div
-          className="profile-banner relative h-36 bg-cover bg-center sm:h-48"
+          className="profile-banner relative h-44 bg-cover bg-center sm:h-56"
           style={bannerSrc ? { backgroundImage: `url(${bannerSrc})` } : undefined}
         >
           <ProfileMenu wallet={wallet} hasFeatured={!!featured} name={displayName} />
           <BannerCamera wallet={wallet} />
         </div>
 
-        <div className="px-5 pb-5">
+        {/* Le contenu remonte sur la bannière en courbe */}
+        <div className="relative -mt-7 rounded-t-[28px] bg-card px-5 pb-5">
           {/* Avatar — large, overlapping the banner */}
-          <div className="relative z-10 -mt-[60px] mb-3 flex items-end justify-between">
+          <div className="relative z-10 -mt-[72px] mb-3 flex items-end justify-between">
             <FrameWrap frame={frame} crown={crown}>
             {avatarSrc ? (
               <AvatarZoom src={avatarSrc} alt={displayName}>
@@ -218,7 +228,12 @@ async function ProfileContent({ wallet }: { wallet: string }) {
                   <XLogo size={18} />
                 </a>
               )}
-              <FollowButton wallet={wallet} />
+              <ViewStatsButton stats={{
+                rounds: data.stats.total_rounds, winRate: data.stats.win_rate, omero: data.stats.octo_balance, rank: data.stats.rank ?? null,
+                earnedUsd: data.earnings.won_usd + data.earnings.launchpad_usd + data.earnings.market_fees_usd,
+                predictionUsd: data.earnings.won_usd, launchpadUsd: data.earnings.launchpad_usd, marketFeesUsd: data.earnings.market_fees_usd,
+                openCount: data.earnings.open_count, openStakeUsd: data.earnings.open_stake_usd,
+              }} />
             </div>
           </div>
 
@@ -268,6 +283,14 @@ async function ProfileContent({ wallet }: { wallet: string }) {
             <FollowCounts wallet={wallet} />
           </div>
 
+          {/* Message + Follow */}
+          <div className="mt-4 flex gap-2 [&>button]:flex-1">
+            <MessageButton wallet={wallet} />
+            <FollowButton wallet={wallet} />
+          </div>
+
+          {pinnedPost && <ProfilePinnedPost post={pinnedPost} wallet={wallet} />}
+
           {joinedAt && (
             <p className="mt-2 text-[13px] text-muted-foreground">
               <MemberSince iso={joinedAt} />
@@ -278,7 +301,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
       </div>
 
       {/* ── Ce qu'il y a dans le portefeuille, en dollars (à la place du total gagné) ── */}
-      <ProfileWorth wallet={wallet} share={{ wallet, name: displayName }} />
+      <ProfileWorth wallet={wallet} />
 
       {/* ── Recent activity / Tokens launched / Markets created (tabs) ── */}
       <ProfileTabs
