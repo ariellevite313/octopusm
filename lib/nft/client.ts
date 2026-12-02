@@ -14,11 +14,13 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return j;
 }
 
-export type NftTxResult = { signature?: string; listingId?: string; done?: boolean; pending?: boolean };
+export type NftTxResult = { signature?: string; listingId?: string; done?: boolean; pending?: boolean; mint?: string };
 
 /** kind : "list" { mint, price, currency, offerId? } · "cancel" { listingId } · "buy" { listingId } */
-export async function nftTx(kind: "list" | "cancel" | "buy", body: Record<string, unknown>, walletType: WalletType | null): Promise<NftTxResult> {
-  const prep = await post<{ id?: string; tx?: string; done?: boolean; listingId?: string }>(`/api/nft/${kind}`, body);
+export async function nftTx(kind: "list" | "cancel" | "buy" | "create", body: Record<string, unknown> | FormData, walletType: WalletType | null): Promise<NftTxResult> {
+  const prep = body instanceof FormData
+    ? await fetch(`/api/nft/${kind}`, { method: "POST", body }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error ?? "Something went wrong, please try again"); return j as { id?: string; tx?: string; done?: boolean; listingId?: string; mint?: string }; })
+    : await post<{ id?: string; tx?: string; done?: boolean; listingId?: string; mint?: string }>(`/api/nft/${kind}`, body);
   if (prep.done || !prep.id || !prep.tx) return { done: true, listingId: prep.listingId };
   const provider = walletType ? getProviderByType(walletType) : null;
   if (!provider || typeof provider.signTransaction !== "function") {
@@ -35,5 +37,5 @@ export async function nftTx(kind: "list" | "cancel" | "buy", body: Record<string
     await new Promise((r) => setTimeout(r, 4000));
     res = await post<NftTxResult>("/api/nft/tx", { id: prep.id, tx: raw }).catch(() => res);
   }
-  return res;
+  return { ...res, mint: res.mint ?? prep.mint };
 }

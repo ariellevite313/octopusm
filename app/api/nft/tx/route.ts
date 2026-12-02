@@ -3,7 +3,8 @@
  * vérifie qu'elle est exactement celle préparée, ajoute la signature de la clé du marché pour un achat,
  * l'envoie, attend sa confirmation, puis enregistre la vente, le retrait ou l'achat. Renvoie { signature }.
  */
-import { PublicKey, Transaction } from "@solana/web3.js";
+import { Keypair, PublicKey, Transaction } from "@solana/web3.js";
+import bs58 from "bs58";
 import { NextResponse } from "next/server";
 import { limited } from "@/lib/limit";
 import { solanaConnection } from "@/lib/solana/rpc";
@@ -44,6 +45,12 @@ export async function POST(req: Request) {
   if (!sameInstructions(posted, prepared)) return fail("Transaction does not match the prepared one, please try again");
 
   // La clé du marché signe seulement un achat préparé par le serveur
+  // Création d'un NFT : le nouveau compte du NFT signe aussi (sa clé n'a servi qu'à préparer cette transaction)
+  if (p.kind === "mint") {
+    const kp = Keypair.fromSecretKey(bs58.decode(String(p.payload.assetSecret ?? "")));
+    if (kp.publicKey.toBase58() !== p.mint || !posted.signatures.some((x) => x.publicKey.equals(kp.publicKey))) return fail("Invalid transaction");
+    posted.partialSign(kp);
+  }
   if (p.kind === "buy") {
     const kp = marketKeypair();
     if (!posted.signatures.some((x) => x.publicKey.equals(kp.publicKey))) return fail("Invalid transaction");
@@ -89,7 +96,7 @@ async function effect(p: any, wallet: string, signature: string) {
     }
   }
   // Effet enregistré une seule fois
-  const { data: once } = await db.from("nft_pending").update({ payload: { ...p.payload, sig: signature, applied: true } }).eq("id", p.id).filter("payload->applied", "is", null).select("id");
+  const { data: once } = await db.from("nft_pending").update({ payload: { ...p.payload, assetSecret: undefined, sig: signature, applied: true } }).eq("id", p.id).filter("payload->applied", "is", null).select("id");
   if (!once?.length) return NextResponse.json({ signature });
   if (p.kind === "list") {
     const r = await applyList(wallet, p.mint, p.payload);
@@ -97,6 +104,10 @@ async function effect(p: any, wallet: string, signature: string) {
     return NextResponse.json({ signature, listingId: r.id });
   }
   if (p.kind === "cancel") { await applyCancel(p.payload.listingId); return NextResponse.json({ signature }); }
+  if (p.kind === "mint") {
+    await db.from("nft_created").insert({ mint: p.mint, creator: wallet, name: p.payload.name, image: p.payload.image, uri: p.payload.uri, royalty_bps: p.payload.royaltyBps ?? 0, sig: signature }).then(() => {}, () => {});
+    return NextResponse.json({ signature, mint: p.mint });
+  }
   await applyBuy(wallet, signature, { ...p.payload, mint: p.mint });
   return NextResponse.json({ signature });
 }

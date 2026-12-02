@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Segmented } from "@/components/motion/moments";
+import { NftCreate } from "@/components/nft/nft-create";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { toast } from "sonner";
@@ -19,7 +20,7 @@ import { NftCard, PriceInput, Sheet, fmtPrice, type Cur } from "@/components/nft
 type Listing = { id: string; mint: string; seller: string; price: number; currency: string; name: string | null; image: string | null; collection: string | null; collection_name: string | null; likes: number; liked: boolean };
 type Mine = { mint: string; name: string; image: string | null; collection: string | null; compressed: boolean; listing: { id: string; price: number; currency: string; reserved_for: string | null } | null; offers: number };
 type Col = { symbol: string; name: string; image: string | null; floorSol: number | null; volumeSol: number | null };
-type Tab = "market" | "hot" | "mine";
+type Tab = "market" | "hot" | "mine" | "create";
 
 const sol = (n: number | null) => (n == null ? "-" : n >= 100 ? n.toFixed(0) : n.toFixed(2));
 
@@ -64,7 +65,7 @@ export function NftView() {
         <h1 className="flex items-center gap-2 text-[28px] font-bold tracking-tight">{tr("NFT")}<SolanaMark className="size-6" /></h1>
       </div>
 
-      <Segmented value={tab} onChange={setTab} options={[{ value: "market", label: tr("For sale") }, { value: "hot", label: tr("Popular") }, { value: "mine", label: tr("My NFTs") }]} />
+      <Segmented value={tab} onChange={setTab} options={[{ value: "market", label: tr("For sale") }, { value: "hot", label: tr("Popular") }, { value: "mine", label: tr("My NFTs") }, { value: "create", label: tr("Create") }]} />
 
       {tab === "market" && (
         <>
@@ -138,6 +139,8 @@ export function NftView() {
           })}
         </div>
       ))}
+
+      {tab === "create" && <NftCreate onCreated={() => setMine(null)} />}
 
       {sell && <SellSheet nft={sell} onClose={() => setSell(null)} onDone={() => { setSell(null); loadMine(); setRev((x) => x + 1); }} />}
     </div>
