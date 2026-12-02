@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { useUnreadMessages } from "@/components/messages/use-unread-messages";
+import { PopBadge, swingBell, usePopOnIncrease } from "@/components/motion/moments";
 
 /** Nombre de notifications non lues (vérifié toutes les minutes, remis à 0 quand on les lit). */
 export function useUnreadNotifications(): number {
@@ -29,12 +30,15 @@ export function NotificationBell({ className = "", iconClass = "size-[22px]", ch
   const { isAuthenticated } = useAuth();
   const { tr } = useT();
   const unread = useUnreadNotifications();
+  // Nouvelle notification : la cloche se balance et le point saute
+  const bell = useRef<HTMLSpanElement>(null);
+  const dot = usePopOnIncrease<HTMLSpanElement>(unread, () => swingBell(bell.current));
   if (!isAuthenticated) return null;
   return (
     <Link href="/notifications" aria-label={tr("Notifications")} title={tr("Notifications")} className={`relative flex items-center justify-center ${className}`}>
-      <span className="relative flex shrink-0">
+      <span ref={bell} className="relative flex shrink-0">
         <Bell className={iconClass} strokeWidth={1.75} />
-        {unread > 0 && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-down ring-2 ring-background" />}
+        <span ref={dot} className={`absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-down ring-2 ring-background ${unread > 0 ? "" : "hidden"}`} />
       </span>
       {children}
     </Link>
@@ -54,7 +58,7 @@ export function NotificationMenuLink({ active, onClick }: { active: boolean; onC
       className={`flex items-center justify-between rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition-colors hover:bg-muted hover:text-foreground ${active ? "bg-muted text-foreground" : "text-muted-foreground"}`}
     >
       {tr("Notifications")}
-      {unread > 0 && <span className="min-w-6 rounded-full bg-down px-2 py-0.5 text-center text-xs font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
+      {unread > 0 && <PopBadge count={unread} className="min-w-6 rounded-full bg-down px-2 py-0.5 text-center text-xs font-bold text-white" />}
     </Link>
   );
 }
@@ -72,7 +76,7 @@ export function MessagesMenuLink({ active, onClick }: { active: boolean; onClick
       className={`flex items-center justify-between rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition-colors hover:bg-muted hover:text-foreground ${active ? "bg-muted text-foreground" : "text-muted-foreground"}`}
     >
       {tr("Messages")}
-      {unread > 0 && <span className="min-w-6 rounded-full bg-down px-2 py-0.5 text-center text-xs font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
+      {unread > 0 && <PopBadge count={unread} className="min-w-6 rounded-full bg-down px-2 py-0.5 text-center text-xs font-bold text-white" />}
     </Link>
   );
 }

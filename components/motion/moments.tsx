@@ -138,3 +138,24 @@ export function PulseDots({ className = "" }: { className?: string }) {
     </span>
   );
 }
+
+/** Quand le nombre augmente : la pastille saute (badge du panier de UI Moments). Renvoie la ref à poser sur la pastille. */
+export function usePopOnIncrease<T extends HTMLElement>(count: number, onUp?: () => void) {
+  const ref = useRef<T>(null);
+  const prev = useRef(count);
+  useEffect(() => {
+    const up = count > prev.current;
+    prev.current = count;
+    if (!up || calm()) return;
+    ref.current?.animate([{ scale: "1" }, { scale: "1.45" }, { scale: ".9" }, { scale: "1.08" }, { scale: "1" }], { duration: 560, easing: "ease-out" });
+    onUp?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count]);
+  return ref;
+}
+
+/** Pastille de nombre qui saute quand le nombre augmente. */
+export function PopBadge({ count, className = "" }: { count: number; className?: string }) {
+  const ref = usePopOnIncrease<HTMLSpanElement>(count);
+  return <span ref={ref} className={className}>{count > 99 ? "99+" : count}</span>;
+}
