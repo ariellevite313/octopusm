@@ -47,28 +47,48 @@ export function LikeButton({ mint, liked, likes, className = "" }: { mint: strin
   );
 }
 
-/** Carte d'un NFT : image carrée, nom, prix et like. */
-export function NftCard({ href, mint, image, name, collection, price, sub, likes = 0, liked = false, action }: {
+/**
+ * Carte d'un NFT, comme la référence : grand cadre arrondi, image aux coins arrondis posée sur un bandeau sombre
+ * (dernière vente, mise en vente…), puis le nom et ses pastilles à gauche, le prix et « Buy now » à droite.
+ */
+export function NftCard({ href, mint, image, name, collection, price, sub, likes = 0, liked = false, action, standard }: {
   href: string; mint: string; image: string | null; name: string; collection?: string | null; price?: string | null; sub?: string | null;
-  likes?: number; liked?: boolean; action?: React.ReactNode;
+  likes?: number; liked?: boolean; action?: React.ReactNode; standard?: string | null;
 }) {
-  const num = name.match(/#\s?\d[\d,]*/)?.[0] ?? null;
-  const title = collection || (num ? name.replace(num, "").trim() : name) || name;
+  const num = name.match(/#\s?\d[\d,]*/)?.[0]?.replace(/\s/, "") ?? null;
+  const title = (collection || (num ? name.replace(/#\s?\d[\d,]*/, "").trim() : name) || name).trim();
+  const [amount, cur] = price ? [price.split(" ")[0], price.split(" ")[1] ?? ""] : [null, ""];
+  const l = useLike(mint, liked, likes);
+  const pill = "flex h-7 shrink-0 items-center gap-1 rounded-[10px] bg-gradient-to-br from-zinc-900 to-zinc-700 px-3 text-[11px] font-bold text-white";
   return (
-    <div className="relative flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-border bg-card">
-      <Link href={href} className="flex flex-1 flex-col">
-        <div className="relative aspect-square bg-muted">{image && <img src={image} alt="" loading="lazy" className="size-full object-cover" />}</div>
-        <div className="flex flex-1 flex-col p-3">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span className="min-w-0 flex-1 truncate text-[14px] font-bold">{title}</span>
-            {num && <span className="num shrink-0 rounded-lg bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">{num.replace(/\s/, "")}</span>}
-          </div>
-          {price && <p className="num mt-2 truncate text-[17px] font-bold">{price}</p>}
-          {sub && <p className="mt-0.5 truncate text-[12px] text-muted-foreground">{sub}</p>}
+    <div className="flex min-w-0 flex-col rounded-[34px] border border-border bg-card p-2 shadow-[0_10px_30px_rgba(0,0,0,0.08)]">
+      <Link href={href} className="block overflow-hidden rounded-[28px] bg-zinc-900">
+        <div className="relative aspect-[1/0.92] overflow-hidden rounded-b-[28px] bg-muted">
+          {image && <img src={image} alt="" loading="lazy" className="size-full object-cover" />}
         </div>
+        <p className="truncate px-4 py-2 text-center text-[12px] font-semibold text-zinc-300">{sub || collection || "Solana NFT"}</p>
       </Link>
-      {action && <div className="px-3 pb-3">{action}</div>}
-      <LikeButton mint={mint} liked={liked} likes={likes} className="absolute right-2 top-2" />
+      <div className="flex items-stretch gap-3 px-3 pb-2 pt-3">
+        <div className="min-w-0 flex-1">
+          <Link href={href} className="block truncate text-[19px] font-semibold leading-tight tracking-tight">
+            {title} {num && <span className="num text-muted-foreground">{num}</span>}
+          </Link>
+          <div className="scrollbar-none mt-2.5 flex gap-1.5 overflow-x-auto">
+            <button onClick={() => void l.toggle()} aria-label="Like" className={pill}>
+              <Heart className="size-3.5" fill={l.liked ? "currentColor" : "none"} strokeWidth={2.4} /><span className="num">{l.likes}</span>
+            </button>
+            {cur && <span className={pill}>{cur}</span>}
+            {standard && <span className={pill}>{standard === "core" ? "Core" : "NFT"}</span>}
+          </div>
+        </div>
+        {(amount || action) && <span className="w-px shrink-0 bg-border" />}
+        {action ? <div className="flex w-[42%] shrink-0 items-center">{action}</div> : amount ? (
+          <div className="flex shrink-0 flex-col items-end justify-between">
+            <p className="num text-[24px] font-bold leading-none tracking-tight">{amount}<span className="ml-1 text-[12px] font-semibold text-muted-foreground">{cur}</span></p>
+            <Link href={href} className="mt-2 flex items-center gap-1 text-[13px] font-bold">Buy now<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M7 17L17 7M9 7h8v8" /></svg></Link>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

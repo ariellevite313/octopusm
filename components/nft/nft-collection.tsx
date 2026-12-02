@@ -143,7 +143,7 @@ export function NftCollection({ id }: { id: string }) {
         <>
           <p className="mt-5 flex items-center gap-2 px-1 text-[18px] font-bold">{tr("For sale")}<span className="num rounded-full bg-muted px-2.5 py-0.5 text-[12px]">{d.listings.length}</span></p>
           {d.listings.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">{tr("Nothing for sale in this collection on OM yet.")}</p> : (
-            <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {d.listings.map((l) => (
                 <NftCard key={l.id} href={`/nft/${l.mint}`} mint={l.mint} image={l.image} name={l.name ?? "NFT"} collection={info.name} price={fmtPrice(l.price, l.currency)} likes={l.likes} liked={l.liked} />
               ))}

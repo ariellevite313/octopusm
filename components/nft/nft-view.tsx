@@ -93,7 +93,7 @@ export function NftView() {
             </div>
           )}
           {market === null ? spin : market.length === 0 ? empty(tr("No NFT for sale yet. List one from My NFTs.")) : (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {market.map((l) => (
                 <NftCard key={l.id} href={`/nft/${l.mint}`} mint={l.mint} image={l.image} name={l.name ?? "NFT"} collection={l.collection_name}
                   price={fmtPrice(l.price, l.currency)} likes={l.likes} liked={l.liked} />
@@ -123,7 +123,7 @@ export function NftView() {
           <button onClick={() => window.dispatchEvent(new CustomEvent("open-wallet-connect"))} className="btn-primary mt-4 h-12 rounded-2xl px-6 text-[15px]">{tr("Connect Wallet")}</button>
         </div>
       ) : mine === null ? spin : mine.length === 0 ? empty(mineErr ? tr(mineErr) : tr("No NFT in this wallet.")) : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {mine.map((n) => {
             const sellable = !n.compressed;
             return (
