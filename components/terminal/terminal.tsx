@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Maximize2, PanelLeftClose, PanelLeftOpen, Activity, AlertTriangle, ArrowDownUp, BadgeCheck, Bell, Crosshair, CandlestickChart, Check, ChevronLeft, Copy, ExternalLink, Rocket, Search, SlidersHorizontal, Share2, Star, Trophy, X, Zap } from "lucide-react";
+import { Maximize2, PanelLeftClose, PanelLeftOpen, Activity, AlertTriangle, ArrowDownUp, ArrowLeftRight, BadgeCheck, Bell, Crosshair, CandlestickChart, Check, ChevronLeft, Copy, ExternalLink, Rocket, Search, SlidersHorizontal, Share2, Star, Trophy, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { getWalletProfile } from "@/services/wallet-service";
@@ -44,12 +44,15 @@ import { TopPublisher } from "@/components/admin/top-publisher";
 import { TokenPredictions } from "./token-predictions";
 import { AdvFiltersForm, useAdvFilters } from "./advanced-filters";
 import { ShareSheet, TOKEN_PERKS } from "@/components/shared/share-sheet";
+import { AthBar, useAth } from "@/components/terminal/mc-ath";
 import { TerminalLineChart, T_RANGES, type ChartMark, type ChartMode, type TRange } from "./line-chart";
 import { Mirage } from "@/components/shared/mirage";
 import { TradeFlash } from "@/components/shared/trade-flash";
 import { TokenTable } from "./token-table";
 
 // ── Formats ───────────────────────────────────────────────────────────────────
+/** +31.39K% : grosses variations depuis le lancement */
+const compactPct = (p: number) => (Math.abs(p) >= 1e6 ? `${(p / 1e6).toFixed(2)}M%` : Math.abs(p) >= 1e3 ? `${(p / 1e3).toFixed(2)}K%` : `${p.toFixed(2)}%`);
 const compact = (n: number | null, d = 1) => n == null ? "-" : n >= 1e9 ? `$${(n / 1e9).toFixed(d)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(d)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(d)}K` : `$${n.toFixed(2)}`;
 function price(n: number | null): string {
   if (n == null) return "-";
@@ -579,6 +582,11 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
   const onChart = useCallback((first: number, last: number) => setMove({ first, last }), []);
   const [hover, setHover] = useState<{ value: number; time: number } | null>(null);
   const onHover = useCallback((p: { value: number; time: number } | null) => setHover(p), []);
+  // Grand chiffre : capitalisation (par défaut, comme GMGN) ou prix, au choix et retenu
+  const [showMc, setShowMc] = useState(true);
+  useEffect(() => { try { if (localStorage.getItem("om_show_mc") === "0") setShowMc(false); } catch { /* ignore */ } }, []);
+  const toggleMc = () => setShowMc((v) => { try { localStorage.setItem("om_show_mc", v ? "0" : "1"); } catch { /* ignore */ } return !v; });
+  const ath = useAth(t?.pool, GT_NET[chain] ?? undefined);
 
   if (!t) return <div className="m-4 h-[70vh] animate-pulse rounded-3xl bg-muted/30" />;
 
@@ -661,33 +669,58 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
 
       <div className={`lg:grid lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:gap-5 ${isSol && mint !== SOL_MINT ? "lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_460px]" : "lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]"}`}>
         <div className="min-w-0 lg:overflow-y-auto lg:overscroll-contain lg:pb-8 lg:[scrollbar-width:thin]">
-          {/* Prix */}
-          <div className="flex items-start justify-between gap-3 px-4 pt-3">
-            <div className="min-w-0">
-              <p className="num whitespace-nowrap text-[36px] font-bold leading-none tracking-tight text-foreground lg:text-[clamp(22px,2vw,30px)]">{price(live)}</p>
-              {diff != null && diffPct != null && (
-                <p className={`num mt-2 text-[14px] font-semibold ${diff >= 0 ? "text-up" : "text-down"}`}>
-                  {diff >= 0 ? "▲" : "▼"} {price(Math.abs(diff))} ({pct(diffPct)}) <span className="font-normal text-muted-foreground">{rangeLabel}</span>
-                </p>
-              )}
-            </div>
-            <div className="shrink-0 text-right">
-              <p className="num text-[18px] font-bold text-foreground">{compact(mcapShown)}</p>
-              <p className="text-[14px] text-muted-foreground">{tr("Market cap")}</p>
-            </div>
-          </div>
+          {/* Capitalisation (ou prix), variation depuis le lancement, ATH avec sa barre */}
+          {(() => {
+            const kmc = t.mcap && t.price ? t.mcap / t.price : null;
+            const big = showMc && mcapShown ? compact(mcapShown) : price(live);
+            const athMc = ath && kmc ? ath.athPrice * kmc : null;
+            const sinceLaunch = ath && ath.launchPrice > 0 && live ? ((live - ath.launchPrice) / ath.launchPrice) * 100 : null;
+            const athPct = athMc && mcapShown ? (mcapShown / athMc) * 100 : null;
+            return (
+              <div className="flex items-start justify-between gap-3 px-4 pt-3">
+                <div className="min-w-0">
+                  <button onClick={toggleMc} className="flex items-center gap-1 text-[13px] font-semibold text-muted-foreground">
+                    {showMc ? "MC" : tr("Price")}<ArrowLeftRight className="size-3.5" />
+                  </button>
+                  <p className="num mt-0.5 flex items-baseline gap-2 whitespace-nowrap text-[34px] font-bold leading-none tracking-tight text-foreground lg:text-[clamp(22px,2vw,30px)]">
+                    {big}
+                    {sinceLaunch != null && !hover && <span className={`text-[14px] font-semibold ${sinceLaunch >= 0 ? "text-up" : "text-down"}`}>{sinceLaunch >= 0 ? "+" : ""}{compactPct(sinceLaunch)}</span>}
+                  </p>
+                  {diff != null && diffPct != null && (
+                    <p className={`num mt-2 text-[13px] font-semibold ${diff >= 0 ? "text-up" : "text-down"}`}>
+                      {diff >= 0 ? "▲" : "▼"} {pct(diffPct)} <span className="font-normal text-muted-foreground">{rangeLabel}</span>
+                    </p>
+                  )}
+                </div>
+                <div className="w-[38%] max-w-[180px] shrink-0 pt-5 text-right">
+                  {athMc ? (
+                    <>
+                      <p className="num text-[13px] text-muted-foreground">ATH <span className="font-bold text-foreground">{compact(athMc)}</span></p>
+                      {athPct != null && <AthBar pct={athPct} />}
+                    </>
+                  ) : (
+                    <>
+                      <p className="num text-[16px] font-bold text-foreground">{showMc ? price(live) : compact(mcapShown)}</p>
+                      <p className="text-[13px] text-muted-foreground">{showMc ? tr("Price") : tr("Market cap")}</p>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Infos du token sur une ligne (âge, réseaux, holders, top 10, dev, snipers, insiders, bundlers, LP, taxe…) */}
           <div className="mt-3 px-4"><TokenInsights t={t} chain={chain} mint={mint} /></div>
-          <div className="mt-3 hidden flex-wrap gap-x-6 gap-y-2 px-4 lg:flex">
-            {([[tr("24h change"), t.change24h == null ? "-" : `${t.change24h >= 0 ? "+" : "-"}${pct(t.change24h)}`], [tr("Volume 24h"), compact(t.volume24h, 2)], [tr("Liquidity"), compact(t.liquidity, 2)], [tr("Pool created"), t.createdAt ? new Date(t.createdAt).toLocaleDateString() : "-"]] as const).map(([k, v]) => (
+          {/* Bandeau des chiffres : défile sur mobile */}
+          <div className="scrollbar-none mt-3 flex gap-x-6 overflow-x-auto border-y border-border px-4 py-2.5 lg:flex-wrap lg:border-0 lg:py-0">
+            {([[tr("Pool info"), compact(t.liquidity, 2)], [tr("Volume 24h"), compact(t.volume24h, 2)], [tr("24h change"), t.change24h == null ? "-" : `${t.change24h >= 0 ? "+" : "-"}${pct(t.change24h)}`], ...(t.txns1h ? [[tr("1h TXs"), `${t.txns1h.buys + t.txns1h.sells}`] as const] : []), [tr("Pool created"), t.createdAt ? new Date(t.createdAt).toLocaleDateString() : "-"]] as const).map(([k, v]) => (
               <div key={k} className="shrink-0"><p className="whitespace-nowrap text-[12px] text-muted-foreground">{k}</p><p className={`num text-[14px] font-semibold ${k === tr("24h change") && t.change24h != null ? (t.change24h >= 0 ? "text-up" : "text-down") : "text-foreground"}`}>{v}</p></div>
             ))}
           </div>
           {/* Graphique */}
           {desk && t.pool ? (
             <div className="mt-4 h-[560px] overflow-hidden">
-              <ProChart mint={mint} chain={chain} pool={t.pool} title={`${t.symbol}`} network={GT_NET[chain] ?? chain} mcapPerPrice={t.mcap && t.price ? t.mcap / t.price : null}
+              <ProChart showMc={showMc} mint={mint} chain={chain} pool={t.pool} title={`${t.symbol}`} network={GT_NET[chain] ?? chain} mcapPerPrice={t.mcap && t.price ? t.mcap / t.price : null}
                 onLevel={(p, label) => {
                   if (!isSol) { toast.error(tr("Limit orders are available on Solana tokens.")); return; }
                   const cur = live ?? t.price ?? 0;
@@ -700,9 +733,13 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
                   openLimit();
                 }} />
             </div>
+          ) : mode === "candle" && t.pool ? (
+            <div className="mt-3 h-[540px] overflow-hidden">
+              <ProChart compact showMc={showMc} mint={mint} chain={chain} pool={t.pool} title={`${t.symbol}`} network={GT_NET[chain] ?? chain} mcapPerPrice={t.mcap && t.price ? t.mcap / t.price : null} />
+            </div>
           ) : <div className="mt-4">{t.pool || t.price ? <TerminalLineChart mint={mint} chain={chain} pool={t.pool} range={range} mode={mode} marks={showTrades ? marks : null} onChange={onChart} onHover={onHover} network={GT_NET[chain] ?? chain} fallbackPrice={t.price} /> : <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">{tr("Chart unavailable")}</div>}</div>}
           <div className={`items-center justify-center gap-1 px-4 py-2 ${desk && t.pool ? "hidden" : "flex"}`}>
-            {T_RANGES.map((r) => (
+            {!(mode === "candle" && t.pool) && T_RANGES.map((r) => (
               <button key={r} onClick={() => setRange(r)} className={`rounded-lg px-3 py-1.5 text-[13px] font-semibold ${range === r ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                 {r === "LIVE" ? <span className="flex items-center gap-1">LIVE<span className="size-1.5 rounded-full bg-up" /></span> : r}
               </button>

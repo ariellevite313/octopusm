@@ -11,10 +11,20 @@ import { CandlePulse, useCandlePulse } from "./chart-shake";
 import { Maximize2, Minimize2, MousePointer2, Minus, TrendingUp, Trash2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
+import { bias, boll, candlesFromTrades, ema, kdj, macd, rsi, sar, sma as smaPts, stochRsi } from "@/lib/indicators";
 
-export type ProTf = "1m" | "5m" | "15m" | "1H" | "4H" | "1D";
-export const PRO_TFS: ProTf[] = ["1m", "5m", "15m", "1H", "4H", "1D"];
-const TF: Record<ProTf, [string, number]> = { "1m": ["minute", 1], "5m": ["minute", 5], "15m": ["minute", 15], "1H": ["hour", 1], "4H": ["hour", 4], "1D": ["day", 1] };
+export type ProTf = "1s" | "30s" | "1m" | "5m" | "15m" | "1H" | "4H" | "1D";
+export const PRO_TFS: ProTf[] = ["1s", "30s", "1m", "5m", "15m", "1H", "4H", "1D"];
+/** Intervalles montrés directement sur mobile, les autres sont dans « Plus » */
+const MAIN_TFS: ProTf[] = ["1s", "30s", "1m", "1H"];
+const TF: Record<Exclude<ProTf, "1s" | "30s">, [string, number]> = { "1m": ["minute", 1], "5m": ["minute", 5], "15m": ["minute", 15], "1H": ["hour", 1], "4H": ["hour", 4], "1D": ["day", 1] };
+const SEC: Partial<Record<ProTf, number>> = { "1s": 1, "30s": 30 };
+
+type Overlay = "MA" | "EMA" | "BOLL" | "SAR";
+type Sub = "VOL" | "MACD" | "KDJ" | "RSI" | "StochRSI" | "BIAS";
+const OVERLAYS: Overlay[] = ["MA", "EMA", "BOLL", "SAR"];
+const SUBS: Sub[] = ["VOL", "MACD", "KDJ", "RSI", "StochRSI", "BIAS"];
+const C1 = "#f2a93b", C2 = "#e879f9", C3 = "#8b5cf6";
 
 export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1] as const;
 const FIB_COLORS = ["#9ca3af", "#ef4444", "#f59e0b", "#22c55e", "currentColor", "#3b82f6", "#9ca3af"];
@@ -24,8 +34,17 @@ type P = { t: number; p: number };
 export type Drawing = { id: string; kind: "fib"; a: P; b: P } | { id: string; kind: "trend"; a: P; b: P } | { id: string; kind: "hline"; p: number };
 type Tool = "cursor" | "hline" | "trend" | "fib";
 
-async function loadBars(pool: string, tf: ProTf, net: string): Promise<Bar[]> {
-  const [unit, agg] = TF[tf];
+/** Bougies à la seconde : construites à partir des derniers trades du token */
+async function loadSecondBars(pool: string, mint: string, net: string, sec: number): Promise<Bar[]> {
+  const r = await fetch(`/api/terminal/live-trades?network=${net}&pool=${encodeURIComponent(pool)}&mint=${encodeURIComponent(mint)}`);
+  if (!r.ok) return [];
+  const j = (await r.json()) as { trades?: { price: number; t: number; usd: number }[] };
+  return candlesFromTrades(j.trades ?? [], sec);
+}
+
+async function loadBars(pool: string, tf: ProTf, net: string, mint: string): Promise<Bar[]> {
+  if (SEC[tf]) return loadSecondBars(pool, mint, net, SEC[tf]!);
+  const [unit, agg] = TF[tf as keyof typeof TF];
   const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/${unit}?aggregate=${agg}&limit=300&currency=usd`);
   if (!r.ok) return [];
   const j = (await r.json()) as { data?: { attributes?: { ohlcv_list?: number[][] } } };
@@ -42,27 +61,23 @@ export function fmtP(p: number): string {
   return p.toFixed(Math.min(14, Math.max(3, 3 - Math.floor(Math.log10(p)))));
 }
 const fmtMc = (v: number) => (v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${v.toFixed(0)}`);
+/** Axe en capitalisation, comme GMGN : 676.65K, 1.52M */
+const fmtAxisMc = (v: number) => (v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(2)}K` : v.toFixed(2));
 
 /** Prix d'un niveau de Fibonacci : 0 au point haut, 1 au point bas (retracement d'une hausse), ou l'inverse si le tracé descend */
 export function fibPrice(a: number, b: number, level: number): number { return b - (b - a) * level; }
 
-function sma(bars: Bar[], n: number) {
-  const out: { time: number; value: number }[] = [];
-  let s = 0;
-  for (let i = 0; i < bars.length; i++) {
-    s += bars[i].close;
-    if (i >= n) s -= bars[i - n].close;
-    if (i >= n - 1) out.push({ time: bars[i].time, value: s / n });
-  }
-  return out;
-}
 
 const KEY = (mint: string) => `om-draw:${mint}`;
 function readDrawings(mint: string): Drawing[] { try { const v = JSON.parse(localStorage.getItem(KEY(mint)) ?? "[]"); return Array.isArray(v) ? v.slice(0, 30) : []; } catch { return []; } }
 function writeDrawings(mint: string, d: Drawing[]) { try { localStorage.setItem(KEY(mint), JSON.stringify(d.slice(0, 30))); } catch { /* stockage indisponible */ } }
 
-export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, onLevel, title }: {
+export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, onLevel, title, compact = false, showMc = false }: {
   mint: string; pool: string; network?: string;
+  /** mobile : sans barre d'outils de dessin, intervalles rares dans « Plus » */
+  compact?: boolean;
+  /** axe et repères en capitalisation au lieu du prix */
+  showMc?: boolean;
   /** chaîne OM (solana, base…) : la dernière bougie vibre à chaque achat */
   chain?: string;
   /** nom affiché en plein écran (ex. « SOL ») */
@@ -94,6 +109,19 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
   const api = useRef<{ chart: any; series: any; bars: Bar[] } | null>(null);
   const pulse = useCandlePulse(mint, chain ?? (network === "solana" ? "solana" : null), useCallback(() => (api.current ? { chart: api.current.chart, series: api.current.series } : null), []));
   const [tf, setTfState] = useState<ProTf>("1H");
+  const [overlay, setOverlayState] = useState<Overlay | null>("MA");
+  const [sub, setSubState] = useState<Sub | null>("VOL");
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    try {
+      const o = localStorage.getItem("om-pro-ov"), u = localStorage.getItem("om-pro-sub");
+      if (o) setOverlayState(o === "none" ? null : (OVERLAYS.includes(o as Overlay) ? (o as Overlay) : "MA"));
+      if (u) setSubState(u === "none" ? null : (SUBS.includes(u as Sub) ? (u as Sub) : "VOL"));
+    } catch { /* stockage indisponible */ }
+  }, []);
+  const setOverlay = (v: Overlay) => { const n = overlay === v ? null : v; setOverlayState(n); try { localStorage.setItem("om-pro-ov", n ?? "none"); } catch { /* stockage indisponible */ } };
+  const setSub = (v: Sub) => { const n = sub === v ? null : v; setSubState(n); try { localStorage.setItem("om-pro-sub", n ?? "none"); } catch { /* stockage indisponible */ } };
+  const k = showMc && mcapPerPrice && mcapPerPrice > 0 ? mcapPerPrice : null;
   useEffect(() => { try { const v = localStorage.getItem("om-pro-tf") as ProTf | null; if (v && PRO_TFS.includes(v)) setTfState(v); } catch { /* stockage indisponible */ } }, []);
   const setTf = (v: ProTf) => { setTfState(v); try { localStorage.setItem("om-pro-tf", v); } catch { /* stockage indisponible */ } };
   const [state, setState] = useState<"load" | "ok" | "empty">("load");
@@ -121,43 +149,85 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let chart: any = null;
     setState("load");
+    let timer: ReturnType<typeof setInterval> | null = null;
     (async () => {
       try {
-        const [bars, lw] = await Promise.all([loadBars(pool, tf, network).catch(() => []), import("lightweight-charts")]);
+        const [bars, lw] = await Promise.all([loadBars(pool, tf, network, mint).catch(() => []), import("lightweight-charts")]);
         if (dead || !box.current) return;
         if (bars.length < 2) { setState("empty"); return; }
         const dark = document.documentElement.classList.contains("dark");
         const text = dark ? "#8b8b94" : "#71717a", grid = dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)";
+        const fmt = (p: number) => (k ? fmtAxisMc(p * k) : fmtP(p));
         chart = lw.createChart(box.current, {
           width: box.current.clientWidth, height: box.current.clientHeight,
-          layout: { background: { type: lw.ColorType.Solid, color: "transparent" }, textColor: text, fontSize: 11, attributionLogo: false },
+          layout: { background: { type: lw.ColorType.Solid, color: "transparent" }, textColor: text, fontSize: 11, attributionLogo: false, panes: { separatorColor: grid } },
           grid: { vertLines: { color: grid }, horzLines: { color: grid } },
-          rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.24 } },
-          timeScale: { borderVisible: false, timeVisible: tf !== "1D", secondsVisible: false, rightOffset: 6 },
+          rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.06 } },
+          timeScale: { borderVisible: false, timeVisible: tf !== "1D", secondsVisible: !!SEC[tf], rightOffset: 6 },
           crosshair: { mode: 0 },
         });
         const series = chart.addSeries(lw.CandlestickSeries, {
           upColor: "#22c55e", downColor: "#ef4444", wickUpColor: "#22c55e", wickDownColor: "#ef4444", borderVisible: false,
-          priceFormat: { type: "custom", formatter: fmtP, minMove: 1e-10 },
+          priceFormat: { type: "custom", formatter: fmt, minMove: 1e-10 },
         });
-        series.setData(bars.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
-        const vol = chart.addSeries(lw.HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
-        chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
-        vol.setData(bars.map((b) => ({ time: b.time, value: b.volume, color: b.close >= b.open ? "rgba(34,197,94,0.45)" : "rgba(239,68,68,0.45)" })));
-        for (const [n, color] of [[7, "#f2c14e"], [25, "#d946ef"], [99, "#22d3ee"]] as const) {
-          if (bars.length > n) chart.addSeries(lw.LineSeries, { color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }).setData(sma(bars, n));
+        const line = (color: string, pane = 0, extra: object = {}) => chart.addSeries(lw.LineSeries, { color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, ...extra }, pane);
+        // Courbes de l'indicateur choisi sur le prix, et du panneau du bas
+        const ov: { s: unknown; f: (b: Bar[]) => { time: number; value: number }[] }[] = [];
+        if (overlay === "MA") for (const [n, c] of [[7, C1], [25, C2], [99, C3]] as const) ov.push({ s: line(c), f: (b) => smaPts(b, n) });
+        if (overlay === "EMA") for (const [n, c] of [[7, C1], [25, C2], [99, C3]] as const) ov.push({ s: line(c), f: (b) => ema(b, n) });
+        if (overlay === "BOLL") { ov.push({ s: line(C1), f: (b) => boll(b).mid }); ov.push({ s: line(C2), f: (b) => boll(b).up }); ov.push({ s: line(C3), f: (b) => boll(b).lo }); }
+        if (overlay === "SAR") ov.push({ s: line(C2, 0, { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1.5 }), f: (b) => sar(b) });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const sp: { s: any; f: (b: Bar[]) => { time: number; value: number; color?: string }[] }[] = [];
+        if (sub === "VOL") sp.push({ s: chart.addSeries(lw.HistogramSeries, { priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false }, 1), f: (b) => b.map((x) => ({ time: x.time, value: x.volume, color: x.close >= x.open ? "rgba(34,197,94,0.5)" : "rgba(239,68,68,0.5)" })) });
+        if (sub === "MACD") {
+          sp.push({ s: chart.addSeries(lw.HistogramSeries, { lastValueVisible: false, priceLineVisible: false }, 1), f: (b) => macd(b).hist.map((p) => ({ ...p, color: p.value >= 0 ? "rgba(34,197,94,0.6)" : "rgba(239,68,68,0.6)" })) });
+          sp.push({ s: line(C1, 1), f: (b) => macd(b).dif }); sp.push({ s: line(C2, 1), f: (b) => macd(b).dea });
         }
-        chart.timeScale().fitContent();
+        if (sub === "KDJ") { sp.push({ s: line(C1, 1), f: (b) => kdj(b).K }); sp.push({ s: line(C2, 1), f: (b) => kdj(b).D }); sp.push({ s: line(C3, 1), f: (b) => kdj(b).J }); }
+        if (sub === "RSI") { sp.push({ s: line(C2, 1), f: (b) => rsi(b, 14) }); sp.push({ s: line(C1, 1), f: (b) => rsi(b, 6) }); }
+        if (sub === "StochRSI") { sp.push({ s: line(C1, 1), f: (b) => stochRsi(b).K }); sp.push({ s: line(C2, 1), f: (b) => stochRsi(b).D }); }
+        if (sub === "BIAS") for (const [n, c] of [[6, C1], [12, C2], [24, C3]] as const) sp.push({ s: line(c, 1), f: (b) => bias(b, n) });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const markers = (lw as any).createSeriesMarkers ? (lw as any).createSeriesMarkers(series, []) : null;
+
+        const fill = (b: Bar[]) => {
+          series.setData(b.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          for (const o of ov) (o.s as any).setData(o.f(b));
+          for (const o of sp) o.s.setData(o.f(b));
+          // Plus haut et plus bas affichés sur les bougies
+          if (markers && b.length) {
+            let hi = 0, lo = 0;
+            b.forEach((x, i) => { if (x.high > b[hi].high) hi = i; if (x.low < b[lo].low) lo = i; });
+            const col = dark ? "#d4d4d8" : "#52525b";
+            const m = [
+              { time: b[hi].time, position: "aboveBar", shape: "arrowDown", color: col, size: 0.6, text: fmt(b[hi].high) },
+              { time: b[lo].time, position: "belowBar", shape: "arrowUp", color: col, size: 0.6, text: fmt(b[lo].low) },
+            ].sort((x, y) => x.time - y.time);
+            markers.setMarkers(hi === lo ? [m[0]] : m);
+          }
+          if (api.current) api.current.bars = b;
+        };
         api.current = { chart, series, bars };
+        fill(bars);
+        try { if (sp.length) chart.panes()[1]?.setHeight(Math.round(box.current.clientHeight * 0.24)); } catch { /* panneau absent */ }
+        chart.timeScale().fitContent();
         chart.timeScale().subscribeVisibleLogicalRangeChange(redraw);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         chart.subscribeCrosshairMove((param: any) => {
+          const cur = api.current?.bars ?? bars;
           const i = param?.logical != null ? Math.round(param.logical) : -1;
-          setLegend(i >= 0 && i < bars.length ? bars[i] : null);
+          setLegend(i >= 0 && i < cur.length ? cur[i] : null);
         });
         setLegend(null);
         setState("ok");
         setTimeout(redraw, 0);
+        // Bougies à la seconde : mises à jour toutes les 5 secondes
+        if (SEC[tf]) timer = setInterval(() => {
+          if (document.visibilityState !== "visible") return;
+          loadSecondBars(pool, mint, network, SEC[tf]!).then((nb) => { if (!dead && nb.length >= 2) fill(nb); }).catch(() => {});
+        }, 5000);
       } catch (e) { console.error("[pro-chart]", e); if (!dead) setState("empty"); }
     })();
     let lastW = 0;
@@ -170,8 +240,8 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
       redraw();
     });
     ro.observe(box.current);
-    return () => { dead = true; ro.disconnect(); api.current = null; try { chart?.remove(); } catch { /* déjà retiré */ } };
-  }, [pool, tf, network, redraw]);
+    return () => { dead = true; if (timer) clearInterval(timer); ro.disconnect(); api.current = null; try { chart?.remove(); } catch { /* déjà retiré */ } };
+  }, [pool, tf, network, redraw, mint, overlay, sub, k]);
 
   // Conversions temps/prix <-> écran (le temps est interpolé entre les bougies : les tracés suivent tous les intervalles)
   const xOf = (t: number): number | null => {
@@ -248,10 +318,24 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
     <div ref={root} className={`flex h-full flex-col bg-background ${full ? "fixed inset-0 z-[120]" : ""}`}>
       <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
         {full && title && <span className="mr-2 pl-1 text-[14px] font-bold text-foreground">{title}</span>}
-        {PRO_TFS.map((k) => (
-          <button key={k} onClick={() => setTf(k)} className={`rounded-md px-2.5 py-1 text-[12px] font-semibold ${tf === k ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{k}</button>
+        {(compact ? MAIN_TFS : PRO_TFS).map((k) => (
+          <button key={k} onClick={() => { setTf(k); setMore(false); }} className={`rounded-md px-2.5 py-1 text-[12px] font-semibold ${tf === k ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{k}</button>
         ))}
-        {legend && (
+        {compact && (
+          <span className="relative">
+            <button onClick={() => setMore((v) => !v)} className={`rounded-md px-2.5 py-1 text-[12px] font-semibold ${!MAIN_TFS.includes(tf) ? "bg-muted text-foreground" : "text-muted-foreground"}`}>
+              {!MAIN_TFS.includes(tf) ? tf : tr("More")} ▾
+            </button>
+            {more && (
+              <span className="absolute left-0 top-full z-20 mt-1 flex flex-col rounded-xl border border-border bg-background p-1 shadow-lg">
+                {PRO_TFS.filter((x) => !MAIN_TFS.includes(x)).map((x) => (
+                  <button key={x} onClick={() => { setTf(x); setMore(false); }} className={`rounded-lg px-4 py-1.5 text-left text-[12px] font-semibold ${tf === x ? "bg-muted" : ""}`}>{x}</button>
+                ))}
+              </span>
+            )}
+          </span>
+        )}
+        {legend && !compact && (
           <span className="num ml-3 truncate text-[11px] text-muted-foreground">
             O <span className={legend.close >= legend.open ? "text-up" : "text-down"}>{fmtP(legend.open)}</span>{" "}
             H <span className={legend.close >= legend.open ? "text-up" : "text-down"}>{fmtP(legend.high)}</span>{" "}
@@ -260,7 +344,6 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
           </span>
         )}
         <span className="ml-auto flex items-center gap-2 text-[11px] font-semibold">
-          <span style={{ color: "#f2c14e" }}>MA 7</span><span style={{ color: "#d946ef" }}>MA 25</span><span style={{ color: "#22d3ee" }}>MA 99</span>
           <button onClick={toggleFull} title={full ? tr("Exit full screen") : tr("Full screen")} aria-label={full ? tr("Exit full screen") : tr("Full screen")}
             className="ml-1 flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
             {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -269,7 +352,7 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
       </div>
       <div className="flex min-h-0 flex-1">
         {/* Outils de dessin */}
-        <div className="flex w-11 shrink-0 flex-col items-center gap-1.5 border-r border-border py-2">
+        <div className={`w-11 shrink-0 flex-col items-center gap-1.5 border-r border-border py-2 ${compact ? "hidden" : "flex"}`}>
           {([["cursor", MousePointer2, tr("Cursor")], ["hline", Minus, tr("Horizontal line")], ["trend", TrendingUp, tr("Trend line")], ["fib", null, tr("Fib retracement")]] as const).map(([k, Icon, label]) => (
             <button key={k} onClick={() => { setTool(k); setPending(null); }} title={label} aria-label={label} aria-pressed={tool === k}
               className={`flex size-8 items-center justify-center rounded-lg ${tool === k ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
@@ -322,6 +405,16 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
             </div>
           )}
         </div>
+      </div>
+      {/* Indicateurs : un sur le prix, un dans le panneau du bas (un 2e appui les retire) */}
+      <div className="scrollbar-none flex items-center gap-0.5 overflow-x-auto border-t border-border px-1.5 py-1">
+        {OVERLAYS.map((o) => (
+          <button key={o} onClick={() => setOverlay(o)} className={`shrink-0 rounded-md px-2.5 py-1 text-[12px] font-semibold ${overlay === o ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{o}</button>
+        ))}
+        <span className="mx-1 h-4 w-px shrink-0 bg-border" />
+        {SUBS.map((o) => (
+          <button key={o} onClick={() => setSub(o)} className={`shrink-0 rounded-md px-2.5 py-1 text-[12px] font-semibold ${sub === o ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{o}</button>
+        ))}
       </div>
       {drawings.some((d) => d.kind === "fib") && (
         <p className="border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">{tr("Click a Fibonacci level or a line to set your limit order there.")}</p>
