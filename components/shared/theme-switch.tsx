@@ -26,7 +26,11 @@ export function ThemeSwitchRail() {
       onClick={() => setTheme(isDark ? "light" : "dark")}
       className="flex size-11 items-center justify-center rounded-2xl text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
     >
-      {mounted ? (isDark ? <Sun className="size-[20px]" strokeWidth={1.75} /> : <Moon className="size-[20px]" strokeWidth={1.75} />) : <span className="size-[20px]" />}
+      {/* Soleil et lune qui tournent l'un dans l'autre (UI Moments, Theme Switch) */}
+      <span className="relative grid size-[20px]">
+        <Sun className="size-[20px] transition-[opacity,rotate,scale] duration-500" style={{ gridArea: "1 / 1", opacity: mounted && isDark ? 1 : 0, rotate: mounted && isDark ? "0deg" : "-90deg", scale: mounted && isDark ? "1" : ".4" }} strokeWidth={1.75} />
+        <Moon className="size-[20px] transition-[opacity,rotate,scale] duration-500" style={{ gridArea: "1 / 1", opacity: mounted && !isDark ? 1 : 0, rotate: mounted && !isDark ? "0deg" : "90deg", scale: mounted && !isDark ? "1" : ".4" }} strokeWidth={1.75} />
+      </span>
     </button>
   );
 }

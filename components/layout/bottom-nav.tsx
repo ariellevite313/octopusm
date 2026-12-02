@@ -82,11 +82,18 @@ export function BottomNav() {
   if (!mounted) return null;
 
   const cls = (active: boolean) =>
-    `flex h-14 flex-1 items-center justify-center rounded-full transition-colors ${active ? "nav-pill-active text-foreground" : "text-muted-foreground hover:text-foreground"}`;
+    `relative z-[1] flex h-14 flex-1 items-center justify-center rounded-full transition-colors ${active ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`;
   const profileActive = !!walletAddress && pathname.toLowerCase() === `/profile/${walletAddress.toLowerCase()}`;
+  // Pastille qui glisse jusqu'à l'onglet actif (UI Moments, Tab Bar)
+  const n = NAV[section].length + 1;
+  const activeIdx = profileActive ? n - 1 : NAV[section].findIndex((it) => it.active(pathname));
 
   return (
     <nav ref={navRef} className="fixed inset-x-4 bottom-4 z-40 flex gap-1 p-1.5 md:hidden nav-pill" style={{ marginBottom: android ? "0px" : "env(safe-area-inset-bottom, 0px)" }}>
+      {activeIdx >= 0 && (
+        <span aria-hidden className="nav-pill-active pointer-events-none absolute bottom-1.5 top-1.5 rounded-full transition-transform duration-[420ms]"
+          style={{ left: 6, width: `calc((100% - 12px - ${(n - 1) * 4}px) / ${n})`, transform: `translateX(calc(${activeIdx} * (100% + 4px)))`, transitionTimingFunction: "cubic-bezier(.2,.9,.3,1.12)" }} />
+      )}
       {NAV[section].map(({ label, href, icon: Icon, active }) => {
         const on = active(pathname);
         return (

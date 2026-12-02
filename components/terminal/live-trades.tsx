@@ -8,6 +8,7 @@ import { EXTRA_EXPLORERS, GT_NET, type TerminalChain } from "@/lib/terminal";
 import type { LiveTrade } from "@/app/api/terminal/live-trades/route";
 import { onTokenTrade, solUsd } from "@/lib/pumpportal";
 import { TOKEN_TRADE } from "./chart-shake";
+import { Segmented } from "@/components/motion/moments";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const usd = (n: number) => (n > 0 && n < 0.01 ? "<$0.01" : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(n < 10 ? 2 : 0)}`);
@@ -109,13 +110,7 @@ export function LiveTrades({ chain, pool, mint }: { chain: TerminalChain; pool: 
   return (
     <div>
       <div className="flex items-center justify-between gap-2 pb-2">
-        <div className="flex overflow-hidden rounded-lg border border-border text-[12px] font-semibold">
-          {(["all", "buy", "sell"] as const).map((k) => (
-            <button key={k} onClick={() => setSide(k)} className={`px-2.5 py-1 ${side === k ? "bg-foreground text-background" : "text-muted-foreground"}`}>
-              {k === "all" ? tr("All") : k === "buy" ? tr("Buys") : tr("Sells")}
-            </button>
-          ))}
-        </div>
+        <Segmented size="sm" value={side} onChange={setSide} options={[{ value: "all", label: tr("All") }, { value: "buy", label: tr("Buys") }, { value: "sell", label: tr("Sells") }]} />
         <p className="num text-[12px] text-muted-foreground"><span className="text-up">{usd(buys)}</span> / <span className="text-down">{usd(sells)}</span></p>
       </div>
       <div className="flex items-center gap-2 pb-2">

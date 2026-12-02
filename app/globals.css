@@ -910,3 +910,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 @media (prefers-reduced-motion: reduce) {
   .oma * { animation: none !important; }
 }
+
+/* Points de chargement (components/motion/moments.tsx) */
+@keyframes om-pulse-dot { 0%, 100% { opacity: .25; transform: scale(.75); } 50% { opacity: 1; transform: scale(1); } }

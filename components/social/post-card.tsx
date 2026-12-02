@@ -1,5 +1,6 @@
 "use client";
 
+import { BurstHeart } from "@/components/motion/moments";
 import { avatarOr } from "@/lib/default-avatar";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -309,7 +310,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
       </span>
       <span className="flex shrink-0 items-center gap-1">
         <button onClick={like} aria-label={tr("Like")} className="flex items-center">
-          <Heart className={`size-[24px] ${post.liked_by_me ? "fill-[#f43f5e] text-[#f43f5e]" : "text-foreground"}`} strokeWidth={post.liked_by_me ? 0 : 1.9} />
+          <BurstHeart liked={!!post.liked_by_me} size={24} className="text-foreground" />
         </button>
         {count(post.like_count, () => setSupporters("likes"))}
       </span>

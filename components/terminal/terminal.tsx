@@ -45,6 +45,7 @@ import { TokenPredictions } from "./token-predictions";
 import { AdvFiltersForm, useAdvFilters } from "./advanced-filters";
 import { ShareSheet, TOKEN_PERKS } from "@/components/shared/share-sheet";
 import { AthBar, useAth } from "@/components/terminal/mc-ath";
+import { CopyGlyph, swingBell } from "@/components/motion/moments";
 import { OrdersTab, TradersTab } from "@/components/terminal/token-tabs";
 import { TerminalLineChart, T_RANGES, type ChartMark, type ChartMode, type TRange } from "./line-chart";
 import { Mirage } from "@/components/shared/mirage";
@@ -433,7 +434,7 @@ function BalanceCard() {
           <div className="mt-3 break-all rounded-2xl bg-muted p-4 font-mono text-[14px] text-foreground">{walletAddress}</div>
           <button onClick={() => navigator.clipboard.writeText(walletAddress).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
             className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-foreground font-bold text-background">
-            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? tr("Copied") : tr("Copy address")}
+            <CopyGlyph done={!!copied} className="size-4" />{copied ? tr("Copied") : tr("Copy address")}
           </button>
           <p className="mt-3 text-xs text-muted-foreground">{tr("Only send tokens on the Solana network. Funds sent from another network can be lost.")}</p>
         </Sheet>
@@ -640,7 +641,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
           <p className="flex items-center gap-1.5 text-[18px] font-bold text-foreground"><span className="truncate">{t.symbol}</span>{(t.verified || info?.verified) && <Tick className="size-5" />}{isRug(t) && <span className="shrink-0 rounded-md bg-[#dc2626] px-1.5 py-0.5 text-[10px] font-extrabold leading-none tracking-wide text-white">RUG</span>}</p>
           <button onClick={() => navigator.clipboard.writeText(mint).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
             className="flex max-w-full items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
-            <span className="truncate">{t.name}</span>{copied ? <Check className="size-3 shrink-0" /> : <Copy className="size-3 shrink-0" />}
+            <span className="truncate">{t.name}</span><CopyGlyph done={!!copied} className="size-3 shrink-0" />
           </button>
         </div>
         {scrolled ? (
@@ -665,7 +666,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
               <Star className={`size-[22px] ${fav ? "fill-foreground text-foreground" : ""}`} />
             </button>
             {GT_NET[chain] && chain !== "arc" && mint !== SOL_MINT && (
-              <button onClick={() => (isAuthenticated ? setSheet("alert") : window.dispatchEvent(new CustomEvent("open-wallet-connect")))} aria-label={tr("Price alert")} className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"><Bell className="size-[21px]" /></button>
+              <button onClick={(e) => { swingBell(e.currentTarget); if (isAuthenticated) setSheet("alert"); else window.dispatchEvent(new CustomEvent("open-wallet-connect")); }} aria-label={tr("Price alert")} className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"><Bell className="size-[21px]" /></button>
             )}
             {!t.soon && (
               <button onClick={() => setBoosting(true)} aria-label={tr("Boost")} title={tr("Boost")} className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"><Rocket className="size-[21px]" /></button>

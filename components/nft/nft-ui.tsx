@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Heart, X } from "lucide-react";
+import { X } from "lucide-react";
+import { BurstHeart, RollingNumber } from "@/components/motion/moments";
 import { SolanaMark } from "@/components/shared/solana-mark";
 
 export type Cur = "SOL" | "USDC";
@@ -41,8 +42,8 @@ export function LikeButton({ mint, liked, likes, className = "" }: { mint: strin
       aria-label="Like"
       className={`flex h-9 items-center gap-1.5 rounded-full bg-black/65 pl-2.5 pr-3 text-[12px] font-bold text-white backdrop-blur-md ${className}`}
     >
-      <Heart className="size-[16px]" fill={l.liked ? "currentColor" : "none"} strokeWidth={2.2} />
-      <span className="num">{l.likes}</span>
+      <BurstHeart liked={l.liked} size={16} color="#f43f5e" strokeWidth={2.2} />
+      <RollingNumber value={l.likes} className="num" />
     </button>
   );
 }
@@ -77,7 +78,7 @@ export function NftCard({ href, mint, image, name, collection, price, sub, likes
           </Link>
           <div className="scrollbar-none mt-2.5 flex gap-1.5 overflow-x-auto">
             <button onClick={() => void l.toggle()} aria-label="Like" className={pill}>
-              <Heart className="size-3.5" fill={l.liked ? "currentColor" : "none"} strokeWidth={2.4} /><span className="num">{l.likes}</span>
+              <BurstHeart liked={l.liked} size={14} color="#f43f5e" strokeWidth={2.4} /><RollingNumber value={l.likes} className="num" />
             </button>
             {cur && <span className={pill}>{cur}</span>}
             {standard && <span className={pill}>{standard === "core" ? "Core" : "NFT"}</span>}

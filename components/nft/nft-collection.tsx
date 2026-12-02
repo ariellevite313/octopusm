@@ -17,6 +17,7 @@ import { Mirage } from "@/components/shared/mirage";
 import { nftTx } from "@/lib/nft/client";
 import { ANIMS, type AnimId } from "@/lib/profile-anims";
 import { ProfileAnim } from "@/components/profile/profile-anim";
+import { RollingNumber } from "@/components/motion/moments";
 import { CurIcon, NftCard, Sheet, fmtPrice } from "@/components/nft/nft-ui";
 
 type Listing = { id: string; mint: string; seller: string; price: number; currency: string; name: string | null; image: string | null; likes: number; liked: boolean };
@@ -206,7 +207,7 @@ export function NftCollection({ id }: { id: string }) {
           <div className="mx-auto flex max-w-xl items-center gap-2 rounded-full border border-border bg-background/95 p-2 shadow-xl backdrop-blur-md">
             <div className="flex h-12 items-center rounded-full border border-border">
               <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label={tr("Less")} className="flex size-12 items-center justify-center"><Minus className="size-4" /></button>
-              <span className="num w-6 text-center text-[16px] font-bold">{qty}</span>
+              <RollingNumber value={qty} className="num w-6 justify-center text-center text-[16px] font-bold" />
               <button onClick={() => setQty((q) => Math.min(Math.min(10, floorList.length), q + 1))} aria-label={tr("More")} className="flex size-12 items-center justify-center"><Plus className="size-4" /></button>
             </div>
             <button onClick={buyFloor} disabled={!!buying} className="flex h-12 flex-1 items-center justify-between rounded-full bg-foreground pl-5 pr-2 text-background">

@@ -5,6 +5,7 @@
  * et mes NFT (mettre en vente, retirer, voir les offres reçues).
  */
 import { useCallback, useEffect, useState } from "react";
+import { Segmented } from "@/components/motion/moments";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { toast } from "sonner";
@@ -63,13 +64,7 @@ export function NftView() {
         <h1 className="flex items-center gap-2 text-[28px] font-bold tracking-tight">{tr("NFT")}<SolanaMark className="size-6" /></h1>
       </div>
 
-      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1">
-        {(["market", "hot", "mine"] as const).map((k) => (
-          <button key={k} onClick={() => setTab(k)} className={`rounded-xl py-2.5 text-sm font-bold ${tab === k ? "bg-background text-foreground" : "text-muted-foreground"}`}>
-            {k === "market" ? tr("For sale") : k === "hot" ? tr("Popular") : tr("My NFTs")}
-          </button>
-        ))}
-      </div>
+      <Segmented value={tab} onChange={setTab} options={[{ value: "market", label: tr("For sale") }, { value: "hot", label: tr("Popular") }, { value: "mine", label: tr("My NFTs") }]} />
 
       {tab === "market" && (
         <>
