@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart2, LayoutGrid, MessageSquare, Trophy, User } from "lucide-react";
+import { BarChart2, MessageSquare, Trophy, User } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/providers/auth-provider";
 import { getWalletProfile } from "@/services/wallet-service";
@@ -18,12 +18,21 @@ type Section = "launchpad" | "predict";
 type Item = { label: string; href: string; icon: typeof BarChart2; active: (p: string) => boolean };
 
 const isLaunchpadPath = (p: string) =>
-  p === "/launchpad" || p.startsWith("/launchpad/") || p.startsWith("/dashboard/launchpad") || p === "/leaderboard/launchpad";
+  p === "/terminal" || p.startsWith("/terminal/") || p === "/launchpad" || p.startsWith("/launchpad/") || p.startsWith("/dashboard/launchpad") || p === "/leaderboard/launchpad";
 const isPredictPath = (p: string) =>
   p === "/prediction" || p.startsWith("/prediction/") || p.startsWith("/pools") || p.startsWith("/crypto") ||
   p.startsWith("/updown") || p === "/leaderboard/predictions" || p.startsWith("/archive") || p.startsWith("/dashboard/predictions");
 
-const TOKENS: Item = { label: T("Tokens"), href: "/launchpad", icon: LayoutGrid, active: (p) => p === "/launchpad" || (p.startsWith("/launchpad/") && !p.startsWith("/launchpad/create")) };
+/** Icône du Terminal (même dessin que dans l'en-tête) */
+function TerminalIcon({ className, strokeWidth = 1.75 }: { className?: string; strokeWidth?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={strokeWidth * 1.15} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4.5 5.5l5.5 5.5-5.5 5.5" /><path d="M12.5 18.5h7.5" />
+    </svg>
+  );
+}
+// Le launchpad est rangé dans le Terminal : le menu mène au Terminal
+const TOKENS: Item = { label: T("Terminal"), href: "/terminal", icon: TerminalIcon as unknown as typeof BarChart2, active: (p) => p === "/terminal" || p.startsWith("/terminal/") || p === "/launchpad" || (p.startsWith("/launchpad/") && !p.startsWith("/launchpad/create")) };
 const MARKETS: Item = { label: T("Markets"), href: "/prediction", icon: BarChart2, active: (p) => p === "/prediction" };
 const FEED: Item = { label: T("Feed"), href: "/", icon: MessageSquare, active: (p) => p === "/" || p === "/feed" || p.startsWith("/post/") };
 

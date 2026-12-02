@@ -2,7 +2,7 @@ import { cache } from "react";
 import { quoteOf } from "@/lib/solana/doge";
 import { SolanaMark, ArcMark } from "@/components/shared/solana-mark";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { ExternalLink, ChevronLeft, Sprout } from "lucide-react";
@@ -42,7 +42,7 @@ import { Tr } from "@/lib/i18n";
 
 export const revalidate = 30;
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams?: Promise<{ view?: string }> };
 
 // ── Deduplicated token fetch (avoids double DB call between generateMetadata + page) ──
 
@@ -218,8 +218,9 @@ function shortAddr(s: string, head = 4, tail = 4) {
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-export default async function TokenDetailPage({ params }: Props) {
+export default async function TokenDetailPage({ params, searchParams }: Props) {
   const { id } = await params;
+  const view = (await searchParams)?.view;
   const [cachedToken, walletAddress] = await Promise.all([
     getCachedToken(id),   // reuses the same DB call as generateMetadata
     getWalletAddress(),
@@ -233,6 +234,11 @@ export default async function TokenDetailPage({ params }: Props) {
   }
 
   const isCreator = !!walletAddress && walletAddress.toLowerCase() === token.creator_wallet?.toLowerCase();
+  // Le launchpad est rangé dans le Terminal : un token Solana déjà en échange s'ouvre dans le Terminal.
+  // Le créateur garde cette page (frais à réclamer, bannière…), et ?view=launch l'affiche pour tout le monde.
+  const tradingForAWhile = token.chain !== "arc" && !!token.mint_address && !!token.pool_address && token.status !== "pending" && token.status !== "cancelled"
+    && !token.is_scheduled && Date.now() - new Date(token.created_at).getTime() > 15 * 60_000;
+  if (tradingForAWhile && !isCreator && view !== "launch") redirect(`/terminal?mint=${token.mint_address}`);
 
 
   const initialComments = await getInitialComments(token.id, walletAddress);

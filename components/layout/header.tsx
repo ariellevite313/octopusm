@@ -110,14 +110,16 @@ export function Header() {
               <StoreIcon className="size-[19px]" />
             </Link>
             <Link
-              href="/terminal"
-              aria-label={tr("Terminal")}
-              title={tr("Terminal")}
+              href="/nft"
+              aria-label="NFT"
+              title="NFT"
               className="flex size-9 shrink-0 items-center justify-center text-foreground transition-transform active:scale-95"
             >
-              <svg viewBox="0 0 300 300" className="size-[19px]" fill="none" stroke="currentColor" strokeWidth="32" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M54 66 L124 136 L54 208" />
-                <path d="M152 237 H248" />
+              {/* NFT : hexagone avec une petite image (montagne et soleil) */}
+              <svg viewBox="0 0 24 24" className="size-[20px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z" />
+                <path d="M7.5 15.5l3-3.5 2.2 2.4 1.6-1.6 2.2 2.7" />
+                <circle cx="14.6" cy="9" r="1.2" />
               </svg>
             </Link>
             <SearchButton />

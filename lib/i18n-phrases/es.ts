@@ -2947,5 +2947,7 @@ const p: Record<string, string> = {
   "Use a JPG, PNG, WEBP or GIF image": "Usa una imagen JPG, PNG, WEBP o GIF",
   "Your NFT is created. It is now in your wallet.": "Tu NFT está creado. Ya está en tu wallet.",
   "royalty": "de regalías",
+  "Top market cap": "Mayor capitalización",
+  "No token launched on OM yet.": "Aún no hay tokens lanzados en OM.",
 };
 export default p;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Tr } from "@/lib/i18n";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { getLaunchpadTokens } from "@/services/launchpad-service";
 import { LaunchpadClient } from "@/components/launchpad/launchpad-client";
 import { TrendingStrip } from "@/components/launchpad/trending-strip";
@@ -70,6 +71,8 @@ function LaunchpadSkeleton() {
 }
 
 export default function LaunchpadPage() {
+  // La liste du launchpad est maintenant l'onglet « OM Launches » du Terminal
+  redirect("/terminal?list=om");
   return (
     <main className="mx-auto max-w-[1440px] px-4 py-6 lg:px-6">
       <h1 className="sr-only"><Tr>Launchpad</Tr></h1>

@@ -47,6 +47,7 @@ import { ShareSheet, TOKEN_PERKS } from "@/components/shared/share-sheet";
 import { AthBar, useAth } from "@/components/terminal/mc-ath";
 import { CopyGlyph, swingBell } from "@/components/motion/moments";
 import { OrdersTab, TradersTab } from "@/components/terminal/token-tabs";
+import { OmLaunches } from "@/components/terminal/om-launches";
 import { TerminalLineChart, T_RANGES, type ChartMark, type ChartMode, type TRange } from "./line-chart";
 import { Mirage } from "@/components/shared/mirage";
 import { TradeFlash } from "@/components/shared/trade-flash";
@@ -186,11 +187,14 @@ function Home({ selected, favs, active, onList, initialQ }: { selected: Terminal
   const { tr } = useT();
   const router = useRouter();
   const [tab, setTab] = useState<"favs" | "tokens" | "positions" | "updown">("tokens");
-  const [filter, setFilterRaw] = useState<"trending" | "crypto" | "new" | "volume" | "dsol20" | "psol20" | "clt20" | "pulse" | "stocks">("trending");
-  const setFilter = (f: "trending" | "crypto" | "new" | "volume" | "dsol20" | "psol20" | "clt20" | "pulse" | "stocks") => { setFilterRaw(f); try { localStorage.setItem(FILTER_KEY, f); } catch { /* ignore */ } };
-  useEffect(() => { try { const f = localStorage.getItem(FILTER_KEY); if (f === "trending" || f === "crypto" || f === "new" || f === "volume" || f === "dsol20" || f === "psol20" || f === "clt20" || f === "pulse" || f === "stocks") setFilterRaw(f); } catch { /* ignore */ } }, []);
+  const [filter, setFilterRaw] = useState<"trending" | "crypto" | "new" | "volume" | "dsol20" | "psol20" | "clt20" | "pulse" | "stocks" | "om">("trending");
+  const setFilter = (f: "trending" | "crypto" | "new" | "volume" | "dsol20" | "psol20" | "clt20" | "pulse" | "stocks" | "om") => { setFilterRaw(f); try { localStorage.setItem(FILTER_KEY, f); } catch { /* ignore */ } };
+  useEffect(() => { try { const f = localStorage.getItem(FILTER_KEY); if (f === "trending" || f === "crypto" || f === "new" || f === "volume" || f === "dsol20" || f === "psol20" || f === "clt20" || f === "pulse" || f === "stocks" || f === "om") setFilterRaw(f); } catch { /* ignore */ } }, []);
   const [q, setQ] = useState(initialQ);
   const [searching, setSearching] = useState(!!initialQ);
+  // Lien /terminal?list=om (ancien /launchpad) : ouvre l'onglet OM Launches
+  const spList = useSearchParams().get("list");
+  useEffect(() => { if (spList === "om") setFilterRaw("om"); }, [spList]);
   const [list, setList] = useState<TerminalToken[] | null>(null);
   const [err, setErr] = useState(false);
   const [netSheet, setNetSheet] = useState(false);
@@ -203,7 +207,7 @@ function Home({ selected, favs, active, onList, initialQ }: { selected: Terminal
   const chainsQ = selected.length ? selected.join(",") : "all";
 
   useEffect(() => {
-    if (tab !== "tokens" || (filter === "pulse" && !q.trim())) return;
+    if (tab !== "tokens" || ((filter === "pulse" || filter === "om") && !q.trim())) return;
     let live = true;
     setList(null); setErr(false);
     const query = q.trim().replace(/^\$/, "");
@@ -265,6 +269,10 @@ function Home({ selected, favs, active, onList, initialQ }: { selected: Terminal
         ) : (
           <div className="mt-3 flex gap-2 overflow-x-auto [scrollbar-width:none]">
             <button onClick={() => setSearching(true)} aria-label={tr("Search")} className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground hover:text-foreground"><Search className="size-[18px]" /></button>
+            {/* Tokens lancés sur OM : l'ancien launchpad, rangé dans le Terminal */}
+            <button onClick={() => setFilter("om")} className={`flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[15px] font-semibold ${filter === "om" ? "bg-muted text-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>
+              <Rocket className="size-4" />OM Launches
+            </button>
             {([["trending", tr("Trending")], ["pulse", "Pulse"], ["crypto", tr("Crypto")], ["stocks", tr("Stocks")], ["new", tr("New")], ["volume", tr("Top volume")]] as const).map(([k, label]) => (
               <button key={k} onClick={() => setFilter(k)} className={`h-10 shrink-0 rounded-xl px-4 text-[15px] font-semibold ${filter === k ? "bg-muted text-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>{label}</button>
             ))}
@@ -314,12 +322,13 @@ function Home({ selected, favs, active, onList, initialQ }: { selected: Terminal
       {tab === "updown" && <div className="mt-4"><UpDownSection compact /></div>}
       {tab === "positions" && <Positions onOpen={(m, c) => router.push(`/terminal?${c !== "solana" ? `chain=${c}&` : ""}mint=${m}`, { scroll: true })} />}
 
+      {tab === "tokens" && filter === "om" && !q.trim() && <OmLaunches onOpen={(m, c) => router.push(`/terminal?${c !== "solana" ? `chain=${c}&` : ""}mint=${m}`, { scroll: true })} />}
       {tab === "tokens" && filter === "pulse" && !q.trim() && <PulseView onOpen={(t) => open(t.mint, t)} pass={adv.pass} />}
 
       {tab === "tokens" && filter === "stocks" && (
         <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2 text-[12px] leading-snug text-muted-foreground">{tr("Tokenized stocks and ETFs from xStocks, Ondo and Backpack. Their price follows the real share. Not available to US persons. Liquidity can be low when the stock market is closed.")}</p>
       )}
-      <div className={`mt-1 ${tab === "updown" || tab === "positions" || (tab === "tokens" && filter === "pulse" && !q.trim()) ? "hidden" : ""}`}>
+      <div className={`mt-1 ${tab === "updown" || tab === "positions" || (tab === "tokens" && (filter === "pulse" || filter === "om") && !q.trim()) ? "hidden" : ""}`}>
         {rows === null ? Array.from({ length: 8 }).map((_, i) => <div key={i} className="my-2 h-14 animate-pulse rounded-2xl bg-muted/40" />)
           : rows.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted-foreground">
