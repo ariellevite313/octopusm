@@ -14,7 +14,7 @@ import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
 import { Mirage } from "@/components/shared/mirage";
 import { nftTx } from "@/lib/nft/client";
-import { CurIcon, LikeButton, PriceInput, Sheet, fmtPrice, type Cur } from "@/components/nft/nft-ui";
+import { CurIcon, LikeButton, PriceInput, Sheet, SlideToBuy, fmtPrice, type Cur } from "@/components/nft/nft-ui";
 import { SellSheet } from "@/components/nft/nft-view";
 
 type Offer = { id: string; buyer: string; price: number; currency: string; status: string; expires_at: string };
@@ -93,7 +93,7 @@ export function NftItem({ mint }: { mint: string }) {
       </div>
 
       <div className="mt-5 lg:mt-14">
-        {asset.collectionName && <p className="text-[14px] font-semibold text-muted-foreground">{asset.collectionName}</p>}
+        {asset.collectionName && (asset.collection ? <Link href={`/nft/c/${asset.collection}`} className="text-[14px] font-semibold text-muted-foreground underline-offset-2 hover:underline">{asset.collectionName}</Link> : <p className="text-[14px] font-semibold text-muted-foreground">{asset.collectionName}</p>)}
         <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight">{asset.name}</h1>
         <p className="mt-2 text-[14px] text-muted-foreground">
           {tr("Owned by")} <Link href={`/profile/${asset.owner}`} className="font-bold text-foreground">{mine ? tr("you") : shortAddress(asset.owner)}</Link>
@@ -125,13 +125,13 @@ export function NftItem({ mint }: { mint: string }) {
               )
             ) : (
               <>
-                {canBuy && <button onClick={() => { if (!needLogin()) setSheet("buy"); }} className="h-14 flex-1 rounded-full bg-foreground text-[15px] font-bold text-background">{tr("Buy now")}</button>}
+                {canBuy && <SlideToBuy label={tr("Slide to buy")} onDone={() => { if (!needLogin()) setSheet("buy"); }} />}
                 {myOffer ? (
                   <button onClick={() => run("cancelOffer", () => postJson(`/api/nft/offers/${myOffer.id}`, { action: "cancel" }), "Offer cancelled")} disabled={!!busy} className="h-14 flex-1 rounded-full border border-border text-[15px] font-bold">
                     {busy === "cancelOffer" ? <Mirage className="mx-auto size-5" /> : tr("Cancel my offer")}
                   </button>
                 ) : (
-                  <button onClick={() => { if (!needLogin()) { setPrice(""); setCur(listing?.currency === "USDC" ? "USDC" : "SOL"); setSheet("offer"); } }} className={`h-14 flex-1 rounded-full text-[15px] font-bold ${canBuy ? "border border-border" : "bg-foreground text-background"}`}>{tr("Make offer")}</button>
+                  <button onClick={() => { if (!needLogin()) { setPrice(""); setCur(listing?.currency === "USDC" ? "USDC" : "SOL"); setSheet("offer"); } }} className={canBuy ? "flex size-[68px] shrink-0 flex-col items-center justify-center rounded-full border border-border text-[11px] font-bold leading-tight" : "h-14 flex-1 rounded-full bg-foreground text-[15px] font-bold text-background"}>{tr(canBuy ? "Offer" : "Make offer")}</button>
                 )}
               </>
             )}

@@ -5,6 +5,7 @@
  * et mes NFT (mettre en vente, retirer, voir les offres reçues).
  */
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
@@ -14,7 +15,7 @@ import { useT } from "@/lib/i18n";
 import { nftTx } from "@/lib/nft/client";
 import { NftCard, PriceInput, Sheet, fmtPrice, type Cur } from "@/components/nft/nft-ui";
 
-type Listing = { id: string; mint: string; seller: string; price: number; currency: string; name: string | null; image: string | null; collection_name: string | null; likes: number; liked: boolean };
+type Listing = { id: string; mint: string; seller: string; price: number; currency: string; name: string | null; image: string | null; collection: string | null; collection_name: string | null; likes: number; liked: boolean };
 type Mine = { mint: string; name: string; image: string | null; collection: string | null; compressed: boolean; listing: { id: string; price: number; currency: string; reserved_for: string | null } | null; offers: number };
 type Col = { symbol: string; name: string; image: string | null; floorSol: number | null; volumeSol: number | null };
 type Tab = "market" | "hot" | "mine";
@@ -79,6 +80,18 @@ export function NftView() {
               </button>
             ))}
           </div>
+          {/* Collections présentes dans les ventes : un geste ouvre la page de la collection */}
+          {market && market.some((l) => l.collection) && (
+            <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4">
+              {[...new Map(market.filter((l) => l.collection).map((l) => [l.collection!, l])).values()].map((l) => (
+                <Link key={l.collection} href={`/nft/c/${l.collection}`} className="flex h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-card pl-1.5 pr-4">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <span className="size-8 overflow-hidden rounded-full bg-muted">{l.image && <img src={l.image} alt="" className="size-full object-cover" />}</span>
+                  <span className="max-w-[140px] truncate text-[13px] font-bold">{l.collection_name ?? "Collection"}</span>
+                </Link>
+              ))}
+            </div>
+          )}
           {market === null ? spin : market.length === 0 ? empty(tr("No NFT for sale yet. List one from My NFTs.")) : (
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {market.map((l) => (

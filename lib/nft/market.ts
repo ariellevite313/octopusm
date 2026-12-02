@@ -226,3 +226,45 @@ export function sameInstructions(posted: Transaction, prepared: Transaction): bo
   const a = norm(posted), b = norm(prepared);
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
+
+// ── Collections ─────────────────────────────────────────────────────────────
+export type CollectionInfo = {
+  id: string; name: string; image: string | null; description: string | null; authorities: string[];
+  total: number; owners: number; holders: { owner: string; count: number }[];
+};
+const colCache = new Map<string, { at: number; v: CollectionInfo }>();
+
+async function das(method: string, params: unknown) {
+  const rpc = process.env.SOLANA_RPC_URL ?? process.env.NEXT_PUBLIC_SOLANA_RPC_URL;
+  if (!rpc) throw new Error("NFT reading is not configured");
+  const r = await fetch(rpc, { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(15_000), body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || j.error) throw new Error("NFT reading is not supported by the current RPC");
+  return j.result;
+}
+
+/** Une collection : nom, image, autorités (qui peut la modifier), nombre de NFT et détenteurs (1 000 premiers NFT). Gardée 5 minutes. */
+export async function getCollectionInfo(id: string): Promise<CollectionInfo | null> {
+  const hit = colCache.get(id);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.v;
+  const a = await das("getAsset", { id }).catch(() => null);
+  const g = await das("getAssetsByGroup", { groupKey: "collection", groupValue: id, page: 1, limit: 1000 }).catch(() => null);
+  if (!a && !g?.items?.length) return null;
+  const items = (g?.items ?? []) as { ownership?: { owner?: string } }[];
+  const by = new Map<string, number>();
+  for (const it of items) { const o = it.ownership?.owner; if (o) by.set(o, (by.get(o) ?? 0) + 1); }
+  const auth = new Set<string>(((a?.authorities ?? []) as { address: string }[]).map((x) => x.address));
+  if (a?.interface === "MplCoreCollection" && a?.update_authority) auth.add(String(a.update_authority));
+  const v: CollectionInfo = {
+    id,
+    name: String(a?.content?.metadata?.name ?? "Collection").slice(0, 80),
+    image: a?.content?.files?.[0]?.cdn_uri ?? a?.content?.links?.image ?? a?.content?.files?.[0]?.uri ?? null,
+    description: a?.content?.metadata?.description ? String(a.content.metadata.description).slice(0, 400) : null,
+    authorities: [...auth],
+    total: Number(g?.total ?? items.length) || items.length,
+    owners: by.size,
+    holders: [...by.entries()].map(([owner, count]) => ({ owner, count })).sort((x, y) => y.count - x.count).slice(0, 20),
+  };
+  colCache.set(id, { at: Date.now(), v });
+  return v;
+}

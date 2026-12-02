@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 /** Morceaux d'interface du marché NFT : carte d'un NFT (cadre avec like), feuille du bas, choix de la monnaie, prix. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Heart, X } from "lucide-react";
@@ -116,6 +116,47 @@ export function PriceInput({ value, onChange, cur, onCur }: { value: string; onC
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Glisser pour acheter : le rond blanc se tire jusqu'au bout, puis l'achat s'ouvre. */
+export function SlideToBuy({ label, onDone, disabled = false }: { label: string; onDone: () => void; disabled?: boolean }) {
+  const [x, setX] = useState(0);
+  const [drag, setDrag] = useState<{ start: number; max: number } | null>(null);
+  const moved = useRef(false);
+  const KNOB = 56;
+  function down(e: React.PointerEvent<HTMLButtonElement>) {
+    if (disabled) return;
+    const track = e.currentTarget.parentElement!.getBoundingClientRect();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    moved.current = false;
+    setDrag({ start: e.clientX - x, max: track.width - KNOB - 8 });
+  }
+  function move(e: React.PointerEvent) {
+    if (!drag) return;
+    const nx = Math.max(0, Math.min(drag.max, e.clientX - drag.start));
+    if (nx > 4) moved.current = true;
+    setX(nx);
+  }
+  function up() {
+    if (!drag) return;
+    const done = x >= drag.max * 0.85;
+    setDrag(null);
+    setX(0);
+    if (done) onDone();
+  }
+  return (
+    <div className={`relative h-[68px] flex-1 select-none overflow-hidden rounded-full bg-foreground ${disabled ? "opacity-40" : ""}`}>
+      <span className="pointer-events-none absolute inset-0 flex items-center justify-center pl-12 text-[15px] font-bold text-background" style={{ opacity: 1 - x / 220 }}>{label}</span>
+      <button
+        type="button" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        onClick={() => { if (!moved.current && !disabled) onDone(); moved.current = false; }}
+        className="absolute left-1.5 top-1.5 flex size-14 touch-none items-center justify-center rounded-full bg-background text-foreground shadow-lg"
+        style={{ transform: `translateX(${x}px)`, transition: drag ? "none" : "transform .25s ease" }}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
+      </button>
     </div>
   );
 }

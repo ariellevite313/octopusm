@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { AdminReportsClient, type ReportedPost } from "@/components/admin/admin-reports-client";
 import { AdminDiscoverReports, type ReportedApp } from "@/components/admin/admin-discover-reports";
+import { AdminNftReports } from "@/components/admin/admin-nft-reports";
 
 export const metadata: Metadata = { title: "Reports — Admin" };
 export const revalidate = 0;
@@ -52,6 +53,11 @@ export default async function AdminReportsPage() {
         <p className="mt-1 text-sm text-muted-foreground">Hidden automatically at 5 reports. Hide or keep online.</p>
       </div>
       <AdminDiscoverReports items={appItems} />
+      <div>
+        <h2 className="text-lg font-bold">Reported NFTs</h2>
+        <p className="mt-1 text-sm text-muted-foreground">A hidden listing leaves the market and cannot be bought.</p>
+      </div>
+      <AdminNftReports />
     </div>
   );
 }

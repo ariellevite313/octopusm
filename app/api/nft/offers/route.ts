@@ -39,7 +39,10 @@ export async function POST(req: Request) {
   const db = nftDb();
   // Une offre ouverte par acheteur et par NFT : la nouvelle remplace l'ancienne
   await db.from("nft_offers").update({ status: "cancelled" }).eq("mint", b.mint).eq("buyer", s.wallet).eq("status", "open");
-  const { data, error } = await db.from("nft_offers").insert({ mint: b.mint, buyer: s.wallet, owner: asset.owner, price, currency: b.currency }).select("id").single();
+  const row = { mint: b.mint, buyer: s.wallet, owner: asset.owner, price, currency: b.currency };
+  let { data, error } = await db.from("nft_offers").insert({ ...row, collection: asset.collection }).select("id").single();
+  // Colonne « collection » ajoutée par 20261230_nft_collections.sql : sans elle, l'offre part quand même
+  if (error) ({ data, error } = await db.from("nft_offers").insert(row).select("id").single());
   if (error || !data) return fail("Could not send the offer right now", 500);
   await notifyNft(asset.owner, s.wallet, { event: "offer", mint: b.mint, name: asset.name, price, currency: b.currency });
   return NextResponse.json({ id: data.id });
