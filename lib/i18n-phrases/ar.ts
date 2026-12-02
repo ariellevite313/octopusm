@@ -2772,5 +2772,6 @@ const p: Record<string, string> = {
   "Freeze off": "التجميد معطل",
   "Freeze on": "التجميد مفعل",
   "DexScreener boosts": "تعزيزات DexScreener",
+  "In wallet": "في المحفظة",
 };
 export default p;

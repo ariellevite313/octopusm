@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Megaphone } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getPublicProfile } from "@/services/profile-service";
-import { ProfilePnlChart } from "@/components/profile/profile-pnl-chart";
+import { ProfileWorth } from "@/components/profile/profile-worth";
 import { ProfileTabs } from "@/components/profile/profile-tabs";
 import { OctoBadge } from "@/components/leaderboard/octo-tier-badge";
 import { fmt, shortAddress } from "@/lib/format";
@@ -277,17 +277,8 @@ async function ProfileContent({ wallet }: { wallet: string }) {
         </div>
       </div>
 
-      {/* ── Total earned (before recent activity) ─────────────── */}
-      <ProfilePnlChart
-        series={data.pnl_series}
-        totalUsd={data.earnings.won_usd + data.earnings.launchpad_usd + data.earnings.market_fees_usd}
-        predictionUsd={data.earnings.won_usd}
-        launchpadUsd={data.earnings.launchpad_usd}
-        marketFeesUsd={data.earnings.market_fees_usd}
-        openCount={data.earnings.open_count}
-        openStakeUsd={data.earnings.open_stake_usd}
-        share={{ wallet, name: displayName }}
-      />
+      {/* ── Ce qu'il y a dans le portefeuille, en dollars (à la place du total gagné) ── */}
+      <ProfileWorth wallet={wallet} share={{ wallet, name: displayName }} />
 
       {/* ── Recent activity / Tokens launched / Markets created (tabs) ── */}
       <ProfileTabs

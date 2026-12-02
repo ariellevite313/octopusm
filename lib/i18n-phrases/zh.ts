@@ -2772,5 +2772,6 @@ const p: Record<string, string> = {
   "Freeze off": "冻结已关闭",
   "Freeze on": "冻结已开启",
   "DexScreener boosts": "DexScreener 推广",
+  "In wallet": "钱包内",
 };
 export default p;

@@ -2770,5 +2770,6 @@ const p: Record<string, string> = {
   "Freeze off": "Dondurma kapalı",
   "Freeze on": "Dondurma açık",
   "DexScreener boosts": "DexScreener boost'ları",
+  "In wallet": "Cüzdanda",
 };
 export default p;

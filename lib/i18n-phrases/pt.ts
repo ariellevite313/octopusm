@@ -2770,5 +2770,6 @@ const p: Record<string, string> = {
   "Freeze off": "Congelamento desativado",
   "Freeze on": "Congelamento ativado",
   "DexScreener boosts": "Boosts do DexScreener",
+  "In wallet": "Na carteira",
 };
 export default p;
