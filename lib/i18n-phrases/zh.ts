@@ -2924,5 +2924,12 @@ const p: Record<string, string> = {
   "items": "件",
   "{n} NFT bought": "已购买 {n} 个 NFT",
   "{n} items": "{n} 件",
+  "Based on the latest trades of this token": "基于该代币的最新交易",
+  "Everyone": "全部",
+  "Filter bots": "过滤机器人",
+  "No open order on this token.": "该代币没有未完成的订单。",
+  "Pool info": "池子信息",
+  "Traders": "交易者",
+  "You follow no wallet yet. Add some in Tracked wallets.": "你还没有关注任何钱包，可在“跟踪钱包”中添加。",
 };
 export default p;

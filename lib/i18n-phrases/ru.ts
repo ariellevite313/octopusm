@@ -2922,5 +2922,12 @@ const p: Record<string, string> = {
   "items": "предметов",
   "{n} NFT bought": "Куплено NFT: {n}",
   "{n} items": "{n} шт.",
+  "Based on the latest trades of this token": "По последним сделкам с этим токеном",
+  "Everyone": "Все",
+  "Filter bots": "Скрыть ботов",
+  "No open order on this token.": "Нет открытых ордеров по этому токену.",
+  "Pool info": "Пул",
+  "Traders": "Трейдеры",
+  "You follow no wallet yet. Add some in Tracked wallets.": "Ты пока не отслеживаешь кошельки. Добавь их в «Отслеживаемые кошельки».",
 };
 export default p;

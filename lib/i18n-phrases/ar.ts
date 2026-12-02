@@ -2924,5 +2924,12 @@ const p: Record<string, string> = {
   "items": "عنصر",
   "{n} NFT bought": "تم شراء {n} NFT",
   "{n} items": "{n} عناصر",
+  "Based on the latest trades of this token": "بناءً على آخر صفقات هذا الرمز",
+  "Everyone": "الجميع",
+  "Filter bots": "تصفية الروبوتات",
+  "No open order on this token.": "لا توجد أوامر مفتوحة على هذا الرمز.",
+  "Pool info": "معلومات المجمع",
+  "Traders": "المتداولون",
+  "You follow no wallet yet. Add some in Tracked wallets.": "لا تتابع أي محفظة بعد. أضف بعضها في المحافظ المتابَعة.",
 };
 export default p;

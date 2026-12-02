@@ -22,6 +22,19 @@ export function LiveTrades({ chain, pool, mint }: { chain: TerminalChain; pool: 
   const { tr } = useT();
   const [rows, setRows] = useState<LiveTrade[] | null>(null);
   const [side, setSide] = useState<"all" | "buy" | "sell">("all");
+  // Filtres : tout le monde ou seulement les wallets que je suis ; robots (snipers, rythmes de machine) masqués ou non
+  const [who, setWho] = useState<"all" | "following">("all");
+  const [noBots, setNoBots] = useState(false);
+  const [following, setFollowing] = useState<Set<string> | null>(null);
+  const [bots, setBots] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (who !== "following" || following) return;
+    fetch("/api/terminal/tracked").then((r) => (r.ok ? r.json() : { wallets: [] })).then((j: { wallets?: { address: string }[] }) => setFollowing(new Set((j.wallets ?? []).map((w) => w.address)))).catch(() => setFollowing(new Set()));
+  }, [who, following]);
+  useEffect(() => {
+    if (!noBots || chain !== "solana") return;
+    fetch(`/api/terminal/bots?mint=${mint}`).then((r) => (r.ok ? r.json() : null)).then((j: { wallets?: { owner: string }[] } | null) => setBots(new Set((j?.wallets ?? []).map((w) => w.owner)))).catch(() => {});
+  }, [noBots, chain, mint]);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const seen = useRef<Set<string>>(new Set());
   const [, tick] = useState(0);
@@ -82,7 +95,9 @@ export function LiveTrades({ chain, pool, mint }: { chain: TerminalChain; pool: 
   if (!rows) return <div className="space-y-2 py-2">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-9 animate-pulse rounded-lg bg-muted" />)}</div>;
 
   const base = chain === "solana" ? "https://solscan.io" : isEvmChain(chain) ? EVM_CHAINS[chain].explorer : EXTRA_EXPLORERS[chain] ?? null;
-  const list = rows.filter((r) => side === "all" || r.side === side);
+  const list = rows.filter((r) => (side === "all" || r.side === side)
+    && (who === "all" || !!following?.has(r.wallet))
+    && (!noBots || !bots.has(r.wallet)));
   const buys = rows.filter((r) => r.side === "buy").reduce((s, r) => s + r.usd, 0);
   const sells = rows.filter((r) => r.side === "sell").reduce((s, r) => s + r.usd, 0);
 
@@ -98,6 +113,19 @@ export function LiveTrades({ chain, pool, mint }: { chain: TerminalChain; pool: 
         </div>
         <p className="num text-[12px] text-muted-foreground"><span className="text-up">{usd(buys)}</span> / <span className="text-down">{usd(sells)}</span></p>
       </div>
+      <div className="flex items-center gap-2 pb-2">
+        {(["all", "following"] as const).map((k) => (
+          <button key={k} onClick={() => setWho(k)} className={`h-8 rounded-full px-3.5 text-[12px] font-bold ${who === k ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`}>
+            {k === "all" ? tr("Everyone") : tr("Following")}
+          </button>
+        ))}
+        {chain === "solana" && (
+          <label className="ml-auto flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground">
+            <input type="checkbox" checked={noBots} onChange={(e) => setNoBots(e.target.checked)} className="size-4 accent-foreground" />{tr("Filter bots")}
+          </label>
+        )}
+      </div>
+      {who === "following" && following && following.size === 0 && <p className="pb-2 text-[12px] text-muted-foreground">{tr("You follow no wallet yet. Add some in Tracked wallets.")}</p>}
       <div className="grid grid-cols-[2.5rem_1fr_1fr_1fr_1.25rem] gap-2 border-b border-border pb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
         <span>{tr("Age")}</span><span>{tr("Value")}</span><span className="text-right">{tr("Amount")}</span><span className="text-right">{tr("Trader")}</span><span />
       </div>
