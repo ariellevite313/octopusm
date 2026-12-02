@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BarChart3, FileText, Gem, PenLine, Rocket, X } from "lucide-react";
+import { BarChart3, FileText, Gem, ImagePlus, PenLine, Rocket, X } from "lucide-react";
 import { ChillComposer } from "./chill";
 import { PawIcon } from "@/components/shared/paw-icon";
 import { useAuth } from "@/providers/auth-provider";
@@ -11,7 +11,7 @@ import { ComposeModal } from "./compose-modal";
 import { CreatePoolModal } from "@/components/pools/create-pool-modal";
 import type { FeedPost } from "@/lib/social/posts";
 
-/** Bouton « + » rond : Publier, Lancer un pool, Lancer un token. */
+/** Bouton patte : ouvre 6 bulles en arc autour de lui (Publier, Article, Chill, Pool, Token, NFT), comme sur X. */
 export function CreateMenu({ onPosted }: { onPosted: (p: FeedPost) => void }) {
   const { tr } = useT();
   const router = useRouter();
@@ -38,23 +38,31 @@ export function CreateMenu({ onPosted }: { onPosted: (p: FeedPost) => void }) {
     return () => window.removeEventListener("keydown", h);
   }, [open]);
 
-  function go(kind: "post" | "article" | "bag" | "pool" | "token") {
+  function go(kind: "post" | "article" | "bag" | "pool" | "token" | "nft") {
     setOpen(false);
     if (!isAuthenticated) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; }
     if (kind === "post") setCompose(true);
     else if (kind === "article") router.push("/article/new");
     else if (kind === "bag") setChill(true);
     else if (kind === "pool") setPool(true);
+    else if (kind === "nft") router.push("/nft");
     else router.push("/launchpad/create");
   }
 
+  // Quart de cercle autour du bouton, du haut vers la gauche
   const items = [
-    { k: "post" as const, icon: PenLine, title: tr("Post"), sub: tr("Text, images or GIF") },
-    { k: "article" as const, icon: FileText, title: tr("Article"), sub: tr("A long read with a cover and images") },
-    { k: "bag" as const, icon: Gem, title: tr("Chill your bag"), sub: tr("Show a token you hold, earn up to 40% of the fees") },
-    { k: "pool" as const, icon: BarChart3, title: tr("Launch a pool"), sub: tr("Create a prediction pool") },
-    { k: "token" as const, icon: Rocket, title: tr("Launch a token"), sub: tr("Solana or Arc") },
+    { k: "post" as const, icon: PenLine, title: tr("Post") },
+    { k: "article" as const, icon: FileText, title: tr("Article") },
+    { k: "bag" as const, icon: Gem, title: "Chill" },
+    { k: "pool" as const, icon: BarChart3, title: tr("Pool") },
+    { k: "token" as const, icon: Rocket, title: tr("Token") },
+    { k: "nft" as const, icon: ImagePlus, title: tr("NFT") },
   ];
+  const R = 200;
+  const pos = items.map((_, i) => {
+    const a = Math.PI / 2 + (i * (Math.PI / 2)) / (items.length - 1); // 90° (haut) -> 180° (gauche)
+    return { x: Math.round(Math.cos(a) * R), y: Math.round(-Math.sin(a) * R) };
+  });
 
   return (
     <>
@@ -66,22 +74,27 @@ export function CreateMenu({ onPosted }: { onPosted: (p: FeedPost) => void }) {
         {open ? <X className="size-7" strokeWidth={2.4} /> : <PawIcon glass className="size-[30px]" />}
       </button>
 
-      {open && (
-        <>
-          <div className="fixed inset-0 z-[46] bg-black/60" onClick={() => setOpen(false)} aria-hidden />
-          <div className="fixed bottom-48 left-4 right-4 z-[47] mx-auto max-w-sm rounded-[28px] border border-border bg-card p-2 shadow-2xl md:bottom-28 md:left-auto md:right-8 md:mx-0">
-            {items.map(({ k, icon: Icon, title, sub }) => (
-              <button key={k} onClick={() => go(k)} className="flex w-full items-center gap-4 rounded-2xl px-3 py-3 text-left hover:bg-muted">
-                <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary"><Icon className="size-5" /></span>
-                <span>
-                  <span className="block text-base font-bold text-foreground">{title}</span>
-                  <span className="block text-xs text-muted-foreground">{sub}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      {open && <div className="fixed inset-0 z-[46] bg-black/60" onClick={() => setOpen(false)} aria-hidden />}
+      {/* Les bulles partent du centre du bouton et s'ouvrent en arc */}
+      <div className="pointer-events-none fixed bottom-28 right-4 z-[47] size-14 md:bottom-8 md:right-8">
+        {items.map(({ k, icon: Icon, title }, i) => (
+          <button
+            key={k}
+            onClick={() => go(k)}
+            tabIndex={open ? 0 : -1}
+            aria-hidden={!open}
+            aria-label={title}
+            className={`absolute left-1/2 top-1/2 flex flex-col items-center gap-1.5 transition-all duration-300 ease-out ${open ? "pointer-events-auto opacity-100" : "opacity-0"}`}
+            style={{
+              transform: open ? `translate(calc(-50% + ${pos[i].x}px), calc(-50% + ${pos[i].y}px)) scale(1)` : "translate(-50%, -50%) scale(0.3)",
+              transitionDelay: open ? `${i * 35}ms` : "0ms",
+            }}
+          >
+            <span className="flex size-[52px] items-center justify-center rounded-full bg-white text-black shadow-[0_6px_20px_rgba(0,0,0,0.35)] active:scale-95 dark:bg-black dark:text-white dark:ring-1 dark:ring-white/20"><Icon className="size-[22px]" strokeWidth={2.2} /></span>
+            <span className="whitespace-nowrap text-[12px] font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">{title}</span>
+          </button>
+        ))}
+      </div>
 
       {chill && <ChillComposer onClose={() => setChill(false)} />}
       {compose && <ComposeModal onClose={() => setCompose(false)} onPosted={onPosted} />}
