@@ -28,6 +28,7 @@ export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; op
   const [username, setUsername] = useState("");
   const [display, setDisplay] = useState("");
   const [xh, setXh] = useState("");
+  const [gh, setGh] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -42,6 +43,7 @@ export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; op
       setUsername(p?.username ?? "");
       setDisplay(p?.display_name ?? "");
       setXh(p?.twitter_handle ?? "");
+      setGh(p?.github_handle ?? "");
       setLoaded(true);
     });
     getDrawerStats().then((s) => setRef(s.referral_code ?? null));
@@ -64,7 +66,7 @@ export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; op
 
   async function save() {
     setSaving(true);
-    const r = await updateWalletProfile(wallet, { username: username.trim() || undefined, display_name: display.trim() || undefined, twitter_handle: xh.trim() || undefined });
+    const r = await updateWalletProfile(wallet, { username: username.trim() || undefined, display_name: display.trim() || undefined, twitter_handle: xh.trim() || undefined, github_handle: gh.trim() });
     setSaving(false);
     if (r.error) { toast.error(tr(r.error)); return; }
     toast.success(tr("Profile updated"));
@@ -112,6 +114,8 @@ export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; op
                 <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="@username" className={field} /></label>
               <label className="block"><span className="mb-1.5 block text-[13px] font-semibold text-muted-foreground">{tr("Twitter / X handle")}</span>
                 <input value={xh} onChange={(e) => setXh(e.target.value)} placeholder="@yourhandle" className={field} /></label>
+              <label className="block"><span className="mb-1.5 block text-[13px] font-semibold text-muted-foreground">GitHub</span>
+                <input value={gh} onChange={(e) => setGh(e.target.value)} placeholder="github.com/username" className={field} autoCapitalize="off" autoCorrect="off" /></label>
               <button onClick={save} disabled={saving} className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-[15px] font-bold text-background disabled:opacity-60">
                 {saving && <Mirage className="size-4" />}{tr("Save")}
               </button>

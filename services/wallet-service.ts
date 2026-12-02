@@ -5,6 +5,7 @@ export interface WalletProfile {
   display_name: string | null;
   avatar_src: string | null;
   twitter_handle: string | null;
+  github_handle?: string | null;
 }
 
 export interface PlatformBalances {
@@ -26,13 +27,16 @@ export async function getWalletProfile(address: string): Promise<WalletProfile |
     .select("username, display_name, avatar_src, twitter_handle")
     .eq("address", address)
     .maybeSingle();
+  if (!data) return null;
+  // GitHub lu à part : si la colonne n'existe pas encore, le reste du profil se charge quand même
+  const { data: gh } = await supabase.from("wallets").select("github_handle").eq("address", address).maybeSingle();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data as any) ?? null;
+  return { ...(data as any), github_handle: (gh as { github_handle?: string | null } | null)?.github_handle ?? null };
 }
 
 export async function updateWalletProfile(
   _address: string,
-  updates: { username?: string; display_name?: string; twitter_handle?: string }
+  updates: { username?: string; display_name?: string; twitter_handle?: string; github_handle?: string }
 ): Promise<{ error?: string }> {
   // Use server-side route to bypass RLS (anon client cannot UPDATE wallets)
   try {

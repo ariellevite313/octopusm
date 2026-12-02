@@ -2929,5 +2929,6 @@ const p: Record<string, string> = {
   "Pool info": "Havuz bilgisi",
   "Traders": "Trader'lar",
   "You follow no wallet yet. Add some in Tracked wallets.": "Henüz hiçbir cüzdanı takip etmiyorsun. Takip edilen cüzdanlar bölümünden ekle.",
+  "Invalid GitHub username": "Geçersiz GitHub kullanıcı adı",
 };
 export default p;

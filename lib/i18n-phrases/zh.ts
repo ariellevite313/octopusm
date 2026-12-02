@@ -2931,5 +2931,6 @@ const p: Record<string, string> = {
   "Pool info": "池子信息",
   "Traders": "交易者",
   "You follow no wallet yet. Add some in Tracked wallets.": "你还没有关注任何钱包，可在“跟踪钱包”中添加。",
+  "Invalid GitHub username": "GitHub 用户名无效",
 };
 export default p;

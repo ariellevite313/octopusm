@@ -2929,5 +2929,6 @@ const p: Record<string, string> = {
   "Pool info": "Пул",
   "Traders": "Трейдеры",
   "You follow no wallet yet. Add some in Tracked wallets.": "Ты пока не отслеживаешь кошельки. Добавь их в «Отслеживаемые кошельки».",
+  "Invalid GitHub username": "Неверное имя пользователя GitHub",
 };
 export default p;

@@ -22,7 +22,7 @@ export async function PATCH(req: Request) {
   }
 
   // Only allow safe fields
-  const allowed = ["username", "display_name", "twitter_handle", "avatar_src", "bio"] as const;
+  const allowed = ["username", "display_name", "twitter_handle", "github_handle", "avatar_src", "bio"] as const;
   const updates: Record<string, string | null> = {};
   for (const key of allowed) {
     if (key in body) {
@@ -40,6 +40,11 @@ export async function PATCH(req: Request) {
   if (updates.twitter_handle != null) {
     updates.twitter_handle = updates.twitter_handle.replace(/^@/, "");
     if (!/^[A-Za-z0-9_]{1,15}$/.test(updates.twitter_handle)) return NextResponse.json({ error: "Invalid X handle" }, { status: 400 });
+  }
+  // GitHub : nom d'utilisateur seul (on accepte aussi un lien github.com/nom)
+  if (updates.github_handle != null) {
+    updates.github_handle = updates.github_handle.replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/^@/, "").replace(/\/.*$/, "");
+    if (!/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/.test(updates.github_handle)) return NextResponse.json({ error: "Invalid GitHub username" }, { status: 400 });
   }
   if (updates.avatar_src === DEFAULT_AVATAR) { /* photo par défaut, autorisée */ }
   else if (updates.avatar_src != null) {
@@ -67,7 +72,13 @@ export async function PATCH(req: Request) {
 
   // Use admin client to bypass RLS
   const admin = createAdminClient() as any;
-  const { error } = await admin.from("wallets").update(updates).eq("address", wallet);
+  let { error } = await admin.from("wallets").update(updates).eq("address", wallet);
+  // Colonne github_handle pas encore créée (migration 20270101) : le reste du profil s'enregistre quand même
+  if (error && "github_handle" in updates && /github_handle/.test(error.message ?? "")) {
+    const { github_handle: _gh, ...rest } = updates;
+    void _gh;
+    ({ error } = Object.keys(rest).length ? await admin.from("wallets").update(rest).eq("address", wallet) : { error: null });
+  }
 
   if (error) {
     if (error.code === "23505") return NextResponse.json({ error: "This username is taken" }, { status: 409 });

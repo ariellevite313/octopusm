@@ -2931,5 +2931,6 @@ const p: Record<string, string> = {
   "Pool info": "معلومات المجمع",
   "Traders": "المتداولون",
   "You follow no wallet yet. Add some in Tracked wallets.": "لا تتابع أي محفظة بعد. أضف بعضها في المحافظ المتابَعة.",
+  "Invalid GitHub username": "اسم مستخدم GitHub غير صالح",
 };
 export default p;
