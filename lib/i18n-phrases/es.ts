@@ -3025,5 +3025,11 @@ const p: Record<string, string> = {
   "EVM address": "Dirección EVM",
   "Same address on these networks:": "La misma dirección en estas redes:",
   "To receive on EVM networks (Arc, HyperEVM, Base, BNB…):": "Para recibir en redes EVM (Arc, HyperEVM, Base, BNB…):",
+  "EVM networks": "Redes EVM",
+  "Nothing to send in this wallet.": "Nada que enviar en esta billetera.",
+  "Recipient Solana address": "Dirección Solana del destinatario",
+  "Recipient address (0x…)": "Dirección del destinatario (0x…)",
+  "Unknown token": "Token desconocido",
+  "Your OM wallet is not ready. Sign in again with X, GitHub or Twitch.": "Tu billetera OM no está lista. Vuelve a entrar con X, GitHub o Twitch.",
 };
 export default p;

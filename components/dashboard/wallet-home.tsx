@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowDownToLine, ArrowLeftRight, Check, Copy, HandCoins, Layers, LayoutList, LogOut, RefreshCw, Share2, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Check, Copy, HandCoins, Layers, LayoutList, LogOut, RefreshCw, Share2, X } from "lucide-react";
 import { WalletCards } from "@/components/dashboard/wallet-cards";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
@@ -24,6 +24,7 @@ import { WithdrawModal } from "@/components/dashboard/withdraw-modal";
 import { WaveTexture } from "@/components/dashboard/creator-fees-dashboard";
 import { fetchCached, readCached } from "@/lib/wallet-cache";
 import { EvmAddress, useEvmAddress } from "@/components/dashboard/evm-address";
+import { SendSheetBody } from "@/components/dashboard/send-sheet";
 
 // Avant l'affichage (pas de saut entre cartes et classique) ; côté serveur, un simple effet
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -100,7 +101,7 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
   const [fees, setFees] = useState<Fees | null>(null);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [sheet, setSheet] = useState<"claim" | "deposit" | null>(null);
+  const [sheet, setSheet] = useState<"claim" | "deposit" | "send" | null>(null);
   const [share, setShare] = useState(false);
   const [withdraw, setWithdraw] = useState<"usdc" | "clawdtrust" | null>(null);
   // Affichage de l'accueil sur téléphone : cartes empilées (par défaut) ou classique. Gardé sur l'appareil.
@@ -196,7 +197,7 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
       </div>
 
       {/* Téléphone, affichage en cartes */}
-      {view === "cards" && <div className="relative mt-6 lg:hidden"><WalletCards wallet={wallet} onDeposit={() => setSheet("deposit")} refreshKey={rk} /></div>}
+      {view === "cards" && <div className="relative mt-6 lg:hidden"><WalletCards wallet={wallet} onDeposit={() => setSheet("deposit")} onSend={wallet.startsWith("0x") ? undefined : () => setSheet("send")} refreshKey={rk} /></div>}
 
       <div className={view === "cards" ? "hidden lg:block" : ""}>
       {/* Solde du wallet */}
@@ -216,6 +217,8 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
       <div className="relative mt-6 flex gap-2">
         <Tile label={tr("Trade")} onClick={() => router.push("/terminal")}><ArrowLeftRight className="size-6" /></Tile>
         <Tile label={tr("Deposit")} onClick={() => setSheet("deposit")}><ArrowDownToLine className="size-6" /></Tile>
+        {/* Envoyer vers un autre wallet : tous les wallets Solana, dont le wallet OM des connexions X / GitHub / Twitch */}
+        {!wallet.startsWith("0x") && <Tile label={tr("Send")} onClick={() => setSheet("send")}><ArrowUpFromLine className="size-6" /></Tile>}
         <Tile label={tr("Claim")} badge={claimBadge} onClick={() => setSheet("claim")}><HandCoins className="size-6" /></Tile>
       </div>
 
@@ -245,6 +248,12 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
           <div className="mt-5">
             {wallet.startsWith("0x") ? <EvmAddress /> : <><p className="mb-2 text-sm text-muted-foreground">{tr("To receive on EVM networks (Arc, HyperEVM, Base, BNB…):")}</p><EvmAddress /></>}
           </div>
+        </Sheet>
+      )}
+
+      {sheet === "send" && (
+        <Sheet title={tr("Send")} onClose={() => setSheet(null)}>
+          <SendSheetBody onDone={() => { setSheet(null); refresh(); }} />
         </Sheet>
       )}
 

@@ -65,7 +65,7 @@ function Head({ logo, label, right, round = true }: { logo: string | React.React
 
 type Card = { key: string; label: string; node: React.ReactNode; details: { rows: [string, string, string?][]; actions: { label: string; href?: string; onClick?: () => void }[] } };
 
-export function WalletCards({ wallet, onDeposit, refreshKey = 0 }: { wallet: string; onDeposit: () => void; refreshKey?: number }) {
+export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wallet: string; onDeposit: () => void; /** envoyer vers un autre wallet (Solana) */ onSend?: () => void; refreshKey?: number }) {
   const { tr } = useT();
   const { walletType } = useAuth();
   const [bags, setBags] = useState<Bags | null>(null);
@@ -169,7 +169,7 @@ export function WalletCards({ wallet, onDeposit, refreshKey = 0 }: { wallet: str
     ),
     details: {
       rows: [[tr("Balance"), `${qty(sol?.amount ?? 0)} SOL`], [tr("Value"), `$${n2(sol?.value ?? 0)}`]],
-      actions: [{ label: tr("Deposit"), onClick: onDeposit }, { label: tr("Trade"), href: `/terminal?mint=${SOL_MINT}` }],
+      actions: [{ label: tr("Deposit"), onClick: onDeposit }, ...(onSend ? [{ label: tr("Send"), onClick: onSend }] : []), { label: tr("Trade"), href: `/terminal?mint=${SOL_MINT}` }],
     },
   });
   cards.push({
@@ -186,7 +186,7 @@ export function WalletCards({ wallet, onDeposit, refreshKey = 0 }: { wallet: str
     ),
     details: {
       rows: [[tr("Balance"), `${n2(usdc?.amount ?? 0)} USDC`], [tr("Network"), arc ? "Arc" : "Solana"]],
-      actions: [{ label: tr("Deposit"), onClick: onDeposit }, { label: tr("Predict"), href: "/prediction" }],
+      actions: [{ label: tr("Deposit"), onClick: onDeposit }, ...(onSend && !arc ? [{ label: tr("Send"), onClick: onSend }] : []), { label: tr("Predict"), href: "/prediction" }],
     },
   });
   cards.push({
@@ -333,8 +333,9 @@ export function WalletCards({ wallet, onDeposit, refreshKey = 0 }: { wallet: str
           </div>
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        <div className={`mt-4 grid gap-2 ${onSend ? "grid-cols-4" : "grid-cols-3"}`}>
           <button onClick={onDeposit} className="h-12 rounded-2xl bg-foreground text-[15px] font-bold text-background">{tr("Deposit")}</button>
+          {onSend && <button onClick={onSend} className="h-12 rounded-2xl border border-border bg-card text-[15px] font-bold">{tr("Send")}</button>}
           <Link href="/terminal" className="flex h-12 items-center justify-center rounded-2xl border border-border bg-card text-[15px] font-bold">{tr("Trade")}</Link>
           <Link href="/prediction" className="flex h-12 items-center justify-center rounded-2xl border border-border bg-card text-[15px] font-bold">{tr("Predict")}</Link>
         </div>

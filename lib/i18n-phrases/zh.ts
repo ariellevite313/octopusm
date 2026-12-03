@@ -3027,5 +3027,11 @@ const p: Record<string, string> = {
   "EVM address": "EVM 地址",
   "Same address on these networks:": "在这些网络上是同一个地址：",
   "To receive on EVM networks (Arc, HyperEVM, Base, BNB…):": "在 EVM 网络（Arc、HyperEVM、Base、BNB…）上收款：",
+  "EVM networks": "EVM 网络",
+  "Nothing to send in this wallet.": "此钱包没有可发送的资产。",
+  "Recipient Solana address": "收款人 Solana 地址",
+  "Recipient address (0x…)": "收款人地址 (0x…)",
+  "Unknown token": "未知代币",
+  "Your OM wallet is not ready. Sign in again with X, GitHub or Twitch.": "你的 OM 钱包尚未就绪。请用 X、GitHub 或 Twitch 重新登录。",
 };
 export default p;

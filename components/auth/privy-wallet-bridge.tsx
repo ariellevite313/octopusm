@@ -10,9 +10,16 @@ import { PrivyProvider, usePrivy, useLogin } from "@privy-io/react-auth";
 import { useSignMessage, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { useWallets as useEvmWallets } from "@privy-io/react-auth";
 import type { SolanaProvider } from "@/lib/wallet/adapters";
+import { arbitrum, avalanche, base, bsc, mainnet, polygon } from "viem/chains";
+import { defineChain } from "viem";
+import { arc } from "@/lib/arc-chain";
+
+/** Réseaux EVM du wallet OM (envoi de fonds) : ceux qu'OM gère */
+const hyperEvm = defineChain({ id: 999, name: "HyperEVM", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: ["https://rpc.hyperliquid.xyz/evm"] } }, blockExplorers: { default: { name: "HyperEVMScan", url: "https://hyperevmscan.io" } } });
+const EVM_NETS = [arc, mainnet, base, bsc, polygon, arbitrum, avalanche, hyperEvm];
 import { useAuth } from "@/providers/auth-provider";
 
-type W = Window & { __omPrivy?: SolanaProvider; __omPrivyEvm?: string };
+type W = Window & { __omPrivy?: SolanaProvider; __omPrivyEvm?: string; __omPrivyEvmProvider?: unknown };
 const RPC = process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
 
 /** Octets d'une transaction web3.js (legacy ou versionnée), sans exiger toutes les signatures. */
@@ -34,12 +41,16 @@ function Bridge() {
   const { walletAddress } = useAuth();
   // Adresse EVM du wallet OM (créée en même temps que la Solana) : affichée dans le wallet pour recevoir sur les réseaux EVM
   const { wallets: evmWallets } = useEvmWallets();
-  const evm = evmWallets.find((x) => x.walletClientType === "privy")?.address;
+  const evmWallet = evmWallets.find((x) => x.walletClientType === "privy");
+  const evm = evmWallet?.address;
   useEffect(() => {
-    if (!evm) return;
+    if (!evm || !evmWallet) return;
     (window as W).__omPrivyEvm = evm;
+    // Fournisseur EIP-1193 du wallet EVM d'OM : sert à envoyer des fonds vers un autre wallet
+    void evmWallet.getEthereumProvider().then((p) => { (window as W).__omPrivyEvmProvider = p; }).catch(() => {});
     window.dispatchEvent(new Event("om-evm-address"));
-    return () => { delete (window as W).__omPrivyEvm; };
+    return () => { delete (window as W).__omPrivyEvm; delete (window as W).__omPrivyEvmProvider; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [evm]);
   // Le wallet de la session OM (et jamais un autre wallet que Privy aurait détecté)
   const pick = (ws: typeof wallets) => ws.find((x) => x.address === walletAddress) ?? ws.find((x) => /privy/i.test(x.standardWallet?.name ?? ""));
@@ -96,6 +107,8 @@ export default function PrivyWalletBridge() {
       loginMethods: ["twitter", "github", "twitch"],
       appearance: { theme: "dark" },
       embeddedWallets: { ethereum: { createOnLogin: "all-users" }, solana: { createOnLogin: "all-users" } },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      supportedChains: EVM_NETS as any,
     }}>
       <Bridge />
     </PrivyProvider>
