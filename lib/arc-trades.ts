@@ -13,7 +13,9 @@ import { createAdminClient } from "@/lib/supabase/server";
 const ARC_RPC = "https://rpc.mainnet.arc.io";
 export const CHUNK = 2_000n;
 const FALLBACK_RANGE = 300_000n; // si le bloc de création est inconnu
-const PARALLEL = 6;
+const PARALLEL = 3; // le RPC public d'Arc limite les appels : peu de lectures en même temps
+/** Le RPC refuse pour trop d'appels : on s'arrête là (la progression est gardée), le prochain passage reprendra. */
+export const isRateLimit = (e: unknown) => /rate limit|exceeds defined limit|429|too many/i.test(e instanceof Error ? e.message : String(e));
 
 export const ARC_V4_POOL_MANAGER = "0x8366a39CC670B4001A1121B8F6A443A643e40951" as const;
 const SWAP_EVENT = parseAbi([
@@ -54,7 +56,7 @@ export async function syncCurveTrades(curveRaw: string, maxChunks = 40, db: Db =
   const hasPool = validToken && poolFee !== null;
   // Lancement direct : aucun événement Trade de courbe, seulement le pool V4. Token gradué : on lit aussi le pool.
   let poolDone = true;
-  if (hasPool) poolDone = await syncPoolSwaps(curve, token!, poolFee!, maxChunks, db).catch((e) => { console.error("[arc-trades] pool:", e instanceof Error ? e.message : e); return false; });
+  if (hasPool) poolDone = await syncPoolSwaps(curve, token!, poolFee!, maxChunks, db).catch((e) => { if (!isRateLimit(e)) console.error("[arc-trades] pool:", e instanceof Error ? e.message.split("\n")[0] : e); return false; });
   if (directFee !== null) return poolDone;
   const curveDone = await syncBondingCurveTrades(curveRaw, maxChunks, db);
   return curveDone && poolDone;
@@ -89,7 +91,8 @@ async function syncBondingCurveTrades(curveRaw: string, maxChunks = 40, db: Db =
   let reached = from - 1n;
   for (let i = 0; i < ranges.length; i += PARALLEL) {
     const batch = ranges.slice(i, i + PARALLEL);
-    const results = await Promise.all(batch.map(async ([a, b]) => {
+    let results;
+    try { results = await Promise.all(batch.map(async ([a, b]) => {
       const logs = await pc.getLogs({ address: curve, event: TRADE_EVENT, fromBlock: a, toBlock: b });
       if (!logs.length) return { b, rows: [] as Record<string, unknown>[] };
       // Horodatage réel : début et fin de tranche, interpolation linéaire entre les deux
@@ -104,7 +107,7 @@ async function syncBondingCurveTrades(curveRaw: string, maxChunks = 40, db: Db =
         return [{ curve, tx_hash: String(l.transactionHash), log_index: Number(l.logIndex ?? 0), block: Number(l.blockNumber), ts, is_buy: Boolean(isBuy), trader: String(trader).toLowerCase(), usdc_amt: usdc, token_amt: tok, price }];
       });
       return { b, rows };
-    }));
+    })); } catch (e) { if (isRateLimit(e)) return false; throw e; }
     const rows = results.flatMap((r) => r.rows);
     if (rows.length) {
       const { error } = await db.from("arc_trades").upsert(rows, { onConflict: "curve,tx_hash,log_index", ignoreDuplicates: true });
@@ -159,7 +162,8 @@ export async function syncPoolSwaps(curveRaw: string, tokenRaw: string, fee = 50
   let reached = from - 1n;
   for (let i = 0; i < ranges.length; i += PARALLEL) {
     const batch = ranges.slice(i, i + PARALLEL);
-    const results = await Promise.all(batch.map(async ([a, b]) => {
+    let results;
+    try { results = await Promise.all(batch.map(async ([a, b]) => {
       const logs = await pc.getLogs({ address: ARC_V4_POOL_MANAGER, event: SWAP_EVENT, args: { id: poolId }, fromBlock: a, toBlock: b });
       if (!logs.length) return [] as Record<string, unknown>[];
       const [ta, tb] = await Promise.all([blockTs(a), blockTs(b)]);
@@ -182,7 +186,7 @@ export async function syncPoolSwaps(curveRaw: string, tokenRaw: string, fee = 50
         // Montants du point de vue de l'appelant : il paie de l'USDC (amount0 < 0) quand il achète le token
         return [{ curve, tx_hash: String(l.transactionHash), log_index: Number(l.logIndex ?? 0), block: Number(l.blockNumber), ts, is_buy: amount0 < 0n, trader: String(sender).toLowerCase(), usdc_amt: usdc, token_amt: tok, price }];
       });
-    }));
+    })); } catch (e) { if (isRateLimit(e)) return false; throw e; }
     const rows = results.flat();
     if (rows.length) {
       const { error } = await db.from("arc_trades").upsert(rows, { onConflict: "curve,tx_hash,log_index", ignoreDuplicates: true });
