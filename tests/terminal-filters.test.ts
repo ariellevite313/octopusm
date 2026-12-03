@@ -41,3 +41,13 @@ describe("terminal filters", () => {
     expect(countFilters(f)).toBe(5);
   });
 });
+
+import { floorNow } from "@/lib/nft/rules";
+describe("nft floor", () => {
+  it("rises 10% per year, compounded", () => {
+    const start = "2026-01-01T00:00:00Z";
+    expect(floorNow({ floor_sol: 0.1, growth_pct: 10, floor_start: start }, Date.parse(start))).toBe(0.1);
+    expect(floorNow({ floor_sol: 0.1, growth_pct: 10, floor_start: start }, Date.parse(start) + 2 * 365.25 * 86400_000)).toBeCloseTo(0.121, 6);
+    expect(floorNow({ floor_sol: null, growth_pct: 10, floor_start: start })).toBeNull();
+  });
+});

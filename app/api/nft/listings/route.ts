@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { limited } from "@/lib/limit";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { isMint, nftDb } from "@/lib/nft/server";
+import { withSymbols } from "@/lib/nft/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
   if (seller && isMint(seller)) q = q.eq("seller", seller);
   q = sort === "low" ? q.order("price", { ascending: true }) : sort === "high" ? q.order("price", { ascending: false }) : q.order("created_at", { ascending: false });
   const { data } = await q.limit(limit);
-  const rows = (data ?? []) as { mint: string }[];
+  const rows = await withSymbols((data ?? []) as { mint: string; currency: string }[]);
   const mints = rows.map((r) => r.mint);
   const me = await getWalletAddress().catch(() => null);
   const [{ data: likes }, { data: mine }] = await Promise.all([

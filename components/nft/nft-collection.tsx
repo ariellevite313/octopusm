@@ -27,6 +27,7 @@ type Data = {
   info: { id: string; name: string; image: string | null; description: string | null; total: number; owners: number };
   stats: { floorSol: number | null; floorUsdc: number | null; listed: number; vol24Sol: number; volSol: number; sales: number; topOffer: { price: number; currency: string } | null };
   listings: Listing[]; sales: Sale[]; offers: Offer[]; holders: { owner: string; count: number }[]; anim: AnimId | null; canEdit: boolean;
+  rules?: { payMint: string | null; paySymbol: string | null; floorSol: number | null; growthPct: number; floorNow: number | null } | null;
 };
 type Tab = "Items" | "Analytics" | "Offers" | "Activity" | "Holders";
 
@@ -46,6 +47,7 @@ export function NftCollection({ id }: { id: string }) {
   const [qty, setQty] = useState(1);
   const [buying, setBuying] = useState<string | null>(null);
   const [pick, setPick] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -99,6 +101,8 @@ export function NftCollection({ id }: { id: string }) {
     [tr("Total volume"), fmtPrice(stats.volSol, "SOL")],
     [tr("Listed"), num(stats.listed)],
     [tr("Owners"), info.owners ? num(info.owners) : "-"],
+    ...(d.rules?.floorNow != null ? [[tr("Minimum price"), `${d.rules.floorNow} SOL${d.rules.growthPct ? ` · +${d.rules.growthPct}%/${tr("yr")}` : ""}`] as [string, React.ReactNode]] : []),
+    ...(d.rules?.payMint ? [[tr("Pay with"), `SOL, USDC, ${d.rules.paySymbol ?? "token"}`] as [string, React.ReactNode]] : []),
   ];
 
   return (
@@ -117,6 +121,9 @@ export function NftCollection({ id }: { id: string }) {
           <h1 className="truncate text-[26px] font-bold leading-tight tracking-tight">{info.name}</h1>
           <p className="num text-[13px] text-muted-foreground">{num(info.total)} {tr("items")}</p>
         </div>
+        {d.canEdit && (
+          <button onClick={() => setRulesOpen(true)} className="mb-1 h-11 rounded-full border border-border px-4 text-[13px] font-bold">{tr("Rules")}</button>
+        )}
         {d.canEdit && (
           <button onClick={() => setPick(true)} aria-label={tr("Avatar animation")} className="mb-1 flex size-11 items-center justify-center rounded-full border border-border"><Sparkles className="size-5" /></button>
         )}
@@ -221,6 +228,8 @@ export function NftCollection({ id }: { id: string }) {
         </div>
       )}
 
+      {rulesOpen && <RulesSheet id={id} rules={d.rules ?? null} onClose={() => setRulesOpen(false)} onDone={() => { setRulesOpen(false); load(); }} />}
+
       {pick && (
         <Sheet title={tr("Avatar animation")} onClose={() => setPick(false)}>
           <div className="grid grid-cols-3 gap-2">
@@ -235,6 +244,48 @@ export function NftCollection({ id }: { id: string }) {
         </Sheet>
       )}
     </div>
+  );
+}
+
+/** Règles de la collection (autorité) : token de paiement, prix minimum en SOL et sa hausse par an. Le minimum ne peut que monter. */
+function RulesSheet({ id, rules, onClose, onDone }: { id: string; rules: Data["rules"] | null; onClose: () => void; onDone: () => void }) {
+  const { tr } = useT();
+  const [pay, setPay] = useState(rules?.payMint ?? "");
+  const [floor, setFloor] = useState(rules?.floorNow != null ? String(rules.floorNow) : "");
+  const [growth, setGrowth] = useState(String(rules?.growthPct ?? 0));
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    try {
+      const body: Record<string, unknown> = { payMint: pay.trim() || null, growthPct: Number(growth) || 0 };
+      if (floor.trim() && Number(floor) !== rules?.floorNow) body.floorSol = Number(floor);
+      const r = await fetch(`/api/nft/collection/${id}/rules`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? "Could not update right now");
+      toast.success(tr("Saved"));
+      onDone();
+    } catch (e) { toast.error(tr((e as Error).message)); }
+    setBusy(false);
+  }
+  const inp = "mt-1.5 h-12 w-full rounded-2xl border border-border bg-background px-4 text-[15px] outline-none focus:border-foreground";
+  return (
+    <Sheet title={tr("Collection rules")} onClose={onClose}>
+      <label className="block text-[13px] font-semibold">{tr("Payment token (address)")}
+        <input value={pay} onChange={(e) => setPay(e.target.value.trim())} placeholder={tr("Optional, in addition to SOL and USDC")} className={`${inp} font-mono text-[13px]`} />
+      </label>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <label className="block text-[13px] font-semibold">{tr("Minimum price (SOL)")}
+          <input value={floor} onChange={(e) => setFloor(e.target.value.replace(",", "."))} inputMode="decimal" placeholder="0.1" className={`${inp} num`} />
+        </label>
+        <label className="block text-[13px] font-semibold">{tr("Rise per year (%)")}
+          <input value={growth} onChange={(e) => setGrowth(e.target.value.replace(",", "."))} inputMode="decimal" placeholder="10" className={`${inp} num`} />
+        </label>
+      </div>
+      <p className="mt-3 text-[13px] text-muted-foreground">{tr("No NFT of this collection can be sold below this price on OM. The minimum and its yearly rise can only go up.")}</p>
+      <button onClick={save} disabled={busy} className="mt-5 h-14 w-full rounded-full bg-foreground text-[15px] font-bold text-background disabled:opacity-40">
+        {busy ? <Mirage className="mx-auto size-5" /> : tr("Save")}
+      </button>
+    </Sheet>
   );
 }
 

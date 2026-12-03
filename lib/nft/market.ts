@@ -4,7 +4,7 @@
  *      NFT classique : « approve » SPL sur son compte de token (1 unité).
  *      NFT Core      : plugin TransferDelegate dont l'autorité est la clé du marché.
  *  - Achat : une seule transaction signée par l'acheteur puis par la clé du marché :
- *      paiement (SOL ou USDC) au vendeur, 1 % à OM, royalties aux créateurs, et transfert du NFT à l'acheteur.
+ *      paiement (SOL, USDC ou le token choisi par la collection) au vendeur, 1 % à OM, royalties aux créateurs, et transfert du NFT à l'acheteur.
  *    Si une étape échoue, rien n'est fait (transaction atomique).
  *  - Retrait : le vendeur retire l'autorisation.
  * La clé du marché (NFT_MARKET_AUTHORITY_SECRET) ne paie rien et ne garde aucun fonds : elle ne fait que signer les transferts.
@@ -15,7 +15,7 @@ import {
   ComputeBudgetProgram, Keypair, PublicKey, SystemProgram, Transaction, TransactionInstruction, type Connection,
 } from "@solana/web3.js";
 import {
-  TOKEN_PROGRAM_ID, createApproveInstruction, createAssociatedTokenAccountIdempotentInstruction,
+  TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, createApproveInstruction, createAssociatedTokenAccountIdempotentInstruction,
   createRevokeInstruction, createTransferCheckedInstruction, getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
 import { addPluginV1, approvePluginAuthorityV1, createPlugin, revokePluginAuthorityV1, transferV1, PluginType } from "@metaplex-foundation/mpl-core";
@@ -23,12 +23,25 @@ import { createNoopSigner, publicKey as umiKey } from "@metaplex-foundation/umi"
 import { platformPubkey } from "@/lib/solana/dbc";
 
 export const FEE_BPS = 100; // 1 % pour OM
-export const USDC_MINT = new PublicKey("EPjFWdd5AufqSSqeM2qN1xQ4BhGXkfJy1Ga1JwKysT6s");
+export const USDC_MINT = new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
 export const LAMPORTS = 1_000_000_000;
 export const USDC_UNIT = 1_000_000;
 const RENT_MIN = 890_880; // minimum pour qu'un compte SOL vide existe
 
-export type Currency = "SOL" | "USDC";
+/** SOL, USDC, ou l'adresse (mint) du token de paiement choisi par l'autorité de la collection */
+export type Currency = string;
+export const isTokenCurrency = (c: string) => c !== "SOL" && c !== "USDC";
+
+/** Monnaie de paiement : SOL natif, ou token SPL (programme classique ou Token-2022) avec ses décimales. */
+export type PayInfo = { sol: true; decimals: 9 } | { sol: false; mint: PublicKey; decimals: number; program: PublicKey };
+export async function payInfo(conn: Connection, cur: Currency): Promise<PayInfo> {
+  if (cur === "SOL") return { sol: true, decimals: 9 };
+  if (cur === "USDC") return { sol: false, mint: USDC_MINT, decimals: 6, program: TOKEN_PROGRAM_ID };
+  const mint = new PublicKey(cur);
+  const acc = await conn.getAccountInfo(mint);
+  if (!acc || (!acc.owner.equals(TOKEN_PROGRAM_ID) && !acc.owner.equals(TOKEN_2022_PROGRAM_ID)) || acc.data.length < 45) throw new Error("Unknown payment token");
+  return { sol: false, mint, decimals: acc.data[44], program: acc.owner };
+}
 export type Standard = "nft" | "core";
 
 export type NftAsset = {
@@ -159,17 +172,18 @@ export function split(priceUnits: bigint, a: Pick<NftAsset, "royaltyBps" | "crea
   return { fee, royalties, royaltyTotal: paidRoyalties, seller: priceUnits - fee - paidRoyalties };
 }
 
-export const toUnits = (price: number, cur: Currency) => BigInt(Math.round(price * (cur === "SOL" ? LAMPORTS : USDC_UNIT)));
+export const toUnits = (price: number, decimals: number) => BigInt(Math.round(price * 10 ** decimals));
 
 /** Achat : paiement + transfert du NFT, en une transaction. La clé du marché devra signer après l'acheteur. */
 export async function buildBuyIxs(conn: Connection, a: NftAsset, seller: PublicKey, buyer: PublicKey, price: number, cur: Currency) {
   const market = marketPubkey();
-  const units = toUnits(price, cur);
+  const pi = await payInfo(conn, cur);
+  const units = toUnits(price, pi.decimals);
   const s = split(units, a);
   const ixs: TransactionInstruction[] = [...priority()];
   const fee = platformPubkey();
 
-  if (cur === "SOL") {
+  if (pi.sol) {
     // Un créateur sans compte SOL ne peut pas recevoir moins que le minimum : sa part va alors au vendeur
     const pay: { to: PublicKey; amount: bigint }[] = [{ to: seller, amount: s.seller }, { to: fee, amount: s.fee }];
     const infos = s.royalties.length ? await conn.getMultipleAccountsInfo(s.royalties.map((r) => new PublicKey(r.address))) : [];
@@ -179,13 +193,13 @@ export async function buildBuyIxs(conn: Connection, a: NftAsset, seller: PublicK
     });
     for (const p of pay) if (p.amount > 0n) ixs.push(SystemProgram.transfer({ fromPubkey: buyer, toPubkey: p.to, lamports: p.amount }));
   } else {
-    const from = getAssociatedTokenAddressSync(USDC_MINT, buyer, true);
+    const from = getAssociatedTokenAddressSync(pi.mint, buyer, true, pi.program);
     const pay: { to: PublicKey; amount: bigint }[] = [{ to: seller, amount: s.seller }, { to: fee, amount: s.fee }, ...s.royalties.map((r) => ({ to: new PublicKey(r.address), amount: r.amount }))];
     for (const p of pay) {
       if (p.amount <= 0n) continue;
-      const ata = getAssociatedTokenAddressSync(USDC_MINT, p.to, true);
-      ixs.push(createAssociatedTokenAccountIdempotentInstruction(buyer, ata, p.to, USDC_MINT));
-      ixs.push(createTransferCheckedInstruction(from, USDC_MINT, ata, buyer, p.amount, 6));
+      const ata = getAssociatedTokenAddressSync(pi.mint, p.to, true, pi.program);
+      ixs.push(createAssociatedTokenAccountIdempotentInstruction(buyer, ata, p.to, pi.mint, pi.program));
+      ixs.push(createTransferCheckedInstruction(from, pi.mint, ata, buyer, p.amount, pi.decimals, [], pi.program));
     }
   }
 
@@ -204,7 +218,7 @@ export async function buildBuyIxs(conn: Connection, a: NftAsset, seller: PublicK
       payer: signerOf(buyer), authority: signerOf(market), newOwner: umiKey(buyer.toBase58()),
     })));
   }
-  return { ixs, split: s };
+  return { ixs, split: s, decimals: pi.decimals };
 }
 
 /** Transaction prête à signer : l'utilisateur paie les frais réseau. */

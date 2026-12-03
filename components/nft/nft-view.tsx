@@ -142,20 +142,28 @@ export function NftView() {
 
       {tab === "create" && <NftCreate onCreated={() => setMine(null)} />}
 
-      {sell && <SellSheet nft={sell} onClose={() => setSell(null)} onDone={() => { setSell(null); loadMine(); setRev((x) => x + 1); }} />}
+      {sell && <SellSheet nft={{ ...sell, collection: sell.collection }} onClose={() => setSell(null)} onDone={() => { setSell(null); loadMine(); setRev((x) => x + 1); }} />}
     </div>
   );
 }
 
 /** Mise en vente : prix en SOL ou USDC, puis signature dans le wallet. */
-export function SellSheet({ nft, onClose, onDone }: { nft: { mint: string; name: string; image: string | null }; onClose: () => void; onDone: () => void }) {
+export function SellSheet({ nft, onClose, onDone }: { nft: { mint: string; name: string; image: string | null; collection?: string | null }; onClose: () => void; onDone: () => void }) {
   const { tr } = useT();
   const { walletType } = useAuth();
   const [price, setPrice] = useState("");
   const [cur, setCur] = useState<Cur>("SOL");
   const [busy, setBusy] = useState(false);
+  // Règles de la collection : token accepté en plus de SOL et USDC, prix minimum du moment (en SOL)
+  const [rules, setRules] = useState<{ payMint: string | null; paySymbol: string | null; floorNow: number | null; growthPct: number } | null>(null);
+  useEffect(() => {
+    if (!nft.collection) return;
+    fetch(`/api/nft/collection/${nft.collection}/rules`).then((r) => r.json()).then((j) => setRules(j.rules ?? null)).catch(() => {});
+  }, [nft.collection]);
+  const token = rules?.payMint ? { mint: rules.payMint, symbol: rules.paySymbol || "TOKEN" } : null;
+  const curLabel = token && cur === token.mint ? token.symbol : cur;
   const n = Number(price);
-  const ok = Number.isFinite(n) && n > 0;
+  const ok = Number.isFinite(n) && n > 0 && !(cur === "SOL" && rules?.floorNow != null && n < rules.floorNow);
   async function go() {
     setBusy(true);
     try {
@@ -172,11 +180,14 @@ export function SellSheet({ nft, onClose, onDone }: { nft: { mint: string; name:
         <div className="size-14 shrink-0 overflow-hidden rounded-2xl bg-muted">{nft.image && <img src={nft.image} alt="" className="size-full object-cover" />}</div>
         <p className="min-w-0 truncate text-[15px] font-bold">{nft.name}</p>
       </div>
-      <div className="mt-4"><PriceInput value={price} onChange={setPrice} cur={cur} onCur={setCur} /></div>
+      <div className="mt-4"><PriceInput value={price} onChange={setPrice} cur={cur} onCur={setCur} token={token} /></div>
+      {rules?.floorNow != null && (
+        <p className="mt-2 text-[13px] text-muted-foreground">{tr("Minimum price: {p} SOL", { p: rules.floorNow })}{rules.growthPct > 0 ? ` · ${tr("+{n}% per year", { n: rules.growthPct })}` : ""}</p>
+      )}
       {ok && (
         <div className="mt-3 space-y-1 text-[13px]">
           <p className="flex justify-between text-muted-foreground"><span>{tr("OM fee")}</span><span className="num">1%</span></p>
-          <p className="flex justify-between font-bold"><span>{tr("You receive at most")}</span><span className="num">{fmtPrice(n * 0.99, cur)}</span></p>
+          <p className="flex justify-between font-bold"><span>{tr("You receive at most")}</span><span className="num">{fmtPrice(n * 0.99, curLabel)}</span></p>
         </div>
       )}
       <button onClick={go} disabled={!ok || busy} className="mt-5 h-14 w-full rounded-full bg-foreground text-[15px] font-bold text-background disabled:opacity-40">

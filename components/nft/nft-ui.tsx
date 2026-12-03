@@ -8,7 +8,8 @@ import { X } from "lucide-react";
 import { BurstHeart, RollingNumber } from "@/components/motion/moments";
 import { SolanaMark } from "@/components/shared/solana-mark";
 
-export type Cur = "SOL" | "USDC";
+/** SOL, USDC, ou l'adresse du token de la collection */
+export type Cur = string;
 
 export const fmtPrice = (p: number | string, cur: string) => {
   const n = Number(p);
@@ -17,7 +18,10 @@ export const fmtPrice = (p: number | string, cur: string) => {
 };
 
 export function CurIcon({ cur, className = "size-4" }: { cur: string; className?: string }) {
-  return cur === "USDC" ? <img src="/usdc-coin.png" alt="USDC" className={`${className} rounded-full`} /> : <SolanaMark className={className} />;
+  if (cur === "USDC") return <img src="/usdc-coin.png" alt="USDC" className={`${className} rounded-full`} />;
+  if (cur === "SOL") return <SolanaMark className={className} />;
+  // Token choisi par la collection : pastille avec sa première lettre
+  return <span className={`${className} inline-flex shrink-0 items-center justify-center rounded-full bg-foreground text-[60%] font-bold text-background`} aria-hidden>{cur.slice(0, 1)}</span>;
 }
 
 /** Like d'un NFT : met à jour tout de suite, puis suit la réponse du serveur. */
@@ -122,7 +126,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 }
 
 /** Saisie d'un prix avec le choix SOL ou USDC. */
-export function PriceInput({ value, onChange, cur, onCur }: { value: string; onChange: (v: string) => void; cur: Cur; onCur: (c: Cur) => void }) {
+export function PriceInput({ value, onChange, cur, onCur, token }: { value: string; onChange: (v: string) => void; cur: Cur; onCur: (c: Cur) => void; /** token de paiement de la collection, en plus de SOL et USDC */ token?: { mint: string; symbol: string } | null }) {
   return (
     <div className="flex items-center gap-2 rounded-2xl border border-border bg-card p-2 pl-4">
       <input
@@ -133,9 +137,9 @@ export function PriceInput({ value, onChange, cur, onCur }: { value: string; onC
         className="num min-w-0 flex-1 bg-transparent text-[24px] font-bold outline-none"
       />
       <div className="flex shrink-0 gap-1 rounded-full bg-muted p-1">
-        {(["SOL", "USDC"] as const).map((c) => (
-          <button key={c} onClick={() => onCur(c)} className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-bold ${cur === c ? "bg-foreground text-background" : "text-muted-foreground"}`}>
-            <CurIcon cur={c} className="size-3.5" />{c}
+        {[{ v: "SOL", l: "SOL" }, { v: "USDC", l: "USDC" }, ...(token ? [{ v: token.mint, l: token.symbol }] : [])].map((c) => (
+          <button key={c.v} onClick={() => onCur(c.v)} className={`flex h-8 max-w-[110px] items-center gap-1.5 rounded-full px-3 text-[12px] font-bold ${cur === c.v ? "bg-foreground text-background" : "text-muted-foreground"}`}>
+            <CurIcon cur={c.l} className="size-3.5" /><span className="truncate">{c.l}</span>
           </button>
         ))}
       </div>

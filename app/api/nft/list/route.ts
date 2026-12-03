@@ -9,6 +9,7 @@ import { limited } from "@/lib/limit";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { buildListIxs, getNftAsset, makeTx, marketReady } from "@/lib/nft/market";
 import { fail, isCurrency, isMint, isUuid, nftDb, parsePrice, solanaSession } from "@/lib/nft/server";
+import { floorBlock, getRules } from "@/lib/nft/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,9 @@ export async function POST(req: Request) {
   const db = nftDb();
 
   let price = parsePrice(b.price);
-  let currency = isCurrency(b.currency) ? b.currency : null;
+  let currency: string | null = isCurrency(b.currency) ? b.currency : null;
+  // Token de la collection (adresse) : vérifié plus bas avec les règles de la collection
+  const tokenCur = !currency && isMint(b.currency) ? b.currency : null;
   let reservedFor: string | null = null;
   let offerId: string | null = null;
   if (b.offerId != null) {
@@ -33,7 +36,7 @@ export async function POST(req: Request) {
     price = Number(o.price); currency = o.currency; reservedFor = o.buyer; offerId = o.id;
   }
   if (!price) return fail("Enter a valid price");
-  if (!currency) return fail("Choose SOL or USDC");
+  if (!currency && !tokenCur) return fail("Choose SOL or USDC");
 
   let asset;
   try { asset = await getNftAsset(b.mint); } catch { return fail("Could not read this NFT right now", 503); }
@@ -41,6 +44,12 @@ export async function POST(req: Request) {
   if (asset.owner !== s.wallet) return fail("This NFT is not in your wallet", 403);
   if (asset.frozen && asset.standard === "nft") return fail("This NFT is locked (staked or frozen) and cannot be listed");
   if (reservedFor === s.wallet) return fail("You cannot accept your own offer");
+  if (tokenCur) {
+    const r = asset.collection ? await getRules(asset.collection) : null;
+    if (!r?.pay_mint || r.pay_mint !== tokenCur) return fail("This collection does not accept this token");
+    currency = tokenCur;
+  }
+  if (asset.collection) { const low = await floorBlock(asset.collection, price, currency!); if (low) return fail(low); }
 
   const conn = solanaConnection();
   const seller = new PublicKey(s.wallet);
@@ -48,7 +57,7 @@ export async function POST(req: Request) {
   try { ixs = await buildListIxs(conn, asset, seller); } catch (e) { return fail((e as Error).message); }
 
   const payload = {
-    price, currency, offerId, reservedFor, standard: asset.standard, name: asset.name, image: asset.image,
+    price, currency: currency!, offerId, reservedFor, standard: asset.standard, name: asset.name, image: asset.image,
     collection: asset.collection, collectionName: asset.collectionName,
   };
   // Déjà autorisé (Core) : la mise en vente est enregistrée tout de suite

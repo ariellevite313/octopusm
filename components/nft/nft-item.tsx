@@ -20,7 +20,7 @@ import { SellSheet } from "@/components/nft/nft-view";
 type Offer = { id: string; buyer: string; price: number; currency: string; status: string; expires_at: string };
 type Data = {
   asset: { mint: string; standard: string; owner: string; name: string; image: string | null; collection: string | null; collectionName: string | null; royaltyBps: number; frozen: boolean };
-  listing: { id: string; seller: string; price: number; currency: string; reserved_for: string | null; reserved_until: string | null } | null;
+  listing: { id: string; seller: string; price: number; currency: string; currency_mint?: string; reserved_for: string | null; reserved_until: string | null } | null;
   offers: Offer[];
   sales: { seller: string; buyer: string; price: number; currency: string; sig: string; created_at: string }[];
   likes: number; liked: boolean; me: string | null; feeBps: number;
@@ -45,6 +45,8 @@ export function NftItem({ mint }: { mint: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [price, setPrice] = useState("");
   const [cur, setCur] = useState<Cur>("SOL");
+  // Vente en USDC ou dans le token de la collection : payer avec du SOL converti juste avant (Jupiter)
+  const [convert, setConvert] = useState(false);
 
   const load = useCallback(() => {
     fetch(`/api/nft/item/${mint}`, { cache: "no-store" }).then(async (r) => {
@@ -198,7 +200,22 @@ export function NftItem({ mint }: { mint: string }) {
             <p className="flex justify-between"><span className="text-muted-foreground">{tr("Price")}</span><span className="num font-bold">{fmtPrice(listing.price, listing.currency)}</span></p>
             <p className="flex justify-between text-muted-foreground"><span>{tr("Network fee")}</span><span className="num">~0.0001 SOL</span></p>
           </div>
-          <button onClick={() => run("buy", () => nftTx("buy", { listingId: listing.id }, walletType), "NFT bought. It is now in your wallet.")} disabled={!!busy} className="mt-5 h-14 w-full rounded-full bg-foreground text-[15px] font-bold text-background">
+          {listing.currency !== "SOL" && asset.collection && (
+            <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-2xl border border-border px-4 py-3">
+              <input type="checkbox" checked={convert} onChange={(e) => setConvert(e.target.checked)} className="size-5 accent-foreground" />
+              <span className="text-[14px] font-semibold">{tr("Pay with SOL (converted first)")}</span>
+            </label>
+          )}
+          <button onClick={() => run("buy", async () => {
+            if (convert && asset.collection) {
+              // 1. SOL vers la monnaie de la vente (un peu plus que le prix), 2. achat
+              const j = await fetch(`/api/nft/collection/${asset.collection}/rules?convert=${listing.id}`).then((r) => r.json());
+              if (!j.convert) throw new Error("Conversion unavailable right now");
+              const { executeSwap, toRaw } = await import("@/lib/swap/client");
+              await executeSwap({ inputMint: "So11111111111111111111111111111111111111112", outputMint: j.convert.mint, amount: toRaw(String(j.convert.solNeeded), 9) ?? "0", slippageBps: 200 }, walletType ?? "phantom");
+            }
+            return nftTx("buy", { listingId: listing.id }, walletType);
+          }, "NFT bought. It is now in your wallet.")} disabled={!!busy} className="mt-5 h-14 w-full rounded-full bg-foreground text-[15px] font-bold text-background">
             {busy === "buy" ? <Mirage className="mx-auto size-5" /> : tr("Confirm purchase")}
           </button>
         </Sheet>
@@ -217,7 +234,7 @@ export function NftItem({ mint }: { mint: string }) {
         </Sheet>
       )}
 
-      {sheet === "sell" && <SellSheet nft={{ mint, name: asset.name, image: asset.image }} onClose={() => setSheet(null)} onDone={() => { setSheet(null); load(); }} />}
+      {sheet === "sell" && <SellSheet nft={{ mint, name: asset.name, image: asset.image, collection: asset.collection }} onClose={() => setSheet(null)} onDone={() => { setSheet(null); load(); }} />}
 
       {sheet === "report" && (
         <Sheet title={tr("Report this NFT")} onClose={() => setSheet(null)}>

@@ -6,6 +6,7 @@ import { limited } from "@/lib/limit";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { FEE_BPS, getNftAsset } from "@/lib/nft/market";
 import { isMint, nftDb } from "@/lib/nft/server";
+import { withSymbols } from "@/lib/nft/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -26,13 +27,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ mint: st
     me ? db.from("nft_likes").select("mint").eq("mint", mint).eq("wallet", me).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   // Une vente dont le vendeur n'a plus le NFT n'est plus valable
-  const live = listing && listing.seller === asset.owner ? listing : null;
+  const live = listing && listing.seller === asset.owner ? (await withSymbols([listing as { currency: string }]))[0] : null;
   const now = Date.now();
   return NextResponse.json({
     asset: { mint: asset.mint, standard: asset.standard, owner: asset.owner, name: asset.name, image: asset.image, collection: asset.collection, collectionName: asset.collectionName, royaltyBps: asset.royaltyBps, frozen: asset.frozen },
     listing: live,
     offers: ((offers ?? []) as { status: string; expires_at: string }[]).filter((o) => new Date(o.expires_at).getTime() > now),
-    sales: sales ?? [],
+    sales: await withSymbols((sales ?? []) as { currency: string }[]),
     likes: count ?? 0,
     liked: !!liked,
     me,

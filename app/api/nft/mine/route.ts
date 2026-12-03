@@ -5,6 +5,7 @@
 import { NextResponse } from "next/server";
 import { requireWallet } from "@/lib/social/session";
 import { createAdminClient } from "@/lib/supabase/server";
+import { withSymbols } from "@/lib/nft/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ export async function GET() {
       db.from("nft_listings").select("id, mint, price, currency, reserved_for").eq("seller", s.wallet).eq("status", "active").in("mint", mints),
       db.from("nft_offers").select("mint").eq("owner", s.wallet).eq("status", "open").in("mint", mints),
     ]).catch(() => [{ data: [] }, { data: [] }]) : [{ data: [] }, { data: [] }];
-    const lmap = new Map(((ls ?? []) as { mint: string }[]).map((l) => [l.mint, l]));
+    const lmap = new Map((await withSymbols((ls ?? []) as { mint: string; currency: string }[])).map((l) => [l.mint, l]));
     const ocount = new Map<string, number>();
     for (const o of (os ?? []) as { mint: string }[]) ocount.set(o.mint, (ocount.get(o.mint) ?? 0) + 1);
     return NextResponse.json({ items: items.map((i) => ({ ...i, listing: lmap.get(i.mint) ?? null, offers: ocount.get(i.mint) ?? 0 })) });

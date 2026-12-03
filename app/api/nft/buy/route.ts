@@ -7,7 +7,8 @@ import { PublicKey } from "@solana/web3.js";
 import { NextResponse } from "next/server";
 import { limited } from "@/lib/limit";
 import { solanaConnection } from "@/lib/solana/rpc";
-import { LAMPORTS, USDC_UNIT, buildBuyIxs, getNftAsset, makeTx, marketReady } from "@/lib/nft/market";
+import { buildBuyIxs, getNftAsset, makeTx, marketReady } from "@/lib/nft/market";
+import { floorBlock } from "@/lib/nft/rules";
 import { fail, isUuid, nftDb, solanaSession } from "@/lib/nft/server";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,9 @@ export async function POST(req: Request) {
     if (l.reserved_for !== s.wallet) return fail("This NFT is reserved for another buyer", 403);
     if (l.reserved_until && new Date(l.reserved_until).getTime() < Date.now()) return fail("This accepted offer has expired", 409);
   }
+
+  // Plancher de la collection (il monte chaque année) : jamais de vente en dessous sur OM
+  if (l.collection) { const low = await floorBlock(l.collection, Number(l.price), l.currency); if (low) return fail(low, 409); }
 
   let asset;
   try { asset = await getNftAsset(l.mint); } catch { return fail("Could not read this NFT right now", 503); }
@@ -52,13 +56,13 @@ export async function POST(req: Request) {
     const sim = await conn.simulateTransaction(tx);
     if (sim.value.err) {
       const logs = (sim.value.logs ?? []).join(" ");
-      if (/insufficient (funds|lamports)/i.test(logs) || /0x1\b/.test(logs)) return fail(l.currency === "SOL" ? "Not enough SOL for this purchase" : "Not enough USDC for this purchase", 402);
+      if (/insufficient (funds|lamports)/i.test(logs) || /0x1\b/.test(logs)) return fail(l.currency === "SOL" ? "Not enough SOL for this purchase" : l.currency === "USDC" ? "Not enough USDC for this purchase" : "Not enough of the payment token for this purchase", 402);
       console.warn("[nft/buy] simulation failed", sim.value.err, logs.slice(0, 500));
       return fail("This purchase would fail right now. Try again in a moment.", 409);
     }
   } catch { /* simulation indisponible : le wallet fera son propre contrôle */ }
 
-  const unit = l.currency === "SOL" ? LAMPORTS : USDC_UNIT;
+  const unit = 10 ** built.decimals;
   const { data: p, error } = await db.from("nft_pending").insert({
     kind: "buy", wallet: s.wallet, mint: l.mint,
     payload: {

@@ -8,6 +8,7 @@ import { limited } from "@/lib/limit";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { getCollectionInfo } from "@/lib/nft/market";
 import { isMint, nftDb } from "@/lib/nft/server";
+import { getRules, floorNow, withSymbols } from "@/lib/nft/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     db.from("nft_offers").select("id, mint, buyer, price, currency, created_at, expires_at").eq("collection", id).eq("status", "open").order("price", { ascending: false }).limit(50).then((r: { data: unknown }) => r, () => ({ data: [] })),
     db.from("nft_collections").select("anim").eq("collection", id).maybeSingle().then((r: { data: unknown }) => r, () => ({ data: null })),
   ]);
+  const rules = await getRules(id).catch(() => null);
 
   type L = { mint: string; price: number; currency: string };
   type S = { price: number; currency: string; created_at: string };
@@ -55,8 +57,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       vol24Sol: vol(sol.filter((s) => s.created_at >= since)), volSol: vol(sol), sales: ss.length,
       topOffer: ((offers ?? []) as { price: number; currency: string }[])[0] ?? null,
     },
-    listings: ls.map((l) => ({ ...l, likes: count.get(l.mint) ?? 0, liked: liked.has(l.mint) })),
-    sales: ss,
+    listings: (await withSymbols(ls)).map((l) => ({ ...l, likes: count.get(l.mint) ?? 0, liked: liked.has(l.mint) })),
+    sales: await withSymbols(ss),
+    // Règles fixées par l'autorité : token de paiement, plancher en SOL et sa hausse annuelle
+    rules: rules ? { payMint: rules.pay_mint, paySymbol: rules.pay_symbol, floorSol: rules.floor_sol, growthPct: rules.growth_pct, floorStart: rules.floor_start, floorNow: floorNow(rules) } : null,
     offers: offers ?? [],
     holders: info.holders,
     anim: (col as { anim?: string } | null)?.anim ?? null,
