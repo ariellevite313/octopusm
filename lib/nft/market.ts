@@ -223,6 +223,11 @@ export function sameInstructions(posted: Transaction, prepared: Transaction): bo
   const norm = (tx: Transaction) => tx.instructions
     .filter((ix) => !WALLET_GUARD_PROGRAMS.has(ix.programId.toBase58()))
     .map((ix) => JSON.stringify([ix.programId.toBase58(), Buffer.from(ix.data).toString("base64"), ix.keys.map((k) => [k.pubkey.toBase58(), k.isSigner, k.isWritable])]));
+  // Les instructions ajoutées par le wallet (garde, frais) ne peuvent signer qu'avec le wallet lui-même :
+  // jamais avec la clé du marché ni le compte d'un nouveau NFT, que le serveur ajoute ensuite
+  const payer = posted.feePayer?.toBase58();
+  const extraSigner = posted.instructions.some((ix) => WALLET_GUARD_PROGRAMS.has(ix.programId.toBase58()) && ix.keys.some((k) => k.isSigner && k.pubkey.toBase58() !== payer));
+  if (extraSigner) return false;
   const a = norm(posted), b = norm(prepared);
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
