@@ -13,6 +13,8 @@ export type TerminalToken = {
   change5m?: number | null; volume1h?: number | null; txns1h?: { buys: number; sells: number } | null;
   /** Tableau large (comme DexScreener) : variation 6 h, puis volume et transactions par période (5m, 1h, 6h, 24h) avec acheteurs et vendeurs */
   change6h?: number | null;
+  /** Plateforme du pool (GeckoTerminal : pump-fun, pumpswap, raydium, meteora…) et monnaie de la paire (adresse) : pour les filtres */
+  dexId?: string | null; quote?: string | null;
   frames?: Partial<Record<"m5" | "h1" | "h6" | "h24", { vol: number | null; buys: number; sells: number; makers: number | null }>>;
   pool: string; createdAt: string | null;
   /** chaîne du token (solana par défaut) ; href : page OM à ouvrir à la place du Terminal (tokens Arc) */
@@ -99,6 +101,8 @@ export function mapPools(json: { data?: GtPool[]; included?: GtToken[] }, chain:
       change5m: num(a.price_change_percentage?.m5), volume1h: num(a.volume_usd?.h1),
       txns1h: a.transactions?.h1 ? { buys: Number(a.transactions.h1.buys ?? 0), sells: Number(a.transactions.h1.sells ?? 0) } : null,
       change6h: num(a.price_change_percentage?.h6),
+      dexId: p.relationships?.dex?.data?.id ?? null,
+      quote: (p.relationships?.quote_token?.data?.id ?? "").split("_").slice(1).join("_") || null,
       frames: Object.fromEntries((["m5", "h1", "h6", "h24"] as const).filter((k) => a.transactions?.[k]).map((k) => {
         const x = a.transactions![k]!;
         const mk = x.buyers != null || x.sellers != null ? Number(x.buyers ?? 0) + Number(x.sellers ?? 0) : null;
