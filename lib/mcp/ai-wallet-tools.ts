@@ -190,7 +190,7 @@ export const AI_WALLET_TOOLS: McpTool[] = [
       const f = await ownerFilters(w.owner);
       return {
         follow_terminal_filters: r.follow_filters, filters_count: countFilters(f), filters: f,
-        filters_help: "include/exclude: keywords in name or symbol; handles: X accounts; pads: launchpads (GeckoTerminal dex ids, empty = all); quotes: pair quote tokens; r: min/max ranges (age in minutes, liq/mcap/vol/vol1h in thousands of USD, c5m/c1h/c24h in %, txs/buys/sells/makers over 24h); s: required socials (x, tg, site, paid = Dex paid, boost).",
+        filters_help: "include/exclude: keywords in name or symbol; handles: X accounts; pads: launchpads (GeckoTerminal dex ids, empty = all); quotes: pair quote tokens; r: min/max ranges (age in minutes, liq/mcap/vol/vol1h in thousands of USD, c5m/c1h/c24h in %, txs/buys/sells/makers over 24h, kols and smart = number of KOL / smart money wallets that traded it in 24h, top10 = % held by the 10 largest holders); s: required socials (x, tg, site, paid = Dex paid, boost).",
         default_buy_sol: r.buy_sol, default_slippage_bps: r.slippage_bps,
         auto_take_profit_pct: r.tp_pct, auto_stop_loss_pct: r.sl_pct,
       };

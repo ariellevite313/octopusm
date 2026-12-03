@@ -3013,5 +3013,8 @@ const p: Record<string, string> = {
   "The yearly rise must be between 0 and 100%": "年涨幅必须在 0 到 100% 之间",
   "Price check unavailable right now, list in SOL or try again": "暂时无法核价，请用 SOL 挂单或重试",
   "Unknown payment token": "未知的支付代币",
+  "KOLs 24h": "24小时 KOL",
+  "Smart money 24h": "24小时聪明钱",
+  "Top 10 holding": "前10持有",
 };
 export default p;

@@ -3011,5 +3011,8 @@ const p: Record<string, string> = {
   "The yearly rise must be between 0 and 100%": "La subida anual debe estar entre 0 y 100%",
   "Price check unavailable right now, list in SOL or try again": "Verificación de precio no disponible, vende en SOL o reintenta",
   "Unknown payment token": "Token de pago desconocido",
+  "KOLs 24h": "KOLs 24h",
+  "Smart money 24h": "Smart money 24h",
+  "Top 10 holding": "Top 10 holders",
 };
 export default p;

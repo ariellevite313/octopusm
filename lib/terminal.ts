@@ -15,6 +15,8 @@ export type TerminalToken = {
   change6h?: number | null;
   /** Plateforme du pool (GeckoTerminal : pump-fun, pumpswap, raydium, meteora…) et monnaie de la paire (adresse) : pour les filtres */
   dexId?: string | null; quote?: string | null;
+  /** Suivi des wallets d'OM (24 h) : KOLs et smart money qui ont tradé, acheteurs, part des 10 plus gros holders (%) */
+  track?: { kols: number; smart: number; buyers: number; top10: number | null };
   frames?: Partial<Record<"m5" | "h1" | "h6" | "h24", { vol: number | null; buys: number; sells: number; makers: number | null }>>;
   pool: string; createdAt: string | null;
   /** chaîne du token (solana par défaut) ; href : page OM à ouvrir à la place du Terminal (tokens Arc) */

@@ -7,7 +7,7 @@
 import type { TerminalToken } from "@/lib/terminal";
 
 export type Range = { min?: number; max?: number };
-export const RANGE_KEYS = ["age", "liq", "mcap", "vol", "vol1h", "txs", "buys", "sells", "makers", "c5m", "c1h", "c24h"] as const;
+export const RANGE_KEYS = ["age", "liq", "mcap", "vol", "vol1h", "txs", "buys", "sells", "makers", "c5m", "c1h", "c24h", "kols", "smart", "top10"] as const;
 export type RangeKey = (typeof RANGE_KEYS)[number];
 export const SOCIAL_KEYS = ["x", "tg", "site", "paid", "boost"] as const;
 export type SocialKey = (typeof SOCIAL_KEYS)[number];
@@ -28,6 +28,7 @@ export const RANGE_META: Record<RangeKey, { label: string; unit: "K" | "min" | "
   vol: { label: "Volume 24h", unit: "K" }, vol1h: { label: "Volume 1h", unit: "K" }, txs: { label: "TXs 24h", unit: "" },
   buys: { label: "Buys 24h", unit: "" }, sells: { label: "Sells 24h", unit: "" }, makers: { label: "Makers 24h", unit: "" },
   c5m: { label: "Change 5m", unit: "%" }, c1h: { label: "Change 1h", unit: "%" }, c24h: { label: "Change 24h", unit: "%" },
+  kols: { label: "KOLs 24h", unit: "" }, smart: { label: "Smart money 24h", unit: "" }, top10: { label: "Top 10 holding", unit: "%" },
 };
 export const SOCIAL_LABEL: Record<SocialKey, string> = { x: "Has X", tg: "Has Telegram", site: "Has website", paid: "Dex paid", boost: "Boosted" };
 
@@ -71,6 +72,9 @@ export function metric(t: TerminalToken, k: RangeKey, now = Date.now()): number 
     case "c5m": return t.change5m ?? null;
     case "c1h": return t.change1h ?? null;
     case "c24h": return t.change24h ?? null;
+    case "kols": return t.track?.kols ?? null;
+    case "smart": return t.track?.smart ?? null;
+    case "top10": return t.track?.top10 ?? null;
   }
 }
 

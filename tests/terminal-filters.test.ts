@@ -51,3 +51,12 @@ describe("nft floor", () => {
     expect(floorNow({ floor_sol: null, growth_pct: 10, floor_start: start })).toBeNull();
   });
 });
+
+describe("wallet tracking filters", () => {
+  it("KOLs, smart money and top 10", () => {
+    const t = { mint: "M", symbol: "A", name: "A", logo: null, price: 1, change24h: 0, volume24h: 1, mcap: 1, liquidity: 1, pool: "p", createdAt: null, track: { kols: 3, smart: 1, buyers: 50, top10: 22 } } as TerminalToken;
+    expect(passes(t, { r: { kols: { min: 2 }, top10: { max: 30 } } })).toBe(true);
+    expect(passes(t, { r: { smart: { min: 2 } } })).toBe(false);
+    expect(passes({ ...t, track: undefined }, { r: { kols: { min: 1 } } })).toBe(false);
+  });
+});

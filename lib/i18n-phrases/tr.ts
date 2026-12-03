@@ -3011,5 +3011,8 @@ const p: Record<string, string> = {
   "The yearly rise must be between 0 and 100%": "Yıllık artış %0 ile %100 arasında olmalı",
   "Price check unavailable right now, list in SOL or try again": "Fiyat kontrolü şu an yok, SOL ile listele veya tekrar dene",
   "Unknown payment token": "Bilinmeyen ödeme tokeni",
+  "KOLs 24h": "KOL 24s",
+  "Smart money 24h": "Smart money 24s",
+  "Top 10 holding": "İlk 10 sahip",
 };
 export default p;

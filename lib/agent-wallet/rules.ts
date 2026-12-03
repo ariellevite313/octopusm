@@ -6,6 +6,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { gtJson, mapPools, terminalList, type GtPool, type TerminalToken } from "@/lib/terminal";
 import { enrichDex } from "@/lib/dexscreener";
+import { attachTrack, trackToken } from "@/lib/wallet-track";
 import { cleanFilters, countFilters, whyNot, type TermFilters } from "@/lib/terminal-filters";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -49,7 +50,7 @@ export async function tokenSnapshot(mint: string): Promise<TerminalToken | null>
   if (!j) return null;
   const list = mapPools(j, "solana").filter((t) => t.mint === mint).sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0));
   const t = list[0] ?? null;
-  if (t) await enrichDex([t]).catch(() => {});
+  if (t) await Promise.all([enrichDex([t]).catch(() => {}), attachTrack([t]).catch(() => {})]);
   return t;
 }
 
@@ -59,6 +60,8 @@ export async function filterBlock(owner: string, mint: string): Promise<string |
   if (!countFilters(f)) return null;
   const t = await tokenSnapshot(mint);
   if (!t) return "this token could not be checked against your human's filters (no market data)";
+  // Filtre sur les KOLs, la smart money ou le top 10 et token pas encore suivi : on le suit tout de suite
+  if (!t.track && (f.r?.kols || f.r?.smart || f.r?.top10)) t.track = (await trackToken(t).catch(() => null)) ?? undefined;
   const why = whyNot(t, f);
   return why ? `this token does not pass your human's Terminal filters (${why})` : null;
 }
@@ -69,6 +72,7 @@ export async function scanTokens(owner: string, kind: "trending" | "new" | "volu
   const rows = await terminalList(kind, "", "solana").catch(() => [] as TerminalToken[]);
   // Réseaux sociaux et « Dex payé » viennent de DexScreener : seulement si un filtre en a besoin
   if (f.handles || f.s) await enrichDex(rows).catch(() => {});
+  await attachTrack(rows).catch(() => {});
   const now = Date.now();
   const out = rows.filter((t) => !t.soon && !t.href && !whyNot(t, f, now)).slice(0, Math.min(50, Math.max(1, limit)));
   return {
@@ -76,6 +80,7 @@ export async function scanTokens(owner: string, kind: "trending" | "new" | "volu
     tokens: out.map((t) => ({
       mint: t.mint, symbol: t.symbol, name: t.name, price_usd: t.price, market_cap_usd: t.mcap, liquidity_usd: t.liquidity, volume_24h_usd: t.volume24h,
       change_5m_pct: t.change5m ?? null, change_1h_pct: t.change1h ?? null, change_24h_pct: t.change24h, created_at: t.createdAt, launchpad: t.dexId ?? null,
+      kols_24h: t.track?.kols ?? null, smart_money_24h: t.track?.smart ?? null, top10_holding_pct: t.track?.top10 ?? null,
       txns_24h: t.frames?.h24 ? { buys: t.frames.h24.buys, sells: t.frames.h24.sells, makers: t.frames.h24.makers } : null,
     })),
   };

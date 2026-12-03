@@ -12,6 +12,7 @@ import { cryptoFromCoinGecko } from "@/lib/terminal-crypto";
 import { arcMarket, dexList, dexSearch, enrichDex } from "@/lib/dexscreener";
 import { isMajorEvm, isMajorSolana } from "@/lib/swap/majors";
 import { createAdminClient } from "@/lib/supabase/server";
+import { attachTrack } from "@/lib/wallet-track";
 
 export const dynamic = "force-dynamic";
 const READY = CHAINS.filter((c) => c.ready).map((c) => c.id);
@@ -112,6 +113,8 @@ export async function GET(req: Request) {
   const ver = await jupVerified(sol.map((t) => t.mint)).catch(() => new Set<string>());
   for (const t of tokens) t.verified = t.verified || t.href ? true : (t.chain ?? "solana") === "solana" ? ver.has(t.mint) || isMajorSolana(t.mint) : isMajorEvm(t.chain ?? "", t.mint);
   await pairBadges(tokens);
+  // Suivi des wallets d'OM (KOLs, smart money, top 10) : chiffres déjà calculés par le cron
+  await attachTrack(tokens).catch(() => {});
   // Omero (pas encore lancé) juste après ClawdTrust et SOL dans les listes Solana
   if (pinned) tokens.splice(Math.min(2, tokens.length), 0, OMERO_SOON);
   return NextResponse.json({ tokens }, { status: tokens.length || chains.length === 0 ? 200 : 200, headers: { "Cache-Control": "public, max-age=0, s-maxage=10, stale-while-revalidate=30" } });

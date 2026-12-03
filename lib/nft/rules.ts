@@ -53,5 +53,5 @@ export async function withSymbols<T extends { currency: string }>(rows: T[]): Pr
   return rows.map((r) => (r.currency === "SOL" || r.currency === "USDC" ? r : { ...r, currency: sym.get(r.currency) || `${r.currency.slice(0, 4)}…`, currency_mint: r.currency }));
 }
 
-/** Collection Omero (lancement à venir) : 0,1 SOL au lancement, plancher qui monte de 10 % par an. */
-export const OMERO_RULES = { floor_sol: 0.1, growth_pct: 10 } as const;
+/** Collection Omero (lancement à venir) : 1 SOL au lancement, plancher qui monte de 10 % par an. */
+export const OMERO_RULES = { floor_sol: 1, growth_pct: 10 } as const;
