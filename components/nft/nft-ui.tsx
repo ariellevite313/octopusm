@@ -144,7 +144,7 @@ export function PriceInput({ value, onChange, cur, onCur }: { value: string; onC
 }
 
 /** Glisser pour acheter : le rond blanc se tire jusqu'au bout, puis l'achat s'ouvre. */
-export function SlideToBuy({ label, onDone, disabled = false }: { label: string; onDone: () => void; disabled?: boolean }) {
+export function SlideToBuy({ label, onDone, disabled = false, tapToo = true, className = "" }: { label: string; onDone: () => void; disabled?: boolean; /** faux : un simple toucher ne valide pas (seulement le glissement, ou le clavier) */ tapToo?: boolean; className?: string }) {
   const [x, setX] = useState(0);
   const [drag, setDrag] = useState<{ start: number; max: number } | null>(null);
   const moved = useRef(false);
@@ -170,11 +170,11 @@ export function SlideToBuy({ label, onDone, disabled = false }: { label: string;
     if (done) onDone();
   }
   return (
-    <div className={`relative h-[68px] flex-1 select-none overflow-hidden rounded-full bg-foreground ${disabled ? "opacity-40" : ""}`}>
+    <div className={`relative h-[68px] flex-1 select-none overflow-hidden rounded-full bg-foreground ${disabled ? "opacity-40" : ""} ${className}`}>
       <span className="pointer-events-none absolute inset-0 flex items-center justify-center pl-12 text-[15px] font-bold text-background" style={{ opacity: 1 - x / 220 }}>{label}</span>
       <button
         type="button" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-        onClick={() => { if (!moved.current && !disabled) onDone(); moved.current = false; }}
+        onClick={(e) => { if (!moved.current && !disabled && (tapToo || e.detail === 0)) onDone(); moved.current = false; }}
         className="absolute left-1.5 top-1.5 flex size-14 touch-none items-center justify-center rounded-full bg-background text-foreground shadow-lg"
         style={{ transform: `translateX(${x}px)`, transition: drag ? "none" : "transform .25s ease" }}
       >
