@@ -33,7 +33,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const { data: l } = await nftDb().from("nft_listings").select("price, currency, collection, status").eq("id", lid).maybeSingle();
     if (l && l.status === "active" && l.collection === id && l.currency !== "SOL") {
       const [a, b] = await Promise.all([usdOf(l.currency), usdOf("SOL")]);
-      if (a != null && b != null) out.convert = { solNeeded: Math.ceil((Number(l.price) * a / b) * 1.03 * 1e9) / 1e9, mint: l.currency === "USDC" ? "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" : l.currency };
+      if (a != null && b != null) out.convert = { solNeeded: Math.ceil((Number(l.price) * a / b) * 1.03 * 1e9) / 1e9, mint: l.currency === "USDC" ? "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" : l.currency === "OMUSD" ? process.env.NEXT_PUBLIC_OMUSD_MINT : l.currency };
     }
   }
   return NextResponse.json(out, { headers: { "Cache-Control": "no-store" } });

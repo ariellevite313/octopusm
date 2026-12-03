@@ -10,7 +10,7 @@ export const nftDb = () => createAdminClient() as any;
 
 export const isMint = (s: unknown): s is string => typeof s === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
 export const isUuid = (s: unknown): s is string => typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s);
-export const isCurrency = (s: unknown): s is Currency => s === "SOL" || s === "USDC";
+export const isCurrency = (s: unknown): s is Currency => s === "SOL" || s === "USDC" || (s === "OMUSD" && !!process.env.NEXT_PUBLIC_OMUSD_MINT);
 /** Prix accepté : plus de 0, au plus 10 millions, 6 décimales au plus. */
 export function parsePrice(v: unknown): number | null {
   const n = typeof v === "string" ? Number(v.replace(",", ".")) : Number(v);

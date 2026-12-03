@@ -10,12 +10,13 @@ import { PublicKey } from "@solana/web3.js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { solanaConnection } from "@/lib/solana/rpc";
 import type { TerminalToken } from "@/lib/terminal";
+import { devInfo } from "@/lib/dev-info";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = () => createAdminClient() as any;
 const GT = "https://api.geckoterminal.com/api/v2";
 
-export type TrackStats = { kols: number; smart: number; buyers: number; top10: number | null };
+export type TrackStats = { kols: number; smart: number; buyers: number; top10: number | null; dev?: string | null; devHold?: number | null; devLaunched?: number | null; devMigrated?: number | null };
 
 type GtTrade = { attributes: { block_timestamp: string; tx_hash: string; tx_from_address: string; from_token_address: string; to_token_address: string; volume_in_usd: string } };
 
@@ -66,13 +67,17 @@ export async function trackToken(t: Pick<TerminalToken, "mint" | "pool">): Promi
   const rows = (data ?? []) as { wallet: string; side: string }[];
   const wallets = [...new Set(rows.map((r) => r.wallet))];
   const buyers = new Set(rows.filter((r) => r.side === "buy").map((r) => r.wallet)).size;
-  const [kol, smart, top10] = await Promise.all([
+  const [kol, smart, top10, dv] = await Promise.all([
     wallets.length ? d.from("kol_wallets").select("address").in("address", wallets.slice(0, 1000)) : Promise.resolve({ data: [] }),
     wallets.length ? d.from("smart_wallets").select("wallet").in("wallet", wallets.slice(0, 1000)) : Promise.resolve({ data: [] }),
     top10Pct(t.mint),
+    devInfo(t.mint).catch(() => null),
   ]);
-  const st: TrackStats = { kols: (kol.data ?? []).length, smart: (smart.data ?? []).length, buyers, top10 };
-  await d.from("token_wallet_stats").upsert({ mint: t.mint, kols_24h: st.kols, smart_24h: st.smart, buyers_24h: st.buyers, top10_pct: st.top10, updated_at: new Date().toISOString() }, { onConflict: "mint" }).then(() => {}, () => {});
+  const st: TrackStats = { kols: (kol.data ?? []).length, smart: (smart.data ?? []).length, buyers, top10, dev: dv?.dev ?? null, devHold: dv?.hold ?? null, devLaunched: dv?.launched ?? null, devMigrated: dv?.migrated ?? null };
+  const row = { mint: t.mint, kols_24h: st.kols, smart_24h: st.smart, buyers_24h: st.buyers, top10_pct: st.top10, updated_at: new Date().toISOString() };
+  // Colonnes du dev : ajoutées par la migration 20270106 (sans elles, on garde le reste)
+  const r = await d.from("token_wallet_stats").upsert({ ...row, dev: st.dev, dev_hold_pct: st.devHold, dev_launched: st.devLaunched, dev_migrated: st.devMigrated }, { onConflict: "mint" }).then((x: { error: unknown }) => x, () => ({ error: true }));
+  if (r.error) await d.from("token_wallet_stats").upsert(row, { onConflict: "mint" }).then(() => {}, () => {});
   return st;
 }
 
@@ -80,10 +85,14 @@ export async function trackToken(t: Pick<TerminalToken, "mint" | "pool">): Promi
 export async function attachTrack(tokens: TerminalToken[]): Promise<void> {
   const sol = tokens.filter((t) => (t.chain ?? "solana") === "solana" && !t.href);
   if (!sol.length) return;
-  const { data } = await db().from("token_wallet_stats").select("mint, kols_24h, smart_24h, buyers_24h, top10_pct").in("mint", sol.map((t) => t.mint)).then((r: unknown) => r, () => ({ data: [] }));
-  const m = new Map(((data ?? []) as { mint: string; kols_24h: number; smart_24h: number; buyers_24h: number; top10_pct: number | null }[]).map((r) => [r.mint, r]));
+  const ids = sol.map((t) => t.mint);
+  let res = await db().from("token_wallet_stats").select("mint, kols_24h, smart_24h, buyers_24h, top10_pct, dev, dev_hold_pct, dev_launched, dev_migrated").in("mint", ids).then((r: unknown) => r, () => ({ data: null, error: true }));
+  if (res.error) res = await db().from("token_wallet_stats").select("mint, kols_24h, smart_24h, buyers_24h, top10_pct").in("mint", ids).then((r: unknown) => r, () => ({ data: [] }));
+  type Row = { mint: string; kols_24h: number; smart_24h: number; buyers_24h: number; top10_pct: number | null; dev?: string | null; dev_hold_pct?: number | null; dev_launched?: number | null; dev_migrated?: number | null };
+  const m = new Map(((res.data ?? []) as Row[]).map((r) => [r.mint, r]));
+  const n = (x: unknown) => (x == null ? null : Number(x));
   for (const t of sol) {
     const r = m.get(t.mint);
-    if (r) t.track = { kols: r.kols_24h, smart: r.smart_24h, buyers: r.buyers_24h, top10: r.top10_pct != null ? Number(r.top10_pct) : null };
+    if (r) t.track = { kols: r.kols_24h, smart: r.smart_24h, buyers: r.buyers_24h, top10: n(r.top10_pct), dev: r.dev ?? null, devHold: n(r.dev_hold_pct), devLaunched: n(r.dev_launched), devMigrated: n(r.dev_migrated) };
   }
 }

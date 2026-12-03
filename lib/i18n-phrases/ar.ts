@@ -3016,5 +3016,12 @@ const p: Record<string, string> = {
   "KOLs 24h": "KOLs خلال 24س",
   "Smart money 24h": "الأموال الذكية 24س",
   "Top 10 holding": "أكبر 10 حاملين",
+  "Dev holding": "حصة المطور",
+  "Dev launched": "رموز أطلقها المطور",
+  "Dev migrated": "رموز المطور المهاجرة",
+  "Dev migrated %": "نسبة الهجرة للمطور %",
+  "Dev still holding": "المطور ما زال يحتفظ",
+  "Dev sold all": "المطور باع الكل",
+  "OMUSD is not available yet": "OMUSD غير متاح بعد",
 };
 export default p;

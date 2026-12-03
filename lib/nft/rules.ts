@@ -27,7 +27,7 @@ export function floorNow(r: Pick<CollectionRules, "floor_sol" | "growth_pct" | "
 
 /** Prix en dollars d'une unité de la monnaie (SOL, USDC, ou un token). null si inconnu. */
 export async function usdOf(cur: string): Promise<number | null> {
-  if (cur === "USDC") return 1;
+  if (cur === "USDC" || cur === "OMUSD") return 1;
   const p = await bestPair(cur === "SOL" ? SOL : cur).catch(() => null);
   return p?.price && p.price > 0 ? p.price : null;
 }
@@ -46,11 +46,11 @@ export async function floorBlock(collection: string, price: number, cur: string)
 
 /** Remplace l'adresse d'un token de paiement par son symbole pour l'affichage (currency_mint garde l'adresse). */
 export async function withSymbols<T extends { currency: string }>(rows: T[]): Promise<(T & { currency_mint?: string })[]> {
-  const mints = [...new Set(rows.map((r) => r.currency).filter((c) => c !== "SOL" && c !== "USDC"))];
+  const mints = [...new Set(rows.map((r) => r.currency).filter((c) => c !== "SOL" && c !== "USDC" && c !== "OMUSD"))];
   if (!mints.length) return rows;
   const { data } = await db().from("nft_collection_rules").select("pay_mint, pay_symbol").in("pay_mint", mints);
   const sym = new Map(((data ?? []) as { pay_mint: string; pay_symbol: string | null }[]).map((x) => [x.pay_mint, x.pay_symbol]));
-  return rows.map((r) => (r.currency === "SOL" || r.currency === "USDC" ? r : { ...r, currency: sym.get(r.currency) || `${r.currency.slice(0, 4)}…`, currency_mint: r.currency }));
+  return rows.map((r) => (r.currency === "SOL" || r.currency === "USDC" || r.currency === "OMUSD" ? r : { ...r, currency: sym.get(r.currency) || `${r.currency.slice(0, 4)}…`, currency_mint: r.currency }));
 }
 
 /** Collection Omero (lancement à venir) : 1 SOL au lancement, plancher qui monte de 10 % par an. */

@@ -20,6 +20,7 @@ export const fmtPrice = (p: number | string, cur: string) => {
 export function CurIcon({ cur, className = "size-4" }: { cur: string; className?: string }) {
   if (cur === "USDC") return <img src="/usdc-coin.png" alt="USDC" className={`${className} rounded-full`} />;
   if (cur === "SOL") return <SolanaMark className={className} />;
+  if (cur === "OMUSD") return <img src="/omusd.png" alt="OMUSD" className={`${className} rounded-full`} />;
   // Token choisi par la collection : pastille avec sa première lettre
   return <span className={`${className} inline-flex shrink-0 items-center justify-center rounded-full bg-foreground text-[60%] font-bold text-background`} aria-hidden>{cur.slice(0, 1)}</span>;
 }
@@ -137,8 +138,9 @@ export function PriceInput({ value, onChange, cur, onCur, token }: { value: stri
         className="num min-w-0 flex-1 bg-transparent text-[24px] font-bold outline-none"
       />
       <div className="flex shrink-0 gap-1 rounded-full bg-muted p-1">
-        {[{ v: "SOL", l: "SOL" }, { v: "USDC", l: "USDC" }, ...(token ? [{ v: token.mint, l: token.symbol }] : [])].map((c) => (
-          <button key={c.v} onClick={() => onCur(c.v)} className={`flex h-8 max-w-[110px] items-center gap-1.5 rounded-full px-3 text-[12px] font-bold ${cur === c.v ? "bg-foreground text-background" : "text-muted-foreground"}`}>
+        {/* OMUSD : grisé tant que le stablecoin d'OM n'est pas lancé */}
+        {[{ v: "SOL", l: "SOL" }, { v: "USDC", l: "USDC" }, { v: "OMUSD", l: "OMUSD", off: !process.env.NEXT_PUBLIC_OMUSD_MINT }, ...(token ? [{ v: token.mint, l: token.symbol }] : [])].map((c) => (
+          <button key={c.v} onClick={() => onCur(c.v)} disabled={"off" in c && c.off} title={"off" in c && c.off ? "Soon" : undefined} className={`flex h-8 max-w-[110px] items-center gap-1.5 rounded-full px-3 text-[12px] font-bold disabled:opacity-40 ${cur === c.v ? "bg-foreground text-background" : "text-muted-foreground"}`}>
             <CurIcon cur={c.l} className="size-3.5" /><span className="truncate">{c.l}</span>
           </button>
         ))}

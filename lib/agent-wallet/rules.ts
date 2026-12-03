@@ -61,7 +61,7 @@ export async function filterBlock(owner: string, mint: string): Promise<string |
   const t = await tokenSnapshot(mint);
   if (!t) return "this token could not be checked against your human's filters (no market data)";
   // Filtre sur les KOLs, la smart money ou le top 10 et token pas encore suivi : on le suit tout de suite
-  if (!t.track && (f.r?.kols || f.r?.smart || f.r?.top10)) t.track = (await trackToken(t).catch(() => null)) ?? undefined;
+  if (!t.track && (f.r?.kols || f.r?.smart || f.r?.top10 || f.r?.devHold || f.r?.devLaunched || f.r?.devMigrated || f.r?.devMigratedPct || f.s?.devHolding || f.s?.devSold)) t.track = (await trackToken(t).catch(() => null)) ?? undefined;
   const why = whyNot(t, f);
   return why ? `this token does not pass your human's Terminal filters (${why})` : null;
 }
@@ -80,6 +80,7 @@ export async function scanTokens(owner: string, kind: "trending" | "new" | "volu
     tokens: out.map((t) => ({
       mint: t.mint, symbol: t.symbol, name: t.name, price_usd: t.price, market_cap_usd: t.mcap, liquidity_usd: t.liquidity, volume_24h_usd: t.volume24h,
       change_5m_pct: t.change5m ?? null, change_1h_pct: t.change1h ?? null, change_24h_pct: t.change24h, created_at: t.createdAt, launchpad: t.dexId ?? null,
+      dev: t.track?.dev ?? null, dev_holding_pct: t.track?.devHold ?? null, dev_launched: t.track?.devLaunched ?? null, dev_migrated: t.track?.devMigrated ?? null,
       kols_24h: t.track?.kols ?? null, smart_money_24h: t.track?.smart ?? null, top10_holding_pct: t.track?.top10 ?? null,
       txns_24h: t.frames?.h24 ? { buys: t.frames.h24.buys, sells: t.frames.h24.sells, makers: t.frames.h24.makers } : null,
     })),

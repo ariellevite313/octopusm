@@ -3016,5 +3016,12 @@ const p: Record<string, string> = {
   "KOLs 24h": "24小时 KOL",
   "Smart money 24h": "24小时聪明钱",
   "Top 10 holding": "前10持有",
+  "Dev holding": "开发者持仓",
+  "Dev launched": "开发者发行数",
+  "Dev migrated": "开发者迁移数",
+  "Dev migrated %": "开发者迁移率 %",
+  "Dev still holding": "开发者仍持有",
+  "Dev sold all": "开发者已全部卖出",
+  "OMUSD is not available yet": "OMUSD 暂不可用",
 };
 export default p;

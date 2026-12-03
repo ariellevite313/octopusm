@@ -60,3 +60,16 @@ describe("wallet tracking filters", () => {
     expect(passes({ ...t, track: undefined }, { r: { kols: { min: 1 } } })).toBe(false);
   });
 });
+
+describe("dev filters", () => {
+  const base = { mint: "M", symbol: "A", name: "A", logo: null, price: 1, change24h: 0, volume24h: 1, mcap: 1, liquidity: 1, pool: "p", createdAt: null } as TerminalToken;
+  it("dev holding, launched and migrated", () => {
+    const t = { ...base, track: { kols: 0, smart: 0, buyers: 0, top10: null, devHold: 4, devLaunched: 10, devMigrated: 3 } };
+    expect(passes(t, { r: { devHold: { max: 5 }, devLaunched: { max: 20 }, devMigratedPct: { min: 25 } } })).toBe(true);
+    expect(passes(t, { r: { devMigratedPct: { min: 50 } } })).toBe(false);
+    expect(passes(t, { s: { devHolding: true } })).toBe(true);
+    expect(passes(t, { s: { devSold: true } })).toBe(false);
+    expect(passes({ ...t, track: { ...t.track, devHold: 0 } }, { s: { devSold: true } })).toBe(true);
+    expect(passes(base, { s: { devSold: true } })).toBe(false);
+  });
+});

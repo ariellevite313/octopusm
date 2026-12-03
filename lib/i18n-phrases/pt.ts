@@ -3014,5 +3014,12 @@ const p: Record<string, string> = {
   "KOLs 24h": "KOLs 24h",
   "Smart money 24h": "Smart money 24h",
   "Top 10 holding": "Top 10 holders",
+  "Dev holding": "Participação do dev",
+  "Dev launched": "Lançados pelo dev",
+  "Dev migrated": "Migrados do dev",
+  "Dev migrated %": "Migrados do dev %",
+  "Dev still holding": "O dev ainda tem",
+  "Dev sold all": "O dev vendeu tudo",
+  "OMUSD is not available yet": "OMUSD ainda não está disponível",
 };
 export default p;

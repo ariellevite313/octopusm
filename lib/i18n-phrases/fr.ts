@@ -3187,5 +3187,12 @@ const p: Record<string, string> = {
   "KOLs 24h": "KOLs 24h",
   "Smart money 24h": "Smart money 24h",
   "Top 10 holding": "Top 10 holders",
+  "Dev holding": "Part du dev",
+  "Dev launched": "Tokens lancés par le dev",
+  "Dev migrated": "Tokens du dev migrés",
+  "Dev migrated %": "Dev migrés %",
+  "Dev still holding": "Le dev détient encore",
+  "Dev sold all": "Le dev a tout vendu",
+  "OMUSD is not available yet": "OMUSD n'est pas encore disponible",
 };
 export default p;

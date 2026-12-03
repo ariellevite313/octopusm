@@ -30,14 +30,17 @@ const RENT_MIN = 890_880; // minimum pour qu'un compte SOL vide existe
 
 /** SOL, USDC, ou l'adresse (mint) du token de paiement choisi par l'autorité de la collection */
 export type Currency = string;
-export const isTokenCurrency = (c: string) => c !== "SOL" && c !== "USDC";
+export const isTokenCurrency = (c: string) => c !== "SOL" && c !== "USDC" && c !== "OMUSD";
+/** OMUSD, le stablecoin d'OM : accepté pour toutes les ventes dès que son adresse est configurée (NEXT_PUBLIC_OMUSD_MINT). */
+export const OMUSD_MINT = process.env.NEXT_PUBLIC_OMUSD_MINT || null;
 
 /** Monnaie de paiement : SOL natif, ou token SPL (programme classique ou Token-2022) avec ses décimales. */
 export type PayInfo = { sol: true; decimals: 9 } | { sol: false; mint: PublicKey; decimals: number; program: PublicKey };
 export async function payInfo(conn: Connection, cur: Currency): Promise<PayInfo> {
   if (cur === "SOL") return { sol: true, decimals: 9 };
   if (cur === "USDC") return { sol: false, mint: USDC_MINT, decimals: 6, program: TOKEN_PROGRAM_ID };
-  const mint = new PublicKey(cur);
+  if (cur === "OMUSD" && !OMUSD_MINT) throw new Error("OMUSD is not available yet");
+  const mint = new PublicKey(cur === "OMUSD" ? OMUSD_MINT! : cur);
   const acc = await conn.getAccountInfo(mint);
   if (!acc || (!acc.owner.equals(TOKEN_PROGRAM_ID) && !acc.owner.equals(TOKEN_2022_PROGRAM_ID)) || acc.data.length < 45) throw new Error("Unknown payment token");
   return { sol: false, mint, decimals: acc.data[44], program: acc.owner };

@@ -7,9 +7,9 @@
 import type { TerminalToken } from "@/lib/terminal";
 
 export type Range = { min?: number; max?: number };
-export const RANGE_KEYS = ["age", "liq", "mcap", "vol", "vol1h", "txs", "buys", "sells", "makers", "c5m", "c1h", "c24h", "kols", "smart", "top10"] as const;
+export const RANGE_KEYS = ["age", "liq", "mcap", "vol", "vol1h", "txs", "buys", "sells", "makers", "c5m", "c1h", "c24h", "kols", "smart", "top10", "devHold", "devLaunched", "devMigrated", "devMigratedPct"] as const;
 export type RangeKey = (typeof RANGE_KEYS)[number];
-export const SOCIAL_KEYS = ["x", "tg", "site", "paid", "boost"] as const;
+export const SOCIAL_KEYS = ["x", "tg", "site", "paid", "boost", "devHolding", "devSold"] as const;
 export type SocialKey = (typeof SOCIAL_KEYS)[number];
 
 export type TermFilters = {
@@ -29,8 +29,9 @@ export const RANGE_META: Record<RangeKey, { label: string; unit: "K" | "min" | "
   buys: { label: "Buys 24h", unit: "" }, sells: { label: "Sells 24h", unit: "" }, makers: { label: "Makers 24h", unit: "" },
   c5m: { label: "Change 5m", unit: "%" }, c1h: { label: "Change 1h", unit: "%" }, c24h: { label: "Change 24h", unit: "%" },
   kols: { label: "KOLs 24h", unit: "" }, smart: { label: "Smart money 24h", unit: "" }, top10: { label: "Top 10 holding", unit: "%" },
+  devHold: { label: "Dev holding", unit: "%" }, devLaunched: { label: "Dev launched", unit: "" }, devMigrated: { label: "Dev migrated", unit: "" }, devMigratedPct: { label: "Dev migrated %", unit: "%" },
 };
-export const SOCIAL_LABEL: Record<SocialKey, string> = { x: "Has X", tg: "Has Telegram", site: "Has website", paid: "Dex paid", boost: "Boosted" };
+export const SOCIAL_LABEL: Record<SocialKey, string> = { x: "Has X", tg: "Has Telegram", site: "Has website", paid: "Dex paid", boost: "Boosted", devHolding: "Dev still holding", devSold: "Dev sold all" };
 
 export const QUOTES: { key: string; label: string; mints: string[] }[] = [
   { key: "SOL", label: "SOL", mints: ["So11111111111111111111111111111111111111112"] },
@@ -75,6 +76,10 @@ export function metric(t: TerminalToken, k: RangeKey, now = Date.now()): number 
     case "kols": return t.track?.kols ?? null;
     case "smart": return t.track?.smart ?? null;
     case "top10": return t.track?.top10 ?? null;
+    case "devHold": return t.track?.devHold ?? null;
+    case "devLaunched": return t.track?.devLaunched ?? null;
+    case "devMigrated": return t.track?.devMigrated ?? null;
+    case "devMigratedPct": { const l = t.track?.devLaunched, g = t.track?.devMigrated; return l && g != null ? (g / l) * 100 : null; }
   }
 }
 
@@ -118,6 +123,9 @@ export function whyNot(t: TerminalToken, f: TermFilters, now = Date.now()): stri
   if (f.s?.site && !t.dex?.website) return "no website";
   if (f.s?.paid && !t.dex?.paid) return "not Dex paid";
   if (f.s?.boost && !(t.dex?.boost ?? 0)) return "not boosted";
+  const dh = t.track?.devHold;
+  if (f.s?.devHolding && !(dh != null && dh > 0)) return "dev does not hold";
+  if (f.s?.devSold && dh !== 0) return "dev did not sell all";
   return null;
 }
 export const passes = (t: TerminalToken, f: TermFilters, now = Date.now()) => whyNot(t, f, now) === null;

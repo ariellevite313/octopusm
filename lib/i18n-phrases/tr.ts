@@ -3014,5 +3014,12 @@ const p: Record<string, string> = {
   "KOLs 24h": "KOL 24s",
   "Smart money 24h": "Smart money 24s",
   "Top 10 holding": "İlk 10 sahip",
+  "Dev holding": "Dev payı",
+  "Dev launched": "Dev'in başlattıkları",
+  "Dev migrated": "Dev'in taşınanları",
+  "Dev migrated %": "Dev taşınan %",
+  "Dev still holding": "Dev hâlâ tutuyor",
+  "Dev sold all": "Dev hepsini sattı",
+  "OMUSD is not available yet": "OMUSD henüz kullanılamıyor",
 };
 export default p;

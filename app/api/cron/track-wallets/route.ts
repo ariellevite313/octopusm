@@ -2,7 +2,7 @@
  * GET /api/cron/track-wallets : à appeler toutes les 5 minutes (avec le secret cron).
  * Suit les tokens Solana tendance et nouveaux du Terminal : garde leurs trades, recalcule KOLs, smart money,
  * acheteurs et top 10 holders. Une fois par heure, recalcule la liste des wallets qui gagnent (smart money).
- * GeckoTerminal limite les appels gratuits : 12 tokens par passage, les moins récemment suivis d'abord.
+ * GeckoTerminal limite les appels gratuits : 10 tokens par passage, les moins récemment suivis d'abord.
  */
 import { NextResponse } from "next/server";
 import { cronDenied } from "@/lib/auth/cron";
@@ -12,7 +12,7 @@ import { trackToken } from "@/lib/wallet-track";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-const PER_RUN = 12;
+const PER_RUN = 10;
 
 export async function GET(req: Request) {
   const denied = cronDenied(req);
