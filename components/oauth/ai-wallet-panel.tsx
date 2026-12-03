@@ -6,6 +6,7 @@
  */
 import { fetch2fa } from "@/components/security/two-factor";
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Copy, Pause, Play, X } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
@@ -14,6 +15,8 @@ import { Mirage } from "@/components/shared/mirage";
 export type AiWallet = {
   id: string; client_id: string; name: string; sol_address: string; evm_address: string;
   max_action_usd: number; max_day_usd: number; allow_trade: boolean; allow_launch: boolean; allow_bet: boolean; paused: boolean;
+  /** règles de trading de Janus (après la migration 20270103) */
+  follow_filters?: boolean; buy_sol?: number | null; slippage_bps?: number | null; tp_pct?: number | null; sl_pct?: number | null;
   balances: { sol: number | null; usdc_solana: number; usdc_arc: number | null };
   spent_today_usd: number;
   actions: { kind: string; amount_usd: number; status: string; summary: string; tx: string | null; error: string | null; created_at: string }[];
@@ -120,6 +123,40 @@ function Exits({ id }: { id: string }) {
   );
 }
 
+/** Règles de trading de Janus : suivre mes filtres du Terminal, montant et glissement par défaut, sorties posées après chaque achat */
+function TradingRules({ w, busy, patch }: { w: AiWallet; busy: string | null; patch: (b: Record<string, unknown>, key: string) => void }) {
+  const { tr } = useT();
+  const s = (n: number | null | undefined) => (n == null ? "" : String(n));
+  const [f, setF] = useState({ buy: s(w.buy_sol), slip: w.slippage_bps != null ? String(w.slippage_bps / 100) : "", tp: s(w.tp_pct), sl: s(w.sl_pct) });
+  const n = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
+  const inp = "mt-1 h-10 w-full rounded-lg border border-border bg-background px-2 text-[14px] text-foreground";
+  return (
+    <div className="rounded-xl bg-card p-3">
+      <p className="text-[13px] font-bold">{tr("Trading rules")}</p>
+      <Toggle on={!!w.follow_filters} label={tr("Buy only tokens that pass my Terminal filters")} onChange={(v) => patch({ follow_filters: v }, "ff")} />
+      <Link href="/terminal" className="text-[12px] font-semibold text-muted-foreground underline">{tr("Edit my filters in the Terminal")}</Link>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <label className="text-[12px] font-semibold text-muted-foreground">{tr("Default buy (SOL)")}
+          <input value={f.buy} onChange={(e) => setF({ ...f, buy: e.target.value })} inputMode="decimal" placeholder="0.1" className={inp} />
+        </label>
+        <label className="text-[12px] font-semibold text-muted-foreground">{tr("Slippage (%)")}
+          <input value={f.slip} onChange={(e) => setF({ ...f, slip: e.target.value })} inputMode="decimal" placeholder="1" className={inp} />
+        </label>
+        <label className="text-[12px] font-semibold text-muted-foreground">{tr("Take profit after each buy (%)")}
+          <input value={f.tp} onChange={(e) => setF({ ...f, tp: e.target.value })} inputMode="decimal" placeholder="100" className={inp} />
+        </label>
+        <label className="text-[12px] font-semibold text-muted-foreground">{tr("Stop loss after each buy (%)")}
+          <input value={f.sl} onChange={(e) => setF({ ...f, sl: e.target.value })} inputMode="decimal" placeholder="30" className={inp} />
+        </label>
+      </div>
+      <button onClick={() => { const sl = n(f.slip); patch({ buy_sol: n(f.buy), slippage_bps: sl == null ? null : Math.round(sl * 100), tp_pct: n(f.tp), sl_pct: n(f.sl) }, "rules"); }} disabled={busy === "rules"}
+        className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[13px] font-bold text-background disabled:opacity-50">
+        {busy === "rules" && <Mirage className="size-4" />}{tr("Save rules")}
+      </button>
+    </div>
+  );
+}
+
 export function AiWalletCreate({ clientId, onDone }: { clientId: string; onDone: () => void }) {
   const { tr } = useT();
   const [busy, setBusy] = useState(false);
@@ -209,11 +246,12 @@ export function AiWalletPanel({ w, ownerIsEvm, onChange }: { w: AiWallet; ownerI
         </button>
         <div className="mt-2 divide-y divide-border">
           <Toggle on={w.allow_trade} label={tr("Trade (Terminal and OM tokens)")} onChange={(v) => patch({ allow_trade: v }, "t")} />
-          <Toggle on={w.allow_launch} label={tr("Launch tokens")} onChange={(v) => patch({ allow_launch: v }, "l")} />
+          <Toggle on={w.allow_launch} label={tr("Launch tokens and create NFTs")} onChange={(v) => patch({ allow_launch: v }, "l")} />
           <Toggle on={w.allow_bet} label={tr("Bet and create markets")} onChange={(v) => patch({ allow_bet: v }, "b")} />
         </div>
       </div>
 
+      {!ownerIsEvm && <TradingRules w={w} busy={busy} patch={patch} />}
       {!ownerIsEvm && <Exits id={w.id} />}
 
       <div className="grid grid-cols-2 gap-2">

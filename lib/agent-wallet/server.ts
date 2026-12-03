@@ -25,6 +25,7 @@ import { evmAccount, newWallets, solKeypair } from "@/lib/agent-wallet/keys";
 import { checkEvmInput, EVM_CHAINS, EvmSwapError, isEvmChain, zeroX, type EvmChain } from "@/lib/swap/evm";
 import { RESERVE_ERRORS, type AgentKind } from "@/lib/agent-wallet/limits";
 import { ARC_DIRECT_ROUTER_ABI, ARC_DIRECT_ROUTER_ADDRESS } from "@/lib/arc-launchpad";
+import { filterBlock } from "@/lib/agent-wallet/rules";
 
 export class AgentWalletError extends Error {}
 
@@ -32,8 +33,9 @@ export type AgentWallet = {
   id: string; owner: string; client_id: string; name: string;
   sol_address: string; sol_secret: string; evm_address: string; evm_secret: string;
   max_action_usd: number; max_day_usd: number; allow_trade: boolean; allow_launch: boolean; allow_bet: boolean; paused: boolean; created_at: string;
+  /** règles de trading fixées par l'humain (colonnes ajoutées par la migration 20270103) */
+  follow_filters?: boolean; buy_sol?: number | null; slippage_bps?: number | null; tp_pct?: number | null; sl_pct?: number | null;
 };
-const PUBLIC_COLS = "id, owner, client_id, name, sol_address, evm_address, max_action_usd, max_day_usd, allow_trade, allow_launch, allow_bet, paused, created_at";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = () => createAdminClient() as any;
@@ -127,7 +129,7 @@ export async function createWallet(owner: string, clientId: string): Promise<Age
   return data as AgentWallet;
 }
 
-export async function updateWallet(owner: string, id: string, patch: Record<string, number | boolean>) {
+export async function updateWallet(owner: string, id: string, patch: Record<string, number | boolean | null>) {
   await walletOfOwner(owner, id);
   const { error } = await db().from("agent_wallets").update({ ...patch, last_seen_at: new Date().toISOString() }).eq("id", id).eq("owner", owner);
   if (error) throw new AgentWalletError(error.message.includes("check") ? "Invalid limits" : "Could not save");
@@ -136,8 +138,9 @@ export async function updateWallet(owner: string, id: string, patch: Record<stri
 export async function listForOwner(owner: string) {
   // L'humain ouvre ses wallets d'IA : c'est une activité (le délai de 30 jours repart)
   await db().from("agent_wallets").update({ last_seen_at: new Date().toISOString() }).eq("owner", owner).then(() => null, () => null);
-  const { data } = await db().from("agent_wallets").select(PUBLIC_COLS).eq("owner", owner).order("created_at");
-  const rows = (data ?? []) as Omit<AgentWallet, "sol_secret" | "evm_secret">[];
+  // Toutes les colonnes (les règles de Janus en font partie), sans jamais renvoyer les clés chiffrées
+  const { data } = await db().from("agent_wallets").select("*").eq("owner", owner).order("created_at");
+  const rows = ((data ?? []) as AgentWallet[]).map(({ sol_secret: _s, evm_secret: _e, ...w }) => w);
   return Promise.all(rows.map(async (w) => {
     const [bal, acts, spent] = await Promise.all([
       balances(w),
@@ -230,8 +233,12 @@ async function json(res: Response): Promise<Record<string, unknown>> {
 // ── Actions de l'IA ──────────────────────────────────────────────────────────
 
 /** Swap Terminal (n'importe quel token Solana contre SOL ou USDC), avec les frais OM habituels. */
-export async function aiSwap(w: AgentWallet, p: { mint: string; side: "buy" | "sell"; amount: number; pay_with?: "SOL" | "USDC"; slippage_bps?: number; /** vente : montant exact en unités entières du token (sorties automatiques) */ rawAmount?: bigint; /** texte ajouté au journal */ reason?: string }) {
+export async function aiSwap(w: AgentWallet, p: { mint: string; side: "buy" | "sell"; amount: number; pay_with?: "SOL" | "USDC"; slippage_bps?: number; /** vente : montant exact en unités entières du token (sorties automatiques) */ rawAmount?: bigint; /** texte ajouté au journal */ reason?: string; /** achat décidé par l'IA : règles de l'humain (filtres, sorties automatiques) */ byAi?: boolean }) {
   if (!Number.isFinite(p.amount) || p.amount <= 0) throw new AgentWalletError("amount must be positive");
+  if (p.byAi && p.side === "buy" && w.follow_filters) {
+    const why = await filterBlock(w.owner, p.mint);
+    if (why) throw new AgentWalletError(`Buy refused: ${why}.`);
+  }
   const quote = p.pay_with === "USDC" ? USDC_MINT : SOL_MINT;
   const conn = solanaConnection();
   let raw: bigint, usd = 0;
@@ -247,7 +254,14 @@ export async function aiSwap(w: AgentWallet, p: { mint: string; side: "buy" | "s
     const built = await runAsAgent(w.sol_address, async () => json(await swapTxRoute(internal("/api/swap/tx", { inputMint, outputMint, amount: raw.toString(), slippageBps: p.slippage_bps ?? 100 }))));
     const sig = await sendSolana(signSolana(String(built.tx), solKeypair(w.sol_secret)));
     await runAsAgent(w.sol_address, async () => swapRecordRoute(internal("/api/swap/record", { signature: sig, inputMint, outputMint }))).catch(() => {});
-    return { tx: sig, explorer: `https://solscan.io/tx/${sig}`, out_estimate: built.outAmount ?? null };
+    // Sorties automatiques choisies par l'humain : posées juste après l'achat (prix d'entrée = prix du marché)
+    let exits: string | null = null;
+    if (p.byAi && p.side === "buy" && (w.tp_pct || w.sl_pct)) {
+      const { setExit } = await import("@/lib/agent-wallet/exits");
+      exits = await setExit(w, { mint: p.mint, ...(w.sl_pct ? { stop_loss_pct: Number(w.sl_pct) } : {}), ...(w.tp_pct ? { take_profit_x: 1 + Number(w.tp_pct) / 100 } : {}) })
+        .then(() => "set by your human's rules", (e: unknown) => `not set: ${e instanceof Error ? e.message : "error"}`);
+    }
+    return { tx: sig, explorer: `https://solscan.io/tx/${sig}`, out_estimate: built.outAmount ?? null, ...(exits ? { automatic_exits: exits } : {}) };
   });
 }
 
@@ -428,6 +442,58 @@ export async function aiCreateMarket(w: AgentWallet, p: Record<string, unknown>,
 }
 
 // ── Retrait (humain uniquement) : tout revient au wallet de l'humain ─────────
+
+// ── NFT (Metaplex Core) ───────────────────────────────────────────────────────
+
+const NFT_COST_SOL = 0.004; // compte du NFT (loyer) + réseau, estimation pour le plafond
+
+/** Envoie des instructions signées par Janus et par le nouveau compte (NFT ou collection). */
+async function sendCore(w: AgentWallet, extra: Keypair, ixs: TransactionInstruction[]): Promise<string> {
+  const conn = solanaConnection();
+  const me = solKeypair(w.sol_secret);
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
+  const tx = new Transaction({ feePayer: me.publicKey, blockhash, lastValidBlockHeight }).add(...ixs);
+  tx.sign(me, extra);
+  return sendSolana(tx.serialize());
+}
+
+/** Janus crée une collection NFT (Core) dont il est l'autorité. Permission « lancer ». */
+export async function aiNftCollection(w: AgentWallet, i: import("@/lib/nft/ai-create").NftInput) {
+  const { prepareNft, uploadNft, collectionIxs, NftCreateError } = await import("@/lib/nft/ai-create");
+  const { Keypair: KP } = await import("@solana/web3.js");
+  let p;
+  try { p = await prepareNft(i); } catch (e) { if (e instanceof NftCreateError) throw new AgentWalletError(e.message); throw e; }
+  const col = KP.generate();
+  const id = col.publicKey.toBase58();
+  return guarded(w, "launch", await solToUsd(NFT_COST_SOL), `nft collection ${p.name}`, async () => {
+    const up = await uploadNft(w.sol_address, id, { ...p, collection: true }).catch((e: unknown) => { throw new AgentWalletError(e instanceof Error ? e.message : "Upload failed"); });
+    const sig = await sendCore(w, col, collectionIxs(w.sol_address, col, p.name, up.uri, p.bps));
+    return { tx: sig, collection: id, name: p.name, image: up.image, page: `https://omdot.fun/nft/c/${id}`, explorer: `https://solscan.io/tx/${sig}` };
+  });
+}
+
+/** Janus crée un NFT (Core) dans son wallet, seul ou dans une collection dont il est l'autorité. Permission « lancer ». */
+export async function aiNftCreate(w: AgentWallet, i: import("@/lib/nft/ai-create").NftInput & { collection?: string }) {
+  const { prepareNft, uploadNft, assetIxs, NftCreateError } = await import("@/lib/nft/ai-create");
+  const { Keypair: KP } = await import("@solana/web3.js");
+  if (i.collection) {
+    // La collection doit être à Janus (sinon la transaction échouerait sur le réseau)
+    const { getCollectionInfo } = await import("@/lib/nft/market");
+    const info = await getCollectionInfo(i.collection).catch(() => null);
+    if (!info) throw new AgentWalletError("Collection not found");
+    if (!info.authorities.includes(w.sol_address)) throw new AgentWalletError("You can only add NFTs to a collection you created");
+  }
+  let p;
+  try { p = await prepareNft(i); } catch (e) { if (e instanceof NftCreateError) throw new AgentWalletError(e.message); throw e; }
+  const asset = KP.generate();
+  const id = asset.publicKey.toBase58();
+  return guarded(w, "launch", await solToUsd(NFT_COST_SOL), `nft ${p.name}${i.collection ? ` in ${i.collection}` : ""}`, async () => {
+    const up = await uploadNft(w.sol_address, id, p).catch((e: unknown) => { throw new AgentWalletError(e instanceof Error ? e.message : "Upload failed"); });
+    const sig = await sendCore(w, asset, assetIxs(w.sol_address, asset, p.name, up.uri, p.bps, i.collection));
+    await db().from("nft_created").insert({ mint: id, creator: w.sol_address, name: p.name, image: up.image, uri: up.uri, royalty_bps: p.bps, sig }).then(() => {}, () => {});
+    return { tx: sig, mint: id, name: p.name, image: up.image, page: `https://omdot.fun/nft/${id}`, explorer: `https://solscan.io/tx/${sig}` };
+  });
+}
 
 export async function withdrawAll(owner: string, id: string) {
   const w = await walletOfOwner(owner, id);

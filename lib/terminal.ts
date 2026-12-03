@@ -123,7 +123,7 @@ export const TRADABLE: TerminalChain[] = ["solana", "arc", "base", "bnb", "hyper
 const STABLE = /^(usd|dai$|fdusd|pyusd|usde|susde|eurc|tusd|busd|frax|lusd|gho)/i;
 const SOL_USDC_POOL = "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2";
 
-async function gtJson(url: string) {
+export async function gtJson(url: string) {
   const r = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000), cache: "no-store" });
   if (!r.ok) throw new Error(`gecko ${r.status}`);
   return r.json();

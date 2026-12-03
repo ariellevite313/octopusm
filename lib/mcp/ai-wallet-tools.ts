@@ -4,9 +4,11 @@
  * compte de l'IA (son propre profil), pas avec celui de l'humain.
  */
 import { ToolError, type McpTool, type ToolCtx } from "@/lib/mcp/tools";
-import { AgentWalletError, aiBet, aiCreateMarket, aiLaunch, aiSwap, aiSwapArc, aiSwapEvm, aiTradeOm, balances, walletForConnection, type AgentWallet } from "@/lib/agent-wallet/server";
+import { AgentWalletError, aiBet, aiCreateMarket, aiLaunch, aiNftCollection, aiNftCreate, aiSwap, aiSwapArc, aiSwapEvm, aiTradeOm, balances, walletForConnection, type AgentWallet } from "@/lib/agent-wallet/server";
 import { AgentKeyError } from "@/lib/agent-wallet/keys";
 import { listExits } from "@/lib/agent-wallet/exits";
+import { ownerFilters, rulesOf, scanTokens } from "@/lib/agent-wallet/rules";
+import { countFilters } from "@/lib/terminal-filters";
 
 const S = (properties: Record<string, unknown>, required: string[] = []): McpTool["inputSchema"] => ({ type: "object", properties, required });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,7 +47,7 @@ export const AI_WALLET_TOOLS: McpTool[] = [
   },
   {
     name: "ai_swap",
-    description: "Buy or sell any Solana token with your wallet through the OMdotfun Terminal (Jupiter routing, usual OM fee). amount = SOL or USDC to spend for a buy, number of tokens for a sell.",
+    description: "Buy or sell any Solana token with your wallet through the OMdotfun Terminal (Jupiter routing, usual OM fee). amount = SOL or USDC to spend for a buy, number of tokens for a sell. For a buy, amount and slippage can be left out when your human set defaults (see janus_rules). If your human chose to follow their Terminal filters, a buy of a token that does not pass them is refused: use scan_tokens to find tokens that pass. Your human's automatic take profit / stop loss are set right after each buy.",
     readOnly: false,
     inputSchema: S({
       mint: { type: "string", description: "Token mint address" },
@@ -53,12 +55,16 @@ export const AI_WALLET_TOOLS: McpTool[] = [
       amount: { type: "number" },
       pay_with: { type: "string", enum: ["SOL", "USDC"], description: "Default SOL" },
       slippage_bps: { type: "integer", minimum: 10, maximum: 1000 },
-    }, ["mint", "side", "amount"]),
+    }, ["mint", "side"]),
     run: async (a, ctx) => {
       const mint = String(a.mint ?? "");
       if (!MINT.test(mint)) throw new ToolError("mint must be a Solana token address");
       const w = await mine(ctx);
-      return run(() => aiSwap(w, { mint, side: side(a.side), amount: amt(a.amount), pay_with: a.pay_with === "USDC" ? "USDC" : "SOL", slippage_bps: slip(a.slippage_bps) }));
+      const r = rulesOf(w);
+      const sd = side(a.side);
+      const useDefault = a.amount === undefined && sd === "buy" && a.pay_with !== "USDC" && r.buy_sol != null;
+      if (a.amount === undefined && !useDefault) throw new ToolError("amount is required (your human set no default buy amount in SOL)");
+      return run(() => aiSwap(w, { mint, side: sd, amount: useDefault ? r.buy_sol! : amt(a.amount), pay_with: a.pay_with === "USDC" ? "USDC" : "SOL", slippage_bps: slip(a.slippage_bps) ?? r.slippage_bps ?? undefined, byAi: true }));
     },
   },
   {
@@ -171,6 +177,66 @@ export const AI_WALLET_TOOLS: McpTool[] = [
       const p: Record<string, unknown> = { bet_token: "usdc" };
       for (const k of ["title", "description", "category", "options", "cover_image_url", "betting_closes_at"]) if (a[k] !== undefined) p[k] = a[k];
       return run(() => aiCreateMarket(w, p, { origin: ctx.origin, ip: ctx.ip }));
+    },
+  },
+  {
+    name: "janus_rules",
+    description: "The trading rules your human set for you on OMdotfun: whether your buys must pass their Terminal filters (and the filters themselves), default buy amount in SOL, default slippage, and the take profit / stop loss set automatically after each buy. Read it before trading.",
+    readOnly: true,
+    inputSchema: S({}),
+    run: async (_a, ctx) => {
+      const w = await mine(ctx);
+      const r = rulesOf(w);
+      const f = await ownerFilters(w.owner);
+      return {
+        follow_terminal_filters: r.follow_filters, filters_count: countFilters(f), filters: f,
+        filters_help: "include/exclude: keywords in name or symbol; handles: X accounts; pads: launchpads (GeckoTerminal dex ids, empty = all); quotes: pair quote tokens; r: min/max ranges (age in minutes, liq/mcap/vol/vol1h in thousands of USD, c5m/c1h/c24h in %, txs/buys/sells/makers over 24h); s: required socials (x, tg, site, paid = Dex paid, boost).",
+        default_buy_sol: r.buy_sol, default_slippage_bps: r.slippage_bps,
+        auto_take_profit_pct: r.tp_pct, auto_stop_loss_pct: r.sl_pct,
+      };
+    },
+  },
+  {
+    name: "scan_tokens",
+    description: "Solana tokens from the OMdotfun Terminal (trending, new or top volume) that pass your human's Terminal filters, with price, market cap, liquidity, volume, changes, age, launchpad and 24h transactions. Use it to pick what to buy when your human asked you to follow their filters.",
+    readOnly: true,
+    inputSchema: S({ list: { type: "string", enum: ["trending", "new", "volume"], description: "Default trending" }, limit: { type: "integer", minimum: 1, maximum: 50 } }),
+    run: async (a, ctx) => {
+      const w = await mine(ctx);
+      const kind = a.list === "new" || a.list === "volume" ? a.list : "trending";
+      return scanTokens(w.owner, kind, Number(a.limit ?? 20) || 20);
+    },
+  },
+  {
+    name: "ai_nft_create_collection",
+    description: "Create an NFT collection (Metaplex Core, Solana) with your wallet: you are its creator and authority, royalties apply to every NFT in it. Image from an https URL or base64 (JPG, PNG, WEBP, GIF, max 10 MB). Costs about 0.004 SOL of network fees, counts in your human's limits and needs the launch permission. Then add NFTs with ai_nft_create and its collection address. Content is moderated like on the site.",
+    readOnly: false,
+    inputSchema: S({
+      name: { type: "string", maxLength: 32 }, description: { type: "string", maxLength: 500 },
+      image_url: { type: "string", description: "https URL of the collection image" }, image_base64: { type: "string" },
+      royalty_pct: { type: "number", minimum: 0, maximum: 10, description: "Royalty on resales, default 5" },
+    }, ["name"]),
+    run: async (a, ctx) => {
+      const w = await mine(ctx);
+      return run(() => aiNftCollection(w, { name: String(a.name ?? ""), description: a.description as string | undefined, image_url: a.image_url as string | undefined, image_base64: a.image_base64 as string | undefined, royalty_pct: a.royalty_pct as number | undefined }));
+    },
+  },
+  {
+    name: "ai_nft_create",
+    description: "Create one NFT (Metaplex Core, Solana) in your wallet, alone or inside a collection you created (collection = its address). Image from an https URL or base64 (JPG, PNG, WEBP, GIF, max 10 MB), optional attributes. About 0.004 SOL of network fees per NFT, counts in your human's limits, needs the launch permission. You can then list it for sale on the OMdotfun NFT market from the site.",
+    readOnly: false,
+    inputSchema: S({
+      name: { type: "string", maxLength: 32 }, description: { type: "string", maxLength: 500 },
+      image_url: { type: "string" }, image_base64: { type: "string" },
+      collection: { type: "string", description: "Address of a collection you created (optional)" },
+      royalty_pct: { type: "number", minimum: 0, maximum: 10, description: "Only for an NFT without collection, default 5" },
+      attributes: { type: "array", maxItems: 20, items: { type: "object", properties: { trait_type: { type: "string" }, value: { type: "string" } }, required: ["trait_type", "value"] } },
+    }, ["name"]),
+    run: async (a, ctx) => {
+      const col = a.collection === undefined ? undefined : String(a.collection);
+      if (col !== undefined && !MINT.test(col)) throw new ToolError("collection must be a Solana address");
+      const w = await mine(ctx);
+      return run(() => aiNftCreate(w, { name: String(a.name ?? ""), description: a.description as string | undefined, image_url: a.image_url as string | undefined, image_base64: a.image_base64 as string | undefined, royalty_pct: a.royalty_pct as number | undefined, attributes: a.attributes as { trait_type: string; value: string }[] | undefined, collection: col }));
     },
   },
 ];

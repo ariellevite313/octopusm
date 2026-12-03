@@ -102,12 +102,12 @@ function Change({ v, className = "" }: { v: number | null; className?: string })
   const up = v >= 0;
   return <span className={`num inline-flex items-center gap-0.5 font-semibold ${up ? "text-up" : "text-down"} ${className}`}><span className="text-[0.7em]">{up ? "▲" : "▼"}</span>{pct(v)}</span>;
 }
-function Sheet({ onClose, children, title }: { onClose: () => void; children: React.ReactNode; title?: string }) {
+function Sheet({ onClose, children, title, wide = false }: { onClose: () => void; children: React.ReactNode; title?: string; wide?: boolean }) {
   const { tr } = useT();
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-[2px] md:items-center" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" className="max-h-[92vh] w-full max-w-md overflow-y-auto scrollbar-none rounded-t-[28px] border-t border-border bg-background px-4 pb-8 pt-2 md:rounded-[28px] md:border">
+      <div role="dialog" aria-modal="true" className={`max-h-[92vh] w-full ${wide ? "max-w-2xl" : "max-w-md"} overflow-y-auto scrollbar-none rounded-t-[28px] border-t border-border bg-background px-4 pb-8 pt-2 md:rounded-[28px] md:border`}>
         <div className="mb-2 flex items-center justify-between">
           <span className="text-[17px] font-bold">{title}</span>
           <button onClick={onClose} aria-label={tr("Close")} className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
@@ -367,7 +367,7 @@ function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }
             </TradeFlash>
           ))}
       </div>
-      {advSheet && <Sheet title={tr("Filters")} onClose={() => setAdvSheet(false)}><AdvFiltersForm value={adv.f} onApply={(v) => { adv.save(v); setAdvSheet(false); }} /></Sheet>}
+      {advSheet && <Sheet wide title={tr("Filters")} onClose={() => setAdvSheet(false)}><AdvFiltersForm value={adv.f} pads={[...new Set((list ?? []).map((t) => t.dexId).filter((x): x is string => !!x))]} presets={adv.presets} onPresets={adv.savePresets} onApply={(v) => { adv.save(v); setAdvSheet(false); }} /></Sheet>}
       {netSheet && <NetworkSheet selected={selected} onClose={() => setNetSheet(false)} list={filter} onPickList={(k) => { setFilter(k); setNetSheet(false); }} />}
     </div>
   );
