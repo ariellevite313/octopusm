@@ -2951,5 +2951,8 @@ const p: Record<string, string> = {
   "royalty": "版税",
   "Top market cap": "最高市值",
   "No token launched on OM yet.": "OM 上还没有发布的代币。",
+  "Expand the list": "展开列表",
+  "Show the chart": "显示图表",
+  "Makers": "交易者",
 };
 export default p;

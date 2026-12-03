@@ -5,7 +5,6 @@
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { PAIR_QUOTES } from "@/lib/solana/quotes";
 import { solToken, type TerminalToken } from "@/lib/terminal";
 import { tokenHref } from "@/lib/token-boost";
 
@@ -49,11 +48,7 @@ async function build(origin: string): Promise<FeedToken[]> {
   const seen = new Set<string>();
   const add = (t: FeedToken) => { const k = `${t.chain}:${t.mint}`; if (seen.has(k) || !t.mint) return; seen.add(k); out.push(t); };
 
-  // 1. ClawdTrust, 2. Solana
-  const cltMint = PAIR_QUOTES.clt.mint;
-  const clt = terminal.find((t: TerminalToken) => t.mint === cltMint);
-  add(clt ? fromTerminal({ ...clt, logo: PAIR_QUOTES.clt.logo }, "pinned")
-    : { chain: "solana", mint: cltMint, symbol: "CLT", name: "ClawdTrust", logo: PAIR_QUOTES.clt.logo, price: null, change24h: null, mcap: null, volume24h: null, href: tokenHref({ chain: "solana", mint: cltMint }), tag: "pinned" });
+  // 1. Solana (ClawdTrust n'est plus épinglé)
   if (sol) add(fromTerminal(sol, "pinned"));
 
   // 3. Tokens boostés en Omero (dernier boost en premier), avec les chiffres du marché quand on les a

@@ -155,22 +155,25 @@ export function Terminal() {
     if (saved === "0" || (saved == null && window.innerWidth < 1536)) setListOpenRaw(false);
   }, []);
   const setListOpen = (v: boolean) => { setListOpenRaw(v); try { localStorage.setItem("om_term_list", v ? "1" : "0"); } catch { /* ignore */ } };
+  // Ordinateur : la liste s'élargit et pousse le graphique pour montrer les tokens en tableau (comme DexScreener)
+  const [wide, setWide] = useState(false);
+  useEffect(() => { if (wide) setListOpenRaw(true); }, [wide]);
   return (
-    <div className={`relative mx-auto pb-28 md:pb-10 lg:grid lg:gap-6 lg:px-4 lg:pt-4 ${listOpen ? "max-w-[1600px] lg:grid-cols-[340px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]" : "max-w-[1680px] lg:grid-cols-[minmax(0,1fr)] lg:pl-14"}`}>
+    <div className={`relative mx-auto pb-28 md:pb-10 lg:grid lg:gap-6 lg:px-4 lg:pt-4 ${wide ? "max-w-[1680px] lg:grid-cols-[minmax(0,1fr)]" : listOpen ? "max-w-[1600px] lg:grid-cols-[340px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]" : "max-w-[1680px] lg:grid-cols-[minmax(0,1fr)] lg:pl-14"}`}>
       {!listOpen && (
         <button onClick={() => setListOpen(true)} title={tr("Show the token list")} aria-label={tr("Show the token list")}
           className="absolute left-3 top-4 z-30 hidden size-9 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground hover:text-foreground lg:flex">
           <PanelLeftOpen className="size-[18px]" />
         </button>
       )}
-      <div className={`${mint ? "hidden lg:block" : ""} ${listOpen ? "" : "lg:hidden"} relative lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:overflow-y-auto lg:[scrollbar-width:none]`}>
-        <button onClick={() => setListOpen(false)} title={tr("Hide the token list")} aria-label={tr("Hide the token list")}
+      <div className={`${mint && !wide ? "hidden lg:block" : ""} ${listOpen || wide ? "" : "lg:hidden"} relative lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:overflow-y-auto lg:[scrollbar-width:none]`}>
+        {!wide && <button onClick={() => setListOpen(false)} title={tr("Hide the token list")} aria-label={tr("Hide the token list")}
           className="absolute right-0 top-[64px] z-30 hidden size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground lg:flex">
           <PanelLeftClose className="size-[18px]" />
-        </button>
-        <Home key={sp.get("chains") ?? "all"} selected={(sp.get("chains") ?? "").split(",").filter((c) => CHAINS.some((x) => x.id === c && x.ready)) as TerminalChain[]} favs={favs} active={mint} onList={setList} initialQ={sp.get("q") ?? ""} />
+        </button>}
+        <Home wide={wide} onWide={setWide} key={sp.get("chains") ?? "all"} selected={(sp.get("chains") ?? "").split(",").filter((c) => CHAINS.some((x) => x.id === c && x.ready)) as TerminalChain[]} favs={favs} active={mint} onList={setList} initialQ={sp.get("q") ?? ""} />
       </div>
-      {mint ? <TokenView key={mint} mint={mint} chain={chain} fromList={list?.find((t) => t.mint === mint) ?? favs.favs.find((t) => t.mint === mint) ?? opened.get(mint) ?? null} favs={favs} />
+      {wide ? null : mint ? <TokenView key={mint} mint={mint} chain={chain} fromList={list?.find((t) => t.mint === mint) ?? favs.favs.find((t) => t.mint === mint) ?? opened.get(mint) ?? null} favs={favs} />
         : dflt ? <div className="hidden lg:block"><TokenView key={dflt.mint} mint={dflt.mint} chain="solana" fromList={null} favs={favs} /></div>
         : <div className="hidden items-center justify-center text-muted-foreground lg:flex"><EmptyPick /></div>}
     </div>
@@ -183,7 +186,7 @@ function EmptyPick() {
 }
 
 // ── Accueil ───────────────────────────────────────────────────────────────────
-function Home({ selected, favs, active, onList, initialQ }: { selected: TerminalChain[]; favs: ReturnType<typeof useFavs>; active: string; onList: (l: TerminalToken[]) => void; initialQ: string }) {
+function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }: { selected: TerminalChain[]; favs: ReturnType<typeof useFavs>; active: string; onList: (l: TerminalToken[]) => void; initialQ: string; wide?: boolean; onWide?: (v: boolean) => void }) {
   const { tr } = useT();
   const router = useRouter();
   const [tab, setTab] = useState<"favs" | "tokens" | "positions" | "updown">("tokens");
@@ -236,8 +239,15 @@ function Home({ selected, favs, active, onList, initialQ }: { selected: Terminal
   };
   const rows = tab === "favs" ? favs.favs : list && list.filter(adv.pass);
   // Ordinateur : la liste en tableau plein écran, avec toutes les infos (comme GMGN)
-  const [full, setFull] = useState(false);
-  const closeFull = useCallback(() => setFull(false), []);
+  const closeWide = useCallback(() => onWide?.(false), [onWide]);
+  const tableTabs = ([["trending", tr("Trending")], ["crypto", tr("Crypto")], ["stocks", tr("Stocks")], ["new", tr("New")], ["volume", tr("Top volume")]] as const).map(([k, label]) => ({ key: k, label, on: filter === k, pick: () => { setTab("tokens"); setFilter(k); } }));
+  // Tableau large : il remplace la colonne et pousse le graphique (le chargement de la liste continue)
+  if (wide) return (
+    <div className="hidden h-full lg:block">
+      {rows ? <TokenTable inline rows={rows} active={active} onClose={closeWide} onOpen={(t) => { onWide?.(false); open(t.mint, t); }} tabs={tableTabs} />
+        : <div className="space-y-2 pt-16">{Array.from({ length: 10 }).map((_, i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-muted/40" />)}</div>}
+    </div>
+  );
 
   return (
     <div className="px-4 pt-3 lg:px-0 lg:pt-0">
@@ -308,7 +318,7 @@ function Home({ selected, favs, active, onList, initialQ }: { selected: Terminal
             <button key={label} onClick={() => set(!on)} aria-pressed={on} className={`h-8 shrink-0 rounded-lg px-3 text-[13px] font-semibold ${on ? "bg-foreground text-background" : "border border-border text-muted-foreground hover:text-foreground"}`}>{label}</button>
           ))}
           {filter !== "pulse" && (
-            <button onClick={() => setFull(true)} title={tr("Full screen")} aria-label={tr("Full screen")} className="ml-auto hidden size-8 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground lg:flex">
+            <button onClick={() => { setQ(""); setSearching(false); if (filter === "om") setFilter("trending"); onWide?.(true); }} title={tr("Expand the list")} aria-label={tr("Expand the list")} className="ml-auto hidden size-8 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground lg:flex">
               <Maximize2 className="size-3.5" />
             </button>
           )}
@@ -357,10 +367,6 @@ function Home({ selected, favs, active, onList, initialQ }: { selected: Terminal
             </TradeFlash>
           ))}
       </div>
-      {full && rows && (
-        <TokenTable rows={rows} active={active} onClose={closeFull} onOpen={(t) => { setFull(false); open(t.mint, t); }}
-          tabs={([["trending", tr("Trending")], ["crypto", tr("Crypto")], ["stocks", tr("Stocks")], ["new", tr("New")], ["volume", tr("Top volume")]] as const).map(([k, label]) => ({ key: k, label, on: filter === k, pick: () => setFilter(k) }))} />
-      )}
       {advSheet && <Sheet title={tr("Filters")} onClose={() => setAdvSheet(false)}><AdvFiltersForm value={adv.f} onApply={(v) => { adv.save(v); setAdvSheet(false); }} /></Sheet>}
       {netSheet && <NetworkSheet selected={selected} onClose={() => setNetSheet(false)} list={filter} onPickList={(k) => { setFilter(k); setNetSheet(false); }} />}
     </div>

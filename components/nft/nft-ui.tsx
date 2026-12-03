@@ -62,7 +62,7 @@ export function NftCard({ href, mint, image, name, collection, price, sub, likes
   const l = useLike(mint, liked, likes);
   const pill = "flex h-7 shrink-0 items-center gap-1 rounded-[10px] bg-gradient-to-br from-zinc-900 to-zinc-700 px-3 text-[11px] font-bold text-white";
   return (
-    <div className="flex min-w-0 flex-col rounded-[34px] border border-border bg-card p-2 shadow-[0_10px_30px_rgba(0,0,0,0.08)]">
+    <div className="@container flex min-w-0 flex-col rounded-[34px] border border-border bg-card p-2 shadow-[0_10px_30px_rgba(0,0,0,0.08)]">
       <Link href={href} className="block overflow-hidden rounded-[28px] bg-zinc-900">
         {/* Image entière dans le cadre : jamais coupée ; si elle n'est pas carrée, une copie floue remplit les bords */}
         <div className="relative aspect-square overflow-hidden rounded-[28px] bg-muted">
@@ -71,9 +71,9 @@ export function NftCard({ href, mint, image, name, collection, price, sub, likes
         </div>
         <p className="truncate px-4 py-2 text-center text-[12px] font-semibold text-zinc-300">{sub || collection || "Solana NFT"}</p>
       </Link>
-      <div className="flex items-stretch gap-3 px-3 pb-2 pt-3">
+      <div className="flex items-stretch gap-2.5 px-2.5 pb-2 pt-3 @[320px]:gap-3 @[320px]:px-3">
         <div className="min-w-0 flex-1">
-          <Link href={href} className="block truncate text-[19px] font-semibold leading-tight tracking-tight">
+          <Link href={href} className="block truncate text-[16px] font-semibold leading-tight tracking-tight @[320px]:text-[19px]">
             {title} {num && <span className="num text-muted-foreground">{num}</span>}
           </Link>
           <div className="scrollbar-none mt-2.5 flex gap-1.5 overflow-x-auto">
@@ -87,7 +87,7 @@ export function NftCard({ href, mint, image, name, collection, price, sub, likes
         {(amount || action) && <span className="w-px shrink-0 bg-border" />}
         {action ? <div className="flex w-[42%] shrink-0 items-center">{action}</div> : amount ? (
           <div className="flex shrink-0 flex-col items-end justify-between">
-            <p className="num text-[24px] font-bold leading-none tracking-tight">{amount}<span className="ml-1 text-[12px] font-semibold text-muted-foreground">{cur}</span></p>
+            <p className="num text-[19px] font-bold leading-none tracking-tight @[320px]:text-[24px]">{amount}<span className="ml-1 text-[12px] font-semibold text-muted-foreground">{cur}</span></p>
             <Link href={href} className="mt-2 flex items-center gap-1 text-[13px] font-bold">Buy now<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M7 17L17 7M9 7h8v8" /></svg></Link>
           </div>
         ) : null}

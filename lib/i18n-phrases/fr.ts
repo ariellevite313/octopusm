@@ -3122,5 +3122,8 @@ const p: Record<string, string> = {
   "royalty": "de royalties",
   "Top market cap": "Plus grosse capitalisation",
   "No token launched on OM yet.": "Aucun token lancé sur OM pour le moment.",
+  "Expand the list": "Agrandir la liste",
+  "Show the chart": "Afficher le graphique",
+  "Makers": "Makers",
 };
 export default p;

@@ -2949,5 +2949,8 @@ const p: Record<string, string> = {
   "royalty": "telif",
   "Top market cap": "En yüksek piyasa değeri",
   "No token launched on OM yet.": "OM'de henüz başlatılmış token yok.",
+  "Expand the list": "Listeyi genişlet",
+  "Show the chart": "Grafiği göster",
+  "Makers": "Makers",
 };
 export default p;

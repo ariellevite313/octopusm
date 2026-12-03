@@ -11,6 +11,9 @@ export type TerminalToken = {
   price: number | null; change24h: number | null; change1h?: number | null; volume24h: number | null; mcap: number | null; liquidity: number | null;
   /** Pour le tableau plein écran (GeckoTerminal) : variation 5 min, volume et transactions de la dernière heure */
   change5m?: number | null; volume1h?: number | null; txns1h?: { buys: number; sells: number } | null;
+  /** Tableau large (comme DexScreener) : variation 6 h, puis volume et transactions par période (5m, 1h, 6h, 24h) avec acheteurs et vendeurs */
+  change6h?: number | null;
+  frames?: Partial<Record<"m5" | "h1" | "h6" | "h24", { vol: number | null; buys: number; sells: number; makers: number | null }>>;
   pool: string; createdAt: string | null;
   /** chaîne du token (solana par défaut) ; href : page OM à ouvrir à la place du Terminal (tokens Arc) */
   chain?: TerminalChain; href?: string | null;
@@ -68,8 +71,8 @@ export type GtPool = {
   attributes: {
     address: string; base_token_price_usd?: string | null; fdv_usd?: string | null; market_cap_usd?: string | null;
     reserve_in_usd?: string | null; pool_created_at?: string | null;
-    price_change_percentage?: { m5?: string | null; h1?: string | null; h24?: string | null }; volume_usd?: { h1?: string | null; h24?: string | null };
-    transactions?: { h1?: { buys?: number; sells?: number } };
+    price_change_percentage?: { m5?: string | null; h1?: string | null; h6?: string | null; h24?: string | null }; volume_usd?: { m5?: string | null; h1?: string | null; h6?: string | null; h24?: string | null };
+    transactions?: Partial<Record<"m5" | "h1" | "h6" | "h24", { buys?: number; sells?: number; buyers?: number; sellers?: number }>>;
   };
   relationships?: { base_token?: { data?: { id?: string } }; quote_token?: { data?: { id?: string } }; dex?: { data?: { id?: string } } };
 };
@@ -95,6 +98,12 @@ export function mapPools(json: { data?: GtPool[]; included?: GtToken[] }, chain:
       mcap: cap(a.market_cap_usd) ?? cap(a.fdv_usd), liquidity: num(a.reserve_in_usd), pool: a.address, createdAt: a.pool_created_at ?? null, chain,
       change5m: num(a.price_change_percentage?.m5), volume1h: num(a.volume_usd?.h1),
       txns1h: a.transactions?.h1 ? { buys: Number(a.transactions.h1.buys ?? 0), sells: Number(a.transactions.h1.sells ?? 0) } : null,
+      change6h: num(a.price_change_percentage?.h6),
+      frames: Object.fromEntries((["m5", "h1", "h6", "h24"] as const).filter((k) => a.transactions?.[k]).map((k) => {
+        const x = a.transactions![k]!;
+        const mk = x.buyers != null || x.sellers != null ? Number(x.buyers ?? 0) + Number(x.sellers ?? 0) : null;
+        return [k, { vol: num(a.volume_usd?.[k]), buys: Number(x.buys ?? 0), sells: Number(x.sells ?? 0), makers: mk }];
+      })),
     });
   }
   return out;

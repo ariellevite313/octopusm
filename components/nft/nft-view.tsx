@@ -65,7 +65,7 @@ export function NftView() {
         <h1 className="flex items-center gap-2 text-[28px] font-bold tracking-tight">{tr("NFT")}<SolanaMark className="size-6" /></h1>
       </div>
 
-      <Segmented value={tab} onChange={setTab} options={[{ value: "market", label: tr("For sale") }, { value: "hot", label: tr("Popular") }, { value: "mine", label: tr("My NFTs") }, { value: "create", label: tr("Create") }]} />
+      <Segmented className="lg:max-w-xl" value={tab} onChange={setTab} options={[{ value: "market", label: tr("For sale") }, { value: "hot", label: tr("Popular") }, { value: "mine", label: tr("My NFTs") }, { value: "create", label: tr("Create") }]} />
 
       {tab === "market" && (
         <>
@@ -89,7 +89,7 @@ export function NftView() {
             </div>
           )}
           {market === null ? spin : market.length === 0 ? empty(tr("No NFT for sale yet. List one from My NFTs.")) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] lg:gap-5">
               {market.map((l) => (
                 <NftCard key={l.id} href={`/nft/${l.mint}`} mint={l.mint} image={l.image} name={l.name ?? "NFT"} collection={l.collection_name}
                   price={fmtPrice(l.price, l.currency)} likes={l.likes} liked={l.liked} />
@@ -100,7 +100,7 @@ export function NftView() {
       )}
 
       {tab === "hot" && (hot === null ? spin : hot.length === 0 ? empty(tr("Collections could not be loaded right now.")) : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {hot.map((c) => (
             <a key={c.symbol} href={`https://magiceden.io/marketplace/${encodeURIComponent(c.symbol)}`} target="_blank" rel="noopener noreferrer" className="overflow-hidden rounded-[20px] border border-border bg-card transition-colors hover:bg-muted/40">
               <div className="aspect-square bg-muted">{/* eslint-disable-next-line @next/next/no-img-element */}{c.image && <img src={c.image} alt="" loading="lazy" className="size-full object-cover" />}</div>
@@ -119,7 +119,7 @@ export function NftView() {
           <button onClick={() => window.dispatchEvent(new CustomEvent("open-wallet-connect"))} className="btn-primary mt-4 h-12 rounded-2xl px-6 text-[15px]">{tr("Connect Wallet")}</button>
         </div>
       ) : mine === null ? spin : mine.length === 0 ? empty(mineErr ? tr(mineErr) : tr("No NFT in this wallet.")) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] lg:gap-5">
           {mine.map((n) => {
             const sellable = !n.compressed;
             return (

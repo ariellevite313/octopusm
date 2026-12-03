@@ -2951,5 +2951,8 @@ const p: Record<string, string> = {
   "royalty": "إتاوة",
   "Top market cap": "أعلى قيمة سوقية",
   "No token launched on OM yet.": "لم يتم إطلاق أي رمز على OM بعد.",
+  "Expand the list": "توسيع القائمة",
+  "Show the chart": "إظهار الرسم البياني",
+  "Makers": "المتداولون",
 };
 export default p;

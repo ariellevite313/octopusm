@@ -51,9 +51,9 @@ export function NftCreate({ onCreated }: { onCreated?: () => void }) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 lg:grid lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
       {/* Créer un NFT */}
-      <div className="rounded-[28px] border border-border bg-card p-4">
+      <div className="rounded-[28px] border border-border bg-card p-4 lg:sticky lg:top-4">
         <p className="text-[18px] font-bold">{tr("Create your NFT")}</p>
         <button onClick={() => input.current?.click()} className="mt-3 flex aspect-square w-full items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-border bg-muted/40">
           {preview ? <img src={preview} alt="" className="size-full object-contain" /> : (
@@ -100,7 +100,7 @@ export function NftCreate({ onCreated }: { onCreated?: () => void }) {
             ))}
           </div>
         </div>
-        <div className="pointer-events-none mt-3 grid grid-cols-1 gap-4 opacity-95 sm:grid-cols-2" aria-hidden>
+        <div className="pointer-events-none mt-3 grid grid-cols-1 gap-4 opacity-95 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))]" aria-hidden>
           {[["#412", "0.42 SOL", "Last sale 0.40 SOL"], ["#1337", "0.45 SOL", "Listed 2h ago"]].map(([n, p, sub]) => (
             <NftCard key={n} href="/nft" mint={`demo${n}`} image="/profile/omero-peek.png" name={`Omero Inu ${n}`} price={p} sub={sub} likes={n === "#412" ? 128 : 57} />
           ))}

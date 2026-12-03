@@ -83,11 +83,11 @@ export function NftItem({ mint }: { mint: string }) {
   }
 
   return (
-    <div className="lg:grid lg:grid-cols-2 lg:gap-8">
-      <div>
+    <div className="lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
+      <div className="lg:sticky lg:top-4">
         <button onClick={() => router.back()} aria-label={tr("Back")} className="mb-3 flex size-10 items-center justify-center rounded-full bg-muted"><ArrowLeft className="size-5" /></button>
         <div className="relative overflow-hidden rounded-[28px] border border-border bg-muted">
-          <div className="aspect-square">{asset.image && <img src={asset.image} alt="" className="size-full object-cover" />}</div>
+          <div className="relative aspect-square">{asset.image && <><img src={asset.image} alt="" aria-hidden className="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-xl" /><img src={asset.image} alt="" className="relative size-full object-contain" /></>}</div>
           <LikeButton mint={mint} liked={d.liked} likes={d.likes} className="absolute right-3 top-3 h-10" />
         </div>
       </div>
