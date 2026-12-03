@@ -23,6 +23,7 @@ import { ProfileEditSheet } from "@/components/dashboard/profile-edit-sheet";
 import { WithdrawModal } from "@/components/dashboard/withdraw-modal";
 import { WaveTexture } from "@/components/dashboard/creator-fees-dashboard";
 import { fetchCached, readCached } from "@/lib/wallet-cache";
+import { EvmAddress, useEvmAddress } from "@/components/dashboard/evm-address";
 
 // Avant l'affichage (pas de saut entre cartes et classique) ; côté serveur, un simple effet
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -71,6 +72,18 @@ function Tile({ label, badge, onClick, children }: { label: string; badge?: stri
       <span className="text-foreground">{children}</span>
       {badge && <span className="num absolute right-2 top-2.5 rounded-full bg-foreground px-2 py-[2px] text-[11px] font-bold text-background">{badge}</span>}
       <span className="whitespace-nowrap text-[14px] font-bold tracking-tight text-foreground">{label}</span>
+    </button>
+  );
+}
+
+/** Adresse EVM sous l'adresse Solana (si on la connaît déjà), copiable */
+function EvmLine() {
+  const { addr } = useEvmAddress();
+  const [done, setDone] = useState(false);
+  if (!addr) return null;
+  return (
+    <button onClick={() => navigator.clipboard.writeText(addr.address).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); })} className="num flex items-center gap-1.5 text-[14px] text-muted-foreground hover:text-foreground">
+      EVM {addr.address.slice(0, 6)}…{addr.address.slice(-4)} {done ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
     </button>
   );
 }
@@ -165,9 +178,12 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
         </button>
         <div className="min-w-0 flex-1">
           <button type="button" onClick={() => setEdit(true)} className="flex min-w-0 max-w-full items-center gap-1.5 text-left text-[19px] font-semibold text-foreground"><span className="truncate">{name}</span><OctoBadge totalOcto={octo} size={18} /></button>
-          <button onClick={copy} className="num flex items-center gap-1.5 text-[14px] text-muted-foreground hover:text-foreground">
-            {short(wallet)} {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-          </button>
+          <span className="flex flex-wrap items-center gap-x-3">
+            <button onClick={copy} className="num flex items-center gap-1.5 text-[14px] text-muted-foreground hover:text-foreground">
+              {short(wallet)} {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+            </button>
+            {!wallet.startsWith("0x") && <EvmLine />}
+          </span>
         </div>
         <button onClick={switchView} aria-label={view === "cards" ? tr("Classic view") : tr("Cards view")} title={view === "cards" ? tr("Classic view") : tr("Cards view")} className="flex size-10 items-center justify-center rounded-full text-foreground hover:bg-muted lg:hidden">
           {view === "cards" ? <LayoutList className="size-[22px]" /> : <Layers className="size-[22px]" />}
@@ -225,6 +241,10 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
           <button onClick={copy} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[15px] font-bold text-background">
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? tr("Copied") : tr("Copy address")}
           </button>
+          {/* Réseaux EVM : l'adresse EVM du même compte (ou celle de la session si elle est EVM) */}
+          <div className="mt-5">
+            {wallet.startsWith("0x") ? <EvmAddress /> : <><p className="mb-2 text-sm text-muted-foreground">{tr("To receive on EVM networks (Arc, HyperEVM, Base, BNB…):")}</p><EvmAddress /></>}
+          </div>
         </Sheet>
       )}
 

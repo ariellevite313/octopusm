@@ -3023,5 +3023,9 @@ const p: Record<string, string> = {
   "Dev still holding": "开发者仍持有",
   "Dev sold all": "开发者已全部卖出",
   "OMUSD is not available yet": "OMUSD 暂不可用",
+  "Show my EVM address": "显示我的 EVM 地址",
+  "EVM address": "EVM 地址",
+  "Same address on these networks:": "在这些网络上是同一个地址：",
+  "To receive on EVM networks (Arc, HyperEVM, Base, BNB…):": "在 EVM 网络（Arc、HyperEVM、Base、BNB…）上收款：",
 };
 export default p;

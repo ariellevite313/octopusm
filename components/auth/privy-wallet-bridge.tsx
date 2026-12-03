@@ -8,10 +8,11 @@
 import { useEffect, useRef } from "react";
 import { PrivyProvider, usePrivy, useLogin } from "@privy-io/react-auth";
 import { useSignMessage, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
+import { useWallets as useEvmWallets } from "@privy-io/react-auth";
 import type { SolanaProvider } from "@/lib/wallet/adapters";
 import { useAuth } from "@/providers/auth-provider";
 
-type W = Window & { __omPrivy?: SolanaProvider };
+type W = Window & { __omPrivy?: SolanaProvider; __omPrivyEvm?: string };
 const RPC = process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
 
 /** Octets d'une transaction web3.js (legacy ou versionnée), sans exiger toutes les signatures. */
@@ -31,6 +32,15 @@ function Bridge() {
   const { signTransaction } = useSignTransaction();
   const { signMessage } = useSignMessage();
   const { walletAddress } = useAuth();
+  // Adresse EVM du wallet OM (créée en même temps que la Solana) : affichée dans le wallet pour recevoir sur les réseaux EVM
+  const { wallets: evmWallets } = useEvmWallets();
+  const evm = evmWallets.find((x) => x.walletClientType === "privy")?.address;
+  useEffect(() => {
+    if (!evm) return;
+    (window as W).__omPrivyEvm = evm;
+    window.dispatchEvent(new Event("om-evm-address"));
+    return () => { delete (window as W).__omPrivyEvm; };
+  }, [evm]);
   // Le wallet de la session OM (et jamais un autre wallet que Privy aurait détecté)
   const pick = (ws: typeof wallets) => ws.find((x) => x.address === walletAddress) ?? ws.find((x) => /privy/i.test(x.standardWallet?.name ?? ""));
   // Les fonctions de Privy changent à chaque rendu : on garde les dernières pour le fournisseur stable

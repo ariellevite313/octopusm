@@ -3021,5 +3021,9 @@ const p: Record<string, string> = {
   "Dev still holding": "O dev ainda tem",
   "Dev sold all": "O dev vendeu tudo",
   "OMUSD is not available yet": "OMUSD ainda não está disponível",
+  "Show my EVM address": "Ver meu endereço EVM",
+  "EVM address": "Endereço EVM",
+  "Same address on these networks:": "O mesmo endereço nestas redes:",
+  "To receive on EVM networks (Arc, HyperEVM, Base, BNB…):": "Para receber em redes EVM (Arc, HyperEVM, Base, BNB…):",
 };
 export default p;
