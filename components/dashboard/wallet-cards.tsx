@@ -13,6 +13,7 @@ import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
 import type { WalletType } from "@/lib/wallet/adapters";
 import { ArcMark, SolanaMark } from "@/components/shared/solana-mark";
+import { prefersPhantomEvm } from "@/lib/wallet/evm-provider";
 
 type Bag = { id: string; chain: "solana" | "arc"; symbol: string; name: string; logo: string | null; amount: number; value: number | null; change24h?: number | null; href: string | null };
 type Bags = { chain: "solana" | "arc"; main: Bag[]; small: Bag[]; total: number; change24h: number };
@@ -35,6 +36,7 @@ const BRAND: Record<WalletType, { name: string; logo: string; bg: string }> = {
   robinhood:   { name: "Robinhood", logo: "/robinhood-logo.png", bg: "radial-gradient(100% 90% at 0% 0%, #d4ff6b 0%, rgba(212,255,107,0) 55%), linear-gradient(160deg, #3ca200 0%, #155400 100%)" },
   brume:       { name: "Brume",     logo: "/wallets/brume.png",  bg: "radial-gradient(100% 90% at 0% 0%, #5b5b66 0%, rgba(91,91,102,0) 55%), linear-gradient(160deg, #2a2a31 0%, #09090b 100%)" },
   privy:       { name: "OM Wallet", logo: "/icon-192.png", bg: "radial-gradient(100% 90% at 0% 0%, #5b5b66 0%, rgba(91,91,102,0) 55%), linear-gradient(160deg, #2a2a31 0%, #09090b 100%)" },
+  phantom_evm: { name: "Phantom",   logo: "/phantom-logo.png",   bg: "radial-gradient(100% 90% at 0% 0%, #b9b0f7 0%, rgba(185,176,247,0) 55%), linear-gradient(160deg, #8f84ea 0%, #4b42a8 100%)" },
   metamask:    { name: "MetaMask",  logo: "/logo-metamask.jpeg", bg: "radial-gradient(100% 90% at 0% 0%, #ffb36b 0%, rgba(255,179,107,0) 55%), linear-gradient(160deg, #f6851b 0%, #a3430b 100%)" },
 };
 
@@ -99,7 +101,8 @@ export function WalletCards({ wallet, onDeposit, refreshKey = 0 }: { wallet: str
   const clt = arc ? undefined : all.find((b) => b.id === CLT_MINT);
   const tokens = (bags?.main ?? []).filter((b) => b !== sol && b !== usdc && b !== clt && b.amount > 0);
   const tokensTotal = tokens.reduce((s, b) => s + (b.value ?? 0), 0);
-  const brand = BRAND[walletType ?? (arc ? "metamask" : "phantom")] ?? BRAND.phantom;
+  // Session EVM ouverte avec Phantom : carte aux couleurs de Phantom (le reste du site la traite comme MetaMask)
+  const brand = (walletType === "metamask" && prefersPhantomEvm() ? BRAND.phantom_evm : BRAND[walletType ?? (arc ? "metamask" : "phantom")]) ?? BRAND.phantom;
   const om = sum?.omero;
 
   const cards: Card[] = [];

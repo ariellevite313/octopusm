@@ -101,7 +101,7 @@ function MobileConnectInner() {
 
       // Wallets EVM (MetaMask, Brume) : signature EVM (personal_sign), pas la signature Solana.
       // Le flux commun ouvre la session ici, puis on renvoie ses jetons comme pour les wallets Solana.
-      if (walletParam === "metamask" || walletParam === "brume") {
+      if (walletParam === "metamask" || walletParam === "brume" || walletParam === "phantom_evm") {
         try {
           setStatus("signing");
           const { connectWalletAndAuth } = await import("@/lib/wallet/auth");

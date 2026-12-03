@@ -49,7 +49,7 @@ export const CHAINS: Record<ChainId, ChainDef> = {
     name: "Arc",
     icon: "/arc-logo.jpeg",
     nativeCurrency: "USDC",
-    walletTypes: ["metamask", "brume"],
+    walletTypes: ["metamask", "phantom_evm", "brume"],
     features: ["swap", "launch", "fees_usdc", "chart"],
   },
 };

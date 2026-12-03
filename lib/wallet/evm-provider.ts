@@ -30,10 +30,11 @@ startListening();
 /** Wallet EVM choisi par la personne (ex. « brume ») : prioritaire sur l'ordre par défaut. Gardé sur l'appareil. */
 const PREF_KEY = "om_evm_wallet";
 const readPref = () => { try { return localStorage.getItem(PREF_KEY); } catch { return null; } };
-export function setPreferredEvm(name: "brume" | null) {
+export function setPreferredEvm(name: "brume" | "phantom" | null) {
   try { if (name) localStorage.setItem(PREF_KEY, name); else localStorage.removeItem(PREF_KEY); } catch { /* stockage indisponible */ }
 }
 export const prefersBrume = () => readPref() === "brume";
+export const prefersPhantomEvm = () => readPref() === "phantom";
 
 /** Brume Wallet (wallet Ethereum avec Tor) : annoncé par EIP-6963, sinon window.ethereum marqué isBrume. */
 export function getBrumeProvider(): EvmProvider | null {
@@ -46,6 +47,16 @@ export function getBrumeProvider(): EvmProvider | null {
   return eth?.providers?.find((p) => p.isBrume) ?? null;
 }
 
+/** Phantom côté EVM (Ethereum, Base, Polygon, BNB, Arc, HyperEVM, Robinhood) : annoncé par EIP-6963, sinon window.phantom.ethereum. */
+export function getPhantomEvmProvider(): EvmProvider | null {
+  if (typeof window === "undefined") return null;
+  startListening();
+  if (announced.size === 0) window.dispatchEvent(new Event("eip6963:requestProvider"));
+  const a = announced.get("app.phantom");
+  if (a) return a.provider;
+  return (window as unknown as { phantom?: { ethereum?: EvmProvider } }).phantom?.ethereum ?? null;
+}
+
 /** Préférence : MetaMask, puis Rabby, puis Coinbase Wallet. */
 const PREFERRED = ["io.metamask", "io.rabby", "com.coinbase.wallet"];
 
@@ -56,14 +67,16 @@ export function getEvmProvider(): EvmProvider | null {
   if (announced.size === 0) window.dispatchEvent(new Event("eip6963:requestProvider"));
 
   if (readPref() === "brume") { const b = getBrumeProvider(); if (b) return b; }
+  if (readPref() === "phantom") { const p = getPhantomEvmProvider(); if (p) return p; }
   for (const rdns of PREFERRED) {
     const a = announced.get(rdns);
     if (a) return a.provider;
   }
-  // Autre wallet EVM annoncé, sauf Phantom (qui ne gère pas Arc)
+  // Autre wallet EVM annoncé (Phantom en dernier : il gère maintenant Arc et HyperEVM)
   for (const a of announced.values()) {
     if (a.info.rdns !== "app.phantom" && !a.provider.isPhantom) return a.provider;
   }
+  { const p = getPhantomEvmProvider(); if (p) return p; }
 
   // Repli : window.ethereum (éventuellement multi-fournisseurs)
   const eth = (window as unknown as { ethereum?: EvmProvider & { providers?: EvmProvider[] } }).ethereum;

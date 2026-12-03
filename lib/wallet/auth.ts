@@ -119,8 +119,8 @@ export async function connectWalletAndAuth(
   walletType: WalletType
 ): Promise<WalletAuthResult> {
   // MetaMask et Brume (wallets EVM) : signature EVM, flux séparé. Le choix sert ensuite à tous les envois sur Arc.
-  if (walletType === "metamask" || walletType === "brume") {
-    setPreferredEvm(walletType === "brume" ? "brume" : null);
+  if (walletType === "metamask" || walletType === "brume" || walletType === "phantom_evm") {
+    setPreferredEvm(walletType === "brume" ? "brume" : walletType === "phantom_evm" ? "phantom" : null);
     const refCode =
       typeof window !== "undefined"
         ? (sessionStorage.getItem("referral_code") ??

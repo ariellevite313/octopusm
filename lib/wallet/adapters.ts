@@ -5,7 +5,7 @@
  */
 
 import bs58 from "bs58";
-import { getEvmProvider, getBrumeProvider } from "@/lib/wallet/evm-provider";
+import { getEvmProvider, getBrumeProvider, getPhantomEvmProvider } from "@/lib/wallet/evm-provider";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -43,7 +43,7 @@ export type SolanaProvider = {
 };
 
 /** « privy » : wallet Solana créé pour les connexions X, GitHub ou Twitch (Privy), signé par components/auth/privy-wallet-bridge.tsx */
-export type WalletType = "phantom" | "solflare" | "backpack" | "trustwallet" | "robinhood" | "brume" | "metamask" | "privy";
+export type WalletType = "phantom" | "solflare" | "backpack" | "trustwallet" | "robinhood" | "brume" | "metamask" | "privy" | "phantom_evm";
 
 export type WalletInfo = {
   type: WalletType;
@@ -128,6 +128,15 @@ export const WALLET_CATALOG: Omit<WalletInfo, "detected">[] = [
     downloadUrl: "https://github.com/brumewallet/wallet",
     // Extension (Chrome, Firefox) seulement : pas d'app mobile ni de lien d'ouverture
     mobileDeepLink: null,
+  },
+  {
+    // Phantom gère maintenant les réseaux EVM (dont Arc et HyperEVM) : même parcours que MetaMask
+    type: "phantom_evm",
+    name: "Phantom (EVM, Arc)",
+    icon: "/phantom-logo.png",
+    downloadUrl: "https://phantom.app/download",
+    mobileDeepLink: (url) =>
+      `https://phantom.app/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(window.location.origin)}`,
   },
   {
     type: "metamask",
@@ -330,6 +339,8 @@ function rawProviderByType(type: WalletType): SolanaProvider | null {
     case "privy":
       // Wallet des connexions X / GitHub / Twitch : fourni par le pont Privy monté dans l'app
       return (w as unknown as { __omPrivy?: SolanaProvider }).__omPrivy ?? null;
+    case "phantom_evm":
+      return getPhantomEvmProvider() as unknown as SolanaProvider | null;
     case "metamask":
       // EIP-6963 (MetaMask / Rabby / Coinbase) avec repli sur window.ethereum ; shim pour le test « detected »
       return getEvmProvider() as unknown as SolanaProvider | null;
@@ -341,7 +352,7 @@ function rawProviderByType(type: WalletType): SolanaProvider | null {
 /** Fournisseur du wallet choisi, toujours au format de Phantom (voir normalizeSolanaProvider). */
 export function getProviderByType(type: WalletType): SolanaProvider | null {
   const p = rawProviderByType(type);
-  if (!p || type === "metamask" || type === "brume") return p;
+  if (!p || type === "metamask" || type === "brume" || type === "phantom_evm") return p;
   return normalizeSolanaProvider(p);
 }
 
@@ -362,4 +373,5 @@ export const WALLET_COLORS: Record<WalletType, string> = {
   brume:       "bg-[#0b0b0f]",
   metamask:    "bg-[#e4761b]",
   privy:       "bg-[#0b0b0f]",
+  phantom_evm: "bg-[#4e44ce]",
 };

@@ -32,6 +32,7 @@ const WALLET_ICONS: Record<WalletType, string> = {
   brume:       "/wallets/brume.png",
   metamask:    "/logo-metamask.jpeg",
   privy:       "/icon-192.png",
+  phantom_evm: "/phantom-logo.png",
 };
 import {
   getWalletProfile,
@@ -565,7 +566,7 @@ function WalletButtonInner() {
       const result = await connectWalletAndAuth(type);
       if (result.success) {
         // Brume est un wallet EVM : le reste du site le traite comme MetaMask (Arc), son fournisseur reste celui de Brume
-        setWalletType(type === "brume" ? "metamask" : type);
+        setWalletType(type === "brume" || type === "phantom_evm" ? "metamask" : type);
         toast.success(tr("Wallet connected"));
         // Redirect to the page the user was trying to access
         const returnTo = searchParams.get("returnTo");
