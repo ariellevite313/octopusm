@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
 import { QueryProvider } from "./query-provider";
+import dynamic from "next/dynamic";
 import { AuthProvider, useAuth } from "./auth-provider";
 import { LangProvider } from "@/lib/i18n";
 import { OnboardingModal, useOnboardingModal } from "@/components/onboarding/onboarding-modal";
@@ -55,6 +56,13 @@ function GlobalModals() {
   return null;
 }
 
+// Wallet des connexions X / GitHub / Twitch : son pont de signature n'est chargé que pour ces comptes
+const PrivyWalletBridge = dynamic(() => import("@/components/auth/privy-wallet-bridge"), { ssr: false });
+function PrivyBridgeMount() {
+  const { walletType, isAuthenticated } = useAuth();
+  return isAuthenticated && walletType === "privy" ? <PrivyWalletBridge /> : null;
+}
+
 // ─── Root providers ───────────────────────────────────────────────────────────
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -65,6 +73,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <AuthProvider>
           <Suspense fallback={null}><NavigationProgress /></Suspense>
           {children}
+          <PrivyBridgeMount />
           <GlobalModals />
           <Toaster position="bottom-right" richColors />
         </AuthProvider>

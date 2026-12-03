@@ -42,7 +42,8 @@ export type SolanaProvider = {
   ) => void;
 };
 
-export type WalletType = "phantom" | "solflare" | "backpack" | "trustwallet" | "robinhood" | "brume" | "metamask";
+/** « privy » : wallet Solana créé pour les connexions X, GitHub ou Twitch (Privy), signé par components/auth/privy-wallet-bridge.tsx */
+export type WalletType = "phantom" | "solflare" | "backpack" | "trustwallet" | "robinhood" | "brume" | "metamask" | "privy";
 
 export type WalletInfo = {
   type: WalletType;
@@ -326,6 +327,9 @@ function rawProviderByType(type: WalletType): SolanaProvider | null {
     case "brume":
       // Brume Wallet est un wallet Ethereum (EVM) : connexion comme MetaMask, sur Arc
       return getBrumeProvider() as unknown as SolanaProvider | null;
+    case "privy":
+      // Wallet des connexions X / GitHub / Twitch : fourni par le pont Privy monté dans l'app
+      return (w as unknown as { __omPrivy?: SolanaProvider }).__omPrivy ?? null;
     case "metamask":
       // EIP-6963 (MetaMask / Rabby / Coinbase) avec repli sur window.ethereum ; shim pour le test « detected »
       return getEvmProvider() as unknown as SolanaProvider | null;
@@ -342,7 +346,8 @@ export function getProviderByType(type: WalletType): SolanaProvider | null {
 }
 
 export function getAvailableWallets(): WalletInfo[] {
-  return WALLET_CATALOG.map((w) => ({
+  // Le wallet des connexions sociales ne se choisit pas dans la liste : il vient de « Continuer avec X / GitHub / Twitch »
+  return WALLET_CATALOG.filter((w) => w.type !== "privy").map((w) => ({
     ...w,
     detected: getProviderByType(w.type) !== null,
   })).sort((a, b) => (b.detected ? 1 : 0) - (a.detected ? 1 : 0));
@@ -356,4 +361,5 @@ export const WALLET_COLORS: Record<WalletType, string> = {
   robinhood:   "bg-[#00c805]",
   brume:       "bg-[#0b0b0f]",
   metamask:    "bg-[#e4761b]",
+  privy:       "bg-[#0b0b0f]",
 };

@@ -73,6 +73,15 @@ const w = () => (typeof window !== "undefined" ? (window as any) : null);
 
 const WALLET_CONFIGS: WalletConfig[] = [
   {
+    // Wallet des connexions X, GitHub, Twitch (Privy) : seulement s'il est le wallet de la session
+    id: "privy",
+    name: "OM Wallet",
+    icon: "",
+    iconUrl: "/icon-192.png",
+    get: () => byType("privy"),
+    installUrl: "https://omdot.fun",
+  },
+  {
     id: "solflare",
     name: "Solflare",
     icon: "",

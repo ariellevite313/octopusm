@@ -31,6 +31,7 @@ const WALLET_ICONS: Record<WalletType, string> = {
   robinhood:   "/robinhood-logo.png",
   brume:       "/wallets/brume.png",
   metamask:    "/logo-metamask.jpeg",
+  privy:       "/icon-192.png",
 };
 import {
   getWalletProfile,
@@ -581,6 +582,8 @@ function WalletButtonInner() {
 
   function onXDone() {
     setXFlow(false);
+    // Wallet créé pour la connexion sociale : il signe les trades comme les autres (pont Privy)
+    setWalletType("privy");
     toast.success(tr("Wallet connected"));
     const returnTo = searchParams.get("returnTo");
     if (returnTo && returnTo.startsWith("/")) router.push(returnTo);

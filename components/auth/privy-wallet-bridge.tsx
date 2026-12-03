@@ -1,0 +1,93 @@
+"use client";
+/**
+ * Pont du wallet des connexions X, GitHub et Twitch (wallet Solana créé par Privy).
+ * Monté dans toute l'app quand le wallet connecté est de type « privy » : il expose window.__omPrivy avec la même
+ * interface que Phantom (connect, signMessage, signTransaction, signAndSendTransaction). Ainsi ce wallet trade,
+ * achète, vend et lance des tokens comme les autres. Privy montre sa propre fenêtre de confirmation à chaque signature.
+ */
+import { useEffect, useRef } from "react";
+import { PrivyProvider, usePrivy, useLogin } from "@privy-io/react-auth";
+import { useSignMessage, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
+import type { SolanaProvider } from "@/lib/wallet/adapters";
+import { useAuth } from "@/providers/auth-provider";
+
+type W = Window & { __omPrivy?: SolanaProvider };
+const RPC = process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
+
+/** Octets d'une transaction web3.js (legacy ou versionnée), sans exiger toutes les signatures. */
+function toBytes(tx: unknown): Uint8Array {
+  const t = tx as { serialize: (o?: object) => Uint8Array; version?: unknown };
+  return "version" in (tx as object) ? t.serialize() : t.serialize({ requireAllSignatures: false, verifySignatures: false });
+}
+async function fromBytes<T>(original: T, bytes: Uint8Array): Promise<T> {
+  const web3 = await import("@solana/web3.js");
+  return ("version" in (original as object) ? web3.VersionedTransaction.deserialize(bytes) : web3.Transaction.from(bytes)) as unknown as T;
+}
+
+function Bridge() {
+  const { ready, authenticated, logout } = usePrivy();
+  const { login } = useLogin();
+  const { wallets, ready: walletsReady } = useWallets();
+  const { signTransaction } = useSignTransaction();
+  const { signMessage } = useSignMessage();
+  const { walletAddress } = useAuth();
+  // Le wallet de la session OM (et jamais un autre wallet que Privy aurait détecté)
+  const pick = (ws: typeof wallets) => ws.find((x) => x.address === walletAddress) ?? ws.find((x) => /privy/i.test(x.standardWallet?.name ?? ""));
+  // Les fonctions de Privy changent à chaque rendu : on garde les dernières pour le fournisseur stable
+  const live = useRef({ ready, authenticated, wallets, walletsReady, signTransaction, signMessage, login, logout, pick });
+  live.current = { ready, authenticated, wallets, walletsReady, signTransaction, signMessage, login, logout, pick };
+
+  useEffect(() => {
+    // Attend que Privy et le wallet soient prêts (10 s au plus)
+    const wallet = async () => {
+      for (let i = 0; i < 100; i++) {
+        const c = live.current;
+        const w = c.pick(c.wallets);
+        if (c.ready && c.walletsReady && w) return w;
+        if (c.ready && !c.authenticated && i === 10) c.login();
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      throw new Error("Your OM wallet is not ready. Sign in again with X, GitHub or Twitch.");
+    };
+    const provider: SolanaProvider = {
+      get isConnected() { return live.current.authenticated; },
+      get publicKey() { const a = live.current.pick(live.current.wallets)?.address; return a ? { toString: () => a } : undefined; },
+      connect: async () => { const w = await wallet(); return { publicKey: { toString: () => w.address } }; },
+      disconnect: async () => { await live.current.logout().catch(() => {}); },
+      signMessage: async (message: Uint8Array) => {
+        const w = await wallet();
+        const out = await live.current.signMessage({ message, wallet: w });
+        return { signature: out.signature };
+      },
+      signTransaction: async <T,>(tx: T) => {
+        const w = await wallet();
+        const out = await live.current.signTransaction({ transaction: toBytes(tx), wallet: w, chain: "solana:mainnet" });
+        return fromBytes(tx, out.signedTransaction);
+      },
+      signAndSendTransaction: async <T,>(tx: T, options?: { skipPreflight?: boolean; maxRetries?: number }) => {
+        const w = await wallet();
+        const out = await live.current.signTransaction({ transaction: toBytes(tx), wallet: w, chain: "solana:mainnet" });
+        const { Connection } = await import("@solana/web3.js");
+        const signature = await new Connection(RPC, "confirmed").sendRawTransaction(out.signedTransaction, { skipPreflight: options?.skipPreflight ?? false, maxRetries: options?.maxRetries ?? 3 });
+        return { signature };
+      },
+    };
+    (window as W).__omPrivy = provider;
+    return () => { if ((window as W).__omPrivy === provider) delete (window as W).__omPrivy; };
+  }, []);
+  return null;
+}
+
+export default function PrivyWalletBridge() {
+  const appId = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
+  if (!appId) return null;
+  return (
+    <PrivyProvider appId={appId} config={{
+      loginMethods: ["twitter", "github", "twitch"],
+      appearance: { theme: "dark" },
+      embeddedWallets: { ethereum: { createOnLogin: "all-users" }, solana: { createOnLogin: "all-users" } },
+    }}>
+      <Bridge />
+    </PrivyProvider>
+  );
+}

@@ -125,6 +125,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const address = data.session?.user?.app_metadata?.wallet_address ?? (await fromServer());
         if (address) {
           setWalletAddress(address);
+          // Compte ouvert avec X, GitHub ou Twitch (wallet créé par Privy) : son wallet signe par le pont Privy
+          if (data.session?.user?.app_metadata?.privy_user_id) setWalletTypeState((cur) => cur ?? "privy");
           void checkAdmin();
           // Remet la session du navigateur à jour à partir du cookie du serveur
           if (!data.session) void supabase.auth.refreshSession().catch(() => {});
@@ -140,6 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const address = session?.user?.app_metadata?.wallet_address;
         if (address) {
           setWalletAddress(address);
+          if (session?.user?.app_metadata?.privy_user_id) setWalletTypeState((cur) => cur ?? "privy");
           void checkAdmin();
         } else if (event === "SIGNED_OUT") {
           setWalletAddress(null);

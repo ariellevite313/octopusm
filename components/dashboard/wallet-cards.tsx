@@ -34,6 +34,7 @@ const BRAND: Record<WalletType, { name: string; logo: string; bg: string }> = {
   trustwallet: { name: "Trust",     logo: "https://trustwallet.com/assets/images/media/assets/TWT.png", bg: "radial-gradient(100% 90% at 0% 0%, #6fa8ff 0%, rgba(111,168,255,0) 55%), linear-gradient(160deg, #0500ff 0%, #02238a 100%)" },
   robinhood:   { name: "Robinhood", logo: "/robinhood-logo.png", bg: "radial-gradient(100% 90% at 0% 0%, #d4ff6b 0%, rgba(212,255,107,0) 55%), linear-gradient(160deg, #3ca200 0%, #155400 100%)" },
   brume:       { name: "Brume",     logo: "/wallets/brume.png",  bg: "radial-gradient(100% 90% at 0% 0%, #5b5b66 0%, rgba(91,91,102,0) 55%), linear-gradient(160deg, #2a2a31 0%, #09090b 100%)" },
+  privy:       { name: "OM Wallet", logo: "/icon-192.png", bg: "radial-gradient(100% 90% at 0% 0%, #5b5b66 0%, rgba(91,91,102,0) 55%), linear-gradient(160deg, #2a2a31 0%, #09090b 100%)" },
   metamask:    { name: "MetaMask",  logo: "/logo-metamask.jpeg", bg: "radial-gradient(100% 90% at 0% 0%, #ffb36b 0%, rgba(255,179,107,0) 55%), linear-gradient(160deg, #f6851b 0%, #a3430b 100%)" },
 };
 
