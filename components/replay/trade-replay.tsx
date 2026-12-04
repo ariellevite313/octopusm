@@ -147,6 +147,34 @@ const INTROS: Intro[] = [
 const INTRO_SEC = 5.2;
 type Imgs = { logo: HTMLImageElement | null; avatar: HTMLImageElement | null; mascot: HTMLImageElement | null; intro?: { video: HTMLVideoElement; info: Intro } | null };
 
+let fontsReq: Promise<unknown> | null = null;
+/** Charge une fois les polices du replay (fichiers dans public/fonts/replay, licence SIL OFL). */
+function loadReplayFonts() {
+  if (fontsReq) return fontsReq;
+  const list: [string, string, string][] = [
+    ["Anton", "anton-latin-400-normal.woff2", "400"], ["Anton", "anton-latin-ext-400-normal.woff2", "400"],
+    ["Geist Mono", "geist-mono-latin-600-normal.woff2", "600"], ["Geist Mono", "geist-mono-latin-700-normal.woff2", "700"], ["Geist Mono", "geist-mono-latin-800-normal.woff2", "800"],
+  ];
+  fontsReq = Promise.all(list.map(([fam, file, weight]) => {
+    const f = new FontFace(fam, `url(/fonts/replay/${file})`, { weight });
+    return f.load().then((ff) => { document.fonts.add(ff); }).catch(() => null);
+  }));
+  return fontsReq;
+}
+
+/** Titre de mission : apparaît d'un coup (léger zoom), toujours dans la largeur de l'écran. */
+function missionTitle(c: CanvasRenderingContext2D, text: string, y: number, maxSize: number, k: number, fill: string) {
+  const t = text.toUpperCase();
+  let size = maxSize;
+  c.font = `400 ${size}px ${GTA}`;
+  while (size > 30 && c.measureText(t).width > W - 80) { size -= 4; c.font = `400 ${size}px ${GTA}`; }
+  const a = ease(k * 4);
+  c.save(); c.globalAlpha = a; c.textAlign = "center";
+  c.translate(W / 2, y); const sc = 1 + 0.12 * (1 - a); c.scale(sc, sc);
+  gtaText(c, t, 0, 0, size, fill);
+  c.restore();
+}
+
 function loadVideo(src: string): Promise<HTMLVideoElement | null> {
   return new Promise((res) => {
     const v = document.createElement("video");
@@ -204,19 +232,9 @@ function introScreen(c: CanvasRenderingContext2D, intro: { video: HTMLVideoEleme
   c.fillStyle = vg; c.fillRect(0, 0, W, H);
   // Bords de l'image en couleur
   c.fillStyle = col; c.globalAlpha = 0.8; c.fillRect(0, 278, W, 3); c.fillRect(0, 1039, W, 3); c.globalAlpha = 1;
-  // Titre qui se décode
-  const full = title.toUpperCase();
-  const shown = Math.floor(ease(k * 1.6) * full.length);
-  const glyphs = "#$%&@*X0189H8W";
-  let txt = full.slice(0, shown);
-  for (let i = shown; i < full.length; i++) txt += full[i] === " " ? " " : glyphs[(Math.floor(now * 18) + i * 7) % glyphs.length];
-  c.textAlign = "center";
-  const jit = b != null ? 6 : 0;
-  if (jit) { c.globalAlpha = 0.6; c.font = `400 96px ${GTA}`; c.fillStyle = "#ff2e4d"; c.fillText(txt, W / 2 - jit, 210); c.fillStyle = "#2ee6ff"; c.fillText(txt, W / 2 + jit, 210); c.globalAlpha = 1; }
-  gtaText(c, txt, W / 2, 210, 96, GTA_YELLOW);
-  c.globalAlpha = ease((k - 0.3) * 3);
-  gtaText(c, sub, W / 2, 1140, 54, "#ffffff");
-  c.globalAlpha = 1;
+  // Titre de mission, puis le token
+  missionTitle(c, title, 214, 104, (k - 0.04) * 1.2, GTA_YELLOW);
+  missionTitle(c, sub, 1146, 60, (k - 0.25) * 1.2, "#ffffff");
   // Flash du tir, puis flash de sortie vers le graphique
   if (hit > 0.6) { c.fillStyle = `rgba(255,250,230,${(hit - 0.6) / 0.4 * 0.85})`; c.fillRect(0, 0, W, H); }
   if (k > 0.88) { c.fillStyle = `rgba(220,255,235,${((k - 0.88) / 0.12) * 0.95})`; c.fillRect(0, 0, W, H); }
@@ -308,16 +326,8 @@ function mascotScreen(c: CanvasRenderingContext2D, img: HTMLImageElement | null,
   const g = c.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, "rgba(0,0,0,0.55)"); g.addColorStop(0.35, "rgba(0,0,0,0)"); g.addColorStop(0.8, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.7)");
   c.fillStyle = g; c.fillRect(0, 0, W, H);
-  // Titre qui se « décode » lettre par lettre
-  const full = title.toUpperCase();
-  const shown = Math.floor(ease(k * 1.5) * full.length);
-  const glyphs = "#$%&@*X0189H8W";
-  let txt = full.slice(0, shown);
-  for (let i = shown; i < full.length; i++) txt += full[i] === " " ? " " : glyphs[(Math.floor(now * 18) + i * 7) % glyphs.length];
-  c.textAlign = "center";
-  txt.split(" ").forEach((l, i) => gtaText(c, l, W / 2, 240 + i * 104, 104, GTA_YELLOW));
-  c.globalAlpha = ease((k - 0.45) * 3);
-  gtaText(c, sub, W / 2, 240 + txt.split(" ").length * 104 + 6, 48, "#ffffff");
+  missionTitle(c, title, 240, 110, k * 1.2, GTA_YELLOW);
+  missionTitle(c, sub, 330, 54, (k - 0.3) * 1.2, "#ffffff");
   c.globalAlpha = 1;
 }
 
@@ -481,9 +491,9 @@ export function draw(c: CanvasRenderingContext2D, s: Scene, now: number, imgs: I
     c.font = `700 32px ${MONO}`; c.fillStyle = "#fff"; c.textAlign = "left"; c.fillText(sym, 98, 103);
     const live = s.pnl[hi];
     c.textAlign = "right";
-    c.font = `600 17px ${MONO}`; c.fillStyle = "rgba(255,255,255,0.5)"; c.fillText(L.livePnl.toUpperCase(), W - 36, 76);
-    gtaText(c, money(live, true), W - 36, 130, 60, live >= 0 ? GTA_GREEN : RED);
-    c.font = `600 15px ${MONO}`; c.fillStyle = "rgba(255,255,255,0.5)"; c.fillText(L.invested.toUpperCase(), W - 36, 164);
+    c.font = `600 17px ${MONO}`; c.fillStyle = "rgba(255,255,255,0.5)"; c.fillText(L.livePnl.toUpperCase(), W - 36, 58);
+    gtaText(c, money(live, true), W - 36, 126, 56, live >= 0 ? GTA_GREEN : RED);
+    c.font = `600 15px ${MONO}`; c.fillStyle = "rgba(255,255,255,0.5)"; c.fillText(L.invested.toUpperCase(), W - 36, 162);
     gtaText(c, money(s.invested[hi]), W - 36, 202, 34, "#ffffff");
     // Objectif du moment, en bas, comme dans une mission
     const curM = [...s.marks].reverse().find((m) => m.idx + m.at <= head);
@@ -608,14 +618,8 @@ export function TradeReplay({ input: given, onClose }: { input: ReplayInput; onC
         const r = await fetch(`/api/replay?mint=${input.mint}&wallet=${input.wallet}&symbol=${encodeURIComponent(input.symbol)}`);
         const d = (await r.json()) as Data;
         if (!d.trades?.length || !input.pool) { if (!dead) setState("empty"); return; }
-        // Police à chasse fixe des replays (Geist Mono, Google Fonts), chargée une fois
-        if (!document.getElementById("om-replay-font")) {
-          const l = document.createElement("link");
-          l.id = "om-replay-font"; l.rel = "stylesheet";
-          l.href = "https://fonts.googleapis.com/css2?family=Anton&family=Geist+Mono:wght@500;600;700;800;900&display=swap";
-          document.head.appendChild(l);
-        }
-        const fontReady = Promise.race([Promise.all([document.fonts?.load("800 48px 'Geist Mono'"), document.fonts?.load("400 48px Anton")]).catch(() => null), new Promise((r) => setTimeout(r, 2500))]);
+        // Polices du replay (Anton et Geist Mono), servies par OM
+        const fontReady = Promise.race([loadReplayFonts(), new Promise((r) => setTimeout(r, 3000))]);
         const from = d.trades[0].time;
         const to = Math.floor(Date.now() / 1000);
         // Une vidéo d'ouverture au hasard
