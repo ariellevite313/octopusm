@@ -2,14 +2,14 @@
  * La couronne royale (animation d'avatar, 1 milliard d'Omero) donne les avantages qui étaient ceux de l'ancienne
  * couronne du top 5 : -30 % sur les boosts en Omero, -25 % sur les frais de trading du Terminal.
  * Il faut la porter (profil) et garder au moins 1 milliard d'Omero. L'admin y a accès sans Omero.
+ * Code serveur uniquement (lit la session) : le navigateur importe les chiffres depuis lib/crown-perks.
  */
 import { ROYAL_CROWN_NEED, omeroBalance } from "@/lib/profile-anims";
 import { isAdminCaller } from "@/lib/auth/is-admin";
 
-/** Réduction sur les boosts (token, OM Store) pour un porteur de couronne */
-export const CROWN_BOOST_DISCOUNT = 0.3;
-/** Frais de trading du Terminal pour un porteur de couronne : 0,3 % moins 25 % (arrondi à 22 bps, Jupiter veut un entier) */
-export const CROWN_SWAP_FEE_BPS = 22;
+// Chiffres des avantages : dans un fichier sans code serveur, que le navigateur peut aussi charger
+import { CROWN_BOOST_DISCOUNT } from "@/lib/crown-perks";
+export { CROWN_BOOST_DISCOUNT, CROWN_SWAP_FEE_BPS } from "@/lib/crown-perks";
 
 const isEvm = (w: string) => /^0x[0-9a-fA-F]{40}$/.test(w);
 let cache: { at: number; wallets: string[] } | null = null;

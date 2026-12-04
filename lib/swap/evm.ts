@@ -18,7 +18,7 @@ export const EVM_CHAINS: Record<EvmChain, { id: number; name: string; native: st
 export const isEvmChain = (c: unknown): c is EvmChain => typeof c === "string" && c in EVM_CHAINS;
 
 import { MAJOR_FEE_BPS, isMajorEvm } from "./majors";
-import { CROWN_SWAP_FEE_BPS } from "@/lib/top-earner";
+import { CROWN_SWAP_FEE_BPS } from "@/lib/crown-perks";
 export const EVM_FEE_BPS = 30;
 /** Frais OM d'un token EVM : 0,03 % sur les majeurs, 0,3 % sinon. */
 export const evmFeeBps = (chain: string, token: string, crown = false) => (isMajorEvm(chain, token) ? MAJOR_FEE_BPS : crown ? CROWN_SWAP_FEE_BPS : EVM_FEE_BPS);

@@ -1,4 +1,4 @@
-import { CROWN_SWAP_FEE_BPS } from "@/lib/top-earner";
+import { CROWN_SWAP_FEE_BPS } from "@/lib/crown-perks";
 /** Serveur : frais applicables à une paire (0 pour les tokens lancés sur OM). */
 import { createAdminClient } from "@/lib/supabase/server";
 import { SWAP_FEE_BPS, tradedMint } from "./core";
