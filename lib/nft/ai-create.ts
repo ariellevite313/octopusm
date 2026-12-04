@@ -8,7 +8,7 @@ import { ComputeBudgetProgram, Keypair, PublicKey, TransactionInstruction } from
 import { createCollectionV1, createV1, pluginAuthorityPair, ruleSet } from "@metaplex-foundation/mpl-core";
 import { createNoopSigner, publicKey as umiKey } from "@metaplex-foundation/umi";
 import { createAdminClient } from "@/lib/supabase/server";
-import { moderateImage, moderateText, sniffImage } from "@/lib/moderation";
+import { moderateImage, moderateText, moderationDown, sniffImage } from "@/lib/moderation";
 import { fetchImage, ImageUrlError } from "@/lib/mcp/fetch-image";
 
 export class NftCreateError extends Error {}
@@ -39,25 +39,28 @@ export async function prepareNft(i: NftInput): Promise<{ name: string; descripti
   if (bytes.length > MAX) throw new NftCreateError("image is too large (max 10 MB)");
   const type = sniffImage(bytes);
   if (!type) throw new NftCreateError("the image must be a JPG, PNG, WEBP or GIF");
-  if ((await moderateText(`${name}\n${description}\n${attributes.map((a) => `${a.trait_type}: ${a.value}`).join("\n")}`)) === "blocked") throw new NftCreateError("this text goes against the OMdotfun rules");
-  if ((await moderateImage(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, type)) === "blocked") throw new NftCreateError("this image goes against the OMdotfun rules");
+  const mt = await moderateText(`${name}\n${description}\n${attributes.map((a) => `${a.trait_type}: ${a.value}`).join("\n")}`);
+  if (mt === "blocked") throw new NftCreateError("this text goes against the OMdotfun rules");
+  const mi = await moderateImage(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, type);
+  if (mi === "blocked") throw new NftCreateError("this image goes against the OMdotfun rules");
+  if (moderationDown(mt) || moderationDown(mi)) throw new NftCreateError("the image check is unavailable right now, try again in a moment");
   return { name, description, bytes, type, bps: Math.round(pct * 100), attributes };
 }
 
 /** Garde l'image et les métadonnées dans le stockage d'OM. Renvoie leurs adresses publiques. */
-export async function uploadNft(owner: string, id: string, p: { name: string; description: string; bytes: Uint8Array; type: string; attributes: { trait_type: string; value: string }[]; collection?: boolean }) {
+export async function uploadNft(owner: string, id: string, p: { name: string; description: string; bytes: Uint8Array; type: string; attributes: { trait_type: string; value: string }[]; collection?: boolean; bps?: number }) {
   const ext = p.type.split("/")[1].replace("jpeg", "jpg");
   const imgPath = `${owner}/${id}.${ext}`;
-  const up = await db().storage.from("nft-media").upload(imgPath, p.bytes, { contentType: p.type, upsert: false });
+  const up = await db().storage.from("nft-media").upload(imgPath, p.bytes, { contentType: p.type, upsert: false, cacheControl: "31536000" });
   if (up.error) throw new NftCreateError("could not upload the image right now");
   const image = db().storage.from("nft-media").getPublicUrl(imgPath).data.publicUrl as string;
   const meta = {
-    name: p.name, description: p.description, image, external_url: p.collection ? `https://omdot.fun/nft/c/${id}` : `https://omdot.fun/nft/${id}`,
+    name: p.name, symbol: "", description: p.description, image, seller_fee_basis_points: p.bps ?? 0, external_url: p.collection ? `https://omdot.fun/nft/c/${id}` : `https://omdot.fun/nft/${id}`,
     attributes: p.attributes, properties: { files: [{ uri: image, type: p.type }], category: "image", creators: [{ address: owner, share: 100 }] },
   };
   const metaPath = `${owner}/${id}.json`;
-  const mu = await db().storage.from("nft-media").upload(metaPath, new TextEncoder().encode(JSON.stringify(meta)), { contentType: "application/json", upsert: false });
-  if (mu.error) throw new NftCreateError("could not upload the metadata right now");
+  const mu = await db().storage.from("nft-media").upload(metaPath, new TextEncoder().encode(JSON.stringify(meta)), { contentType: "application/json", upsert: false, cacheControl: "31536000" });
+  if (mu.error) { await db().storage.from("nft-media").remove([imgPath]).then(() => {}, () => {}); throw new NftCreateError("could not upload the metadata right now"); }
   return { image, uri: db().storage.from("nft-media").getPublicUrl(metaPath).data.publicUrl as string };
 }
 

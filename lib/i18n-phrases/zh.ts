@@ -3076,5 +3076,16 @@ const p: Record<string, string> = {
   "Your API key": "你的 API 密钥",
   "Your payout wallet must be a Solana address.": "收款钱包必须是 Solana 地址。",
   "OM traders on the chart": "图表上的 OM 交易者",
+  "Too many requests, slow down": "请求过多，请慢一点",
+  "Not authenticated": "未登录",
+  "This account has been suspended": "此账户已被暂停",
+  "Forbidden origin": "来源不被允许",
+  "The wallet did not return a signed transaction.": "钱包没有返回已签名的交易。",
+  "Something went wrong on our side, please try again": "我们这边出了点问题，请重试",
+  "Your wallet changed the transaction. Please try again": "你的钱包修改了交易，请重试",
+  "Your NFT is still confirming. It will appear in My NFTs in a moment.": "你的 NFT 仍在确认中，稍后会出现在我的 NFT 中。",
+  "Your wallet is still loading, please try again in a moment": "你的钱包仍在加载，请稍后再试",
+  "File too large. Max 8MB.": "文件太大，最大 8MB。",
+  "We could not check this image right now, please try again in a moment": "暂时无法检查这张图片，请稍后再试",
 };
 export default p;

@@ -3074,5 +3074,16 @@ const p: Record<string, string> = {
   "Your API key": "Ваш API-ключ",
   "Your payout wallet must be a Solana address.": "Кошелёк для выплат должен быть адресом Solana.",
   "OM traders on the chart": "Трейдеры OM на графике",
+  "Too many requests, slow down": "Слишком много запросов, помедленнее",
+  "Not authenticated": "Вы не вошли",
+  "This account has been suspended": "Этот аккаунт заблокирован",
+  "Forbidden origin": "Недопустимый источник",
+  "The wallet did not return a signed transaction.": "Кошелёк не вернул подписанную транзакцию.",
+  "Something went wrong on our side, please try again": "Что-то пошло не так с нашей стороны, попробуйте ещё раз",
+  "Your wallet changed the transaction. Please try again": "Кошелёк изменил транзакцию. Попробуйте ещё раз",
+  "Your NFT is still confirming. It will appear in My NFTs in a moment.": "Ваш NFT ещё подтверждается. Он скоро появится в разделе «Мои NFT».",
+  "Your wallet is still loading, please try again in a moment": "Кошелёк ещё загружается, попробуйте чуть позже",
+  "File too large. Max 8MB.": "Файл слишком большой. Максимум 8 МБ.",
+  "We could not check this image right now, please try again in a moment": "Сейчас не удалось проверить изображение, попробуйте чуть позже",
 };
 export default p;

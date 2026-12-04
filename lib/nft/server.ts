@@ -33,3 +33,36 @@ export async function notifyNft(wallet: string, actor: string, data: { event: "o
   if (!wallet || wallet === actor) return;
   try { await nftDb().from("notifications").insert({ wallet, kind: "nft", actor, data }); } catch { /* sans effet */ }
 }
+
+/**
+ * Ménage des créations et transactions NFT en attente de plus d'une heure (appelé par un cron) :
+ *  - un NFT dont la transaction est passée mais n'a pas été enregistrée est ajouté à « nft_created » ;
+ *  - sinon, l'image et les métadonnées gardées pour rien sont effacées ;
+ *  - la ligne est supprimée (avec la clé du compte NFT qu'elle contenait).
+ */
+export async function cleanupNftPending(): Promise<number> {
+  const db = nftDb();
+  const { data } = await db.from("nft_pending").select("id, kind, wallet, mint, used, payload").lt("created_at", new Date(Date.now() - 3600_000).toISOString()).limit(100);
+  const rows = (data ?? []) as { id: string; kind: string; wallet: string; mint: string | null; used: boolean; payload: { sig?: string; applied?: boolean; name?: string; image?: string; uri?: string; royaltyBps?: number } | null }[];
+  if (!rows.length) return 0;
+  const { solanaConnection } = await import("@/lib/solana/rpc");
+  for (const r of rows) {
+    // Vente ou achat envoyé mais pas encore enregistré : on garde la ligne (elle ne contient aucune clé)
+    if (r.kind !== "mint" && r.used && r.payload?.sig && !r.payload?.applied) continue;
+    if (r.kind === "mint" && r.mint && !r.payload?.applied) {
+      let landed = false;
+      if (r.used && r.payload?.sig) {
+        const st = await solanaConnection().getSignatureStatus(r.payload.sig, { searchTransactionHistory: true }).catch(() => null);
+        landed = !st?.value?.err && (st?.value?.confirmationStatus === "confirmed" || st?.value?.confirmationStatus === "finalized");
+      }
+      if (landed && r.payload?.image && r.payload?.uri) {
+        await db.from("nft_created").upsert({ mint: r.mint, creator: r.wallet, name: r.payload.name ?? "NFT", image: r.payload.image, uri: r.payload.uri, royalty_bps: r.payload.royaltyBps ?? 0, sig: r.payload.sig }, { onConflict: "mint", ignoreDuplicates: true }).then(() => {}, () => {});
+      } else if (!landed) {
+        const ext = r.payload?.image?.split(".").pop()?.split("?")[0];
+        await db.storage.from("nft-media").remove([`${r.wallet}/${r.mint}.json`, ...(ext ? [`${r.wallet}/${r.mint}.${ext}`] : [])]).then(() => {}, () => {});
+      }
+    }
+    await db.from("nft_pending").delete().eq("id", r.id).then(() => {}, () => {});
+  }
+  return rows.length;
+}

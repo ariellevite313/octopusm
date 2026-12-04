@@ -60,6 +60,7 @@ export type NftAsset = {
   frozen: boolean;
   delegate: string | null;
   transferDelegate: string | null; // Core : autorité du plugin TransferDelegate
+  hasTransferDelegate?: boolean; // Core : le plugin existe déjà (même rendu au propriétaire après une vente ou un retrait)
 };
 
 export function marketKeypair(): Keypair {
@@ -88,6 +89,12 @@ export async function getNftAsset(mint: string): Promise<NftAsset | null> {
   if (!standard || a.compression?.compressed) return null;
   const col = (a.grouping ?? []).find((g: { group_key: string }) => g.group_key === "collection");
   const td = a.plugins?.transfer_delegate ?? a.plugins?.transferDelegate;
+  // Core : les royalties peuvent n'être que dans le plugin (pas dans « royalty » / « creators »)
+  const rp = a.plugins?.royalties?.data ?? a.plugins?.royalties;
+  const rpCreators = ((rp?.creators ?? []) as { address: string; percentage: number }[]).map((c) => ({ address: c.address, share: Number(c.percentage) }));
+  const baseCreators = ((a.creators ?? []) as { address: string; share: number }[]).filter((c) => c.address && Number(c.share) > 0).map((c) => ({ address: c.address, share: Number(c.share) }));
+  const creators = baseCreators.length ? baseCreators : rpCreators.filter((c) => c.address && c.share > 0);
+  const bps = Number(a.royalty?.basis_points ?? 0) || Number(rp?.basis_points ?? 0) || 0;
   return {
     mint,
     standard,
@@ -96,11 +103,12 @@ export async function getNftAsset(mint: string): Promise<NftAsset | null> {
     image: a.content?.files?.[0]?.cdn_uri ?? a.content?.links?.image ?? a.content?.files?.[0]?.uri ?? null,
     collection: col?.group_value ?? null,
     collectionName: col?.collection_metadata?.name ? String(col.collection_metadata.name).slice(0, 80) : null,
-    royaltyBps: Math.max(0, Math.min(10_000, Number(a.royalty?.basis_points ?? 0) || 0)),
-    creators: ((a.creators ?? []) as { address: string; share: number }[]).filter((c) => c.address && Number(c.share) > 0).map((c) => ({ address: c.address, share: Number(c.share) })),
+    royaltyBps: Math.max(0, Math.min(10_000, bps)),
+    creators,
     frozen: !!a.ownership?.frozen,
     delegate: a.ownership?.delegate ?? null,
     transferDelegate: td?.authority?.address ?? null,
+    hasTransferDelegate: !!td,
   };
 }
 
@@ -147,7 +155,7 @@ export async function buildListIxs(conn: Connection, a: NftAsset, seller: Public
   const owner = signerOf(seller);
   const collection = a.collection ? umiKey(a.collection) : undefined;
   if (a.transferDelegate === market.toBase58()) return priority();
-  const b = a.transferDelegate !== null
+  const b = a.transferDelegate !== null || a.hasTransferDelegate
     ? approvePluginAuthorityV1(coreCtx, { asset, collection, payer: owner, authority: owner, pluginType: PluginType.TransferDelegate, newAuthority: { __kind: "Address", address: umiKey(market.toBase58()) } })
     : addPluginV1(coreCtx, { asset, collection, payer: owner, authority: owner, plugin: createPlugin({ type: "TransferDelegate" }), initAuthority: { __kind: "Address", address: umiKey(market.toBase58()) } });
   return [...priority(), ...coreIxs(b)];

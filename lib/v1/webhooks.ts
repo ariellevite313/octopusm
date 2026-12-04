@@ -6,7 +6,7 @@
  */
 import { createHmac } from "node:crypto";
 import { pdb } from "@/lib/v1/partner";
-import { publicHttpsError } from "@/lib/mcp/fetch-image";
+import { publicHttpsError, safeHttps } from "@/lib/mcp/fetch-image";
 
 export const WEBHOOK_EVENTS = ["token.launched", "token.graduated", "swap.large", "nft.sold", "market.created", "market.resolved"] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
@@ -40,10 +40,9 @@ export async function deliverWebhooks(limit = 50): Promise<{ sent: number; faile
     // Jamais vers une adresse interne du serveur (vérifié à chaque envoi : le DNS peut changer)
     let err: string | null = await publicHttpsError(p.webhook_url);
     if (!err) try {
-      const r = await fetch(p.webhook_url, {
-        method: "POST", redirect: "manual", signal: AbortSignal.timeout(8000),
-        headers: { "Content-Type": "application/json", "User-Agent": "OMdotfun-Webhooks/1", "x-om-event": d.event, "x-om-delivery": d.id, "x-om-signature": signBody(p.webhook_secret, body) },
-        body,
+      const r = await safeHttps(p.webhook_url, {
+        method: "POST", timeoutMs: 8000, maxBytes: 64 * 1024, body,
+        headers: { "Content-Type": "application/json", "Content-Length": String(Buffer.byteLength(body)), "User-Agent": "OMdotfun-Webhooks/1", "x-om-event": d.event, "x-om-delivery": d.id, "x-om-signature": signBody(p.webhook_secret, body) },
       });
       if (r.status < 200 || r.status >= 300) err = `HTTP ${r.status}`;
     } catch (e) { err = e instanceof Error ? e.message.slice(0, 200) : "error"; }

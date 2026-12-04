@@ -57,6 +57,9 @@ async function ask(input: Input[], blockOn: string[]): Promise<"ok" | "blocked" 
   } catch { return "unchecked"; }
 }
 
+/** Vrai si la vérification était prévue (clé présente) mais n'a pas pu se faire : à refuser pour ce qui est publié pour de bon (NFT). */
+export const moderationDown = (r: "ok" | "blocked" | "unchecked") => r === "unchecked" && !!process.env.OPENAI_API_KEY;
+
 export const moderateText = (text: string) => (text.trim() ? ask([{ type: "text", text }], BLOCK_TEXT) : Promise.resolve("ok" as const));
 export const moderateImage = (bytes: ArrayBuffer, mime: string) =>
   ask([{ type: "image_url", image_url: { url: `data:${mime};base64,${Buffer.from(bytes).toString("base64")}` } }], BLOCK_IMAGE);

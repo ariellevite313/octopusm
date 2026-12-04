@@ -24,20 +24,34 @@ export async function GET() {
   try {
     const res = await fetch(rpc, {
       method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(10_000),
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAssetsByOwner", params: { ownerAddress: s.wallet, page: 1, limit: 60, displayOptions: { showFungible: false } } }),
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAssetsByOwner", params: { ownerAddress: s.wallet, page: 1, limit: 1000, sortBy: { sortBy: "created", sortDirection: "desc" }, displayOptions: { showFungible: false } } }),
     });
     const j = await res.json().catch(() => null);
     if (!res.ok || !j || j.error) return NextResponse.json({ error: "NFT reading is not supported by the current RPC", items: [] }, { status: 503 });
     const raw = (j.result?.items ?? []) as Asset[];
+    // Les pNFT (règles d'échange) ne sont pas encore vendables sur OM : on ne les montre pas
     const items = raw
-      .filter((a) => a.interface === "V1_NFT" || a.interface === "ProgrammableNFT" || a.interface === "MplCoreAsset")
-      .map((a) => ({
-        mint: a.id,
-        name: String(a.content?.metadata?.name ?? "NFT").slice(0, 60),
-        image: a.content?.files?.[0]?.cdn_uri ?? a.content?.links?.image ?? a.content?.files?.[0]?.uri ?? null,
-        collection: a.grouping?.find((g) => g.group_key === "collection")?.group_value ?? null,
-        compressed: !!a.compression?.compressed,
-      }));
+      .filter((a) => a.interface === "V1_NFT" || a.interface === "MplCoreAsset")
+      .map((a) => {
+        const original = a.content?.links?.image ?? a.content?.files?.[0]?.uri ?? null;
+        // Un GIF passé par le cache perd son animation : on garde l'original
+        const gif = !!original && /\.gif(\?|$)/i.test(original);
+        return {
+          mint: a.id,
+          name: String(a.content?.metadata?.name ?? "NFT").slice(0, 60),
+          image: gif ? original : (a.content?.files?.[0]?.cdn_uri ?? original),
+          collection: a.grouping?.find((g) => g.group_key === "collection")?.group_value ?? null,
+          compressed: !!a.compression?.compressed,
+        };
+      });
+    // NFT créés sur OM ces dernières heures, pas encore vus par le lecteur de la chaîne
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const db0 = createAdminClient() as any;
+    const { data: fresh } = await db0.from("nft_created").select("mint, name, image").eq("creator", s.wallet).gte("created_at", new Date(Date.now() - 6 * 3600_000).toISOString()).order("created_at", { ascending: false }).limit(20).then((r: unknown) => r, () => ({ data: [] }));
+    const seen = new Set(items.map((i) => i.mint));
+    for (const f of ((fresh ?? []) as { mint: string; name: string; image: string }[]).reverse()) {
+      if (!seen.has(f.mint)) items.unshift({ mint: f.mint, name: f.name.slice(0, 60), image: f.image, collection: null, compressed: false });
+    }
     // Ventes en cours sur OM et offres reçues, pour chaque NFT du wallet
     const mints = items.map((i) => i.mint);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

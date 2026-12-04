@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Segmented } from "@/components/motion/moments";
+import { NftCollectionDemo } from "@/components/nft/nft-collection-demo";
 import { NftCreate } from "@/components/nft/nft-create";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
@@ -88,7 +89,12 @@ export function NftView() {
               ))}
             </div>
           )}
-          {market === null ? spin : market.length === 0 ? empty(tr("No NFT for sale yet. List one from My NFTs.")) : (
+          {market === null ? spin : market.length === 0 ? (
+            <div className="space-y-4">
+              {empty(tr("No NFT for sale yet. List one from My NFTs."))}
+              <div className="mx-auto max-w-[720px]"><NftCollectionDemo /></div>
+            </div>
+          ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] lg:gap-5">
               {market.map((l) => (
                 <NftCard key={l.id} href={`/nft/${l.mint}`} mint={l.mint} image={l.image} name={l.name ?? "NFT"} collection={l.collection_name}

@@ -16,8 +16,19 @@ export async function GET(req: Request, { params }: { params: Promise<{ mint: st
   if (!isMint(mint)) return NextResponse.json({ error: "Invalid NFT" }, { status: 400 });
   let asset;
   try { asset = await getNftAsset(mint); } catch { return NextResponse.json({ error: "Could not read this NFT right now" }, { status: 503 }); }
-  if (!asset) return NextResponse.json({ error: "Only standard and Core NFTs are supported for now" }, { status: 404 });
   const db = nftDb();
+  if (!asset) {
+    // Tout juste créé sur OM : le lecteur de la chaîne ne l'a pas encore indexé
+    const { data: made } = await db.from("nft_created").select("mint, creator, name, image, royalty_bps, created_at").eq("mint", mint).maybeSingle();
+    if (made && Date.now() - Date.parse(made.created_at) < 86400_000) {
+      const me = await getWalletAddress().catch(() => null);
+      return NextResponse.json({
+        asset: { mint, standard: "core", owner: made.creator, name: made.name, image: made.image, collection: null, collectionName: null, royaltyBps: made.royalty_bps ?? 0, frozen: false },
+        indexing: true, listing: null, offers: [], sales: [], likes: 0, liked: false, me, feeBps: FEE_BPS,
+      });
+    }
+    return NextResponse.json({ error: "Only standard and Core NFTs are supported for now" }, { status: 404 });
+  }
   const me = await getWalletAddress().catch(() => null);
   const [{ data: listing }, { data: offers }, { data: sales }, { count }, { data: liked }] = await Promise.all([
     db.from("nft_listings").select("id, seller, price, currency, reserved_for, reserved_until, created_at").eq("mint", mint).eq("status", "active").maybeSingle(),

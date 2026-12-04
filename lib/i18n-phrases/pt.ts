@@ -3074,5 +3074,16 @@ const p: Record<string, string> = {
   "Your API key": "Sua chave API",
   "Your payout wallet must be a Solana address.": "Sua carteira de pagamento deve ser um endereço Solana.",
   "OM traders on the chart": "Traders da OM no gráfico",
+  "Too many requests, slow down": "Pedidos demais, vá com calma",
+  "Not authenticated": "Não autenticado",
+  "This account has been suspended": "Esta conta foi suspensa",
+  "Forbidden origin": "Origem não permitida",
+  "The wallet did not return a signed transaction.": "A carteira não devolveu uma transação assinada.",
+  "Something went wrong on our side, please try again": "Algo deu errado do nosso lado, tente novamente",
+  "Your wallet changed the transaction. Please try again": "Sua carteira alterou a transação. Tente novamente",
+  "Your NFT is still confirming. It will appear in My NFTs in a moment.": "Seu NFT ainda está sendo confirmado. Ele aparecerá em Meus NFTs em instantes.",
+  "Your wallet is still loading, please try again in a moment": "Sua carteira ainda está carregando, tente de novo em instantes",
+  "File too large. Max 8MB.": "Arquivo grande demais. Máx. 8 MB.",
+  "We could not check this image right now, please try again in a moment": "Não conseguimos verificar esta imagem agora, tente de novo em instantes",
 };
 export default p;

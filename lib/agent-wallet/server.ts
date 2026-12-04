@@ -457,17 +457,32 @@ async function sendCore(w: AgentWallet, extra: Keypair, ixs: TransactionInstruct
   return sendSolana(tx.serialize());
 }
 
+/** Avant d'envoyer une image : pas plus de 20 NFT par heure, et assez de SOL pour payer le réseau. */
+async function nftPrecheck(w: AgentWallet) {
+  const { rateHit } = await import("@/lib/rate-limit");
+  if (!(await rateHit(`ai-nft:${w.id}`, 20, 3600_000))) throw new AgentWalletError("Too many NFTs this hour, try again later");
+  const lamports = await solanaConnection().getBalance(new PublicKey(w.sol_address)).catch(() => 0);
+  if (lamports < 0.005 * 1e9) throw new AgentWalletError("Not enough SOL: keep at least 0.005 SOL in this wallet to create an NFT");
+}
+
+/** Efface l'image et les métadonnées gardées si la transaction n'est pas passée. */
+async function dropUpload(owner: string, id: string, image: string) {
+  const ext = image.split(".").pop()?.split("?")[0] ?? "png";
+  await db().storage.from("nft-media").remove([`${owner}/${id}.${ext}`, `${owner}/${id}.json`]).then(() => {}, () => {});
+}
+
 /** Janus crée une collection NFT (Core) dont il est l'autorité. Permission « lancer ». */
 export async function aiNftCollection(w: AgentWallet, i: import("@/lib/nft/ai-create").NftInput) {
   const { prepareNft, uploadNft, collectionIxs, NftCreateError } = await import("@/lib/nft/ai-create");
   const { Keypair: KP } = await import("@solana/web3.js");
   let p;
   try { p = await prepareNft(i); } catch (e) { if (e instanceof NftCreateError) throw new AgentWalletError(e.message); throw e; }
+  await nftPrecheck(w);
   const col = KP.generate();
   const id = col.publicKey.toBase58();
   return guarded(w, "launch", await solToUsd(NFT_COST_SOL), `nft collection ${p.name}`, async () => {
     const up = await uploadNft(w.sol_address, id, { ...p, collection: true }).catch((e: unknown) => { throw new AgentWalletError(e instanceof Error ? e.message : "Upload failed"); });
-    const sig = await sendCore(w, col, collectionIxs(w.sol_address, col, p.name, up.uri, p.bps));
+    const sig = await sendCore(w, col, collectionIxs(w.sol_address, col, p.name, up.uri, p.bps)).catch(async (e: unknown) => { await dropUpload(w.sol_address, id, up.image); throw e; });
     return { tx: sig, collection: id, name: p.name, image: up.image, page: `https://omdot.fun/nft/c/${id}`, explorer: `https://solscan.io/tx/${sig}` };
   });
 }
@@ -485,12 +500,14 @@ export async function aiNftCreate(w: AgentWallet, i: import("@/lib/nft/ai-create
   }
   let p;
   try { p = await prepareNft(i); } catch (e) { if (e instanceof NftCreateError) throw new AgentWalletError(e.message); throw e; }
+  await nftPrecheck(w);
   const asset = KP.generate();
   const id = asset.publicKey.toBase58();
   return guarded(w, "launch", await solToUsd(NFT_COST_SOL), `nft ${p.name}${i.collection ? ` in ${i.collection}` : ""}`, async () => {
     const up = await uploadNft(w.sol_address, id, p).catch((e: unknown) => { throw new AgentWalletError(e instanceof Error ? e.message : "Upload failed"); });
-    const sig = await sendCore(w, asset, assetIxs(w.sol_address, asset, p.name, up.uri, p.bps, i.collection));
-    await db().from("nft_created").insert({ mint: id, creator: w.sol_address, name: p.name, image: up.image, uri: up.uri, royalty_bps: p.bps, sig }).then(() => {}, () => {});
+    const sig = await sendCore(w, asset, assetIxs(w.sol_address, asset, p.name, up.uri, p.bps, i.collection)).catch(async (e: unknown) => { await dropUpload(w.sol_address, id, up.image); throw e; });
+    // Dans une collection, les royalties sont celles de la collection
+    await db().from("nft_created").insert({ mint: id, creator: w.sol_address, name: p.name, image: up.image, uri: up.uri, royalty_bps: i.collection ? 0 : p.bps, sig }).then(() => {}, () => {});
     return { tx: sig, mint: id, name: p.name, image: up.image, page: `https://omdot.fun/nft/${id}`, explorer: `https://solscan.io/tx/${sig}` };
   });
 }

@@ -3074,5 +3074,16 @@ const p: Record<string, string> = {
   "Your API key": "API anahtarın",
   "Your payout wallet must be a Solana address.": "Ödeme cüzdanın bir Solana adresi olmalı.",
   "OM traders on the chart": "Grafikte OM trader'ları",
+  "Too many requests, slow down": "Çok fazla istek, biraz yavaşla",
+  "Not authenticated": "Giriş yapılmadı",
+  "This account has been suspended": "Bu hesap askıya alındı",
+  "Forbidden origin": "İzin verilmeyen kaynak",
+  "The wallet did not return a signed transaction.": "Cüzdan imzalı bir işlem döndürmedi.",
+  "Something went wrong on our side, please try again": "Bizim tarafta bir sorun oldu, tekrar dene",
+  "Your wallet changed the transaction. Please try again": "Cüzdanın işlemi değiştirdi. Tekrar dene",
+  "Your NFT is still confirming. It will appear in My NFTs in a moment.": "NFT'n hâlâ onaylanıyor. Birazdan NFT'lerim bölümünde görünecek.",
+  "Your wallet is still loading, please try again in a moment": "Cüzdanın hâlâ yükleniyor, birazdan tekrar dene",
+  "File too large. Max 8MB.": "Dosya çok büyük. En fazla 8 MB.",
+  "We could not check this image right now, please try again in a moment": "Bu görseli şu an kontrol edemedik, birazdan tekrar dene",
 };
 export default p;
