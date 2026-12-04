@@ -79,7 +79,7 @@ export async function registerTradeAttribution(db: Db, postId: unknown, traderRa
 
 /**
  * OMERO des swaps du Terminal : 1 OMERO par dollar échangé (au plus 10 000 par swap et 20 000 par jour).
- * Seulement sur les swaps qui paient les frais OM pleins (0,3 %) : les paires majeures à 0,03 % coûteraient
+ * Seulement sur les swaps qui paient les frais OM (0,3 %, ou 0,22 % avec la couronne) : les paires majeures à 0,03 % coûteraient
  * trop peu pour gonfler son score. Une seule fois par transaction (le swap n'est enregistré qu'une fois).
  */
 export const OMERO_PER_USD = 1;
@@ -89,7 +89,8 @@ export const SWAP_OMERO_BONUS = [0, 0.05, 0.10, 0.15, 0.20, 0.25] as const;
 
 export async function awardSwapOmero(db: Db, t: { txId: string; trader: string; volumeUsd: number; feeUsd: number }): Promise<number> {
   try {
-    if (!(t.volumeUsd >= 1) || !(t.feeUsd >= t.volumeUsd * 0.0025)) return 0;
+    // 0,2 % au moins : les frais pleins (0,3 %) et ceux réduits de la couronne royale (0,22 %) comptent, pas les paires majeures (0,03 %)
+    if (!(t.volumeUsd >= 1) || !(t.feeUsd >= t.volumeUsd * 0.002)) return 0;
     const trader = normWallet(t.trader);
     if (await isBanned(trader)) return 0;
     const since = new Date(); since.setUTCHours(0, 0, 0, 0);

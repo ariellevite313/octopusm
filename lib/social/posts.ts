@@ -22,6 +22,7 @@ export type FeedPost = {
   /** L'auteur est dans le top 5 des gains sur OM : couronne sur son avatar */
   author_crown?: boolean;
   author_anim?: string | null;
+  author_border?: string | null;
   author_token: FeaturedToken | null;
   body: string;
   images: string[];
@@ -182,6 +183,7 @@ export async function enrichPosts(admin: any, rowsIn: Row[], viewer: string | nu
       author_frame: p?.frame ?? null,
       author_crown: p?.crown ?? false,
       author_anim: p?.anim ?? null,
+      author_border: p?.border ?? null,
       author_token: p?.token ?? null,
       body: r.body,
       images: r.images ?? [],

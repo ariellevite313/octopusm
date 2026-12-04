@@ -47,6 +47,8 @@ export async function POST(req: Request) {
       if (!admin && a.need > 0 && !canUseAnim(a, await omeroBalance(db, wallet))) return NextResponse.json({ error: "Not enough Omero for this animation" }, { status: 403 });
     }
     const { error } = await db.from("wallets").update({ profile_anim: b.anim })[by]("address", wallet);
+    // Une seule décoration à la fois : une animation remplace la bordure de trading (colonne absente avant migration : sans effet)
+    if (!error && b.anim) await db.from("wallets").update({ profile_border: null })[by]("address", wallet).then(() => {}, () => {});
     if (error) return NextResponse.json({ error: "Could not update right now" }, { status: 500 });
     return done();
   }

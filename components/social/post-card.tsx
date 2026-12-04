@@ -31,6 +31,8 @@ import { TipSheet } from "./tip-sheet";
 import { SupportersSheet } from "./supporters-sheet";
 import { FrameWrap } from "@/components/profile/profile-flair";
 import { ProfileAnim } from "@/components/profile/profile-anim";
+import { TradeBorderWrap } from "@/components/profile/trade-border";
+import { borderOf } from "@/lib/trade-borders";
 import { animOf } from "@/lib/profile-anims";
 import { compactCount } from "@/lib/social/tips";
 import { ArticleCard } from "./article-card";
@@ -400,7 +402,10 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
       )}
       {/* Auteur */}
       <div className="mb-3 flex items-center gap-3 px-1">
-        <ProfileHoverCard wallet={post.author} className="shrink-0"><Link href={`/profile/${post.author}`} className="block">{animOf(post.author_anim) || post.author_crown
+        <ProfileHoverCard wallet={post.author} className="shrink-0"><Link href={`/profile/${post.author}`} className="block">{borderOf(post.author_border)
+          // Bordure gagnée en tradant sur OM
+          ? <TradeBorderWrap id={post.author_border} size={44}><Avatar src={post.author_avatar} name={name} /></TradeBorderWrap>
+          : animOf(post.author_anim) || post.author_crown
           // Animation d'avatar choisie sur le profil (et couronne royale), aussi dans le fil
           ? <ProfileAnim anim={animOf(post.author_anim)?.id ?? null} crown={!!post.author_crown} size={44}><Avatar src={post.author_avatar} name={name} /></ProfileAnim>
           : post.author_frame ? <FrameWrap frame={post.author_frame} small><Avatar src={post.author_avatar} name={name} /></FrameWrap> : <Avatar src={post.author_avatar} name={name} ring />}</Link></ProfileHoverCard>

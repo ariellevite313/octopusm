@@ -24,6 +24,8 @@ import Link from "next/link";
 import { JanusBadgeIcon } from "@/components/janus/janus-icon";
 import { FrameWrap } from "@/components/profile/profile-flair";
 import { ProfileAnim } from "@/components/profile/profile-anim";
+import { TradeBorderWrap } from "@/components/profile/trade-border";
+import { borderOf } from "@/lib/trade-borders";
 import { animOf, type AnimId } from "@/lib/profile-anims";
 import { LevelsButton } from "@/components/profile/levels-sheet";
 import { frameOf, levelIndex, type FrameId } from "@/lib/profile-cosmetics";
@@ -111,7 +113,8 @@ function ProfileSkeleton() {
 }
 
 /** Avatar du profil : animation débloquée avec le solde Omero (et couronne royale), sinon l'ancien contour. */
-function AvatarDeco({ anim, royal, frame, crown, children }: { anim: AnimId | null; royal: boolean; frame: FrameId | null; crown: boolean; children: React.ReactNode }) {
+function AvatarDeco({ anim, royal, frame, crown, border, children }: { anim: AnimId | null; royal: boolean; frame: FrameId | null; crown: boolean; border: string | null; children: React.ReactNode }) {
+  if (border) return <TradeBorderWrap id={border} size={96}>{children}</TradeBorderWrap>;
   if (anim || royal) return <ProfileAnim anim={anim} crown={royal} size={96}>{children}</ProfileAnim>;
   return <FrameWrap frame={frame} crown={crown}>{children}</FrameWrap>;
 }
@@ -129,6 +132,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
   let bannerSrc: string | null = null;
   let frame: FrameId | null = null;
   let anim: AnimId | null = null;
+  let border: string | null = null;
   let github: string | null = null;
   let royal = false;
   let aiOwner: { wallet: string; name: string } | null = null;
@@ -150,6 +154,8 @@ async function ProfileContent({ wallet }: { wallet: string }) {
     // Animation d'avatar et couronne royale (colonnes ajoutées par 20261228_profile_anims)
     const { data: ax } = await admin.from("wallets").select("profile_anim, profile_crown").eq("address", wallet).maybeSingle();
     anim = animOf(ax?.profile_anim)?.id ?? null;
+    // Bordure gagnée en tradant sur OM (colonne de 20270108_trade_borders ; absente avant : sans bordure)
+    border = await admin.from("wallets").select("profile_border").eq("address", wallet).maybeSingle().then((r: { data: { profile_border?: string | null } | null }) => borderOf(r.data?.profile_border)?.id ?? null, () => null);
     // GitHub (colonne ajoutée par 20270101_github_handle)
     const { data: gx } = await admin.from("wallets").select("github_handle").eq("address", wallet).maybeSingle();
     github = gx?.github_handle ?? null;
@@ -215,7 +221,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
         <div className="relative -mt-7 rounded-t-[28px] bg-card px-5 pb-5">
           {/* Avatar — large, overlapping the banner */}
           <div className="relative z-10 -mt-[56px] mb-3 flex items-end justify-between">
-            <AvatarDeco anim={anim} royal={royal} frame={frame} crown={crown}>
+            <AvatarDeco anim={anim} royal={royal} frame={frame} crown={crown} border={border}>
             {avatarSrc ? (
               <AvatarZoom src={avatarSrc} alt={displayName}>
                 <Image

@@ -19,6 +19,8 @@ export type PublicProfile = {
   /** Animation d'avatar choisie (débloquée avec le solde Omero) et couronne royale, comme sur la page de profil */
   anim?: string | null;
   crown?: boolean;
+  /** Bordure gagnée en tradant sur OM */
+  border?: string | null;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -69,6 +71,10 @@ export async function getProfiles(admin: any, addresses: string[]): Promise<Map<
       p.crown = r.profile_crown === true;
     }
   } catch { /* colonnes absentes avant migration */ }
+  try {
+    const { data: bx } = await admin.from("wallets").select("address, profile_border").in("address", addrs).not("profile_border", "is", null);
+    for (const r of (bx ?? []) as { address: string; profile_border: string | null }[]) { const p = map.get(r.address); if (p) p.border = r.profile_border; }
+  } catch { /* colonne absente avant migration */ }
   for (const [addr, t] of featured) {
     const p = map.get(addr) ?? { name: null, avatar_src: DEFAULT_AVATAR, octo: 0 };
     p.token = t;

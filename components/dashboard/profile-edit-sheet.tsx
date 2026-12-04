@@ -9,12 +9,14 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
 import { Mirage } from "@/components/shared/mirage";
 import { LevelsPanel } from "@/components/profile/levels-sheet";
+import { BordersSheet } from "@/components/profile/borders-sheet";
+import { TradeBorderWrap } from "@/components/profile/trade-border";
 import { getDrawerStats, getWalletProfile, updateWalletProfile, uploadAvatar } from "@/services/wallet-service";
 
 const field = "h-12 w-full rounded-2xl bg-muted/60 px-4 text-[15px] outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-foreground/15";
@@ -34,6 +36,7 @@ export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; op
   const [uploading, setUploading] = useState(false);
   const [ref, setRef] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [borders, setBorders] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -105,6 +108,17 @@ export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; op
               <button type="button" onClick={() => file.current?.click()} disabled={uploading} className="mt-2 text-[14px] font-bold text-foreground">{tr("Change photo")}</button>
               <input ref={file} type="file" accept="image/*" className="hidden" onChange={pickPhoto} />
             </div>
+
+            {/* Bordures d'avatar gagnées en tradant sur OM */}
+            <button onClick={() => setBorders(true)} className="mt-5 flex w-full items-center gap-3.5 rounded-2xl bg-muted/60 p-3.5 text-left">
+              <span className="flex size-11 shrink-0 items-center justify-center"><TradeBorderWrap id="legend" size={34}><span className="block size-[34px] rounded-full bg-gradient-to-br from-[#ffb066] to-[#ff7a1a]" /></TradeBorderWrap></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold">{tr("Unlock avatar borders")}</span>
+                <span className="block text-[13px] text-muted-foreground">{tr("Trade on OM to earn them")}</span>
+              </span>
+              <ChevronRight className="size-5 text-muted-foreground" />
+            </button>
+            {borders && <BordersSheet avatar={avatar} onClose={() => setBorders(false)} />}
 
             {/* Noms et compte X */}
             <div className="mt-5 space-y-3">
