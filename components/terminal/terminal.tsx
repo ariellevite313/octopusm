@@ -40,6 +40,7 @@ import { Positions } from "./positions";
 import { AlertSheet } from "./alert-sheet";
 import { LimitSheet, type LimitPreset } from "./limit-sheet";
 import { ProChart } from "./pro-chart";
+import { ChillBagsTab } from "./chill-bags-tab";
 import { TopPublisher } from "@/components/admin/top-publisher";
 import { TokenPredictions } from "./token-predictions";
 import { AdvFiltersForm, useAdvFilters } from "./advanced-filters";
@@ -520,7 +521,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
   const toggleTrades = () => setShowTrades((v) => { try { localStorage.setItem("om_chart_trades", v ? "0" : "1"); } catch { /* ignore */ } return !v; });
   const toggleMode = () => setMode((m) => { const n = m === "line" ? "candle" : "line"; try { localStorage.setItem("om_chart_mode", n); } catch { /* ignore */ } return n; });
   const [move, setMove] = useState<{ first: number; last: number } | null>(null);
-  const [tab, setTab] = useState<"trades" | "holders" | "traders" | "orders" | "predict" | "feed" | "about">("trades");
+  const [tab, setTab] = useState<"trades" | "holders" | "traders" | "orders" | "chill" | "predict" | "feed" | "about">("trades");
   const [holderCount, setHolderCount] = useState<number | null>(null);
   useEffect(() => {
     setHolderCount(null);
@@ -792,7 +793,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
 
           {/* Détenteurs | Fil | À propos */}
           <div className="scrollbar-none mt-2 flex overflow-x-auto border-b border-border px-2">
-            {([["trades", tr("Activity")], ["holders", holderCount ? `${tr("Holders")} (${holderCount >= 1e3 ? `${(holderCount / 1e3).toFixed(2)}K` : holderCount})` : tr("Holders")], ["traders", tr("Traders")], ...(isSol && mint !== SOL_MINT ? [["orders", tr("Orders")] as const] : []), ["predict", tr("Predict")], ["feed", tr("Feed")], ["about", tr("About")]] as const).map(([k, label]) => (
+            {([["trades", tr("Activity")], ["holders", holderCount ? `${tr("Holders")} (${holderCount >= 1e3 ? `${(holderCount / 1e3).toFixed(2)}K` : holderCount})` : tr("Holders")], ["traders", tr("Traders")], ...(isSol && mint !== SOL_MINT ? [["orders", tr("Orders")] as const] : []), ["chill", "Chill bags"], ["predict", tr("Predict")], ["feed", tr("Feed")], ["about", tr("About")]] as const).map(([k, label]) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 whitespace-nowrap px-3 border-b-2 py-3 text-[15px] font-bold ${k === "trades" ? "lg:hidden" : ""} ${tab === k ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}>{label}</button>
             ))}
           </div>
@@ -806,6 +807,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
             {tab === "traders" && <TradersTab chain={chain} pool={t.pool} mint={mint} />}
             {tab === "orders" && <OrdersTab mint={mint} signedIn={isAuthenticated && !!walletAddress && !walletAddress.startsWith("0x")} onManage={openLimit} />}
             {tab === "feed" && <TokenFeed symbol={t.symbol} />}
+            {tab === "chill" && <ChillBagsTab mint={mint} pool={t.pool} network={GT_NET[chain] ?? chain} mcapPerPrice={t.mcap && t.price ? t.mcap / t.price : null} mcNow={t.mcap ?? null} />}
             {tab === "predict" && <TokenPredictions mint={mint} symbol={t.symbol} mcap={t.mcap ?? null} logo={logoFor(t.mint, t.logo)} chain={chain} />}
             {tab === "about" && <About t={t} info={info} />}
           </div>
