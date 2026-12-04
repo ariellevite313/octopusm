@@ -16,6 +16,9 @@ export type PublicProfile = {
   token?: FeaturedToken | null;
   /** Animation de profil portée (contour animé autour de l'avatar), comme sur la page de profil */
   frame?: FrameId | null;
+  /** Animation d'avatar choisie (débloquée avec le solde Omero) et couronne royale, comme sur la page de profil */
+  anim?: string | null;
+  crown?: boolean;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -56,6 +59,16 @@ export async function getProfiles(admin: any, addresses: string[]): Promise<Map<
       if (ok) p.frame = f.id;
     }
   } catch { /* colonne absente avant migration */ }
+  // Animation d'avatar et couronne royale (colonnes de 20261228_profile_anims)
+  try {
+    const { data: ax } = await admin.from("wallets").select("address, profile_anim, profile_crown").in("address", addrs).or("profile_anim.not.is.null,profile_crown.eq.true");
+    for (const r of (ax ?? []) as { address: string; profile_anim: string | null; profile_crown: boolean | null }[]) {
+      const p = map.get(r.address);
+      if (!p) continue;
+      p.anim = r.profile_anim ?? null;
+      p.crown = r.profile_crown === true;
+    }
+  } catch { /* colonnes absentes avant migration */ }
   for (const [addr, t] of featured) {
     const p = map.get(addr) ?? { name: null, avatar_src: DEFAULT_AVATAR, octo: 0 };
     p.token = t;

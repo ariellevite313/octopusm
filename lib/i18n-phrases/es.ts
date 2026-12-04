@@ -3085,5 +3085,17 @@ const p: Record<string, string> = {
   "Your wallet is still loading, please try again in a moment": "Tu wallet aún se está cargando, inténtalo en un momento",
   "File too large. Max 8MB.": "Archivo demasiado grande. Máx. 8 MB.",
   "We could not check this image right now, please try again in a moment": "No pudimos revisar esta imagen ahora, inténtalo en un momento",
+  "Trade replay": "Repetición del trade",
+  "Live PnL": "PnL en vivo",
+  "Callout": "Aviso",
+  "Target acquired": "Objetivo logrado",
+  "Target missed": "Objetivo fallido",
+  "Replay": "Repetir",
+  "Play": "Reproducir",
+  "Recording": "Grabando",
+  "No trade to replay on this token yet": "Aún no hay trades para repetir en este token",
+  "Video download is not supported on this browser": "Este navegador no permite descargar el video",
+  "Could not save the video": "No se pudo guardar el video",
+  "-30% boosts, -25% trading fees": "-30% en boosts, -25% en comisiones de trading",
 };
 export default p;

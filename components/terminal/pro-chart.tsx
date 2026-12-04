@@ -11,6 +11,8 @@ import { CandlePulse, useCandlePulse } from "./chart-shake";
 import { Maximize2, Minimize2, MousePointer2, Minus, TrendingUp, Trash2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
+import dynamic from "next/dynamic";
+const TradeReplay = dynamic(() => import("@/components/replay/trade-replay").then((m) => m.TradeReplay), { ssr: false });
 import { bias, boll, candlesFromTrades, ema, kdj, macd, rsi, sar, sma as smaPts, stochRsi } from "@/lib/indicators";
 
 export type ProTf = "1s" | "30s" | "1m" | "5m" | "15m" | "1H" | "4H" | "1D";
@@ -134,6 +136,8 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
   type OmTrade = { wallet: string; name: string; username: string | null; avatar: string | null; side: "buy" | "sell"; usd: number | null; time: number; tx: string };
   const [omTrades, setOmTrades] = useState<OmTrade[]>([]);
   const [showOm, setShowOm] = useState(true);
+  // Replay vidéo des trades d'un membre d'OM (clic sur sa bulle)
+  const [replayOf, setReplayOf] = useState<string | null>(null);
   useEffect(() => {
     let off = false;
     const load = () => fetch(`/api/terminal/om-traders?mint=${mint}`).then((r) => r.json()).then((j) => { if (!off) setOmTrades(j.trades ?? []); }).catch(() => {});
@@ -383,7 +387,8 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
         <div className="relative min-w-0 flex-1">
           <div ref={box} className="absolute inset-0" />
           {state === "ok" && <CandlePulse g={pulse} />}
-          {state === "ok" && showOm && omTrades.length > 0 && <OmBubbles trades={omTrades} api={api} xOf={xOf} yOf={yOf} />}
+          {state === "ok" && showOm && omTrades.length > 0 && <OmBubbles trades={omTrades} api={api} xOf={xOf} yOf={yOf} onPick={setReplayOf} />}
+          {replayOf && <TradeReplay input={{ mint, pool, network, symbol: title ?? "", name: title, mcapPerPrice, wallet: replayOf }} onClose={() => setReplayOf(null)} />}
           {state === "ok" && (
             <svg className="absolute inset-0 h-full w-full" style={{ zIndex: 5, pointerEvents: tool === "cursor" ? "none" : "all", cursor: tool === "cursor" ? "default" : "crosshair" }}
               onClick={onOverlay} onMouseMove={onMove}>
@@ -441,7 +446,7 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
 
 /** Bulles des membres d'OM sur les bougies : achat sous la bougie, vente au-dessus (3 au plus par bougie). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function OmBubbles({ trades, api, xOf, yOf }: { trades: { wallet: string; name: string; username: string | null; avatar: string | null; side: "buy" | "sell"; usd: number | null; time: number; tx: string }[]; api: React.MutableRefObject<any>; xOf: (t: number) => number | null; yOf: (p: number) => number | null }) {
+function OmBubbles({ trades, api, xOf, yOf, onPick }: { onPick: (wallet: string) => void; trades: { wallet: string; name: string; username: string | null; avatar: string | null; side: "buy" | "sell"; usd: number | null; time: number; tx: string }[]; api: React.MutableRefObject<any>; xOf: (t: number) => number | null; yOf: (p: number) => number | null }) {
   const bars = (api.current?.bars ?? []) as Bar[];
   if (bars.length < 2) return null;
   const step = bars[1].time - bars[0].time;
@@ -468,7 +473,7 @@ function OmBubbles({ trades, api, xOf, yOf }: { trades: { wallet: string; name: 
         return (
           <div key={`${g.bar.time}:${g.side}`} className="absolute flex -translate-x-1/2 items-center" style={{ left: x, top: g.side === "buy" ? y + 6 : y - 28 }}>
             {shown.map((t, i) => (
-              <a key={t.tx} href={`/profile/${t.wallet}`} title={`${t.name} · ${t.side === "buy" ? "Buy" : "Sell"} ${usd(t.usd)}`}
+              <a key={t.tx} href={`/profile/${t.wallet}`} onClick={(e) => { e.preventDefault(); onPick(t.wallet); }} title={`${t.name} · ${t.side === "buy" ? "Buy" : "Sell"} ${usd(t.usd)}`}
                 className={`pointer-events-auto relative block size-[22px] overflow-hidden rounded-full bg-muted ring-2 ${t.side === "buy" ? "ring-[#22c55e]" : "ring-[#ef4444]"}`} style={{ marginLeft: i ? -7 : 0, zIndex: 3 - i }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {t.avatar ? <img src={t.avatar} alt="" className="size-full object-cover" /> : <span className="flex size-full items-center justify-center text-[10px] font-bold">{t.name.slice(0, 1).toUpperCase()}</span>}

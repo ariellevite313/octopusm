@@ -1,42 +1,40 @@
 /**
- * La couronne : les 5 wallets qui ont le plus gagné sur OM, en $ (chill, frais créateur, prédictions ; OMERO exclu),
- * le même classement que les « Top traders » du Terminal. Rien de définitif : recalculé toutes les 10 minutes,
- * un autre peut la prendre. Avantages : -30 % sur les boosts en Omero, -25 % sur les frais de trading du Terminal.
+ * La couronne royale (animation d'avatar, 1 milliard d'Omero) donne les avantages qui étaient ceux de l'ancienne
+ * couronne du top 5 : -30 % sur les boosts en Omero, -25 % sur les frais de trading du Terminal.
+ * Il faut la porter (profil) et garder au moins 1 milliard d'Omero. L'admin y a accès sans Omero.
  */
-import { loadEarnerRows, rankEarners } from "@/lib/top-earners";
+import { ROYAL_CROWN_NEED, omeroBalance } from "@/lib/profile-anims";
+import { isAdminCaller } from "@/lib/auth/is-admin";
 
-export const CROWN_MAX = 5;
 /** Réduction sur les boosts (token, OM Store) pour un porteur de couronne */
 export const CROWN_BOOST_DISCOUNT = 0.3;
 /** Frais de trading du Terminal pour un porteur de couronne : 0,3 % moins 25 % (arrondi à 22 bps, Jupiter veut un entier) */
 export const CROWN_SWAP_FEE_BPS = 22;
 
+const isEvm = (w: string) => /^0x[0-9a-fA-F]{40}$/.test(w);
 let cache: { at: number; wallets: string[] } | null = null;
 
-async function solUsd(): Promise<number> {
-  try {
-    const r = await fetch("https://api.coinbase.com/v2/prices/SOL-USD/spot", { signal: AbortSignal.timeout(4000) });
-    return Number(((await r.json()) as { data?: { amount?: string } }).data?.amount) || 0;
-  } catch { return 0; }
-}
-
-/** Les porteurs de couronne (5 au plus), du 1er au 5e. */
+/** Les wallets qui portent la couronne royale (affichage dans le fil). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function crownWallets(db: any): Promise<string[]> {
-  if (cache && Date.now() - cache.at < 10 * 60_000) return cache.wallets;
+  if (cache && Date.now() - cache.at < 5 * 60_000) return cache.wallets;
   try {
-    const top = rankEarners(await loadEarnerRows(db, await solUsd()), CROWN_MAX).filter((t) => t.usd > 0);
-    cache = { at: Date.now(), wallets: top.map((t) => t.wallet) };
+    const { data } = await db.from("wallets").select("address").eq("profile_crown", true).limit(5000);
+    cache = { at: Date.now(), wallets: ((data ?? []) as { address: string }[]).map((r) => r.address) };
   } catch { cache = { at: Date.now(), wallets: cache?.wallets ?? [] }; }
   return cache.wallets;
 }
 
-/** Vrai si ce wallet porte la couronne en ce moment. */
+/** Vrai si ce wallet a droit aux avantages : couronne royale portée et solde Omero suffisant (ou admin connecté). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function hasCrown(db: any, wallet: string | null | undefined): Promise<boolean> {
   if (!wallet) return false;
-  const w = await crownWallets(db).catch(() => [] as string[]);
-  return /^0x/i.test(wallet) ? w.some((x) => x.toLowerCase() === wallet.toLowerCase()) : w.includes(wallet);
+  try {
+    const { data } = await db.from("wallets").select("profile_crown")[isEvm(wallet) ? "ilike" : "eq"]("address", wallet).maybeSingle();
+    if (data?.profile_crown !== true) return false;
+    if ((await omeroBalance(db, wallet)) >= ROYAL_CROWN_NEED) return true;
+    return await isAdminCaller();
+  } catch { return false; }
 }
 
 /** Prix d'un boost en Omero, réduit de 30 % pour un porteur de couronne. */

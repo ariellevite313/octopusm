@@ -33,7 +33,7 @@ export function BoostTokenSheet({ chain: chain0 = "solana", mint: mint0 = "", sy
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
 
   const ok = validTokenAddress(chain, mint.trim());
-  // Couronne (top 5 des gains) : -30 %
+  // Couronne royale : -30 %
   const crown = useCrown();
   const cost = crownPrice(TOKEN_BOOST_COST_OMERO, crown);
   const short = bal != null && bal < cost;

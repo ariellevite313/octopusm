@@ -136,7 +136,7 @@ function BoostButton({ id, until, onDone }: { id: string; until: string | null; 
   const { tr, lang } = useT();
   const [busy, setBusy] = useState(false);
   const active = until && new Date(until).getTime() > Date.now();
-  // Couronne (top 5 des gains) : -30 %
+  // Couronne royale : -30 %
   const cost = crownPrice(BOOST_COST_OMERO, useCrown());
   const go = async () => {
     setBusy(true);

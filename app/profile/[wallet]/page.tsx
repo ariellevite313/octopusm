@@ -25,7 +25,6 @@ import { JanusBadgeIcon } from "@/components/janus/janus-icon";
 import { FrameWrap } from "@/components/profile/profile-flair";
 import { ProfileAnim } from "@/components/profile/profile-anim";
 import { animOf, type AnimId } from "@/lib/profile-anims";
-import { hasCrown } from "@/lib/top-earner";
 import { LevelsButton } from "@/components/profile/levels-sheet";
 import { frameOf, levelIndex, type FrameId } from "@/lib/profile-cosmetics";
 import { OCTO_TIERS } from "@/components/leaderboard/octo-tier-badge";
@@ -163,8 +162,8 @@ async function ProfileContent({ wallet }: { wallet: string }) {
     aido = l?.aido_address ?? null;
     aidoHandle = l?.aido_handle ?? null;
   } catch { /* colonnes absentes avant migration */ }
-  // Couronne : le top 5 des gains sur OM
-  const crown = await hasCrown(createAdminClient(), wallet).catch(() => false);
+  // L'ancienne couronne du top 5 est retirée : la couronne royale (animation) la remplace
+  const crown = false;
   const featured = (await getFeaturedTokens(createAdminClient(), [wallet])).get(wallet) ?? null;
   // Bio et communauté épinglée (colonnes ajoutées par la migration des communautés)
   let bio: string | null = null;

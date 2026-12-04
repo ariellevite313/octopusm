@@ -1,4 +1,4 @@
-/** GET /api/crown : les porteurs de couronne (top 5 des gains sur OM) et si le wallet connecté en fait partie. */
+/** GET /api/crown : les porteurs de la couronne royale et si le wallet connecté a ses avantages. */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getWalletAddress } from "@/lib/auth/get-wallet";

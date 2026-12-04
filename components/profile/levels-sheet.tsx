@@ -117,7 +117,7 @@ export function LevelsPanel({ wallet, avatar }: { wallet: string; avatar: string
                     <img src="/profile/royal-crown.png" alt="" className="h-7 w-auto" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[14px] font-bold">{tr("Royal crown")}</span>
-                      <span className="num block text-[12px] text-muted-foreground">1B Omero</span>
+                      <span className="num block text-[12px] text-muted-foreground">1B Omero · {tr("-30% boosts, -25% trading fees")}</span>
                     </span>
                     {crownOk
                       ? <span className={`h-8 rounded-full px-4 text-[12px] font-bold leading-8 ${d.crown ? "bg-foreground text-background" : "bg-muted"}`}>{busy === "crown" ? <Mirage className="mx-auto size-3.5" /> : d.crown ? tr("Worn") : tr("Wear")}</span>

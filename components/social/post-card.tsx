@@ -30,6 +30,8 @@ import { OmeroHeadIcon } from "@/components/shared/omero-head-icon";
 import { TipSheet } from "./tip-sheet";
 import { SupportersSheet } from "./supporters-sheet";
 import { FrameWrap } from "@/components/profile/profile-flair";
+import { ProfileAnim } from "@/components/profile/profile-anim";
+import { animOf } from "@/lib/profile-anims";
 import { compactCount } from "@/lib/social/tips";
 import { ArticleCard } from "./article-card";
 import { BagCard } from "./chill";
@@ -398,7 +400,10 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
       )}
       {/* Auteur */}
       <div className="mb-3 flex items-center gap-3 px-1">
-        <ProfileHoverCard wallet={post.author} className="shrink-0"><Link href={`/profile/${post.author}`} className="block">{post.author_frame || post.author_crown ? <FrameWrap frame={post.author_frame ?? null} crown={!!post.author_crown} small><Avatar src={post.author_avatar} name={name} ring={!post.author_frame} /></FrameWrap> : <Avatar src={post.author_avatar} name={name} ring />}</Link></ProfileHoverCard>
+        <ProfileHoverCard wallet={post.author} className="shrink-0"><Link href={`/profile/${post.author}`} className="block">{animOf(post.author_anim) || post.author_crown
+          // Animation d'avatar choisie sur le profil (et couronne royale), aussi dans le fil
+          ? <ProfileAnim anim={animOf(post.author_anim)?.id ?? null} crown={!!post.author_crown} size={44}><Avatar src={post.author_avatar} name={name} /></ProfileAnim>
+          : post.author_frame ? <FrameWrap frame={post.author_frame} small><Avatar src={post.author_avatar} name={name} /></FrameWrap> : <Avatar src={post.author_avatar} name={name} ring />}</Link></ProfileHoverCard>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
             <ProfileHoverCard wallet={post.author} className="flex min-w-0">
@@ -430,7 +435,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
       {post.article
         ? <div className="px-1"><ArticleCard post={post} /></div>
         : post.body && <PostText postId={post.id} body={post.body} mentions={post.mentions ?? {}} hideUrl={!!post.market} />}
-      {post.bag && <div className="px-1"><BagCard postId={post.id} bag={post.bag} authorName={name} mine={!!post.mine} authorOcto={post.author_octo ?? 0} /></div>}
+      {post.bag && <div className="px-1"><BagCard postId={post.id} bag={post.bag} author={post.author} authorName={name} mine={!!post.mine} authorOcto={post.author_octo ?? 0} /></div>}
       {post.market && <div className="px-1"><MarketCard m={post.market} postId={post.id} /></div>}
       {post.quoted && <div className="mt-3 px-1"><QuotedCard q={post.quoted} /></div>}
 

@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { X } from "lucide-react";
+import { Clapperboard, X } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import { SwapBox } from "@/components/swap/swap-box";
@@ -26,6 +26,7 @@ import { Mirage } from "@/components/shared/mirage";
 import { TradeFlash } from "@/components/shared/trade-flash";
 import { chillSharePct } from "@/lib/swap/chill";
 import { levelOfTotal } from "@/lib/octo-levels";
+const TradeReplay = dynamic(() => import("@/components/replay/trade-replay").then((m) => m.TradeReplay), { ssr: false });
 
 const MIN_USD = 1;
 const TokenSwapDBC = dynamic(() => import("@/components/launchpad/token-swap-dbc").then((m) => m.TokenSwapDBC), { ssr: false });
@@ -241,9 +242,10 @@ export function ChillComposer({ onClose }: { onClose: () => void }) {
 type Market = { pool: string | null; price: number | null; change24h: number | null; mcap: number | null };
 
 /** Carte du token dans un post « sac » : prix, petit graphique, et Acheter / Vendre liés à l'auteur. */
-export function BagCard({ postId, bag, authorName, mine, authorOcto = 0 }: { postId: string; bag: { mint: string; symbol: string; name: string; logo: string | null; chain?: string | null }; authorName: string; mine: boolean; authorOcto?: number }) {
+export function BagCard({ postId, bag, author, authorName, mine, authorOcto = 0 }: { postId: string; bag: { mint: string; symbol: string; name: string; logo: string | null; chain?: string | null }; author?: string; authorName: string; mine: boolean; authorOcto?: number }) {
   const { tr } = useT();
   const [m, setM] = useState<Market | null>(null);
+  const [replay, setReplay] = useState(false);
   const [side, setSide] = useState<"buy" | "sell" | null>(null);
   // Prix suivi en direct (comme Pump.fun) : la carte secoue et s'éclaire à chaque changement
   useEffect(() => {
@@ -273,11 +275,20 @@ export function BagCard({ postId, bag, authorName, mine, authorOcto = 0 }: { pos
       {(m?.pool || m?.price) && bag.chain !== "arc" && <div className="-mx-1 mt-2"><TerminalLineChart pool={m.pool ?? ""} range="1D" heightClass="h-[110px]" fallbackPrice={m.price} network={(bag.chain && GT_NET[bag.chain as keyof typeof GT_NET]) || "solana"} /></div>}
       <p className="mt-2 text-[12px] text-muted-foreground">{mine ? tr("You earn {pct}% of the OM fee on trades from this post", { pct: String(pct) }) : tr("{name} holds it and earns {pct}% of the OM fee on trades from this post", { name: authorName, pct: String(pct) })}</p>
       <div className="mt-3 flex gap-2">
+        {author && m?.pool && bag.chain !== "arc" && (
+          <button onClick={() => setReplay(true)} aria-label={tr("Trade replay")} className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-muted px-4 text-[14px] font-bold text-foreground"><Clapperboard className="size-4" />{tr("Replay")}</button>
+        )}
         <button onClick={() => setSide("sell")} className="h-11 flex-1 rounded-full bg-muted text-[15px] font-bold text-foreground">{tr("Sell")}</button>
         <button onClick={() => setSide("buy")} className="h-11 flex-1 rounded-full bg-foreground text-[15px] font-bold text-background">{tr("Buy")}</button>
       </div>
     </div>
     </TradeFlash>
+      {replay && author && m?.pool && (
+        <TradeReplay
+          input={{ mint: bag.mint, pool: m.pool, network: (bag.chain && GT_NET[bag.chain as keyof typeof GT_NET]) || "solana", symbol: bag.symbol, name: bag.name, logo: bag.logo, mcapPerPrice: m.mcap && m.price ? m.mcap / m.price : null, wallet: author }}
+          onClose={() => setReplay(false)}
+        />
+      )}
       {side && (
         <Sheet title={`$${bag.symbol}`} onClose={() => setSide(null)}>
           <BagTrade mint={bag.mint} symbol={bag.symbol} logo={bag.logo} side={side} chain={bag.chain} postId={mine ? undefined : postId} onDone={() => setSide(null)} />

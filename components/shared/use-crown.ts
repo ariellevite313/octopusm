@@ -1,6 +1,6 @@
 "use client";
 
-/** Le wallet connecté porte-t-il la couronne (top 5 des gains sur OM) ? Une seule requête par page. */
+/** Le wallet connecté a-t-il les avantages de la couronne royale ? Une seule requête par page. */
 import { useEffect, useState } from "react";
 
 let req: Promise<boolean> | null = null;

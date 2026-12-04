@@ -3087,5 +3087,17 @@ const p: Record<string, string> = {
   "Your wallet is still loading, please try again in a moment": "你的钱包仍在加载，请稍后再试",
   "File too large. Max 8MB.": "文件太大，最大 8MB。",
   "We could not check this image right now, please try again in a moment": "暂时无法检查这张图片，请稍后再试",
+  "Trade replay": "交易回放",
+  "Live PnL": "实时盈亏",
+  "Callout": "喊单",
+  "Target acquired": "目标达成",
+  "Target missed": "目标未达成",
+  "Replay": "回放",
+  "Play": "播放",
+  "Recording": "录制中",
+  "No trade to replay on this token yet": "此代币暂无可回放的交易",
+  "Video download is not supported on this browser": "此浏览器不支持下载视频",
+  "Could not save the video": "无法保存视频",
+  "-30% boosts, -25% trading fees": "加速 -30%，交易费 -25%",
 };
 export default p;
