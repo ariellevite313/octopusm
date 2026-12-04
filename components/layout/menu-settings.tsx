@@ -124,6 +124,10 @@ export function MenuSettingsPanel({ onBack, onClose }: { onBack: () => void; onC
             {tr("Connected apps")}
             <ChevronRight className="size-4" />
           </Link>
+          <Link href="/developers" onClick={onClose} className={`${row} ${isOn("/developers", pathname) ? "bg-muted text-foreground" : "text-muted-foreground"}`}>
+            {tr("Developers")}
+            <ChevronRight className="size-4" />
+          </Link>
         </div>
       )}
     </>

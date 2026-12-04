@@ -21,6 +21,7 @@ import { arc }               from "@/lib/arc-chain";
 import { BONDING_CURVE_V2_ABI } from "@/lib/arc-launchpad";
 import { createAdminClient } from "@/lib/supabase/server";
 import { cronDenied } from "@/lib/auth/cron";
+import { emitWebhook } from "@/lib/v1/webhooks";
 
 export const maxDuration = 60;
 
@@ -72,6 +73,7 @@ export async function GET(req: Request) {
             .update({ status: "graduated" })
             .eq("id", t.id);
           results.push({ id: t.id, graduated: true });
+          void emitWebhook("token.graduated", { token_id: t.id, chain: "arc", curve: curveAddr });
           console.log(`[arc-graduation] Synced graduated: ${curveAddr}`);
         } else {
           results.push({ id: t.id, graduated: false });

@@ -178,17 +178,27 @@ export function split(priceUnits: bigint, a: Pick<NftAsset, "royaltyBps" | "crea
 export const toUnits = (price: number, decimals: number) => BigInt(Math.round(price * 10 ** decimals));
 
 /** Achat : paiement + transfert du NFT, en une transaction. La clé du marché devra signer après l'acheteur. */
-export async function buildBuyIxs(conn: Connection, a: NftAsset, seller: PublicKey, buyer: PublicKey, price: number, cur: Currency) {
+/** Part d'une app partenaire (API développeurs) sur les frais d'OM d'une vente : 40 % */
+export const PARTNER_NFT_SHARE_PCT = 40n;
+
+export async function buildBuyIxs(conn: Connection, a: NftAsset, seller: PublicKey, buyer: PublicKey, price: number, cur: Currency, partner: PublicKey | null = null) {
   const market = marketPubkey();
   const pi = await payInfo(conn, cur);
   const units = toUnits(price, pi.decimals);
   const s = split(units, a);
   const ixs: TransactionInstruction[] = [...priority()];
   const fee = platformPubkey();
+  // App partenaire : 40 % des frais d'OM, payés dans la même transaction (jamais pris sur le vendeur ni les royalties)
+  const partnerCut = partner && !partner.equals(buyer) ? (s.fee * PARTNER_NFT_SHARE_PCT) / 100n : 0n;
 
   if (pi.sol) {
     // Un créateur sans compte SOL ne peut pas recevoir moins que le minimum : sa part va alors au vendeur
     const pay: { to: PublicKey; amount: bigint }[] = [{ to: seller, amount: s.seller }, { to: fee, amount: s.fee }];
+    if (partnerCut > 0n && partner) {
+      // Compte du partenaire inexistant et part sous le minimum : elle reste à OM
+      const ok = partnerCut >= BigInt(RENT_MIN) || !!(await conn.getAccountInfo(partner).catch(() => null));
+      if (ok) { pay[1].amount -= partnerCut; pay.push({ to: partner, amount: partnerCut }); }
+    }
     const infos = s.royalties.length ? await conn.getMultipleAccountsInfo(s.royalties.map((r) => new PublicKey(r.address))) : [];
     s.royalties.forEach((r, i) => {
       if (!infos[i] && r.amount < BigInt(RENT_MIN)) pay[0].amount += r.amount;
@@ -198,6 +208,7 @@ export async function buildBuyIxs(conn: Connection, a: NftAsset, seller: PublicK
   } else {
     const from = getAssociatedTokenAddressSync(pi.mint, buyer, true, pi.program);
     const pay: { to: PublicKey; amount: bigint }[] = [{ to: seller, amount: s.seller }, { to: fee, amount: s.fee }, ...s.royalties.map((r) => ({ to: new PublicKey(r.address), amount: r.amount }))];
+    if (partnerCut > 0n && partner) { pay[1].amount -= partnerCut; pay.push({ to: partner, amount: partnerCut }); }
     for (const p of pay) {
       if (p.amount <= 0n) continue;
       const ata = getAssociatedTokenAddressSync(pi.mint, p.to, true, pi.program);

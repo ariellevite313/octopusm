@@ -9,7 +9,7 @@ import { sniffImage } from "@/lib/moderation";
 
 export class ImageUrlError extends Error {}
 
-function privateIp(ip: string): boolean {
+export function privateIp(ip: string): boolean {
   if (isIP(ip) === 4) {
     const [a, b] = ip.split(".").map(Number);
     return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
@@ -17,6 +17,19 @@ function privateIp(ip: string): boolean {
   const v = ip.toLowerCase();
   if (v.startsWith("::ffff:")) return privateIp(v.slice(7));
   return v === "::1" || v === "::" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80");
+}
+
+/** Adresse https publique (ni localhost, ni réseau privé) : sinon un message d'erreur. */
+export async function publicHttpsError(url: string): Promise<string | null> {
+  let u: URL;
+  try { u = new URL(url); } catch { return "url is invalid"; }
+  if (u.protocol !== "https:") return "url must start with https://";
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return "url host is not allowed";
+  const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => []);
+  if (!addrs.length) return "url host not found";
+  if (addrs.some((a) => privateIp(a.address))) return "url host is not allowed";
+  return null;
 }
 
 export async function fetchImage(url: string, maxBytes: number): Promise<{ buf: Buffer; mime: string }> {

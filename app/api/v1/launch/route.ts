@@ -18,6 +18,9 @@ import { POST as prepareTx } from "@/app/api/launchpad/[id]/prepare-tx/route";
 import { BASE58_RE, callJson, getIp, lErr, lJson, lOk } from "@/lib/v1/launch";
 import { rateHit } from "@/lib/rate-limit";
 import { runAsAgent } from "@/lib/social/session";
+import { optionalPartner, pdb } from "@/lib/v1/partner";
+import { solanaConnection } from "@/lib/solana/rpc";
+import { LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 
 export async function OPTIONS() { return lOk(); }
 export const dynamic = "force-dynamic";
@@ -37,6 +40,7 @@ export async function GET() {
       { n: 2, method: "POST", path: "/api/v1/launch/{token_id}/submit", body: "{ wallet, step: \"a\", signed_tx_base64 }", returns: "{ signature, status }" },
       { n: 3, method: "POST", path: "/api/v1/launch/{token_id}/submit", body: "{ wallet, step: \"b\", signed_tx_base64 }", returns: "{ signature, status }" },
       { n: 4, method: "POST", path: "/api/v1/launch/{token_id}/confirm", body: "{ wallet, tx_signature }", returns: "{ ok, pool_address }" },
+      { n: 5, optional: true, method: "POST", path: "/api/v1/launch/{token_id}/submit", body: "{ wallet, step: \"partner_fee\", signed_tx_base64 }", returns: "{ signature, status }", note: "Only for apps with an API key (x-om-key) that set partner_fee_sol: the creator pays the app's own fee, OM fees are unchanged" },
     ],
     limits: { launches_per_wallet_per_hour: 3, launches_per_ip_per_hour: 6, logo_max_bytes: MAX_LOGO_BYTES },
     categories: ["Meme", "Utility", "AI", "Gaming", "DeFi", "NFT", "x402"],
@@ -48,6 +52,8 @@ type Body = {
   logo_base64?: string; logo_mime?: string;
   website?: string; twitter?: string; telegram?: string; discord?: string;
   supply?: number; first_buy_sol?: number;
+  /** App partenaire (en-tête x-om-key) : ses propres frais en SOL, payés par le créateur à son wallet, en plus de ceux d'OM */
+  partner_fee_sol?: number;
 };
 
 export async function POST(req: Request) {
@@ -59,6 +65,12 @@ export async function POST(req: Request) {
   if (!b.name?.trim() || !b.ticker?.trim()) return lErr("name and ticker are required", 400);
   { const e = nameTickerError(b.name, b.ticker); if (e) return lErr(e, 400); }
   if ((b.description ?? "").length > 1000) return lErr("description too long (max 1000)", 400);
+
+  // Partenaire (clé facultative) : il peut ajouter ses frais, jamais toucher à ceux d'OM
+  const partner = await optionalPartner(req);
+  if (req.headers.get("x-om-key") && !partner) return lErr("Invalid API key", 401);
+  const pFee = Number(b.partner_fee_sol ?? 0);
+  if (b.partner_fee_sol !== undefined && (!partner || !Number.isFinite(pFee) || pFee < 0 || pFee > 1)) return lErr(partner ? "partner_fee_sol must be between 0 and 1" : "partner_fee_sol needs an API key (x-om-key)", 400);
 
   const ip = getIp(req);
   if (!(await rateHit(`launch:w:${wallet}`, 3, 3_600_000)) || !(await rateHit(`launch:ip:${ip}`, 6, 3_600_000))) {
@@ -94,8 +106,22 @@ export async function POST(req: Request) {
   const prep = await callJson(prepareTx as never, cd.id, { walletAddress: wallet });
   if (prep.status >= 400) return lErr(String(prep.data.error ?? "Could not prepare transactions"), prep.status, { token_id: cd.id });
 
+  // Frais du partenaire : une transaction à part (créateur vers le wallet du partenaire), les transactions d'OM ne changent pas
+  let txPartner: string | null = null;
+  if (partner) {
+    await pdb().from("partner_launches").upsert({ token_id: cd.id, partner_id: partner.id, partner_fee_sol: pFee }, { onConflict: "token_id" }).then(() => {}, () => {});
+    if (pFee > 0) {
+      const conn = solanaConnection();
+      const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
+      const t = new Transaction({ feePayer: new PublicKey(wallet), blockhash, lastValidBlockHeight })
+        .add(SystemProgram.transfer({ fromPubkey: new PublicKey(wallet), toPubkey: new PublicKey(partner.payout_wallet), lamports: Math.round(pFee * LAMPORTS_PER_SOL) }));
+      txPartner = t.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64");
+    }
+  }
+
   return lJson({
     token_id: cd.id,
+    ...(txPartner ? { tx_partner_fee: txPartner, partner_fee_sol: pFee } : {}),
     mint: prep.data.mintAddress ?? null,
     tx_a: prep.data.txABase64 ?? null,
     tx_b: prep.data.txBBase64 ?? null,

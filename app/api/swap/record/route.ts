@@ -13,6 +13,7 @@ import { CHILL_SHARE_BPS } from "@/lib/swap/chill";
 import { notify } from "@/lib/social/notify";
 import { isOmToken } from "@/lib/swap/server";
 import { awardSwapOmero } from "@/lib/trade-rewards";
+import { emitWebhook } from "@/lib/v1/webhooks";
 
 export const dynamic = "force-dynamic";
 
@@ -104,6 +105,8 @@ export async function POST(req: Request) {
   const feeUsd = a.feeAmount > 0n ? toUsd(feeMint, a.feeAmount) : 0;
   const volUsd = toUsd(baseMint, baseRaw);
   if (inserted?.length && feeUsd && volUsd) await awardSwapOmero(db, { txId: b.signature, trader: who.wallet, volumeUsd: volUsd, feeUsd });
+  // Webhook partenaires : gros achat ou vente (1 000 $ et plus)
+  if (inserted?.length && volUsd != null && volUsd >= 1000) void emitWebhook("swap.large", { signature: b.signature, chain: "solana", mint: traded, side, volume_usd: Math.round(volUsd), wallet: who.wallet });
   if (ref && inserted?.length) await notify([{ wallet: ref.wallet, kind: "chill", actor: who.wallet, postId: ref.post }]);
   return NextResponse.json({ recorded: true, side, fee: a.feeAmount.toString(), ref: ref ? ref.amount.toString() : "0" });
 }

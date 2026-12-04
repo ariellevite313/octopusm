@@ -1,6 +1,7 @@
 /** Enregistre en base l'effet d'une transaction NFT confirmée sur la chaîne. */
 import "server-only";
 import { nftDb, notifyNft } from "@/lib/nft/server";
+import { emitWebhook } from "@/lib/v1/webhooks";
 
 type ListPayload = {
   price: number; currency: string; offerId: string | null; reservedFor: string | null; standard: string;
@@ -39,4 +40,5 @@ export async function applyBuy(buyer: string, sig: string, p: { listingId: strin
   await db.from("nft_offers").update({ status: "filled" }).eq("listing_id", p.listingId).eq("status", "accepted");
   await db.from("nft_offers").update({ status: "expired" }).eq("mint", p.mint).eq("status", "open");
   await notifyNft(p.seller, buyer, { event: "sold", mint: p.mint, name: p.name, price: p.price, currency: p.currency });
+  void emitWebhook("nft.sold", { mint: p.mint, name: p.name, collection: p.collection, price: p.price, currency: p.currency, seller: p.seller, buyer, signature: sig });
 }

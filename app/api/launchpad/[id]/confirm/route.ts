@@ -20,6 +20,7 @@ import { requireWallet } from "@/lib/social/session";
 import { verifyTransaction } from "@/lib/solana/verify-tx";
 import { awardOcto, OMERO_PER_LAUNCH } from "@/lib/octo";
 import { verifyTokenCreator } from "@/lib/launch/verify-creator";
+import { emitWebhook } from "@/lib/v1/webhooks";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -232,6 +233,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       .eq("status", "pending") // une seule confirmation gagne (pas de double récompense en parallèle)
       .select("id");
     if (!flipped?.length) return NextResponse.json({ error: "Already confirmed" }, { status: 409 });
+    void emitWebhook("token.launched", { token_id: id, chain: "solana", mint: token.mint_address ?? null, pool: poolAddress ?? null, name: token.name ?? null, ticker: token.ticker ?? null, creator: body.walletAddress, url: `https://omdot.fun/terminal?mint=${token.mint_address ?? ""}` });
     // La clé privée du token ne sert plus : on l'efface aussi de la réserve vanity
     try { await admin.rpc("clear_vanity_secret", { p_token_id: id }); } catch { /* non bloquant */ }
 

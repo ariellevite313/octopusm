@@ -4,7 +4,8 @@
  * Retourne le corps et le statut HTTP de la réponse (même comportement que l'ancienne route admin).
  */
 import { revalidatePath } from "next/cache";
-import { distributePoolShare } from "@/lib/social/share-rewards";
+import { distributePoolShare, distributePartnerShare } from "@/lib/social/share-rewards";
+import { emitWebhook } from "@/lib/v1/webhooks";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function resolvePool(sb: any, marketId: string, winning_option_id: string, adminWallet: string | null): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -96,6 +97,7 @@ export async function resolvePool(sb: any, marketId: string, winning_option_id: 
 
     if (resolveErr) return out({ error: resolveErr.message }, { status: 500 });
     if (!resolvedRows?.length) return out({ error: "Market already resolved" }, { status: 409 });
+    void emitWebhook("market.resolved", { market_id: marketId, winning_option_id, refund: allBetOnWinner });
 
     // M-02 fix: log errors on individual payout updates so partial failures are visible
     const resolveErrors: string[] = [];
@@ -224,6 +226,7 @@ export async function resolvePool(sb: any, marketId: string, winning_option_id: 
 
     // ── Récompense de partage : 20 % de la commission plateforme aux auteurs des posts ──
     await distributePoolShare(sb, market.id, bets as { wallet_address: string; amount: number }[], commission, token === "clawdtrust" || token === "clt");
+    await distributePartnerShare(sb, market.id, bets as { wallet_address: string; amount: number }[], commission, token === "clawdtrust" || token === "clt");
 
     revalidatePath("/pools");
     return out({

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { awardOcto, OCTO_PER_CREATION } from "@/lib/octo";
 import { resolvePool } from "@/lib/market/pool-resolve";
+import { emitWebhook } from "@/lib/v1/webhooks";
 
 
 export async function GET(req: Request) {
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
     // Fetch creator_wallet before update so we can award OCTO
     const { data: market } = await sb
       .from("mutuel_markets")
-      .select("creator_wallet")
+      .select("creator_wallet, slug")
       .eq("id", marketId)
       .eq("status", "pending")
       .single();
@@ -57,6 +58,7 @@ export async function POST(req: Request) {
       .eq("status", "pending");
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+    void emitWebhook("market.created", { market_id: marketId, url: `https://omdot.fun/pools/${market?.slug ?? marketId}` });
     // Award OCTO to creator now that the market is approved (fire and forget)
     if (market?.creator_wallet) {
       awardOcto(market.creator_wallet, OCTO_PER_CREATION, "task").catch(() => {});

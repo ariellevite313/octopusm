@@ -11,7 +11,7 @@ import { runAsAgent } from "@/lib/social/session";
 export const LAUNCH_CORS = {
   "Access-Control-Allow-Origin":  "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, x-om-key",
   "Cache-Control":                "no-store",
 } as const;
 

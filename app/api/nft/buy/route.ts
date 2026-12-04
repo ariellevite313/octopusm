@@ -9,6 +9,7 @@ import { limited } from "@/lib/limit";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { buildBuyIxs, getNftAsset, makeTx, marketReady } from "@/lib/nft/market";
 import { floorBlock } from "@/lib/nft/rules";
+import { currentPartner } from "@/lib/v1/partner-context";
 import { fail, isUuid, nftDb, solanaSession } from "@/lib/nft/server";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,9 @@ export async function POST(req: Request) {
   const conn = solanaConnection();
   const buyer = new PublicKey(s.wallet);
   let built;
-  try { built = await buildBuyIxs(conn, asset, new PublicKey(l.seller), buyer, Number(l.price), l.currency); }
+  // App partenaire (API développeurs) : posée par le serveur seulement, jamais par la requête
+  const partner = currentPartner();
+  try { built = await buildBuyIxs(conn, asset, new PublicKey(l.seller), buyer, Number(l.price), l.currency, partner ? new PublicKey(partner.payout) : null); }
   catch (e) {
     const m = (e as Error).message;
     if (/no longer/i.test(m)) await db.from("nft_listings").update({ status: "stale", updated_at: new Date().toISOString() }).eq("id", l.id);

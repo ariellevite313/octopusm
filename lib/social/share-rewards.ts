@@ -92,3 +92,40 @@ export async function distributePoolShare(sb: any, marketId: string, bets: { wal
     }
   } catch (e) { console.error("[share] pool:", e); }
 }
+
+/** Part des apps partenaires (API développeurs) sur la commission d'OM d'un pool */
+export const PARTNER_SHARE_OF_COMMISSION = 0.4;
+
+/**
+ * Pools : 40 % de la commission de la plateforme vont aux apps partenaires dont viennent les mises
+ * (au prorata), créditées au wallet de paiement de l'app comme une commission retirable.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function distributePartnerShare(sb: any, marketId: string, bets: { wallet_address: string; amount: number }[], commission: number, isClt: boolean): Promise<void> {
+  try {
+    if (!(commission > 0) || bets.length === 0) return;
+    const { data: attrs } = await sb.from("partner_bets").select("bettor, partner_id").eq("market_id", marketId);
+    if (!attrs?.length) return;
+    const { data: ps } = await sb.from("partners").select("id, payout_wallet, status").in("id", [...new Set((attrs as { partner_id: string }[]).map((a) => a.partner_id))]);
+    const payout = new Map<string, string>(((ps ?? []) as { id: string; payout_wallet: string; status: string }[]).filter((p) => p.status === "active").map((p) => [p.id, p.payout_wallet]));
+    const partnerOf = new Map<string, string>();
+    for (const a of attrs as { bettor: string; partner_id: string }[]) { const w = payout.get(a.partner_id); if (w) partnerOf.set(a.bettor, w); }
+    const weight = new Map<string, number>();
+    let total = 0;
+    for (const b of bets) {
+      const amt = Number(b.amount) || 0;
+      total += amt;
+      const w = partnerOf.get(norm(b.wallet_address));
+      if (w) weight.set(w, (weight.get(w) ?? 0) + amt);
+    }
+    if (total <= 0 || weight.size === 0) return;
+    const round = (n: number) => (isClt ? Math.floor(n) : Math.round(n * 1_000_000) / 1_000_000);
+    const rows = [];
+    for (const [wallet, w] of weight) {
+      // Part de la commission produite par les mises de ce partenaire
+      const amount = round(commission * (w / total) * PARTNER_SHARE_OF_COMMISSION);
+      if (amount > 0) rows.push({ referrer_wallet: wallet, referred_wallet: `partner:${marketId}`, amount_usdc: isClt ? 0 : amount, amount_clt: isClt ? amount : 0 });
+    }
+    if (rows.length) { const { error } = await sb.from("referral_commissions").insert(rows); if (error) console.error("[partner] pool commissions:", error.message); }
+  } catch (e) { console.error("[partner] pool:", e); }
+}
