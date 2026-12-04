@@ -29,7 +29,7 @@ export function ProfileAnim({ anim, crown = false, size, children }: { anim: Ani
   return (
     <span className="oma relative inline-flex shrink-0" style={{ width: size, height: size }}>
       {p && layer(p.back, 0)}
-      <span data-oma={uid} className="relative z-[1] inline-flex rounded-full" style={p ? { boxShadow: `0 0 0 ${Math.max(2, 3 * k)}px ${p.edge}, 0 0 ${40 * k}px ${p.glow}` } : undefined}>
+      <span data-oma={uid} className="relative z-[1] inline-flex rounded-full" style={p ? { boxShadow: `0 0 0 ${Math.max(1, 1.2 * k)}px ${p.edge}, 0 0 ${40 * k}px ${p.glow}` } : undefined}>
         {children}
         {crown && (
           <>

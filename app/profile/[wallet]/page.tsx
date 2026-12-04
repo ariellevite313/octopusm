@@ -223,11 +223,11 @@ async function ProfileContent({ wallet }: { wallet: string }) {
                   alt={displayName}
                   width={96}
                   height={96}
-                  className={`size-[96px] shrink-0 rounded-full object-cover ring-[6px] ring-card ${data.stats.rank && data.stats.rank <= 3 ? "avatar-glow" : ""}`}
+                  className={`size-[96px] shrink-0 rounded-full object-cover ring-1 ring-card ${data.stats.rank && data.stats.rank <= 3 ? "avatar-glow" : ""}`}
                 />
               </AvatarZoom>
             ) : (
-              <div className={`flex size-[96px] shrink-0 items-center justify-center rounded-full bg-primary text-4xl font-bold text-white ring-[6px] ring-card ${data.stats.rank && data.stats.rank <= 3 ? "avatar-glow" : ""}`}>
+              <div className={`flex size-[96px] shrink-0 items-center justify-center rounded-full bg-primary text-4xl font-bold text-white ring-1 ring-card ${data.stats.rank && data.stats.rank <= 3 ? "avatar-glow" : ""}`}>
                 {displayName[0].toUpperCase()}
               </div>
             )}
