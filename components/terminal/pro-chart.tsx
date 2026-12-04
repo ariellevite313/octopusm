@@ -130,6 +130,17 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
   const [pending, setPending] = useState<P | null>(null);
   const [hoverPt, setHoverPt] = useState<P | null>(null);
   const [legend, setLegend] = useState<Bar | null>(null);
+  // Membres d'OM qui ont tradé ce token (7 jours) : bulles avec leur avatar sur les bougies
+  type OmTrade = { wallet: string; name: string; username: string | null; avatar: string | null; side: "buy" | "sell"; usd: number | null; time: number; tx: string };
+  const [omTrades, setOmTrades] = useState<OmTrade[]>([]);
+  const [showOm, setShowOm] = useState(true);
+  useEffect(() => {
+    let off = false;
+    const load = () => fetch(`/api/terminal/om-traders?mint=${mint}`).then((r) => r.json()).then((j) => { if (!off) setOmTrades(j.trades ?? []); }).catch(() => {});
+    load();
+    const every = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30_000);
+    return () => { off = true; clearInterval(every); };
+  }, [mint]);
   const [, setTick] = useState(0);
   const redraw = useCallback(() => setTick((x) => x + 1), []);
 
@@ -344,6 +355,10 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
           </span>
         )}
         <span className="ml-auto flex items-center gap-2 text-[11px] font-semibold">
+          {omTrades.length > 0 && (
+            <button onClick={() => setShowOm((v) => !v)} aria-pressed={showOm} title={tr("OM traders on the chart")}
+              className={`rounded-md px-2 py-1 text-[11px] font-bold ${showOm ? "bg-muted text-foreground" : "text-muted-foreground"}`}>OM</button>
+          )}
           <button onClick={toggleFull} title={full ? tr("Exit full screen") : tr("Full screen")} aria-label={full ? tr("Exit full screen") : tr("Full screen")}
             className="ml-1 flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
             {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -368,6 +383,7 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
         <div className="relative min-w-0 flex-1">
           <div ref={box} className="absolute inset-0" />
           {state === "ok" && <CandlePulse g={pulse} />}
+          {state === "ok" && showOm && omTrades.length > 0 && <OmBubbles trades={omTrades} api={api} xOf={xOf} yOf={yOf} />}
           {state === "ok" && (
             <svg className="absolute inset-0 h-full w-full" style={{ zIndex: 5, pointerEvents: tool === "cursor" ? "none" : "all", cursor: tool === "cursor" ? "default" : "crosshair" }}
               onClick={onOverlay} onMouseMove={onMove}>
@@ -419,6 +435,49 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
       {drawings.some((d) => d.kind === "fib") && (
         <p className="border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">{tr("Click a Fibonacci level or a line to set your limit order there.")}</p>
       )}
+    </div>
+  );
+}
+
+/** Bulles des membres d'OM sur les bougies : achat sous la bougie, vente au-dessus (3 au plus par bougie). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function OmBubbles({ trades, api, xOf, yOf }: { trades: { wallet: string; name: string; username: string | null; avatar: string | null; side: "buy" | "sell"; usd: number | null; time: number; tx: string }[]; api: React.MutableRefObject<any>; xOf: (t: number) => number | null; yOf: (p: number) => number | null }) {
+  const bars = (api.current?.bars ?? []) as Bar[];
+  if (bars.length < 2) return null;
+  const step = bars[1].time - bars[0].time;
+  const W = api.current?.chart?.timeScale().width?.() ?? 0;
+  // Regroupe par bougie et par côté
+  const groups = new Map<string, { bar: Bar; side: "buy" | "sell"; list: typeof trades }>();
+  for (const t of trades) {
+    if (t.time < bars[0].time || t.time > bars[bars.length - 1].time + step) continue;
+    let lo = 0, hi = bars.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (bars[m].time <= t.time) lo = m; else hi = m - 1; }
+    const key = `${lo}:${t.side}`;
+    const g = groups.get(key) ?? { bar: bars[lo], side: t.side, list: [] };
+    g.list.push(t);
+    groups.set(key, g);
+  }
+  const usd = (n: number | null) => (n == null ? "" : n >= 1000 ? `$${(n / 1000).toFixed(1)}K` : `$${n.toFixed(0)}`);
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[6] overflow-hidden">
+      {[...groups.values()].map((g) => {
+        const x = xOf(g.bar.time);
+        const y = g.side === "buy" ? yOf(g.bar.low) : yOf(g.bar.high);
+        if (x == null || y == null || x < 0 || (W && x > W)) return null;
+        const shown = g.list.slice(0, 3);
+        return (
+          <div key={`${g.bar.time}:${g.side}`} className="absolute flex -translate-x-1/2 items-center" style={{ left: x, top: g.side === "buy" ? y + 6 : y - 28 }}>
+            {shown.map((t, i) => (
+              <a key={t.tx} href={`/profile/${t.wallet}`} title={`${t.name} · ${t.side === "buy" ? "Buy" : "Sell"} ${usd(t.usd)}`}
+                className={`pointer-events-auto relative block size-[22px] overflow-hidden rounded-full bg-muted ring-2 ${t.side === "buy" ? "ring-[#22c55e]" : "ring-[#ef4444]"}`} style={{ marginLeft: i ? -7 : 0, zIndex: 3 - i }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {t.avatar ? <img src={t.avatar} alt="" className="size-full object-cover" /> : <span className="flex size-full items-center justify-center text-[10px] font-bold">{t.name.slice(0, 1).toUpperCase()}</span>}
+              </a>
+            ))}
+            {g.list.length > 3 && <span className="num ml-0.5 rounded-full bg-background/90 px-1 text-[10px] font-bold">+{g.list.length - 3}</span>}
+          </div>
+        );
+      })}
     </div>
   );
 }

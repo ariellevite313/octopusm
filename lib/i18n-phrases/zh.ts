@@ -3075,5 +3075,6 @@ const p: Record<string, string> = {
   "Webhooks": "Webhooks",
   "Your API key": "你的 API 密钥",
   "Your payout wallet must be a Solana address.": "收款钱包必须是 Solana 地址。",
+  "OM traders on the chart": "图表上的 OM 交易者",
 };
 export default p;

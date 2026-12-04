@@ -3073,5 +3073,6 @@ const p: Record<string, string> = {
   "Webhooks": "Webhooks",
   "Your API key": "Sua chave API",
   "Your payout wallet must be a Solana address.": "Sua carteira de pagamento deve ser um endereço Solana.",
+  "OM traders on the chart": "Traders da OM no gráfico",
 };
 export default p;
