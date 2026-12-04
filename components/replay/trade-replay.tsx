@@ -3,7 +3,7 @@
 /**
  * Replay vidéo des trades d'un membre d'OM sur un token (comme les replays de pump.fun).
  * Rien n'est inventé : les bougies sont les vraies (GeckoTerminal, jusqu'à la bougie en cours), et chaque achat,
- * vente ou post est placé au vrai moment et au vrai prix d'exécution (montants réels des swaps faits sur OM).
+ * vente ou post est placé au vrai moment et au vrai prix (swaps faits sur OM, et ceux faits ailleurs lus sur la blockchain).
  * La caméra suit la bougie en cours et ralentit sur chaque trade et chaque post pour qu'on les voie.
  * Ouverture vidéo d'Omero (au hasard, sans son), PnL en direct calculé avec les vrais jetons, puis « MISSION PASSED » façon GTA.
  * Tout est dessiné sur un canvas : on peut le télécharger en vidéo (enregistré dans le navigateur, rien n'est envoyé).
@@ -16,7 +16,7 @@ import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
 
 type Bar = { time: number; open: number; high: number; low: number; close: number };
-type Trade = { side: "buy" | "sell"; usd: number; time: number; tokens?: number | null; price?: number | null };
+type Trade = { side: "buy" | "sell"; usd: number | null; time: number; tokens?: number | null; price?: number | null };
 type Post = { time: number; text: string };
 type Data = { trader: { wallet: string; name: string; avatar: string }; trades: Trade[]; posts: Post[] };
 export type ReplayInput = { mint: string; pool: string; network?: string; symbol: string; name?: string; logo?: string | null; mcapPerPrice?: number | null; wallet: string };
@@ -79,14 +79,19 @@ export function buildScene(bars: Bar[], data: Data, mcapPerPrice: number | null)
   if (bars.length < 3) return null;
   const step = bars[1].time - bars[0].time;
   const idxOf = (t: number) => { let lo = 0, hi = bars.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (bars[m].time <= t) lo = m; else hi = m - 1; } return lo; };
-  const trades = data.trades.filter((t) => t.time >= bars[0].time - step);
+  // Trades lus sur la blockchain sans montant en $ (payés en SOL) : jetons × prix de la bougie du moment
+  const trades = data.trades.filter((t) => t.time >= bars[0].time - step).map((t) => {
+    if (t.usd && t.usd > 0) return t as Trade & { usd: number };
+    const p = bars[idxOf(t.time)].close;
+    return { ...t, usd: (t.tokens ?? 0) * p, price: p };
+  }).filter((t) => t.usd > 0);
   if (!trades.length) return null;
   const first = idxOf(trades[0].time);
   const startIdx = Math.max(0, first - 5);
   const endIdx = bars.length - 1; // jusqu'à la bougie en cours
   // Position avec les vrais jetons échangés (sinon $ / prix de la bougie)
   let tokens = 0, cost = 0, realized = 0, investedSum = 0;
-  const byIdx = new Map<number, Trade[]>();
+  const byIdx = new Map<number, (Trade & { usd: number })[]>();
   for (const t of trades) { const i = idxOf(t.time); byIdx.set(i, [...(byIdx.get(i) ?? []), t]); }
   const pnl: number[] = [], invested: number[] = [];
   const raw: Mark[] = [];
