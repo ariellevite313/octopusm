@@ -167,6 +167,17 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
     <div className="relative">
       <div className="pointer-events-none absolute -inset-x-4 -top-4 h-[420px] overflow-hidden"><WaveTexture /></div>
 
+      {/* Actions : sur leur propre ligne, pour laisser toute la place au nom et à l'adresse */}
+      <div className="relative -mt-1 mb-1 flex items-center justify-end gap-1">
+        <button onClick={switchView} aria-label={view === "cards" ? tr("Classic view") : tr("Cards view")} title={view === "cards" ? tr("Classic view") : tr("Cards view")} className="flex size-10 items-center justify-center rounded-full text-foreground hover:bg-muted lg:hidden">
+          {view === "cards" ? <LayoutList className="size-[22px]" /> : <Layers className="size-[22px]" />}
+        </button>
+        <button onClick={refresh} disabled={loading} aria-label={tr("Refresh")} className="flex size-10 items-center justify-center rounded-full text-foreground hover:bg-muted disabled:opacity-50">
+          <RefreshCw className={`size-[22px] ${loading ? "animate-spin" : ""}`} />
+        </button>
+        <button onClick={() => setShare(true)} aria-label={tr("Share")} className="flex size-10 items-center justify-center rounded-full text-foreground hover:bg-muted"><Share2 className="size-[22px]" /></button>
+        <button onClick={disconnect} aria-label={tr("Disconnect")} className="flex size-10 items-center justify-center rounded-full text-destructive hover:bg-muted"><LogOut className="size-[22px]" /></button>
+      </div>
       {/* Identité */}
       <div className="relative flex items-center gap-3.5">
         {/* On touche la photo ou le nom : modification du profil (photo, noms, niveau, Omero Map) */}
@@ -180,20 +191,13 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
         <div className="min-w-0 flex-1">
           <button type="button" onClick={() => setEdit(true)} className="flex min-w-0 max-w-full items-center gap-1.5 text-left text-[19px] font-semibold text-foreground"><span className="truncate">{name}</span><OctoBadge totalOcto={octo} size={18} /></button>
           <span className="flex flex-wrap items-center gap-x-3">
-            <button onClick={copy} className="num flex items-center gap-1.5 text-[14px] text-muted-foreground hover:text-foreground">
+            <button onClick={copy} className="num flex items-center gap-1.5 whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">
               {short(wallet)} {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
             </button>
             {!wallet.startsWith("0x") && <EvmLine />}
           </span>
         </div>
-        <button onClick={switchView} aria-label={view === "cards" ? tr("Classic view") : tr("Cards view")} title={view === "cards" ? tr("Classic view") : tr("Cards view")} className="flex size-10 items-center justify-center rounded-full text-foreground hover:bg-muted lg:hidden">
-          {view === "cards" ? <LayoutList className="size-[22px]" /> : <Layers className="size-[22px]" />}
-        </button>
-        <button onClick={refresh} disabled={loading} aria-label={tr("Refresh")} className="flex size-10 items-center justify-center rounded-full text-foreground hover:bg-muted disabled:opacity-50">
-          <RefreshCw className={`size-[22px] ${loading ? "animate-spin" : ""}`} />
-        </button>
-        <button onClick={() => setShare(true)} aria-label={tr("Share")} className="flex size-10 items-center justify-center rounded-full text-foreground hover:bg-muted"><Share2 className="size-[22px]" /></button>
-        <button onClick={disconnect} aria-label={tr("Disconnect")} className="flex size-10 items-center justify-center rounded-full text-destructive hover:bg-muted"><LogOut className="size-[22px]" /></button>
+
       </div>
 
       {/* Téléphone, affichage en cartes */}
