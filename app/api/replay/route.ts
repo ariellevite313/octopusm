@@ -6,7 +6,9 @@
 import { NextResponse } from "next/server";
 import { limited } from "@/lib/limit";
 import { createAdminClient } from "@/lib/supabase/server";
+import { PublicKey } from "@solana/web3.js";
 import { avatarOr } from "@/lib/default-avatar";
+import { solanaConnection } from "@/lib/solana/rpc";
 
 export const dynamic = "force-dynamic";
 const ADDR = /^([1-9A-HJ-NP-Za-km-z]{32,44}|0x[0-9a-fA-F]{40})$/;
@@ -22,12 +24,21 @@ export async function GET(req: Request) {
   const db = createAdminClient() as any;
   const evm = wallet.startsWith("0x");
   const [{ data: sw }, { data: prof }] = await Promise.all([
-    db.from("swaps").select("side, volume_usd, created_at").eq("traded_mint", mint)[evm ? "ilike" : "eq"]("wallet", wallet).order("created_at", { ascending: true }).limit(200),
+    db.from("swaps").select("side, volume_usd, created_at, in_amount, out_amount").eq("traded_mint", mint)[evm ? "ilike" : "eq"]("wallet", wallet).order("created_at", { ascending: true }).limit(200),
     db.from("wallets").select("username, display_name, avatar_src")[evm ? "ilike" : "eq"]("address", wallet).maybeSingle(),
   ]);
-  const trades = ((sw ?? []) as { side: string; volume_usd: number | null; created_at: string }[])
+  // Vrais montants : jetons reçus (achat) ou vendus (vente), donc le vrai prix d'exécution de chaque trade
+  let decimals: number | null = null;
+  if (!mint.startsWith("0x")) decimals = await solanaConnection().getTokenSupply(new PublicKey(mint)).then((r) => r.value.decimals).catch(() => null);
+  const trades = ((sw ?? []) as { side: string; volume_usd: number | null; created_at: string; in_amount: string | number; out_amount: string | number }[])
     .filter((t) => Number(t.volume_usd) > 0)
-    .map((t) => ({ side: t.side === "sell" ? "sell" : "buy", usd: Number(t.volume_usd), time: Math.floor(Date.parse(t.created_at) / 1000) }));
+    .map((t) => {
+      const side = t.side === "sell" ? "sell" : "buy";
+      const raw = Number(side === "buy" ? t.out_amount : t.in_amount);
+      const tokens = decimals != null && raw > 0 ? raw / 10 ** decimals : null;
+      const usd = Number(t.volume_usd);
+      return { side, usd, tokens, price: tokens ? usd / tokens : null, time: Math.floor(Date.parse(t.created_at) / 1000) };
+    });
 
   // Ses posts sur ce token : sac partagé, ou texte qui cite $SYMBOL
   let posts: { time: number; text: string }[] = [];
