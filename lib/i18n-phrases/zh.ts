@@ -3164,5 +3164,8 @@ const p: Record<string, string> = {
   "followers": "关注者",
   "Vote for this project to join its squad": "为该项目投票即可加入其小队",
   "Unknown action": "未知操作",
+  "Suggestions": "推荐",
+  "See more": "查看更多",
+  "Hide": "隐藏",
 };
 export default p;

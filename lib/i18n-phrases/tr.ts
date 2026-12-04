@@ -3162,5 +3162,8 @@ const p: Record<string, string> = {
   "followers": "takipçi",
   "Vote for this project to join its squad": "Squad'a katılmak için bu projeye oy ver",
   "Unknown action": "Bilinmeyen işlem",
+  "Suggestions": "Öneriler",
+  "See more": "Daha fazla",
+  "Hide": "Gizle",
 };
 export default p;

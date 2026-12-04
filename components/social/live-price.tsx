@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { Chart } from "./token-card";
+import { MiniTokenCard } from "./mini-token-card";
 import { TICKERS_MAX, fmtUsd, loadSeries, resolveQuote, subscribePrice, type LiveQuote, type Range } from "@/lib/social/live-price";
 
 const RANGES: Range[] = ["1H", "1D", "1W", "ALL"];
@@ -13,7 +14,7 @@ const RANGES: Range[] = ["1H", "1D", "1W", "ALL"];
  * `target` : objectif de prix d'un marché de prédiction (affiche l'écart restant).
  * `anyDex` : pour un marché créé par un admin sur un token précis ; les cashtags des posts restent limités aux symboles connus.
  */
-export function LivePrice({ symbol, target, targetLabel, anyDex = false, hideLogo = false }: { symbol: string; target?: number | null; targetLabel?: string; anyDex?: boolean; hideLogo?: boolean }) {
+export function LivePrice({ symbol, target, targetLabel, anyDex = false, hideLogo = false, mini = false }: { symbol: string; target?: number | null; targetLabel?: string; anyDex?: boolean; hideLogo?: boolean; /** petite carte façon X (dans les posts) */ mini?: boolean }) {
   const [q, setQ] = useState<LiveQuote | null | undefined>(undefined);
   const [price, setPrice] = useState(0);
   const [change, setChange] = useState(0);
@@ -50,7 +51,11 @@ export function LivePrice({ symbol, target, targetLabel, anyDex = false, hideLog
   }, [q, range]);
 
   if (q === null) return null;
-  if (q === undefined) return <div ref={root} className="mt-3 h-32 animate-pulse rounded-2xl bg-muted/30" />;
+  if (q === undefined) return <div ref={root} className={`mt-3 animate-pulse rounded-2xl bg-muted/30 ${mini ? "h-[70px]" : "h-32"}`} />;
+  if (mini) {
+    const s = pts.length >= 2 ? [...pts.slice(0, -1), price || pts[pts.length - 1]] : pts;
+    return <div ref={root}><MiniTokenCard href={`/?cashtag=${encodeURIComponent(q.symbol)}`} logo={q.logo ?? null} name={q.name} symbol={`$${q.symbol}`} price={price || null} change={change} points={s} live /></div>;
+  }
 
   const up = change >= 0;
   const series = pts.length >= 2 ? [...pts.slice(0, -1), price || pts[pts.length - 1]] : pts;

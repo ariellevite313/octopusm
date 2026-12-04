@@ -3162,5 +3162,8 @@ const p: Record<string, string> = {
   "followers": "seguidores",
   "Vote for this project to join its squad": "Vota por este proyecto para unirte a su squad",
   "Unknown action": "Acción desconocida",
+  "Suggestions": "Sugerencias",
+  "See more": "Ver más",
+  "Hide": "Ocultar",
 };
 export default p;

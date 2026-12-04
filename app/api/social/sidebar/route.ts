@@ -73,7 +73,7 @@ export async function GET() {
         const w = byW.get(id);
         if (!w || banned.has(id)) continue;
         who.push({ wallet: id, username: w.username, name: w.display_name, avatar: w.avatar_src, followers: counts.get(id) ?? 0 });
-        if (who.length === 3) break;
+        if (who.length === 10) break; // 3 à droite sur grand écran, 10 dans le carrousel du fil
       }
     }
   } catch { /* ignore */ }

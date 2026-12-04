@@ -31,7 +31,7 @@ export function FeedRightRail() {
     let off = false;
     fetch("/api/social/sidebar", { cache: "no-store" }).then((r) => r.json()).then((j) => {
       if (off) return;
-      setTrending(j.trending ?? []); setWho(j.who ?? []);
+      setTrending(j.trending ?? []); setWho((j.who ?? []).slice(0, 3));
     }).catch(() => { if (!off) { setTrending([]); setWho([]); } });
     return () => { off = true; };
   }, [isAuthenticated]);
@@ -120,19 +120,21 @@ export function FeedRightRail() {
   );
 }
 
-/** « Who to follow » glissé dans le fil (téléphone et écrans moyens ; sur grand écran il est à droite). */
+/** Suggestions de comptes glissées dans le fil, comme sur X : cartes qu'on fait défiler de côté (téléphone et écrans moyens). */
 export function WhoToFollowInline() {
   const { tr } = useT();
   const { isAuthenticated } = useAuth();
   const [who, setWho] = useState<Who[]>([]);
   const [followed, setFollowed] = useState<Record<string, boolean>>({});
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
   useEffect(() => {
     if (typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches) return;
     let off = false;
     fetch("/api/social/sidebar", { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!off) setWho(j.who ?? []); }).catch(() => {});
     return () => { off = true; };
   }, [isAuthenticated]);
-  if (who.length === 0) return null;
+  const list = who.filter((u) => !hidden[u.wallet]);
+  if (list.length === 0) return null;
   async function follow(w: string) {
     if (!isAuthenticated) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; }
     setFollowed((m) => ({ ...m, [w]: !m[w] }));
@@ -140,26 +142,30 @@ export function WhoToFollowInline() {
     if (!r?.ok) setFollowed((m) => ({ ...m, [w]: !m[w] }));
   }
   return (
-    <section className="border-t border-border bg-card px-4 py-3 xl:hidden">
-      <h2 className="pb-1 text-lg font-extrabold tracking-tight">{tr("Who to follow")}</h2>
-      {who.map((u) => {
-        const name = u.name ?? u.username ?? shortAddress(u.wallet);
-        const on = !!followed[u.wallet];
-        return (
-          <div key={u.wallet} className="flex items-center gap-3 py-2">
-            <Link href={`/profile/${u.wallet}`} className="flex min-w-0 flex-1 items-center gap-3">
-              <Pic src={u.avatar} name={name} />
-              <span className="min-w-0">
-                <span className="block truncate text-[15px] font-bold">{name}</span>
-                <span className="block truncate text-sm text-muted-foreground">{u.username ? `@${u.username}` : shortAddress(u.wallet)}</span>
-              </span>
-            </Link>
-            <button onClick={() => follow(u.wallet)} className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-bold ${on ? "border border-border text-foreground" : "bg-foreground text-background"}`}>
-              {on ? tr("btn:Following") : tr("Follow")}
-            </button>
-          </div>
-        );
-      })}
+    <section className="border-t border-border py-4 xl:hidden">
+      <h2 className="px-4 pb-3 text-[20px] font-extrabold tracking-tight">{tr("Suggestions")}</h2>
+      <div className="flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {list.map((u) => {
+          const name = u.name ?? u.username ?? shortAddress(u.wallet);
+          const on = !!followed[u.wallet];
+          return (
+            <div key={u.wallet} className="relative flex w-[160px] shrink-0 flex-col items-center rounded-2xl border border-border px-3 pb-3 pt-5">
+              <button onClick={() => setHidden((m) => ({ ...m, [u.wallet]: true }))} aria-label={tr("Hide")} className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted">
+                <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+              <Link href={`/profile/${u.wallet}`} className="flex w-full flex-col items-center text-center">
+                <Pic src={u.avatar} name={name} size={72} />
+                <span className="mt-3 block w-full truncate text-[15px] font-bold">{name}</span>
+                <span className="block w-full truncate text-[13px] text-muted-foreground">{u.username ? `@${u.username}` : shortAddress(u.wallet)}</span>
+              </Link>
+              <button onClick={() => follow(u.wallet)} className={`mt-3 h-9 w-full rounded-full text-[14px] font-bold ${on ? "border border-border text-foreground" : "bg-foreground text-background"}`}>
+                {on ? tr("btn:Following") : tr("Follow")}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <Link href="/leaderboard" className="mt-3 block px-4 text-[15px] font-semibold text-primary">{tr("See more")}</Link>
     </section>
   );
 }

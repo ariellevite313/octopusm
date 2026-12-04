@@ -483,7 +483,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
       ) : post.ticker ? (
         <div className="px-1"><TokenCardView ticker={post.ticker} author={post.author} postId={post.id} /></div>
       ) : cashtags.length && !post.market?.price_ticker && !post.bag ? (
-        <div className="px-1">{cashtags.length === 1 ? <LivePrice symbol={cashtags[0]} /> : <TickerPills symbols={cashtags} />}</div>
+        <div className="px-1">{cashtags.length === 1 ? <LivePrice mini symbol={cashtags[0]} /> : <TickerPills symbols={cashtags} />}</div>
       ) : null}
 
       {showReplies && <PostReplies postId={post.id} onCount={(n) => setPost((p) => ({ ...p, reply_count: n }))} />}
