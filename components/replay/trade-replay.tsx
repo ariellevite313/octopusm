@@ -5,7 +5,7 @@
  * Rien n'est inventé : les bougies sont les vraies (GeckoTerminal, jusqu'à la bougie en cours), et chaque achat,
  * vente ou post est placé au vrai moment et au vrai prix d'exécution (montants réels des swaps faits sur OM).
  * La caméra suit la bougie en cours et ralentit sur chaque trade et chaque post pour qu'on les voie.
- * Intro avec Omero, PnL en direct calculé avec les vrais jetons, explosion du gain, puis « TARGET ACQUIRED ».
+ * Ouverture vidéo d'Omero (au hasard, sans son), PnL en direct calculé avec les vrais jetons, puis « MISSION PASSED » façon GTA.
  * Tout est dessiné sur un canvas : on peut le télécharger en vidéo (enregistré dans le navigateur, rien n'est envoyé).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -24,6 +24,9 @@ export type ReplayInput = { mint: string; pool: string; network?: string; symbol
 const W = 720, H = 1280;
 const GREEN = "#19f07a", RED = "#ff2e4d", GOLD = "#f5c542";
 const SANS = "Geist, system-ui, sans-serif";
+/** Style « mission GTA » : grosses lettres jaunes à contour noir (Anton, Google Fonts) */
+const GTA = "Anton, Impact, 'Arial Narrow', sans-serif";
+const GTA_YELLOW = "#f2c22a", GTA_GREEN = "#2fd35b";
 const MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 const TFS: [string, number, number][] = [["minute", 1, 60], ["minute", 5, 300], ["minute", 15, 900], ["hour", 1, 3600], ["hour", 4, 14400], ["day", 1, 86400]];
 
@@ -134,7 +137,90 @@ export function buildScene(bars: Bar[], data: Data, mcapPerPrice: number | null)
   };
 }
 
-type Imgs = { logo: HTMLImageElement | null; avatar: HTMLImageElement | null; mascot: HTMLImageElement | null };
+type Intro = { src: string; color: string; shot: number | null };
+/** Vidéos d'ouverture (sans son), une tirée au hasard à chaque replay. « shot » : moment du tir (secousse et flash). */
+const INTROS: Intro[] = [
+  { src: "/replay/intro-saber.mp4", color: "#ff8a2a", shot: null },
+  { src: "/replay/intro-bazooka.mp4", color: "#ffe9a8", shot: 3.75 },
+  { src: "/replay/intro-night.mp4", color: "#3dff8a", shot: null },
+];
+const INTRO_SEC = 5.2;
+type Imgs = { logo: HTMLImageElement | null; avatar: HTMLImageElement | null; mascot: HTMLImageElement | null; intro?: { video: HTMLVideoElement; info: Intro } | null };
+
+function loadVideo(src: string): Promise<HTMLVideoElement | null> {
+  return new Promise((res) => {
+    const v = document.createElement("video");
+    v.muted = true; v.playsInline = true; v.preload = "auto";
+    v.setAttribute("playsinline", ""); v.setAttribute("muted", "");
+    v.oncanplay = () => res(v);
+    v.onerror = () => res(null);
+    v.src = src;
+    v.load();
+    setTimeout(() => res(v.readyState >= 2 ? v : null), 7000);
+  });
+}
+
+/** Ouverture : la vidéo d'Omero avec des effets (zoom, glitch, lumière, lignes, flash), et le titre qui se décode. */
+function introScreen(c: CanvasRenderingContext2D, intro: { video: HTMLVideoElement; info: Intro }, now: number, dur: number, title: string, sub: string) {
+  const v = intro.video, col = intro.info.color, k = now / dur;
+  c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+  // Fond : la même vidéo, floue et sombre
+  try { c.save(); c.filter = "blur(26px) brightness(0.45) saturate(1.3)"; c.drawImage(v, -280, 0, H, H); c.restore(); } catch { /* image pas prête */ }
+  c.fillStyle = "rgba(0,0,0,0.35)"; c.fillRect(0, 0, W, H);
+  // Tir : secousse et zoom qui cogne
+  const sinceShot = intro.info.shot != null ? now - intro.info.shot : -1;
+  const hit = sinceShot >= 0 && sinceShot < 0.6 ? 1 - sinceShot / 0.6 : 0;
+  const zoom = 1 + 0.06 * ease(k) + 0.09 * hit;
+  const S = 720 * zoom;
+  const sx = Math.sin(now * 90) * 16 * hit, sy = Math.cos(now * 70) * 16 * hit;
+  const x = (W - S) / 2 + sx, y = 300 - (S - 720) / 2 + sy;
+  c.save(); c.beginPath(); c.rect(0, 280, W, 760); c.clip();
+  try { c.drawImage(v, x, y, S, S); } catch { /* image pas prête */ }
+  // Glitch sur certains temps forts : tranches décalées et couleurs séparées
+  const beats = [0.12, 1.55, 2.9, ...(intro.info.shot != null ? [intro.info.shot] : [4.2])];
+  const b = beats.find((t) => now >= t && now < t + 0.16);
+  if (b != null) {
+    const p = (now - b) / 0.16;
+    for (let i = 0; i < 6; i++) {
+      const hy = 300 + ((i * 131 + Math.floor(b * 100)) % 680), hh = 18 + ((i * 37) % 50);
+      const off = (i % 2 ? 1 : -1) * (14 + (i * 11) % 30) * (1 - p);
+      try { c.drawImage(v, 0, ((hy - y) / S) * v.videoHeight, v.videoWidth, (hh / S) * v.videoHeight, x + off, hy, S, hh); } catch { /* sans effet */ }
+    }
+    c.globalCompositeOperation = "screen"; c.globalAlpha = 0.35 * (1 - p);
+    c.fillStyle = "rgba(255,0,60,0.5)"; c.fillRect(0, 280, W, 760);
+    c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+  }
+  c.restore();
+  // Lumière colorée qui balaie
+  const lx = W * (0.2 + 0.6 * (0.5 + 0.5 * Math.sin(now * 1.3)));
+  const g = c.createRadialGradient(lx, 380, 10, lx, 380, 520);
+  g.addColorStop(0, col + "55"); g.addColorStop(1, "rgba(0,0,0,0)");
+  c.globalCompositeOperation = "screen"; c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalCompositeOperation = "source-over";
+  // Lignes d'écran et vignette
+  c.fillStyle = "rgba(0,0,0,0.16)";
+  for (let yy = 0; yy < H; yy += 4) c.fillRect(0, yy, W, 1);
+  const vg = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75);
+  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.75)");
+  c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  // Bords de l'image en couleur
+  c.fillStyle = col; c.globalAlpha = 0.8; c.fillRect(0, 278, W, 3); c.fillRect(0, 1039, W, 3); c.globalAlpha = 1;
+  // Titre qui se décode
+  const full = title.toUpperCase();
+  const shown = Math.floor(ease(k * 1.6) * full.length);
+  const glyphs = "#$%&@*X0189H8W";
+  let txt = full.slice(0, shown);
+  for (let i = shown; i < full.length; i++) txt += full[i] === " " ? " " : glyphs[(Math.floor(now * 18) + i * 7) % glyphs.length];
+  c.textAlign = "center";
+  const jit = b != null ? 6 : 0;
+  if (jit) { c.globalAlpha = 0.6; c.font = `400 96px ${GTA}`; c.fillStyle = "#ff2e4d"; c.fillText(txt, W / 2 - jit, 210); c.fillStyle = "#2ee6ff"; c.fillText(txt, W / 2 + jit, 210); c.globalAlpha = 1; }
+  gtaText(c, txt, W / 2, 210, 96, GTA_YELLOW);
+  c.globalAlpha = ease((k - 0.3) * 3);
+  gtaText(c, sub, W / 2, 1140, 54, "#ffffff");
+  c.globalAlpha = 1;
+  // Flash du tir, puis flash de sortie vers le graphique
+  if (hit > 0.6) { c.fillStyle = `rgba(255,250,230,${(hit - 0.6) / 0.4 * 0.85})`; c.fillRect(0, 0, W, H); }
+  if (k > 0.88) { c.fillStyle = `rgba(220,255,235,${((k - 0.88) / 0.12) * 0.95})`; c.fillRect(0, 0, W, H); }
+}
 
 function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
@@ -165,6 +251,34 @@ function bg(c: CanvasRenderingContext2D, ox = 0) {
 function glowText(c: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, blur: number) {
   c.save(); c.shadowColor = color; c.shadowBlur = blur; c.fillStyle = color; c.fillText(text, x, y); c.restore(); c.fillStyle = color; c.fillText(text, x, y);
 }
+/** Texte façon GTA : contour noir épais, ombre portée, remplissage plein */
+function gtaText(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, fill: string) {
+  c.save();
+  c.font = `400 ${size}px ${GTA}`;
+  c.lineJoin = "round";
+  c.shadowColor = "rgba(0,0,0,0.85)"; c.shadowOffsetX = size * 0.05; c.shadowOffsetY = size * 0.06; c.shadowBlur = size * 0.08;
+  c.strokeStyle = "#000"; c.lineWidth = Math.max(3, size * 0.13); c.strokeText(text, x, y);
+  c.shadowColor = "transparent";
+  c.fillStyle = fill; c.fillText(text, x, y);
+  c.restore();
+}
+/** Bande sombre en travers de l'écran, comme les écrans de fin de mission */
+function band(c: CanvasRenderingContext2D, y: number, h: number, a: number) {
+  const g = c.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.15, `rgba(0,0,0,${0.78 * a})`); g.addColorStop(0.85, `rgba(0,0,0,${0.78 * a})`); g.addColorStop(1, "rgba(0,0,0,0)");
+  c.fillStyle = g; c.fillRect(0, y, W, h);
+}
+/** Objectif en bas de l'écran (« Achète $OMERO. »), le token en couleur */
+function objective(c: CanvasRenderingContext2D, tpl: string, sym: string, col: string, y: number, a: number) {
+  const [pre, post = ""] = tpl.split("{sym}");
+  c.save(); c.globalAlpha = a; c.font = `600 30px ${SANS}`; c.textAlign = "left";
+  const w = c.measureText(pre).width + c.measureText(sym).width + c.measureText(post).width;
+  let x = W / 2 - w / 2;
+  c.shadowColor = "rgba(0,0,0,0.9)"; c.shadowOffsetX = 2; c.shadowOffsetY = 2; c.shadowBlur = 4;
+  for (const [t, f] of [[pre, "#fff"], [sym, col], [post, "#fff"]] as const) { c.fillStyle = f; c.fillText(t, x, y); x += c.measureText(t).width; }
+  c.restore();
+}
+
 /** Texte espacé lettre par lettre (comme « B U Y ») */
 function spaced(c: CanvasRenderingContext2D, text: string, x: number, y: number, gap: number) {
   const ws = [...text].map((ch) => c.measureText(ch).width);
@@ -200,14 +314,14 @@ function mascotScreen(c: CanvasRenderingContext2D, img: HTMLImageElement | null,
   const glyphs = "#$%&@*X0189H8W";
   let txt = full.slice(0, shown);
   for (let i = shown; i < full.length; i++) txt += full[i] === " " ? " " : glyphs[(Math.floor(now * 18) + i * 7) % glyphs.length];
-  c.font = `900 96px ${MONO}`; c.textAlign = "center";
-  txt.split(" ").forEach((l, i) => glowText(c, l, W / 2, 230 + i * 100, "#ffffff", 22));
-  c.font = `700 38px ${MONO}`; c.globalAlpha = ease((k - 0.45) * 3);
-  glowText(c, sub, W / 2, 230 + txt.split(" ").length * 100 + 10, "#ff9a3c", 18);
+  c.textAlign = "center";
+  txt.split(" ").forEach((l, i) => gtaText(c, l, W / 2, 240 + i * 104, 104, GTA_YELLOW));
+  c.globalAlpha = ease((k - 0.45) * 3);
+  gtaText(c, sub, W / 2, 240 + txt.split(" ").length * 104 + 6, 48, "#ffffff");
   c.globalAlpha = 1;
 }
 
-type Labels = { title: string; livePnl: string; invested: string; buy: string; sell: string; callout: string; acquired: string; missed: string; profit: string; mcap: string; investedLow: string };
+type Labels = { title: string; livePnl: string; invested: string; buy: string; sell: string; callout: string; acquired: string; missed: string; profit: string; mcap: string; investedLow: string; respect: string; objBuy: string; objSell: string };
 
 export function draw(c: CanvasRenderingContext2D, s: Scene, now: number, imgs: Imgs, d: Data, input: ReplayInput, L: Labels) {
   const sym = `$${input.symbol}`;
@@ -218,6 +332,7 @@ export function draw(c: CanvasRenderingContext2D, s: Scene, now: number, imgs: I
   // ── Intro : Omero et le titre ──
   if (now < s.t.intro) {
     const k = now / s.t.intro;
+    if (imgs.intro) { introScreen(c, imgs.intro, now, s.t.intro, L.title, sym); return; }
     mascotScreen(c, imgs.mascot, k, L.title, sym, now);
     if (k > 0.85) { c.fillStyle = `rgba(200,255,220,${((k - 0.85) / 0.15) * 0.9})`; c.fillRect(0, 0, W, H); }
     return;
@@ -321,7 +436,7 @@ export function draw(c: CanvasRenderingContext2D, s: Scene, now: number, imgs: I
       }
     }
 
-    // Posts : anneau doré sur la bougie et bulle « CALLOUT »
+    // Posts : anneau doré sur la bougie et bulle « CHILL BAG »
     for (const p of s.posts) {
       if (p.idx + p.at > head) continue;
       const age = tc - (s.T[p.idx] + s.D[p.idx] * p.at);
@@ -341,21 +456,20 @@ export function draw(c: CanvasRenderingContext2D, s: Scene, now: number, imgs: I
       const by = above ? ry - 40 - bh : ry + 40;
       const sc = 0.9 + 0.1 * back(age / 0.3);
       c.translate(rx, ry); c.scale(sc, sc); c.translate(-rx, -ry);
-      roundRect(c, bx, by, bw, bh, 24); c.fillStyle = "rgba(16,21,18,0.97)"; c.fill(); c.strokeStyle = "rgba(255,255,255,0.14)"; c.lineWidth = 2; c.stroke();
+      // Boîte d'aide façon GTA : rectangle noir, coins presque droits, liseré jaune
+      roundRect(c, bx, by, bw, bh, 6); c.fillStyle = "rgba(0,0,0,0.86)"; c.fill();
+      c.fillStyle = GTA_YELLOW; c.fillRect(bx, by, 6, bh);
       // Pointe vers l'anneau
       c.beginPath();
       if (above) { c.moveTo(rx - 14, by + bh - 1); c.lineTo(rx, by + bh + 16); c.lineTo(rx + 14, by + bh - 1); }
       else { c.moveTo(rx - 14, by + 1); c.lineTo(rx, by - 16); c.lineTo(rx + 14, by + 1); }
-      c.fillStyle = "rgba(16,21,18,0.97)"; c.fill();
+      c.fillStyle = "rgba(0,0,0,0.86)"; c.fill();
       circleImg(c, imgs.avatar, bx + 42, by + 46, 20, d.trader.name);
       c.font = `600 24px ${MONO}`; c.fillStyle = "#fff"; c.textAlign = "left";
       const nm = `@${d.trader.name}`.slice(0, 20);
       c.fillText(nm, bx + 74, by + 54);
       const tx = bx + 86 + c.measureText(nm).width;
-      c.font = `800 16px ${MONO}`;
-      const tw = c.measureText(L.callout.toUpperCase()).width + 22;
-      roundRect(c, tx, by + 33, tw, 28, 8); c.fillStyle = GOLD; c.fill();
-      c.fillStyle = "#1a1405"; c.fillText(L.callout.toUpperCase(), tx + 11, by + 53);
+      gtaText(c, L.callout.toUpperCase(), tx, by + 58, 28, GTA_YELLOW);
       c.font = `500 27px ${SANS}`; c.fillStyle = "rgba(255,255,255,0.94)";
       lines.forEach((l, i) => c.fillText(l, bx + 28, by + 110 + i * 36));
       c.restore();
@@ -368,37 +482,38 @@ export function draw(c: CanvasRenderingContext2D, s: Scene, now: number, imgs: I
     const live = s.pnl[hi];
     c.textAlign = "right";
     c.font = `600 17px ${MONO}`; c.fillStyle = "rgba(255,255,255,0.5)"; c.fillText(L.livePnl.toUpperCase(), W - 36, 76);
-    c.font = `800 50px ${MONO}`; glowText(c, money(live, true), W - 36, 128, live >= 0 ? GREEN : RED, 20);
+    gtaText(c, money(live, true), W - 36, 130, 60, live >= 0 ? GTA_GREEN : RED);
     c.font = `600 15px ${MONO}`; c.fillStyle = "rgba(255,255,255,0.5)"; c.fillText(L.invested.toUpperCase(), W - 36, 164);
-    c.font = `700 28px ${MONO}`; c.fillStyle = "#fff"; c.fillText(money(s.invested[hi]), W - 36, 198);
+    gtaText(c, money(s.invested[hi]), W - 36, 202, 34, "#ffffff");
+    // Objectif du moment, en bas, comme dans une mission
+    const curM = [...s.marks].reverse().find((m) => m.idx + m.at <= head);
+    if (curM) {
+      const ageM = tc - (s.T[curM.idx] + s.D[curM.idx] * curM.at);
+      if (ageM < 2.4) objective(c, curM.side === "buy" ? L.objBuy : L.objSell, sym, curM.side === "buy" ? GTA_GREEN : GTA_YELLOW, 1140, Math.min(1, ageM / 0.2, (2.4 - ageM) / 0.4));
+    }
     if (tc > s.t.chart) { c.fillStyle = `rgba(255,255,255,${(tc - s.t.chart) / 0.4})`; c.fillRect(0, 0, W, H); }
     footer(c, imgs, d);
     return;
   }
 
-  // ── Explosion du gain ──
+  // ── Mission réussie (ou ratée) ──
   const tb = tc - s.t.chart - 0.4;
   if (tb < s.t.boom) {
     const k = tb / s.t.boom;
-    c.fillStyle = "#020403"; c.fillRect(0, 0, W, H);
-    c.save(); c.translate(W / 2, H * 0.45);
-    for (let i = 0; i < 48; i++) {
-      const an = (i / 48) * Math.PI * 2 + i;
-      const r0 = 60 + ease(k) * 120, r1 = r0 + 200 + (i % 5) * 60 * ease(k);
-      c.strokeStyle = i % 3 ? accent : "#ffffff"; c.globalAlpha = (1 - k) * 0.7; c.lineWidth = 3 + (i % 3);
-      c.beginPath(); c.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); c.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); c.stroke();
-    }
-    c.globalAlpha = 1;
-    const g = c.createRadialGradient(0, 0, 10, 0, 0, 380);
-    g.addColorStop(0, up ? "rgba(25,240,122,0.45)" : "rgba(255,46,77,0.45)"); g.addColorStop(1, "rgba(0,0,0,0)");
-    c.fillStyle = g; c.fillRect(-400, -400, 800, 800);
-    const sc = back(k / 0.35);
-    c.scale(sc, sc);
-    c.textAlign = "center"; c.font = `800 104px ${MONO}`;
-    glowText(c, money(s.final.pnl, true), 0, 20, accent, 40);
-    c.font = `700 50px ${MONO}`;
-    glowText(c, `${s.final.pct >= 0 ? "+" : ""}${s.final.pct.toFixed(0)}%`, 0, 96, accent, 16);
+    // Le graphique reste derrière, assombri
+    bg(c);
+    c.fillStyle = "rgba(0,0,0,0.45)"; c.fillRect(0, 0, W, H);
+    band(c, 470, 300, ease(k * 4));
+    c.textAlign = "center";
+    const sc = 1 + 0.25 * (1 - ease(k * 3.5));
+    c.save(); c.translate(W / 2, 600); c.scale(sc, sc); c.globalAlpha = ease(k * 4);
+    gtaText(c, (up ? L.acquired : L.missed).toUpperCase(), 0, 0, 96, up ? GTA_YELLOW : RED);
     c.restore();
+    c.globalAlpha = ease((k - 0.25) * 4);
+    gtaText(c, money(s.final.pnl, true), W / 2, 700, 72, up ? GTA_GREEN : RED);
+    c.globalAlpha = ease((k - 0.45) * 4);
+    gtaText(c, `${L.respect.toUpperCase()} ${s.final.pct >= 0 ? "+" : ""}${s.final.pct.toFixed(0)}%`, W / 2, 752, 36, "#ffffff");
+    c.globalAlpha = 1;
     footer(c, imgs, d);
     return;
   }
@@ -410,15 +525,14 @@ export function draw(c: CanvasRenderingContext2D, s: Scene, now: number, imgs: I
     bg(c);
     c.textAlign = "left";
     c.globalAlpha = ease(k);
-    c.font = `800 62px ${MONO}`;
-    glowText(c, (up ? L.acquired : L.missed).toUpperCase(), 44, 150, "#ffffff", 14);
+    gtaText(c, (up ? L.acquired : L.missed).toUpperCase(), 44, 156, 70, up ? GTA_YELLOW : RED);
     circleImg(c, imgs.logo, 74, 226, 28, input.symbol);
     c.font = `700 30px ${SANS}`; c.fillStyle = "#fff"; c.fillText(input.name || input.symbol, 116, 222);
     c.font = `600 20px ${MONO}`; c.fillStyle = "rgba(255,255,255,0.5)"; c.fillText(sym, 116, 252);
     c.font = `600 18px ${MONO}`; c.fillText(L.profit.toUpperCase(), 44, 330);
-    c.font = `800 100px ${MONO}`;
     const pv = money(s.final.pnl, true);
-    glowText(c, pv, 40, 428, accent, 28);
+    gtaText(c, pv, 40, 432, 104, up ? GTA_GREEN : RED);
+    c.font = `400 104px ${GTA}`;
     const pw = c.measureText(pv).width;
     c.font = `700 24px ${MONO}`;
     const pct = `${s.final.pct >= 0 ? "▲" : "▼"} ${Math.abs(s.final.pct).toFixed(0)}%`;
@@ -481,7 +595,8 @@ export function TradeReplay({ input: given, onClose }: { input: ReplayInput; onC
 
   const labels: Labels = {
     title: tr("Trade replay"), livePnl: tr("Live PnL"), invested: tr("Invested"), buy: tr("Buy").toUpperCase(), sell: tr("Sell").toUpperCase(),
-    callout: tr("Callout"), acquired: tr("Target acquired"), missed: tr("Target missed"), profit: tr("Profit"), mcap: tr("Market cap"), investedLow: tr("Invested"),
+    // « Chill bag » : nom de la fonction d'OM, gardé tel quel dans toutes les langues
+    callout: "Chill bag", acquired: tr("Mission passed"), missed: tr("Mission failed"), respect: tr("Respect"), objBuy: tr("Buy {sym}."), objSell: tr("Take profit on {sym}."), profit: tr("Profit"), mcap: tr("Market cap"), investedLow: tr("Invested"),
   };
   const L = useRef(labels); L.current = labels;
 
@@ -497,20 +612,23 @@ export function TradeReplay({ input: given, onClose }: { input: ReplayInput; onC
         if (!document.getElementById("om-replay-font")) {
           const l = document.createElement("link");
           l.id = "om-replay-font"; l.rel = "stylesheet";
-          l.href = "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600;700;800;900&display=swap";
+          l.href = "https://fonts.googleapis.com/css2?family=Anton&family=Geist+Mono:wght@500;600;700;800;900&display=swap";
           document.head.appendChild(l);
         }
-        const fontReady = Promise.race([document.fonts?.load("800 48px 'Geist Mono'").catch(() => null), new Promise((r) => setTimeout(r, 2500))]);
+        const fontReady = Promise.race([Promise.all([document.fonts?.load("800 48px 'Geist Mono'"), document.fonts?.load("400 48px Anton")]).catch(() => null), new Promise((r) => setTimeout(r, 2500))]);
         const from = d.trades[0].time;
         const to = Math.floor(Date.now() / 1000);
-        const [bars, logo, avatar, mascot] = await Promise.all([
+        // Une vidéo d'ouverture au hasard
+        const info = INTROS[Math.floor(Math.random() * INTROS.length)];
+        const [bars, logo, avatar, mascot, , video] = await Promise.all([
           loadBars(input.network ?? "solana", input.pool, from, to).catch(() => []),
-          loadImg(input.logo), loadImg(d.trader.avatar), loadImg("/replay/omero-saber.jpg"), fontReady,
+          loadImg(input.logo), loadImg(d.trader.avatar), loadImg("/replay/omero-saber.jpg"), fontReady, loadVideo(info.src),
         ]);
         const s = buildScene(bars, d, input.mcapPerPrice ?? null);
         if (dead) return;
         if (!s) { setState("empty"); return; }
-        scene.current = { s, d, imgs: { logo, avatar, mascot } };
+        if (video) { s.t.total += INTRO_SEC - s.t.intro; s.t.intro = INTRO_SEC; }
+        scene.current = { s, d, imgs: { logo, avatar, mascot, intro: video ? { video, info } : null } };
         clock.current = { t: 0, last: performance.now() };
         setState("ok");
       } catch { if (!dead) setState("empty"); }
@@ -528,6 +646,16 @@ export function TradeReplay({ input: given, onClose }: { input: ReplayInput; onC
         const dt = Math.min(0.1, (now - clock.current.last) / 1000);
         clock.current.last = now;
         if (playRef.current) clock.current.t = Math.min(sc.s.t.total, clock.current.t + dt);
+        // La vidéo d'ouverture suit l'horloge du replay
+        const v = sc.imgs.intro?.video;
+        if (v) {
+          const t = clock.current.t;
+          if (t < sc.s.t.intro && playRef.current) {
+            if (Math.abs(v.currentTime - t) > 0.3) v.currentTime = t;
+            if (v.paused) void v.play().catch(() => {});
+          } else if (!v.paused) v.pause();
+          if (t < sc.s.t.intro && !playRef.current && Math.abs(v.currentTime - t) > 0.05) v.currentTime = t;
+        }
         const c = cv.getContext("2d");
         if (c) draw(c, sc.s, clock.current.t, sc.imgs, sc.d, input, L.current);
         if (clock.current.t >= sc.s.t.total && playRef.current && !rec) setPlaying(false);
