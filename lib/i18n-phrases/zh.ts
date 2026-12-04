@@ -3033,5 +3033,12 @@ const p: Record<string, string> = {
   "Recipient address (0x…)": "收款人地址 (0x…)",
   "Unknown token": "未知代币",
   "Your OM wallet is not ready. Sign in again with X, GitHub or Twitch.": "你的 OM 钱包尚未就绪。请用 X、GitHub 或 Twitch 重新登录。",
+  "1D floor": "1天地板价",
+  "By OM": "由 OM 发行",
+  "creator fee": "创作者费用",
+  "Search by item or trait": "按物品或特征搜索",
+  "listed": "在售",
+  "Max per item": "单件上限",
+  "Collection offer": "合集出价",
 };
 export default p;

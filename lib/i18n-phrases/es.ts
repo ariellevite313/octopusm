@@ -3031,5 +3031,12 @@ const p: Record<string, string> = {
   "Recipient address (0x…)": "Dirección del destinatario (0x…)",
   "Unknown token": "Token desconocido",
   "Your OM wallet is not ready. Sign in again with X, GitHub or Twitch.": "Tu billetera OM no está lista. Vuelve a entrar con X, GitHub o Twitch.",
+  "1D floor": "Suelo 1D",
+  "By OM": "Por OM",
+  "creator fee": "comisión del creador",
+  "Search by item or trait": "Buscar por ítem o rasgo",
+  "listed": "en venta",
+  "Max per item": "Máx. por ítem",
+  "Collection offer": "Oferta de colección",
 };
 export default p;

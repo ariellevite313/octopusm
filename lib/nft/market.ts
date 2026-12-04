@@ -233,17 +233,19 @@ export async function makeTx(conn: Connection, payer: PublicKey, ixs: Transactio
 }
 
 // Programmes que certains wallets ajoutent eux-mêmes (garde-fous, frais de priorité) : ignorés dans la comparaison
-const WALLET_GUARD_PROGRAMS = new Set(["L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95", "ComputeBudget111111111111111111111111111111"]);
+const LIGHTHOUSE = "L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95";
+const WALLET_GUARD_PROGRAMS = new Set([LIGHTHOUSE, "ComputeBudget111111111111111111111111111111"]);
 
 /** Vrai si la transaction signée contient exactement les instructions préparées par le serveur. */
 export function sameInstructions(posted: Transaction, prepared: Transaction): boolean {
   const norm = (tx: Transaction) => tx.instructions
     .filter((ix) => !WALLET_GUARD_PROGRAMS.has(ix.programId.toBase58()))
     .map((ix) => JSON.stringify([ix.programId.toBase58(), Buffer.from(ix.data).toString("base64"), ix.keys.map((k) => [k.pubkey.toBase58(), k.isSigner, k.isWritable])]));
-  // Les instructions ajoutées par le wallet (garde, frais) ne peuvent signer qu'avec le wallet lui-même :
-  // jamais avec la clé du marché ni le compte d'un nouveau NFT, que le serveur ajoute ensuite
+  // Les instructions ajoutées par le wallet ne peuvent dépenser qu'avec le wallet lui-même : Lighthouse « MemoryWrite » (0)
+  // et « MemoryClose » (1) paient un compte, donc jamais avec la clé du marché ni le compte d'un nouveau NFT.
+  // Ses vérifications (2 et plus) ne font que lire : elles peuvent citer ces comptes (Phantom vérifie le NFT créé).
   const payer = posted.feePayer?.toBase58();
-  const extraSigner = posted.instructions.some((ix) => WALLET_GUARD_PROGRAMS.has(ix.programId.toBase58()) && ix.keys.some((k) => k.isSigner && k.pubkey.toBase58() !== payer));
+  const extraSigner = posted.instructions.some((ix) => ix.programId.toBase58() === LIGHTHOUSE && (ix.data[0] ?? 0) <= 1 && ix.keys.some((k) => k.isSigner && k.pubkey.toBase58() !== payer));
   if (extraSigner) return false;
   const a = norm(posted), b = norm(prepared);
   return a.length === b.length && a.every((v, i) => v === b[i]);

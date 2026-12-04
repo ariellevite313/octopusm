@@ -12,7 +12,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
 import { nftTx } from "@/lib/nft/client";
-import { NftCard } from "@/components/nft/nft-ui";
+import { NftCollectionDemo } from "@/components/nft/nft-collection-demo";
 
 export function NftCreate({ onCreated }: { onCreated?: () => void }) {
   const { tr } = useT();
@@ -83,28 +83,7 @@ export function NftCreate({ onCreated }: { onCreated?: () => void }) {
           <p className="text-[18px] font-bold">{tr("Launch a collection")}</p>
           <span className="rounded-full bg-muted px-3 py-1 text-[12px] font-bold text-muted-foreground">{tr("Soon")}</span>
         </div>
-        <div className="mt-3 overflow-hidden rounded-[28px] border border-border bg-card">
-          <div className="relative h-28 bg-gradient-to-br from-orange-300 via-orange-400 to-amber-200">
-            <span className="absolute right-3 top-3 rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-bold text-white">{tr("Demo")}</span>
-          </div>
-          <div className="-mt-9 flex items-end gap-3 px-4">
-            <img src="/profile/omero-peek.png" alt="" className="size-[72px] rounded-full bg-orange-200 object-cover ring-4 ring-card" />
-            <div className="pb-1">
-              <p className="text-[18px] font-bold">Omero Inu</p>
-              <p className="num text-[12px] text-muted-foreground">10,000 {tr("items")} · 5% {tr("royalty")}</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-3 px-4 py-4">
-            {([[tr("Floor price"), "0.42 SOL"], [tr("24h volume"), "12.0 SOL"], [tr("Owners"), "2,410"]] as const).map(([k, v]) => (
-              <div key={k}><p className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{k}</p><p className="num text-[15px] font-bold">{v}</p></div>
-            ))}
-          </div>
-        </div>
-        <div className="pointer-events-none mt-3 grid grid-cols-1 gap-4 opacity-95 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))]" aria-hidden>
-          {[["#412", "0.42 SOL", "Last sale 0.40 SOL"], ["#1337", "0.45 SOL", "Listed 2h ago"]].map(([n, p, sub]) => (
-            <NftCard key={n} href="/nft" mint={`demo${n}`} image="/profile/omero-peek.png" name={`Omero Inu ${n}`} price={p} sub={sub} likes={n === "#412" ? 128 : 57} />
-          ))}
-        </div>
+        <div className="mt-3"><NftCollectionDemo /></div>
       </div>
     </div>
   );

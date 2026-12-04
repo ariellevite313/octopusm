@@ -21,6 +21,12 @@ export const maxDuration = 60;
 const MAX = 10 * 1024 * 1024;
 
 export async function POST(req: Request) {
+  // Toujours une réponse JSON lisible (jamais une page d'erreur), et la vraie cause dans les journaux
+  try { return await create(req); }
+  catch (e) { console.error("[nft-create]", e instanceof Error ? e.message : e); return fail("Could not prepare your NFT right now", 500); }
+}
+
+async function create(req: Request) {
   { const lim = await limited(req, "nft-create", 10, 3600_000); if (lim) return lim; }
   const s = await solanaSession();
   if ("error" in s) return s.error;

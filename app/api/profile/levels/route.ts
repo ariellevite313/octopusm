@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { OCTO_TIERS } from "@/components/leaderboard/octo-tier-badge";
 import { limited } from "@/lib/limit";
+import { isAdminCaller } from "@/lib/auth/is-admin";
 
 export const dynamic = "force-dynamic";
 const isEvm = (w: string) => /^0x[0-9a-fA-F]{40}$/.test(w);
@@ -51,5 +52,7 @@ export async function GET(req: Request) {
     owned: ((own ?? []) as { item: string }[]).map((x) => x.item),
     isMe,
     balance,
+    // Admin : tout est débloqué (animations, contours, couronne)
+    admin: isMe ? await isAdminCaller() : false,
   });
 }

@@ -17,7 +17,7 @@ import { ProfileAnim } from "@/components/profile/profile-anim";
 import { ANIMS, ROYAL_CROWN_NEED } from "@/lib/profile-anims";
 
 type Level = { label: string; min: number; max: number | null; color: string; count: number };
-type Data = { total: number; levels: Level[]; frame: string | null; anim: string | null; crown: boolean; buddies: boolean; owned: string[]; isMe: boolean; balance: number | null };
+type Data = { total: number; levels: Level[]; frame: string | null; anim: string | null; crown: boolean; buddies: boolean; owned: string[]; isMe: boolean; balance: number | null; admin?: boolean };
 
 const BADGE: Record<string, string> = { Blue: "blue", Green: "green", Yellow: "yellow", Orange: "orange", Red: "red" };
 const n = (x: number) => Math.round(x).toLocaleString("en-US");
@@ -106,7 +106,7 @@ export function LevelsPanel({ wallet, avatar }: { wallet: string; avatar: string
               </div>
               {(() => {
                 const bal = d.balance ?? 0;
-                const crownOk = bal >= ROYAL_CROWN_NEED;
+                const crownOk = d.admin || bal >= ROYAL_CROWN_NEED;
                 return (
                   <button
                     onClick={() => crownOk ? act({ action: "crown", on: !d.crown }, "crown") : undefined}
@@ -127,7 +127,7 @@ export function LevelsPanel({ wallet, avatar }: { wallet: string; avatar: string
               })()}
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {ANIMS.map((a) => {
-                  const ok = (d.balance ?? 0) >= a.need;
+                  const ok = d.admin || (d.balance ?? 0) >= a.need;
                   const worn = d.anim === a.id;
                   const k = `a:${a.id}`;
                   return (
@@ -152,7 +152,7 @@ export function LevelsPanel({ wallet, avatar }: { wallet: string; avatar: string
               </div>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {FRAMES.map((f) => {
-                  const usable = canUseFrame(f, d.total, d.owned);
+                  const usable = d.admin || canUseFrame(f, d.total, d.owned);
                   const worn = d.frame === f.id;
                   const cost = "cost" in f.unlock ? f.unlock.cost : null;
                   const lvl = "level" in f.unlock ? f.unlock.level : null;
