@@ -3099,5 +3099,10 @@ const p: Record<string, string> = {
   "Video download is not supported on this browser": "هذا المتصفح لا يدعم تنزيل الفيديو",
   "Could not save the video": "تعذّر حفظ الفيديو",
   "-30% boosts, -25% trading fees": "-30% على التعزيزات، -25% على رسوم التداول",
+  "Mission passed": "تمت المهمة",
+  "Mission failed": "فشلت المهمة",
+  "Respect": "الاحترام",
+  "Buy {sym}.": "اشترِ {sym}.",
+  "Take profit on {sym}.": "اجنِ أرباحك من {sym}.",
 };
 export default p;
