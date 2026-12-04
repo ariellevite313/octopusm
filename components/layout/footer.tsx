@@ -23,11 +23,11 @@ export function Footer() {
               <Image
                 src="/omdot-icon.png"
                 alt="OMdotfun"
-                width={36}
-                height={36}
+                width={18}
+                height={18}
                 className="logo-bounce"
               />
-              <p className="text-base font-semibold text-foreground">OMdotfun</p>
+              <p className="text-lg font-semibold leading-none text-foreground">OMdotfun</p>
             </div>
             <p className="mb-5 text-sm leading-relaxed text-muted-foreground" style={{ maxWidth: 200 }}>
               {tr("Where knowledge meets prediction on-chain.")}

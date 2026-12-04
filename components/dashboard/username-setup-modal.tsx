@@ -173,7 +173,7 @@ export function UsernameSetupModal({ onSetupComplete }: { onSetupComplete?: () =
         <form onSubmit={handleSubmit} className="relative px-6 pb-[max(24px,env(safe-area-inset-bottom))] pt-7">
           {/* Marque */}
           <div className="flex items-center justify-center gap-2">
-            <img src="/card-logo.png" alt="" className="size-7 rounded-full" />
+            <img src="/card-logo.png" alt="" className="size-[15px] rounded-full" />
             <span className="text-[15px] font-black tracking-tight text-foreground">omdot.fun</span>
           </div>
 

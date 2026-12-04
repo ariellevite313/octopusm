@@ -326,7 +326,8 @@ export async function sectionOg(s: Section) {
       <div style={{ position: "absolute", right: -120, bottom: -220, width: 700, height: 700, borderRadius: 700, background: "radial-gradient(circle, rgba(249,115,22,0.16) 0%, rgba(249,115,22,0) 70%)", display: "flex" }} />
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", width: 590, paddingLeft: 80, position: "relative" }}>
         <Row style={{ gap: 14 }}>
-          {icon && <img src={icon} width={44} height={44} style={{ borderRadius: 12 }} alt="" />}
+          {/* Logo de la même taille que le texte omdot.fun */}
+          {icon && <img src={icon} width={30} height={30} style={{ borderRadius: 8 }} alt="" />}
           <span style={{ fontSize: 30, fontWeight: 800 }}>omdot.fun</span>
           <span style={{ fontSize: 26, color: MUTED }}>· {t.tag}</span>
         </Row>

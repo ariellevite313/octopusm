@@ -118,7 +118,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         <div style={{ position: "absolute", left: 64, bottom: 18, display: "flex", alignItems: "center", gap: 10, fontSize: 20, color: "#A1A1AA" }}>
           {brand && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={brand} alt="" width={24} height={24} style={{ width: 24, height: 24 }} />)}
+            <img src={brand} alt="" width={20} height={20} style={{ width: 20, height: 20 }} />)}
           <span>OM Store · omdot.fun</span>
         </div>
       </div>

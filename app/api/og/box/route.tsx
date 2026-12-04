@@ -50,7 +50,7 @@ export async function GET(req: Request) {
         </div>
         <div style={{ display: "flex", alignItems: "center", fontSize: 38, fontWeight: 700 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {logo && <img src={logo} alt="" width={64} height={64} style={{ marginRight: 18 }} />}
+          {logo && <img src={logo} alt="" width={38} height={38} style={{ marginRight: 14 }} />}
           {`${name} on omdot.fun`}
         </div>
       </div>

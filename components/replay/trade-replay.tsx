@@ -150,7 +150,7 @@ const INTROS: Intro[] = [
   { src: "/replay/intro-night.mp4", color: "#3dff8a", shot: null },
 ];
 const INTRO_SEC = 5.2;
-type Imgs = { logo: HTMLImageElement | null; avatar: HTMLImageElement | null; mascot: HTMLImageElement | null; intro?: { video: HTMLVideoElement; info: Intro } | null };
+type Imgs = { logo: HTMLImageElement | null; om?: HTMLImageElement | null; avatar: HTMLImageElement | null; mascot: HTMLImageElement | null; intro?: { video: HTMLVideoElement; info: Intro } | null };
 
 let fontsReq: Promise<unknown> | null = null;
 /** Charge une fois les polices du replay (fichiers dans public/fonts/replay, licence SIL OFL). */
@@ -593,6 +593,8 @@ function footer(c: CanvasRenderingContext2D, imgs: Imgs, d: Data) {
   circleImg(c, imgs.avatar, 62, H - 56, 22, d.trader.name);
   c.font = `700 26px ${MONO}`; c.fillStyle = "#fff"; c.textAlign = "left"; c.fillText(d.trader.name.slice(0, 20), 96, H - 47);
   c.textAlign = "right"; c.fillText("omdot.fun", W - 36, H - 47);
+  // Logo OM de la même taille que le texte omdot.fun
+  if (imgs.om) { const tw = c.measureText("omdot.fun").width; c.drawImage(imgs.om, W - 36 - tw - 34, H - 47 - 22, 26, 26); }
 }
 
 export function TradeReplay({ input: given, onClose }: { input: ReplayInput; onClose: () => void }) {
@@ -629,15 +631,15 @@ export function TradeReplay({ input: given, onClose }: { input: ReplayInput; onC
         const to = Math.floor(Date.now() / 1000);
         // Une vidéo d'ouverture au hasard
         const info = INTROS[Math.floor(Math.random() * INTROS.length)];
-        const [bars, logo, avatar, mascot, , video] = await Promise.all([
+        const [bars, logo, avatar, mascot, , video, om] = await Promise.all([
           loadBars(input.network ?? "solana", input.pool, from, to).catch(() => []),
-          loadImg(input.logo), loadImg(d.trader.avatar), loadImg("/replay/omero-saber.jpg"), fontReady, loadVideo(info.src),
+          loadImg(input.logo), loadImg(d.trader.avatar), loadImg("/replay/omero-saber.jpg"), fontReady, loadVideo(info.src), loadImg("/omdot-icon.png"),
         ]);
         const s = buildScene(bars, d, input.mcapPerPrice ?? null);
         if (dead) return;
         if (!s) { setState("empty"); return; }
         if (video) { s.t.total += INTRO_SEC - s.t.intro; s.t.intro = INTRO_SEC; }
-        scene.current = { s, d, imgs: { logo, avatar, mascot, intro: video ? { video, info } : null } };
+        scene.current = { s, d, imgs: { logo, om, avatar, mascot, intro: video ? { video, info } : null } };
         clock.current = { t: 0, last: performance.now() };
         setState("ok");
       } catch { if (!dead) setState("empty"); }

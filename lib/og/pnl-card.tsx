@@ -209,7 +209,7 @@ function PnlCard({ name, avatar, badge, dateMs, chainLogos, series: rawSeries, c
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 30px 0px" }}>
           <div style={{ display: "flex", alignItems: "center" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {logo && <img src={logo} alt="" width={76} height={76} style={{ objectFit: "contain" }} />}
+            {logo && <img src={logo} alt="" width={60} height={60} style={{ objectFit: "contain" }} />}
             <div style={{ display: "flex", marginLeft: 18, fontSize: 60, fontWeight: 800, letterSpacing: -1 }}>OMDOTFUN</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>

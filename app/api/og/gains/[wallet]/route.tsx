@@ -115,7 +115,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ wallet: 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 128, padding: "0 56px", background: `linear-gradient(90deg, ${ORANGE}, #ff8a2e, #ff5a00)`, color: "#fff" }}>
           <div style={{ display: "flex", alignItems: "center" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logo ?? `${origin}/card-logo.png`} alt="" width={68} height={68} style={{ borderRadius: 68 }} />
+            <img src={logo ?? `${origin}/card-logo.png`} alt="" width={48} height={48} style={{ borderRadius: 48 }} />
             <div style={{ display: "flex", fontSize: 48, fontWeight: 800, marginLeft: 18, letterSpacing: -1 }}>omdot.fun</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>

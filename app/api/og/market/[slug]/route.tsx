@@ -82,7 +82,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
           <div style={{ display: "flex", alignItems: "center", gap: 12, position: "relative" }}>
             {brand ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={brand} alt="" width={40} height={40} style={{ width: 40, height: 40, borderRadius: 11 }} />
+              <img src={brand} alt="" width={26} height={26} style={{ width: 26, height: 26, borderRadius: 7 }} />
             ) : null}
             <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.5px" }}>OMdotfun</span>
           </div>
@@ -140,7 +140,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
           <div style={{ display: "flex", alignItems: "center", gap: 10, borderTop: "2px solid #eeeef0", paddingTop: 20, position: "relative" }}>
             {brand ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={brand} alt="" width={34} height={34} style={{ width: 34, height: 34, borderRadius: 9 }} />
+              <img src={brand} alt="" width={24} height={24} style={{ width: 24, height: 24, borderRadius: 6 }} />
             ) : null}
             <span style={{ fontSize: 24, fontWeight: 800, color: "#0b0b11" }}>omdot.fun</span>
           </div>

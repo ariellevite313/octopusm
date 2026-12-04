@@ -150,7 +150,7 @@ export async function topCardResponse(p: { source: TopSource; kind: TopKind; per
       </div>
       <div style={{ display: "flex", position: "absolute", right: 56, bottom: 34, alignItems: "center", fontSize: 44, fontWeight: 800, letterSpacing: -1.5, color: th.text }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {logo && <img src={logo} alt="" width={50} height={50} style={{ marginRight: 12 }} />}
+        {logo && <img src={logo} alt="" width={44} height={44} style={{ marginRight: 12 }} />}
         <span>omdot.fun</span>
       </div>
     </div>
@@ -207,7 +207,7 @@ export async function topCardResponse(p: { source: TopSource; kind: TopKind; per
       <div style={{ display: "flex", position: "absolute", left: 64, right: 64, bottom: 44, justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", fontSize: 28, fontWeight: 800 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {logo && <img src={logo} alt="" width={32} height={32} style={{ marginRight: 10 }} />}
+          {logo && <img src={logo} alt="" width={28} height={28} style={{ marginRight: 10 }} />}
           <span>OMDOT.FUN</span>
         </div>
         <span style={{ fontSize: 24, color: th.foot }}>{win ? "Leaderboard" : om ? "Launchpad" : "Terminal"}</span>
