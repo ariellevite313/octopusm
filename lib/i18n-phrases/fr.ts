@@ -3338,5 +3338,15 @@ const p: Record<string, string> = {
   "Suggestions": "Suggestions",
   "See more": "Voir plus",
   "Hide": "Masquer",
+  "FLOOR": "PLANCHER",
+  "LISTED": "EN VENTE",
+  "VOLUME": "VOLUME",
+  "Trending collections": "Collections en tendance",
+  "Collections with momentum today": "Les collections qui montent aujourd'hui",
+  "Live sales": "Ventes en direct",
+  "What people buy right now": "Ce que les gens achètent maintenant",
+  "Top movers today": "Plus fortes variations du jour",
+  "Biggest floor change in the past day": "Plus forte variation du prix plancher en 24 h",
+  "for": "pour",
 };
 export default p;

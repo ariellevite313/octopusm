@@ -918,3 +918,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 
 /* Points de chargement (components/motion/moments.tsx) */
 @keyframes om-pulse-dot { 0%, 100% { opacity: .25; transform: scale(.75); } 50% { opacity: 1; transform: scale(1); } }
+
+/* Vitrine NFT : barre du bandeau qui se remplit en 5 s, Omero qui flotte */
+@keyframes nft-bar { from { width: 0%; } to { width: 100%; } }
+.nft-bar { animation: nft-bar 5s linear forwards; }
+@keyframes nft-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.nft-float { animation: nft-float 4s ease-in-out infinite; }

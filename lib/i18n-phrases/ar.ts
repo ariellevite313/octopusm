@@ -3167,5 +3167,15 @@ const p: Record<string, string> = {
   "Suggestions": "اقتراحات",
   "See more": "عرض المزيد",
   "Hide": "إخفاء",
+  "FLOOR": "الحد الأدنى",
+  "LISTED": "معروض",
+  "VOLUME": "الحجم",
+  "Trending collections": "مجموعات رائجة",
+  "Collections with momentum today": "مجموعات صاعدة اليوم",
+  "Live sales": "مبيعات مباشرة",
+  "What people buy right now": "ما يشتريه الناس الآن",
+  "Top movers today": "الأكثر تحركًا اليوم",
+  "Biggest floor change in the past day": "أكبر تغير في الحد الأدنى خلال يوم",
+  "for": "مقابل",
 };
 export default p;

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Segmented } from "@/components/motion/moments";
 import { NftCollectionDemo } from "@/components/nft/nft-collection-demo";
+import { NftExplore } from "@/components/nft/nft-explore";
 import { NftCreate } from "@/components/nft/nft-create";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
@@ -70,6 +71,8 @@ export function NftView() {
 
       {tab === "market" && (
         <>
+          {/* Vitrine qui défile (démo tant qu'aucune vraie collection n'a de vente ou d'annonce) */}
+          <NftExplore onDemo={() => document.getElementById("nft-demo")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
           <div className="flex gap-2">
             {(["new", "low", "high"] as const).map((k) => (
               <button key={k} onClick={() => setSort(k)} className={`h-9 rounded-full border px-4 text-[13px] font-bold ${sort === k ? "border-foreground bg-foreground text-background" : "border-border"}`}>
@@ -92,7 +95,7 @@ export function NftView() {
           {market === null ? spin : market.length === 0 ? (
             <div className="space-y-4">
               {empty(tr("No NFT for sale yet. List one from My NFTs."))}
-              <div className="mx-auto max-w-[720px]"><NftCollectionDemo /></div>
+              <div id="nft-demo" className="mx-auto max-w-[720px] scroll-mt-20"><NftCollectionDemo /></div>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] lg:gap-5">

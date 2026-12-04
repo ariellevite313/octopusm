@@ -3165,5 +3165,15 @@ const p: Record<string, string> = {
   "Suggestions": "Рекомендации",
   "See more": "Показать ещё",
   "Hide": "Скрыть",
+  "FLOOR": "МИН. ЦЕНА",
+  "LISTED": "В ПРОДАЖЕ",
+  "VOLUME": "ОБЪЁМ",
+  "Trending collections": "Популярные коллекции",
+  "Collections with momentum today": "Коллекции на подъёме сегодня",
+  "Live sales": "Продажи вживую",
+  "What people buy right now": "Что покупают прямо сейчас",
+  "Top movers today": "Лидеры дня",
+  "Biggest floor change in the past day": "Крупнейшее изменение мин. цены за сутки",
+  "for": "за",
 };
 export default p;

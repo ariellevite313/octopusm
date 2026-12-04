@@ -3165,5 +3165,15 @@ const p: Record<string, string> = {
   "Suggestions": "Öneriler",
   "See more": "Daha fazla",
   "Hide": "Gizle",
+  "FLOOR": "TABAN",
+  "LISTED": "SATIŞTA",
+  "VOLUME": "HACİM",
+  "Trending collections": "Trend koleksiyonlar",
+  "Collections with momentum today": "Bugün yükselen koleksiyonlar",
+  "Live sales": "Canlı satışlar",
+  "What people buy right now": "İnsanların şu an aldıkları",
+  "Top movers today": "Günün en çok hareket edenleri",
+  "Biggest floor change in the past day": "Son 24 saatte en büyük taban değişimi",
+  "for": "karşılığında",
 };
 export default p;

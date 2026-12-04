@@ -3167,5 +3167,15 @@ const p: Record<string, string> = {
   "Suggestions": "推荐",
   "See more": "查看更多",
   "Hide": "隐藏",
+  "FLOOR": "地板价",
+  "LISTED": "在售",
+  "VOLUME": "交易量",
+  "Trending collections": "热门收藏",
+  "Collections with momentum today": "今日势头强劲的收藏",
+  "Live sales": "实时成交",
+  "What people buy right now": "大家正在买什么",
+  "Top movers today": "今日涨跌榜",
+  "Biggest floor change in the past day": "24 小时地板价变化最大",
+  "for": "价格",
 };
 export default p;

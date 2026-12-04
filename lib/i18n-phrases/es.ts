@@ -3165,5 +3165,15 @@ const p: Record<string, string> = {
   "Suggestions": "Sugerencias",
   "See more": "Ver más",
   "Hide": "Ocultar",
+  "FLOOR": "PISO",
+  "LISTED": "EN VENTA",
+  "VOLUME": "VOLUMEN",
+  "Trending collections": "Colecciones en tendencia",
+  "Collections with momentum today": "Colecciones con impulso hoy",
+  "Live sales": "Ventas en vivo",
+  "What people buy right now": "Lo que la gente compra ahora",
+  "Top movers today": "Mayores movimientos de hoy",
+  "Biggest floor change in the past day": "Mayor cambio del piso en 24 h",
+  "for": "por",
 };
 export default p;
