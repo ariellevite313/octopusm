@@ -112,6 +112,20 @@ function ProfileSkeleton() {
   );
 }
 
+/** Squad du hackathon choisie par le wallet : nom et logo du token du projet. */
+async function profileSquad(wallet: string): Promise<{ id: string; name: string; logo: string | null } | null> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const db = createAdminClient() as any;
+    const { data: w, error } = await db.from("wallets").select("profile_squad").eq("address", wallet).maybeSingle();
+    if (error || !w?.profile_squad) return null;
+    const { data: p } = await db.from("hackathon_projects").select("id, name, status, token_id").eq("id", w.profile_squad).maybeSingle();
+    if (!p || p.status !== "approved") return null;
+    const { data: t } = await db.from("launchpad_tokens").select("logo_url").eq("id", p.token_id).maybeSingle();
+    return { id: p.id, name: p.name, logo: t?.logo_url ?? null };
+  } catch { return null; }
+}
+
 /** Avatar du profil : animation débloquée avec le solde Omero (et couronne royale), sinon l'ancien contour. */
 function AvatarDeco({ anim, royal, frame, crown, border, children }: { anim: AnimId | null; royal: boolean; frame: FrameId | null; crown: boolean; border: string | null; children: React.ReactNode }) {
   if (border) return <TradeBorderWrap id={border} size={96}>{children}</TradeBorderWrap>;
@@ -171,6 +185,8 @@ async function ProfileContent({ wallet }: { wallet: string }) {
   // L'ancienne couronne du top 5 est retirée : la couronne royale (animation) la remplace
   const crown = false;
   const featured = (await getFeaturedTokens(createAdminClient(), [wallet])).get(wallet) ?? null;
+  // Squad du hackathon affichée à côté du nom (colonne de 20270109_squads ; absente avant : rien)
+  const squad = await profileSquad(wallet);
   // Bio et communauté épinglée (colonnes ajoutées par la migration des communautés)
   let bio: string | null = null;
   let ambassador = false;
@@ -274,6 +290,13 @@ async function ProfileContent({ wallet }: { wallet: string }) {
             <OctoBadge totalOcto={data.stats.octo_balance} size={24} />
             <FeaturedTokenControl wallet={wallet} token={featured} />
           </div>
+          {squad && (
+            <Link href={`/hackathon/squad/${squad.id}`} className="mt-1.5 inline-flex max-w-full items-center gap-2 rounded-full bg-muted py-1 pl-1 pr-3">
+              {squad.logo ? <img src={squad.logo} alt="" className="size-6 rounded-full object-cover" /> : <span className="size-6 rounded-full bg-foreground/20" />}
+              <span className="font-squad truncate text-[12px]">{squad.name.toUpperCase()}</span>
+              <span className="font-squad shrink-0 rounded bg-foreground px-1 text-[9px] text-background">SQUAD</span>
+            </Link>
+          )}
 
           {/* Handle + X */}
           <p className="mt-1.5 font-mono text-[15px] text-muted-foreground">{shortAddress(wallet)}</p>

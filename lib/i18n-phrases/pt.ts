@@ -3149,5 +3149,18 @@ const p: Record<string, string> = {
   "holds": "detém",
   "No Chill bag on this token yet": "Ainda não há Chill bag neste token",
   "Chill bag at {mc} MC": "Chill bag a {mc} de MC",
+  "You follow {n} members": "Você segue {n} membros",
+  "Squad shown on your profile": "Squad exibida no seu perfil",
+  "Squad removed from your profile": "Squad removida do seu perfil",
+  "Squad not found": "Squad não encontrada",
+  "Join by voting": "Entre votando",
+  "On my profile": "No meu perfil",
+  "Follow all": "Seguir todos",
+  "No voter yet. Be the first to join.": "Ainda não há votantes. Seja o primeiro a entrar.",
+  "Open in the Terminal": "Abrir no Terminal",
+  "Owner": "Criador",
+  "followers": "seguidores",
+  "Vote for this project to join its squad": "Vote neste projeto para entrar na squad",
+  "Unknown action": "Ação desconhecida",
 };
 export default p;

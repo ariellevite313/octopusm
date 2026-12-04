@@ -3151,5 +3151,18 @@ const p: Record<string, string> = {
   "holds": "持有",
   "No Chill bag on this token yet": "此代币暂无 Chill bag",
   "Chill bag at {mc} MC": "Chill bag 时市值 {mc}",
+  "You follow {n} members": "你已关注 {n} 位成员",
+  "Squad shown on your profile": "已在个人资料显示该小队",
+  "Squad removed from your profile": "已从个人资料移除该小队",
+  "Squad not found": "未找到小队",
+  "Join by voting": "投票加入",
+  "On my profile": "在我的资料中",
+  "Follow all": "全部关注",
+  "No voter yet. Be the first to join.": "还没有投票者，成为第一个加入的人。",
+  "Open in the Terminal": "在终端中打开",
+  "Owner": "创建者",
+  "followers": "关注者",
+  "Vote for this project to join its squad": "为该项目投票即可加入其小队",
+  "Unknown action": "未知操作",
 };
 export default p;

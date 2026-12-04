@@ -3149,5 +3149,18 @@ const p: Record<string, string> = {
   "holds": "держит",
   "No Chill bag on this token yet": "Пока нет Chill bag по этому токену",
   "Chill bag at {mc} MC": "Chill bag при MC {mc}",
+  "You follow {n} members": "Вы подписаны на {n} участников",
+  "Squad shown on your profile": "Squad показан в профиле",
+  "Squad removed from your profile": "Squad убран из профиля",
+  "Squad not found": "Squad не найден",
+  "Join by voting": "Вступить, проголосовав",
+  "On my profile": "В моём профиле",
+  "Follow all": "Подписаться на всех",
+  "No voter yet. Be the first to join.": "Пока нет голосующих. Будьте первым.",
+  "Open in the Terminal": "Открыть в Терминале",
+  "Owner": "Создатель",
+  "followers": "подписчиков",
+  "Vote for this project to join its squad": "Проголосуйте за проект, чтобы вступить в его squad",
+  "Unknown action": "Неизвестное действие",
 };
 export default p;

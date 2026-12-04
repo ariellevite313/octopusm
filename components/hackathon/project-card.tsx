@@ -15,12 +15,12 @@ const GRADIENTS = [
 ];
 const hash = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-/** Carte « dossier » d'un projet : logo du token, catégorie, holders, volume. */
+/** Carte « dossier » d'un projet : logo du token, catégorie, holders, volume. Ouvre la page de sa squad. */
 export function ProjectCard({ row, description }: { row: BoardRow; description?: string }) {
   const { tr } = useT();
   const g = GRADIENTS[hash(row.projectId) % GRADIENTS.length];
   return (
-    <Link href={row.mint ? `/launchpad/${row.mint}` : "/launchpad"} className="relative block h-[250px] w-[250px] shrink-0 rounded-[30px] bg-black p-[7px]">
+    <Link href={`/hackathon/squad/${row.projectId}`} className="relative block h-[250px] w-[250px] shrink-0 rounded-[30px] bg-black p-[7px]">
       <span className="absolute inset-[7px] rounded-[24px]" style={{ background: g }} />
       <span className="absolute right-[22px] top-[20px] z-10 text-[13px] text-white/90">{tr(CATEGORY_LABEL[row.category] ?? row.category)}</span>
       <span className={`absolute right-[22px] top-[42px] z-10 text-[13px] font-bold ${row.graduated ? "text-[#7dffb0]" : "text-white/70"}`}>{row.graduated ? tr("Graduated") : tr("Rank {n}", { n: row.rank })}</span>

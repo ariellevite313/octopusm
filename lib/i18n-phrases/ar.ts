@@ -3151,5 +3151,18 @@ const p: Record<string, string> = {
   "holds": "يملك",
   "No Chill bag on this token yet": "لا يوجد Chill bag على هذا الرمز بعد",
   "Chill bag at {mc} MC": "Chill bag عند قيمة {mc}",
+  "You follow {n} members": "أنت تتابع {n} عضوًا",
+  "Squad shown on your profile": "تم عرض الفريق في ملفك",
+  "Squad removed from your profile": "تمت إزالة الفريق من ملفك",
+  "Squad not found": "الفريق غير موجود",
+  "Join by voting": "انضم بالتصويت",
+  "On my profile": "في ملفي",
+  "Follow all": "متابعة الجميع",
+  "No voter yet. Be the first to join.": "لا يوجد مصوّتون بعد. كن أول من ينضم.",
+  "Open in the Terminal": "افتح في المحطة",
+  "Owner": "المالك",
+  "followers": "متابعون",
+  "Vote for this project to join its squad": "صوّت لهذا المشروع للانضمام إلى فريقه",
+  "Unknown action": "إجراء غير معروف",
 };
 export default p;

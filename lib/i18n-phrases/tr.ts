@@ -3149,5 +3149,18 @@ const p: Record<string, string> = {
   "holds": "elinde",
   "No Chill bag on this token yet": "Bu tokende henüz Chill bag yok",
   "Chill bag at {mc} MC": "{mc} MC'de Chill bag",
+  "You follow {n} members": "{n} üyeyi takip ediyorsun",
+  "Squad shown on your profile": "Squad profilinde gösteriliyor",
+  "Squad removed from your profile": "Squad profilinden kaldırıldı",
+  "Squad not found": "Squad bulunamadı",
+  "Join by voting": "Oy vererek katıl",
+  "On my profile": "Profilimde",
+  "Follow all": "Hepsini takip et",
+  "No voter yet. Be the first to join.": "Henüz oy veren yok. İlk katılan sen ol.",
+  "Open in the Terminal": "Terminal'de aç",
+  "Owner": "Kurucu",
+  "followers": "takipçi",
+  "Vote for this project to join its squad": "Squad'a katılmak için bu projeye oy ver",
+  "Unknown action": "Bilinmeyen işlem",
 };
 export default p;
