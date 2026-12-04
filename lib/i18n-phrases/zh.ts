@@ -3104,5 +3104,6 @@ const p: Record<string, string> = {
   "Respect": "声望",
   "Buy {sym}.": "买入 {sym}。",
   "Take profit on {sym}.": "在 {sym} 上止盈。",
+  "Animation": "动画",
 };
 export default p;

@@ -86,6 +86,8 @@ export function ShareSheet({
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [compose, setCompose] = useState<string | null>(null);
+  // Aperçu du lien : l'image de la page, ou l'animation d'OMdotfun (lien omdot.fun/a/…)
+  const [anim, setAnim] = useState(false);
   const { isAuthenticated } = useAuth();
 
   useEffect(() => {
@@ -113,6 +115,7 @@ export function ShareSheet({
   const raw = new URL(url ?? window.location.href, base);
   raw.hash = "";
   if (refCode) raw.searchParams.set("ref", refCode);
+  if (anim && raw.origin === base) raw.pathname = `/a${raw.pathname === "/" ? "" : raw.pathname}`;
   const link = raw.toString();
   const abs = (p: string) => (p.startsWith("http") ? p : `${base}${p}`);
 
@@ -220,6 +223,14 @@ export function ShareSheet({
             ))}
           </ul>
         </div>}
+
+        {/* ── Aperçu du lien : image ou animation ─────────────────────── */}
+        <div className="flex gap-2 px-6 pt-5">
+          {([[false, tr("Image")], [true, tr("Animation")]] as const).map(([v, label]) => (
+            <button key={label} onClick={() => setAnim(v)} aria-pressed={anim === v}
+              className={`h-10 rounded-full px-5 text-[14px] font-bold ${anim === v ? "bg-black text-white" : "bg-black/[0.06] text-black"}`}>{label}</button>
+          ))}
+        </div>
 
         {/* ── Actions ─────────────────────────────────────────────────── */}
         <div className="flex gap-3 overflow-x-auto px-6 pb-[max(24px,env(safe-area-inset-bottom))] pt-4 [scrollbar-width:none]">

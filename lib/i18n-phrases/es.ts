@@ -3102,5 +3102,6 @@ const p: Record<string, string> = {
   "Respect": "Respeto",
   "Buy {sym}.": "Compra {sym}.",
   "Take profit on {sym}.": "Toma ganancias en {sym}.",
+  "Animation": "Animación",
 };
 export default p;
