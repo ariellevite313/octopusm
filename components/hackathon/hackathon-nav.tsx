@@ -16,6 +16,8 @@ const TABS = [
 export function HackathonNav() {
   const { tr } = useT();
   const path = usePathname();
+  // Page d'une squad : en plein écran, sans les onglets
+  if (path.startsWith("/hackathon/squad/")) return null;
   return (
     <nav className="mb-6 flex gap-6 overflow-x-auto [scrollbar-width:none]">
       {TABS.map((t) => {
