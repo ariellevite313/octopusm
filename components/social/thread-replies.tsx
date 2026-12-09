@@ -173,7 +173,7 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
             <div className="mt-2 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {r.images!.map((u) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={u} src={u} alt="" loading="lazy" className="max-h-[300px] w-auto max-w-full shrink-0 rounded-2xl border border-border/50 bg-muted object-cover" />
+                <img key={u} src={u} alt="" loading="lazy" className="max-h-[300px] w-auto max-w-full shrink-0 rounded-2xl border border-border/50 bg-muted" />
               ))}
             </div>
           )}

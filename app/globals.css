@@ -927,13 +927,17 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 
 /* Plein écran en défilant (téléphone, tablette) : voir components/layout/scroll-chrome.tsx */
 .chrome-top, .chrome-bottom { transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .28s ease; }
-.sticky.top-16 { transition: top .28s cubic-bezier(.2,.8,.2,1); }
+.sticky.top-16 { transition: transform .28s cubic-bezier(.2,.8,.2,1); }
 .chrome-above-nav { transition: bottom .28s cubic-bezier(.2,.8,.2,1); }
+.chrome-fab { transition: bottom .28s cubic-bezier(.2,.8,.2,1), opacity .28s ease; }
+/* Comme X : en descendant, le haut, les onglets et le menu du bas partent entièrement */
 @media (max-width: 1023px) {
   html[data-chrome="hidden"] .chrome-top { transform: translateY(-100%); }
-  html[data-chrome="hidden"] .sticky.top-16 { top: 0; }
+  html[data-chrome="hidden"] .sticky.top-16 { transform: translateY(calc(-100% - 4rem)); }
 }
 @media (max-width: 767px) {
   html[data-chrome="hidden"] .chrome-bottom { transform: translateY(calc(100% + 24px)); opacity: 0; pointer-events: none; }
   html[data-chrome="hidden"] .chrome-above-nav { bottom: 0; }
+  /* Le bouton patte descend à la place du menu, un peu transparent */
+  html[data-chrome="hidden"] .chrome-fab { bottom: 1.25rem; opacity: .55; }
 }

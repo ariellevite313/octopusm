@@ -118,18 +118,18 @@ function PostText({ postId, body: original, mentions, hideUrl }: { postId: strin
   );
 }
 
-/** Médias façon Threads : une image entière aux coins arrondis, plusieurs images en rangée qui défile à l'horizontale. */
+/** Médias façon Threads : images telles qu'envoyées (ni flou ni recadrage), coins arrondis ; plusieurs images défilent à l'horizontale. */
 function Media({ post, full = false }: { post: FeedPost; full?: boolean }) {
   if (post.images.length > 1) return (
     <div className={`flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${full ? "-mx-4 px-4" : "-mr-4 pr-4"}`} onClick={(e) => e.stopPropagation()}>
       {post.images.map((u) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={u} src={u} alt="" loading="lazy" className="h-[300px] w-auto max-w-[78%] shrink-0 rounded-2xl border border-border/50 bg-muted object-cover" />
+        <img key={u} src={u} alt="" loading="lazy" className="h-[300px] w-auto max-w-none shrink-0 rounded-2xl border border-border/50 bg-muted" />
       ))}
     </div>
   );
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={post.images[0]} alt="" loading="lazy" className="block max-h-[520px] w-auto max-w-full rounded-2xl border border-border/50 bg-muted object-cover" />;
+  return <img src={post.images[0]} alt="" loading="lazy" className="block h-auto max-h-[520px] w-auto max-w-full rounded-2xl border border-border/50 bg-muted" />;
 }
 
 /**

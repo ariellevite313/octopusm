@@ -67,16 +67,21 @@ export function CreateMenu({ onPosted }: { onPosted: (p: FeedPost) => void }) {
   return (
     <>
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          // Fil en plein écran : un toucher fait revenir le haut et le menu du bas
+          const root = document.documentElement;
+          if (root.dataset.chrome === "hidden") root.dataset.chrome = "shown";
+          setOpen((v) => !v);
+        }}
         aria-label={tr(open ? "Close" : "Create")}
-        className="fixed bottom-28 right-4 z-[48] flex h-[66px] w-[72px] items-center justify-center rounded-[22px] border border-black/10 bg-white/80 text-foreground shadow-[0_8px_30px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-transform active:scale-95 dark:border-white/10 dark:bg-[#2b2b2b]/90 md:bottom-8 md:right-8"
+        className="chrome-fab fixed bottom-28 right-4 z-[48] flex h-[66px] w-[72px] items-center justify-center rounded-[22px] border border-black/10 bg-white/80 text-foreground shadow-[0_8px_30px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-transform active:scale-95 dark:border-white/10 dark:bg-[#2b2b2b]/90 md:bottom-8 md:right-8"
       >
         {open ? <X className="size-7" strokeWidth={2.4} /> : <PawIcon glass className="size-[30px]" />}
       </button>
 
       {open && <div className="fixed inset-0 z-[46] bg-black/60" onClick={() => setOpen(false)} aria-hidden />}
       {/* Les bulles partent du centre du bouton et s'ouvrent en arc */}
-      <div className="pointer-events-none fixed bottom-28 right-4 z-[47] h-[66px] w-[72px] md:bottom-8 md:right-8">
+      <div className="chrome-fab pointer-events-none fixed bottom-28 right-4 z-[47] h-[66px] w-[72px] md:bottom-8 md:right-8">
         {items.map(({ k, icon: Icon, title }, i) => (
           <button
             key={k}
