@@ -35,16 +35,15 @@ function Cover({ href, live }: { href: string; live: string }) {
       <Big sub={live}>10%</Big>
     </>
   );
-  if (href.includes("bonbons")) return (
+  if (href.startsWith("/packs")) return (
     <>
-      <Img src="/omero-stand.png" className="left-[-6%] top-[8%] h-[80%] -rotate-6 story-float2" />
-      <Img src="/bonbon-orange.png" className="right-[4%] top-[2%] h-[46%] rotate-12 story-float" />
-      <Img src="/bonbon-white.png" className="right-[34%] top-[26%] h-[30%] -rotate-12 story-float2" />
-      <div className="absolute bottom-0 right-0 z-10 text-right">
-        <p className="num text-[44px] font-black leading-none">100</p>
-        <p className="text-[13px] font-semibold text-white/70">OMERO</p>
-      </div>
-      <Big sub="OMERO">10</Big>
+      {/* Les sachets en éventail, comme une main de cartes */}
+      {[["black", -24, "-30%", 1], ["blue", -12, "-15%", 2], ["red", 0, "0%", 4], ["yellow", 12, "15%", 3], ["green", 24, "30%", 2]].map(([c, r, x, z]) => (
+        <Img key={c as string} src={`/packs/${c}.webp`} className="left-1/2 top-0 h-[60%] w-auto drop-shadow-[0_18px_30px_rgba(0,0,0,.55)]"
+          style={{ transform: `translateX(calc(-50% + ${x})) rotate(${r}deg)`, transformOrigin: "50% 120%", zIndex: z as number }} />
+      ))}
+      <Img src="/omero-stand.png" className="bottom-[4%] right-[-2%] z-[5] h-[38%] story-float" />
+      <Big sub={live}>10x</Big>
     </>
   );
   if (href.startsWith("/launchpad")) return (

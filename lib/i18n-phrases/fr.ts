@@ -3478,5 +3478,8 @@ const p: Record<string, string> = {
   "White 10 · Orange 100 OMERO": "Blanc 10 · Orange 100 OMERO",
   "Omero bonbons": "Bonbons Omero",
   "Tip the posts you love with bonbons. A white bonbon is 10 OMERO, an orange bonbon is 100 OMERO.": "Donne des bonbons aux posts que tu aimes. Un bonbon blanc vaut 10 OMERO, un bonbon orange 100 OMERO.",
+  "Win up to 10x": "Gagne jusqu'à 10x",
+  "Open a pack, reveal a card and win up to 10x in OMERO.": "Ouvre un pack, révèle une carte et gagne jusqu'à 10x en OMERO.",
+  "Open a pack": "Ouvrir un pack",
 };
 export default p;

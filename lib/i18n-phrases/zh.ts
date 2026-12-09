@@ -3307,5 +3307,8 @@ const p: Record<string, string> = {
   "White 10 · Orange 100 OMERO": "白色 10 · 橙色 100 OMERO",
   "Omero bonbons": "Omero 糖果",
   "Tip the posts you love with bonbons. A white bonbon is 10 OMERO, an orange bonbon is 100 OMERO.": "用糖果打赏你喜欢的帖子。白色糖果 10 OMERO，橙色糖果 100 OMERO。",
+  "Win up to 10x": "最高赢 10 倍",
+  "Open a pack, reveal a card and win up to 10x in OMERO.": "打开卡包，揭晓卡片，最高赢得 10 倍 OMERO。",
+  "Open a pack": "打开卡包",
 };
 export default p;
