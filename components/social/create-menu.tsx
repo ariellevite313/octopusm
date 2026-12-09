@@ -45,7 +45,7 @@ export function CreateMenu({ onPosted }: { onPosted: (p: FeedPost) => void }) {
     else if (kind === "article") router.push("/article/new");
     else if (kind === "bag") setChill(true);
     else if (kind === "pool") setPool(true);
-    else if (kind === "nft") router.push("/nft");
+    else if (kind === "nft") return; // NFT grisé pour l'instant
     else router.push("/launchpad/create");
   }
 
@@ -81,10 +81,11 @@ export function CreateMenu({ onPosted }: { onPosted: (p: FeedPost) => void }) {
           <button
             key={k}
             onClick={() => go(k)}
+            disabled={k === "nft"}
             tabIndex={open ? 0 : -1}
             aria-hidden={!open}
             aria-label={title}
-            className={`absolute left-1/2 top-1/2 flex flex-col items-center gap-1.5 transition-all duration-300 ease-out ${open ? "pointer-events-auto opacity-100" : "opacity-0"}`}
+            className={`absolute left-1/2 top-1/2 flex flex-col items-center gap-1.5 transition-all duration-300 ease-out ${open ? (k === "nft" ? "cursor-not-allowed opacity-40" : "pointer-events-auto opacity-100") : "opacity-0"}`}
             style={{
               transform: open ? `translate(calc(-50% + ${pos[i].x}px), calc(-50% + ${pos[i].y}px)) scale(1)` : "translate(-50%, -50%) scale(0.3)",
               transitionDelay: open ? `${i * 35}ms` : "0ms",

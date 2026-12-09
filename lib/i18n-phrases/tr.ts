@@ -3175,5 +3175,6 @@ const p: Record<string, string> = {
   "Top movers today": "Günün en çok hareket edenleri",
   "Biggest floor change in the past day": "Son 24 saatte en büyük taban değişimi",
   "for": "karşılığında",
+  "Network busy, retrying": "Ağ yoğun, yeniden deneniyor",
 };
 export default p;

@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 import { solanaConnection } from "@/lib/solana/rpc";
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 
-const RPC_URL        = process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
-const TOKEN_PROGRAM  = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 
 function tryPublicKey(str: string): PublicKey | null {
   try { return new PublicKey(str); } catch { return null; }
@@ -30,21 +28,17 @@ export async function GET(req: Request) {
     }
 
     try {
+      // Un seul appel RPC (avant : deux à la suite), Token et Token-2022 compris
       const conn     = solanaConnection();
-      const accounts = await conn.getTokenAccountsByOwner(walletPk, { mint: mintPk }, "confirmed");
-      if (accounts.value.length === 0) {
-        return NextResponse.json(
-          { raw: 0, decimals: 6, ui: 0 },
-          { headers: { "Cache-Control": "no-store" } },
-        );
+      const accounts = await conn.getParsedTokenAccountsByOwner(walletPk, { mint: mintPk }, "confirmed");
+      let raw = 0n; let decimals = 6;
+      for (const a of accounts.value) {
+        const ta = (a.account.data as { parsed?: { info?: { tokenAmount?: { amount?: string; decimals?: number } } } }).parsed?.info?.tokenAmount;
+        raw += BigInt(ta?.amount ?? "0");
+        if (typeof ta?.decimals === "number") decimals = ta.decimals;
       }
-      const info = await conn.getTokenAccountBalance(accounts.value[0].pubkey);
       return NextResponse.json(
-        {
-          raw:      parseInt(info.value.amount, 10),
-          decimals: info.value.decimals,
-          ui:       info.value.uiAmount ?? 0,
-        },
+        { raw: Number(raw), decimals, ui: Number(raw) / 10 ** decimals },
         { headers: { "Cache-Control": "no-store" } },
       );
     } catch (e) {

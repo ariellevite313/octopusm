@@ -3175,5 +3175,6 @@ const p: Record<string, string> = {
   "Top movers today": "Mayores movimientos de hoy",
   "Biggest floor change in the past day": "Mayor cambio del piso en 24 h",
   "for": "por",
+  "Network busy, retrying": "Red saturada, reintentando",
 };
 export default p;

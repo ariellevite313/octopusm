@@ -3177,5 +3177,6 @@ const p: Record<string, string> = {
   "Top movers today": "今日涨跌榜",
   "Biggest floor change in the past day": "24 小时地板价变化最大",
   "for": "价格",
+  "Network busy, retrying": "网络繁忙，正在重试",
 };
 export default p;

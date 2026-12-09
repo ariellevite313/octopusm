@@ -40,6 +40,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
   const [token, setToken] = useState<Token | null>(null);
   const [bal, setBal] = useState<Balances>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [balFailed, setBalFailed] = useState(false);
   const [side, setSide] = useState<"buy" | "sell">(initialSide);
   const [base, setBase] = useState<Base>("SOL");
   const [amount, setAmount] = useState("");
@@ -51,15 +52,39 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
   const [busy, setBusy] = useState(false);
   const seq = useRef(0);
 
+  // Infos du token : si le réseau Solana est saturé, on réessaie (1 s, 2 s, 4 s) au lieu d'afficher une erreur tout de suite
   const loadToken = useCallback(async () => {
-    try {
-      const r = await fetch(`/api/swap/token?mint=${mint}`, { cache: "no-store" });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error ?? "Token not found");
-      setToken(j.token); setBal(j.balances); setLoadErr(null);
-    } catch (e) { setLoadErr((e as Error).message); }
+    for (let i = 0; i < 4; i++) {
+      try {
+        const r = await fetch(`/api/swap/token?mint=${mint}`, { cache: "no-store" });
+        const j = await r.json();
+        if (r.status === 404 || r.status === 400) throw Object.assign(new Error(j.error ?? "Token not found"), { final: true });
+        if (!r.ok) throw new Error(j.error ?? "Network busy, retrying");
+        setToken(j.token); setLoadErr(null);
+        if (j.balances || !j.balancesFailed) setBal(j.balances);
+        setBalFailed(!!j.balancesFailed);
+        return;
+      } catch (e) {
+        if ((e as { final?: boolean }).final || i === 3) { setLoadErr((e as Error).message); return; }
+        await new Promise((res) => setTimeout(res, 1000 * 2 ** i));
+      }
+    }
   }, [mint]);
   useEffect(() => { void loadToken(); }, [loadToken, walletAddress]);
+
+  // Soldes seuls (léger) : relus vite si la lecture a échoué, puis toutes les 20 s tant que la boîte est ouverte
+  const loadBal = useCallback(async () => {
+    try {
+      const r = await fetch(`/api/swap/token?mint=${mint}&only=balances`, { cache: "no-store" });
+      const j = await r.json();
+      if (r.ok && j.balances) { setBal(j.balances); setBalFailed(false); } else setBalFailed(!!j.balancesFailed);
+    } catch { setBalFailed(true); }
+  }, [mint]);
+  useEffect(() => {
+    if (!solWallet || !token) return;
+    const id = setInterval(() => { if (document.visibilityState === "visible") void loadBal(); }, balFailed ? 3000 : 20_000);
+    return () => clearInterval(id);
+  }, [solWallet, token, balFailed, loadBal]);
 
   const b = BASES[base];
   const inMint = side === "buy" ? b.mint : mint;
@@ -108,7 +133,8 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
       }
       setAmount("");
       onSwapped?.(sig);
-      setTimeout(() => void loadToken(), 4000);
+      setTimeout(() => void loadBal(), 2500);
+      setTimeout(() => void loadBal(), 7000);
     } catch (e) {
       const m = (e as Error).message ?? "";
       if (!/reject|cancel|denied|declined/i.test(m)) toast.error(tr(m) || tr("Swap failed"));
@@ -170,6 +196,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
       <div className="mt-3 rounded-2xl bg-muted/50 p-3">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>{tr("You pay")}</span>
+          {spendable == null && solWallet && <Mirage className="size-4" />}
           {spendable != null && (
             <span className="flex items-center gap-1.5">
               <span className="num">{fmt(fromRaw(inBal ?? 0n, inDec))} {inSym}</span>

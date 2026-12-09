@@ -5,7 +5,7 @@
  * identité avec le badge de niveau, solde du wallet sur 24 h, trois tuiles (Trader, Déposer, Réclamer)
  * et les onglets en texte. Les gains OM ne sont visibles que par la tuile Réclamer.
  */
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -114,6 +114,8 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
   const switchView = () => { const v = view === "cards" ? "classic" : "cards"; setView(v); try { localStorage.setItem("om-wallet-view", v); } catch { /* sans effet */ } };
 
   const feesUrl = `/api/dashboard/pending-fees?wallet=${encodeURIComponent(wallet)}`;
+  const retry = useRef(0);
+  const loadRef = useRef<((fresh?: boolean) => Promise<void>) | null>(null);
   const load = useCallback(async (fresh = false) => {
     setLoading(true);
     const [b, s, f] = await Promise.all([
@@ -126,7 +128,11 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
     if (s) setBal(s);
     if (f) setFees(f);
     setLoading(false);
+    // Soldes pas lus (RPC Solana saturé) : nouvel essai dans 3 s, 6 s puis 12 s au lieu d'attendre la minute suivante
+    if (!b && retry.current < 3) { const d = 3000 * 2 ** retry.current; retry.current += 1; setTimeout(() => void loadRef.current?.(true), d); }
+    else if (b) retry.current = 0;
   }, [wallet, feesUrl]);
+  loadRef.current = load;
   // Dernières valeurs connues tout de suite, puis mise à jour
   useIsoLayoutEffect(() => {
     const b = readCached<Bags>(wallet, "/api/bags"); if (b) setBags(b);

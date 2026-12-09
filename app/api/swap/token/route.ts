@@ -13,26 +13,57 @@ import { MAJOR_FEE_BPS, isMajorSolana } from "@/lib/swap/majors";
 
 export const dynamic = "force-dynamic";
 
+/** Solde d'un token. Une panne RPC remonte en erreur (plus de faux « 0 » qui affichait « Insufficient balance »). */
 async function tokenBalance(owner: PublicKey, mint: PublicKey): Promise<string> {
-  const accs = await solanaConnection().getParsedTokenAccountsByOwner(owner, { mint }).catch(() => ({ value: [] }));
+  const accs = await solanaConnection().getParsedTokenAccountsByOwner(owner, { mint });
   let raw = 0n;
   for (const a of accs.value) raw += BigInt((a.account.data as { parsed?: { info?: { tokenAmount?: { amount?: string } } } }).parsed?.info?.tokenAmount?.amount ?? "0");
   return raw.toString();
 }
 
+/** Soldes token, SOL et USDC du wallet. Un essai raté est relancé une fois ; null si le RPC ne répond toujours pas. */
+async function walletBalances(mintPk: PublicKey): Promise<{ token: string; sol: string; usdc: string } | null | undefined> {
+  const w = await getWalletAddress();
+  if (!w || w.startsWith("0x") || mintPk.toBase58() === SOL_MINT) return undefined; // pas de wallet Solana : rien à lire
+  const owner = new PublicKey(w);
+  const conn = solanaConnection();
+  for (let i = 0; i < 2; i++) {
+    try {
+      const [tok, lamports, usdc] = await Promise.all([
+        tokenBalance(owner, mintPk), conn.getBalance(owner), tokenBalance(owner, new PublicKey(USDC_MINT)),
+      ]);
+      return { token: tok, sol: String(lamports), usdc };
+    } catch { /* RPC saturé : un second essai, puis null (le navigateur réessaie) */ }
+  }
+  return null;
+}
+
 export async function GET(req: Request) {
-  const mint = new URL(req.url).searchParams.get("mint") ?? "";
+  const sp = new URL(req.url).searchParams;
+  const mint = sp.get("mint") ?? "";
   if (!isMint(mint)) return NextResponse.json({ error: "Invalid token" }, { status: 400 });
   const mintPk = new PublicKey(mint);
   const conn = solanaConnection();
 
+  // Soldes lancés tout de suite, en même temps que les infos du token (avant : les uns après les autres)
+  const balP = walletBalances(mintPk);
+  if (sp.get("only") === "balances") {
+    const b = await balP;
+    return NextResponse.json({ balances: b ?? null, balancesFailed: b === null }, { headers: { "Cache-Control": "no-store" } });
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
-  const [info, jup, omRes] = await Promise.all([
-    conn.getParsedAccountInfo(mintPk).catch(() => null),
+  const readMint = () => conn.getParsedAccountInfo(mintPk).then((r) => ({ ok: true as const, r }), () => ({ ok: false as const, r: null }));
+  const [first, jup, omRes] = await Promise.all([
+    readMint(),
     jupTokens([mint]),
     db.from("launchpad_tokens").select("id, name, ticker, logo_url, price_usd, status, pool_address").eq("mint_address", mint).limit(1).maybeSingle(),
   ]);
+  // RPC en panne au premier essai : on réessaie une fois avant de conclure
+  const got = first.ok ? first : await readMint();
+  if (!got.ok) return NextResponse.json({ error: "Network busy, retrying" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  const info = got.r;
   const parsed = (info?.value?.data as { parsed?: { type?: string; info?: { decimals?: number } } } | undefined)?.parsed;
   if (parsed?.type !== "mint" || typeof parsed.info?.decimals !== "number") return NextResponse.json({ error: "Token not found" }, { status: 404 });
   const j = jup.get(mint);
@@ -52,14 +83,6 @@ export async function GET(req: Request) {
     om_curve: om && ["active", "graduating"].includes(om.status ?? "") && om.pool_address ? om.pool_address : null,
   };
 
-  let balances: { token: string; sol: string; usdc: string } | null = null;
-  const w = await getWalletAddress();
-  if (w && !w.startsWith("0x") && mint !== SOL_MINT) {
-    const owner = new PublicKey(w);
-    const [tok, lamports, usdc] = await Promise.all([
-      tokenBalance(owner, mintPk), conn.getBalance(owner).catch(() => 0), tokenBalance(owner, new PublicKey(USDC_MINT)),
-    ]);
-    balances = { token: tok, sol: String(lamports), usdc };
-  }
-  return NextResponse.json({ token, balances }, { headers: { "Cache-Control": "no-store" } });
+  const b = await balP;
+  return NextResponse.json({ token, balances: b ?? null, balancesFailed: b === null }, { headers: { "Cache-Control": "no-store" } });
 }

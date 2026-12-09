@@ -75,6 +75,18 @@ async function convertQuote(dir: "toDoge" | "toSol", amount: number, slippageBps
   return j;
 }
 
+/** GET JSON avec 3 essais (0,8 s puis 1,6 s d'attente) : le RPC Solana saturé ne fait plus échouer l'affichage du solde. */
+async function getJsonRetry<T>(url: string): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(url, { cache: "no-store" });
+      if (r.ok) return (await r.json()) as T;
+      if (r.status < 500 || i >= 2) throw new Error(`HTTP ${r.status}`);
+    } catch (e) { if (i >= 2) throw e; }
+    await new Promise((res) => setTimeout(res, 800 * 2 ** i));
+  }
+}
+
 /** Solde brut de la monnaie de paire (DOGE par défaut). */
 async function dogeRaw(wallet: string, mint: string = DOGE_MINT): Promise<number> {
   const r = await fetch(`/api/solana/balance?wallet=${wallet}&mint=${mint}`, { cache: "no-store" });
@@ -180,34 +192,37 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
       setSolBalance(null); setTokBalance(null); setQuoteBalance(null); return;
     }
 
-    // SOL balance — always needed for TX fees
-    fetch(`/api/solana/balance?wallet=${walletAddress}`)
-      .then(r => r.ok ? r.json() : null)
-      .then((d: { lamports: number } | null) => setSolBalance(d?.lamports ?? null))
+    // SOL balance — always needed for TX fees (3 essais avant d'abandonner)
+    getJsonRetry<{ lamports: number }>(`/api/solana/balance?wallet=${walletAddress}`)
+      .then((d) => setSolBalance(d.lamports))
       .catch(() => setSolBalance(null));
 
     // Base token balance
-    fetch(`/api/solana/balance?wallet=${walletAddress}&mint=${mintAddress}`)
-      .then(r => r.ok ? r.json() : null)
-      .then((d: { raw: number; decimals: number } | null) => {
-        setTokBalance(d?.raw ?? 0);
-        if (d?.decimals != null) setTokDecimals(d.decimals);
+    getJsonRetry<{ raw: number; decimals: number }>(`/api/solana/balance?wallet=${walletAddress}&mint=${mintAddress}`)
+      .then((d) => {
+        setTokBalance(d.raw);
+        if (d.raw > 0 && d.decimals != null) setTokDecimals(d.decimals);
       })
       .catch(() => setTokBalance(null));
 
     // xStock quote token balance (Token-2022)
     if (isXStock && quoteMintAddress) {
-      fetch(`/api/solana/balance?wallet=${walletAddress}&mint=${quoteMintAddress}`)
-        .then(r => r.ok ? r.json() : null)
-        .then((d: { raw: number; decimals: number } | null) => {
-          setQuoteBalance(d?.raw ?? 0);
-          if (d?.decimals != null) setQuoteDecimals(d.decimals);
+      getJsonRetry<{ raw: number; decimals: number }>(`/api/solana/balance?wallet=${walletAddress}&mint=${quoteMintAddress}`)
+        .then((d) => {
+          setQuoteBalance(d.raw);
+          if (d.raw > 0 && d.decimals != null) setQuoteDecimals(d.decimals);
         })
         .catch(() => setQuoteBalance(null));
     }
   }, [walletAddress, mintAddress, isXStock, quoteMintAddress]);
 
-  useEffect(() => { fetchBalances(); }, [fetchBalances]);
+  // Soldes lus tout de suite, puis toutes les 20 s tant que la page est visible (un dépôt de SOL apparaît sans recharger)
+  useEffect(() => {
+    fetchBalances();
+    if (!walletAddress) return;
+    const id = setInterval(() => { if (document.visibilityState === "visible") fetchBalances(); }, 20_000);
+    return () => clearInterval(id);
+  }, [walletAddress, fetchBalances]);
 
   // ── Pool progress ────────────────────────────────────────────────────────────
 
