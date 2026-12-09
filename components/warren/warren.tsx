@@ -162,7 +162,6 @@ export function WarrenCard({ wallet }: { wallet: string }) {
     return () => window.removeEventListener("warren-sent", f);
   }, [reload]);
   if (!isSol(wallet) || !h) return null;
-  if (!h.amount && !h.received && !h.sent && !h.cashback?.pendingUsd && !h.cashback?.paidWarren) return null;
   const pct = (h.amount / WARREN_SUPPLY) * 100;
   return (
     <div className="wc-card wc-warren wc-static mt-3 !relative">
@@ -199,12 +198,12 @@ export function WarrenCardButton({ wallet }: { wallet: string }) {
   const { tr } = useT();
   const { h } = useWarrenHolding(wallet);
   const [open, setOpen] = useState(false);
-  if (!isSol(wallet) || !h) return null;
-  if (!h.amount && !h.received && !h.sent && !h.cashback?.pendingUsd && !h.cashback?.paidWarren) return null;
+  // Toujours affiché sur un wallet Solana, même à 0 ; le chiffre arrive quand le solde est lu
+  if (!isSol(wallet)) return null;
   return (
     <>
       <button onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 rounded-full bg-muted py-1 pl-1 pr-3 text-[13px] font-bold text-foreground">
-        <WarrenLogo size={22} /><span className="num">{fmtW(h.amount)}</span>
+        <WarrenLogo size={22} /><span className="num">{h ? fmtW(h.amount) : "0"}</span>
       </button>
       {open && createPortal(
         <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-[2px] md:items-center" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
