@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import { BarChart2, Menu, MessageSquare, Trophy } from "lucide-react";
+import { BarChart2, MessageSquare, Search, Trophy, User } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";
@@ -30,7 +30,8 @@ const STEPS: Step[] = [
   { id: "leaderboard", icon: <Trophy className="size-8" strokeWidth={2.2} />, title: T("Climb the leaderboard"), text: T("Every trade and prediction counts. The best earn Omero every week.") },
   { id: "markets", icon: <BarChart2 className="size-8" strokeWidth={2.2} />, title: T("Prediction markets"), text: T("Predict crypto, sports and more. Create your own market and share it.") },
   { id: "create", icon: <PawIcon className="size-8" />, title: T("Create in one tap"), text: T("Post, launch a token, create a market or a squad from the paw.") },
-  { id: "menu", icon: <Menu className="size-8" strokeWidth={2.2} />, title: T("Everything else is here"), text: T("Your wallet, your profile, Packs, Squads, Support OM and settings.") },
+  { id: "search", icon: <Search className="size-8" strokeWidth={2.2} />, title: T("Search everything"), text: T("Find people, tokens, markets and posts.") },
+  { id: "menu", icon: <User className="size-8" strokeWidth={2.2} />, title: T("Everything else is here"), text: T("Your wallet, your profile, Packs, Squads, Support OM and settings.") },
 ];
 
 type Box = { x: number; y: number; w: number; h: number };

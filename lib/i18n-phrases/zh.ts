@@ -3301,5 +3301,7 @@ const p: Record<string, string> = {
   "Your wallet, your profile, Packs, Squads, Support OM and settings.": "你的钱包、个人资料、Packs、Squads、支持 OM 和设置。",
   "Got it": "知道了",
   "Tour": "导览",
+  "Search everything": "搜索一切",
+  "Find people, tokens, markets and posts.": "查找用户、代币、市场和帖子。",
 };
 export default p;

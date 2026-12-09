@@ -3299,5 +3299,7 @@ const p: Record<string, string> = {
   "Your wallet, your profile, Packs, Squads, Support OM and settings.": "Sua carteira, seu perfil, Packs, Squads, Apoiar a OM e configurações.",
   "Got it": "Entendi",
   "Tour": "Tour",
+  "Search everything": "Pesquise tudo",
+  "Find people, tokens, markets and posts.": "Encontre pessoas, tokens, mercados e posts.",
 };
 export default p;

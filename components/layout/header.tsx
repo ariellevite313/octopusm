@@ -81,7 +81,6 @@ export function Header() {
             <Link href="/discover" aria-label="OM Store" title="OM Store" className="flex size-9 shrink-0 items-center justify-center text-foreground transition-transform active:scale-95">
               <StoreIcon className="size-[19px]" />
             </Link>
-            <SearchButton />
           </div>
           <Link href="/" className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2.5 text-[17px] font-bold tracking-tight text-foreground md:static md:translate-x-0 lg:invisible">
             <BrandLogo size={32} />
@@ -131,7 +130,7 @@ export function Header() {
             {/* Icône NFT retirée pour le moment */}
             <WalletButton />
             {/* Photo de profil à la place des 3 barres : elle ouvre le menu */}
-            <button onClick={() => setOpen(true)} aria-label={tr("Open navigation menu")} className="relative flex size-10 items-center justify-center text-foreground transition-transform active:scale-95">
+            <button data-tour="menu" onClick={() => setOpen(true)} aria-label={tr("Open navigation menu")} className="relative flex size-10 items-center justify-center text-foreground transition-transform active:scale-95">
               {isAuthenticated && me?.avatar_src ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={me.avatar_src} alt="" className="size-[34px] rounded-full object-cover" />

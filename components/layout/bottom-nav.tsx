@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart2, Menu, MessageSquare, Trophy } from "lucide-react";
+import { BarChart2, MessageSquare, Search, Trophy } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/providers/auth-provider";
 import { getWalletProfile } from "@/services/wallet-service";
@@ -115,15 +115,10 @@ export function BottomNav() {
           );
         })}
       </div>
-      <button data-tour="menu" onClick={() => window.dispatchEvent(new CustomEvent("open-main-menu"))} aria-label={tr("Menu")}
+      {/* Recherche dans le bouton rond (le menu s'ouvre depuis la photo de profil en haut) */}
+      <button data-tour="search" onClick={() => window.dispatchEvent(new CustomEvent("open-search"))} aria-label={tr("Search")}
         className="nav-pill relative flex size-[68px] shrink-0 items-center justify-center rounded-full text-foreground">
-        {isAuthenticated && walletAddress && me?.avatar_src ? (
-          <span className="relative">
-            <Menu className="size-[26px]" strokeWidth={1.9} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={me.avatar_src} alt="" className="absolute -bottom-2.5 -right-3 size-[18px] rounded-full object-cover ring-2 ring-background" />
-          </span>
-        ) : <Menu className="size-[26px]" strokeWidth={1.9} />}
+        <Search className="size-[26px]" strokeWidth={1.9} />
       </button>
     </nav>
   );
