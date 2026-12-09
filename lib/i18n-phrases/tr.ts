@@ -3277,5 +3277,14 @@ const p: Record<string, string> = {
   "Mutual": "Karşılıklı",
   "Nobody here yet.": "Henüz kimse yok.",
   "sent you {n} $WARREN": "sana {n} $WARREN gönderdi",
+  "Support omdot.fun": "omdot.fun'u destekle",
+  "Donate $WARREN to help OM grow. Everything goes straight to the omdot.fun wallet.": "OM'un büyümesine yardım etmek için $WARREN bağışla. Hepsi doğrudan omdot.fun cüzdanına gider.",
+  "Donations": "Bağışlar",
+  "{n} supporters": "{n} destekçi",
+  "Donate $WARREN": "$WARREN bağışla",
+  "Sent from your wallet, on Solana. OM never holds your keys.": "Cüzdanından, Solana üzerinde gönderilir. OM anahtarlarını asla tutmaz.",
+  "Top supporters": "En iyi destekçiler",
+  "Be the first to support omdot.fun.": "omdot.fun'u ilk destekleyen sen ol.",
+  "Support OM": "OM'u destekle",
 };
 export default p;

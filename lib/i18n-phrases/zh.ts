@@ -3279,5 +3279,14 @@ const p: Record<string, string> = {
   "Mutual": "互相关注",
   "Nobody here yet.": "这里还没有人。",
   "sent you {n} $WARREN": "给你发送了 {n} $WARREN",
+  "Support omdot.fun": "支持 omdot.fun",
+  "Donate $WARREN to help OM grow. Everything goes straight to the omdot.fun wallet.": "捐赠 $WARREN 帮助 OM 成长。全部直接进入 omdot.fun 钱包。",
+  "Donations": "捐赠",
+  "{n} supporters": "{n} 位支持者",
+  "Donate $WARREN": "捐赠 $WARREN",
+  "Sent from your wallet, on Solana. OM never holds your keys.": "从你的钱包在 Solana 上发送。OM 从不持有你的密钥。",
+  "Top supporters": "最佳支持者",
+  "Be the first to support omdot.fun.": "成为第一个支持 omdot.fun 的人。",
+  "Support OM": "支持 OM",
 };
 export default p;

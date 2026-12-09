@@ -7,7 +7,7 @@ import { BrandLogo } from "@/components/shared/brand-logo";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { PanelLeft, Users, LayoutGrid, Trophy, BarChart2, User, MessageSquare, Radio, Plug, Bot, Headset, Plus, Wallet, Coins, HelpCircle, BookOpen, ShieldCheck, Lock, Archive, MoreHorizontal, ExternalLink, PenLine, Rocket, Award, CandlestickChart, Megaphone, Shield, Compass, Gem, Palette, Code2 , Package, Flag } from "lucide-react";
+import { PanelLeft, Users, LayoutGrid, Trophy, BarChart2, User, MessageSquare, Radio, Plug, Bot, Headset, Plus, Wallet, Coins, HelpCircle, BookOpen, ShieldCheck, Lock, Archive, MoreHorizontal, ExternalLink, PenLine, Rocket, Award, CandlestickChart, Megaphone, Shield, Compass, Gem, Palette, Code2 , Package, Flag, HeartHandshake } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { JanusIcon } from "@/components/janus/janus-icon";
 import { LanguageSelectRail } from "@/components/shared/language-select";
@@ -36,6 +36,7 @@ function items(pathname: string) {
     { href: "/janus",                  label: T("Janus"),       icon: JanusIcon,  match: (p: string) => p.startsWith("/janus") },
     { href: "/squads",                 label: T("Squads"),      icon: Flag,       match: (p: string) => p.startsWith("/squads") },
     { href: "/packs",                  label: T("Packs"),       icon: Package,    match: (p: string) => p.startsWith("/packs") },
+    { href: "/support",                label: T("Support OM"),  icon: HeartHandshake, match: (p: string) => p.startsWith("/support") },
     { href: "/nft",                    label: T("NFT"),         icon: Gem,        match: (p: string) => p.startsWith("/nft"), disabled: true },
     { href: "/studio",                 label: T("Studio"),      icon: Palette,    match: (p: string) => p.startsWith("/studio") },
     { href: "/ambassadors",            label: T("Ambassadors"), icon: Megaphone,      match: (p: string) => p.startsWith("/ambassadors") },

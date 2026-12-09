@@ -35,11 +35,11 @@ function useWarrenHolding(wallet: string | null) {
 }
 
 /** Fenêtre de pourboire en $WARREN (envoi direct de wallet à wallet, OM ne prend rien). */
-export function WarrenTipSheet({ to, name, postId, onClose }: { to: string; name: string; postId?: string; onClose: () => void }) {
+export function WarrenTipSheet({ to, name, postId, initial, onClose }: { to: string; name: string; postId?: string; initial?: number; onClose: () => void }) {
   const { tr } = useT();
   const { walletAddress, walletType } = useAuth();
   const { h: mine } = useWarrenHolding(walletAddress);
-  const [amount, setAmount] = useState<number>(WARREN_TIP_AMOUNTS[0]);
+  const [amount, setAmount] = useState<number>(initial ?? WARREN_TIP_AMOUNTS[0]);
   const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);

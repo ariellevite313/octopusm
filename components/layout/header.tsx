@@ -26,6 +26,7 @@ const NAV_LINKS = [
   { href: "/janus",                   label: T("Janus"),       badge: undefined, disabled: false },
   { href: "/squads",                  label: T("Squads"),      badge: undefined, disabled: false },
   { href: "/packs",                   label: T("Packs"),       badge: undefined, disabled: false },
+  { href: "/support",                 label: T("Support OM"),  badge: undefined, disabled: false },
   { href: "/nft",                     label: T("NFT"),         badge: undefined, disabled: true },
   { href: "/studio",                  label: T("Studio"),      badge: undefined, disabled: false },
   { href: "/ambassadors",             label: T("Ambassadors"), badge: undefined, disabled: false },
