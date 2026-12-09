@@ -100,7 +100,7 @@ export function WarrenTipSheet({ to, name, postId, onClose }: { to: string; name
               {WARREN_TIP_AMOUNTS.map((a) => (
                 <button key={a} onClick={() => { setAmount(a); setCustom(""); }}
                   className={`num h-12 rounded-2xl text-[15px] font-bold transition-colors ${!custom && amount === a ? "bg-foreground text-background" : "border border-border text-foreground hover:bg-muted"}`}>
-                  {fmtW(a)}
+                  {a >= 1000 ? `${a / 1000}K` : a}
                 </button>
               ))}
             </div>
