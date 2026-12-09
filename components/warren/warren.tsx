@@ -23,7 +23,7 @@ export function WarrenLogo({ size = 20, className = "" }: { size?: number; class
   return <img src="/warren.png" alt="WARREN" width={size} height={size} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
 }
 
-type Holding = { amount: number; usd: number | null; price: number | null; received: number; sent: number; known?: boolean };
+type Holding = { amount: number; usd: number | null; price: number | null; received: number; sent: number; known?: boolean; cashback?: { pendingUsd: number; pendingVolume: number; paidWarren: number } };
 function useWarrenHolding(wallet: string | null) {
   const [h, setH] = useState<Holding | null>(null);
   const load = useCallback(() => {
@@ -157,7 +157,7 @@ export function WarrenCard({ wallet }: { wallet: string }) {
     return () => window.removeEventListener("warren-sent", f);
   }, [reload]);
   if (!isSol(wallet) || !h) return null;
-  if (!h.amount && !h.received && !h.sent) return null;
+  if (!h.amount && !h.received && !h.sent && !h.cashback?.pendingUsd && !h.cashback?.paidWarren) return null;
   const pct = (h.amount / WARREN_SUPPLY) * 100;
   return (
     <div className="wc-card wc-warren mt-3 !relative">
@@ -180,6 +180,9 @@ export function WarrenCard({ wallet }: { wallet: string }) {
         <div className="text-right text-[11px] font-semibold leading-tight">
           <p>{pct >= 0.01 ? pct.toFixed(2) : pct > 0 ? "<0.01" : "0"}% {tr("of supply")}</p>
           <p className="opacity-80">{tr("Tips received")} <span className="num font-bold">{fmtW(h.received)}</span></p>
+          {!!(h.cashback?.paidWarren || h.cashback?.pendingUsd) && (
+            <p className="opacity-80">{tr("Cashback")} <span className="num font-bold">{fmtW(h.cashback!.paidWarren)}</span>{h.cashback!.pendingUsd > 0 && <span className="num"> · +${h.cashback!.pendingUsd.toFixed(2)}</span>}</p>
+          )}
         </div>
       </div>
     </div>

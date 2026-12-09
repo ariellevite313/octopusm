@@ -3313,5 +3313,11 @@ const p: Record<string, string> = {
   "0% fee, wallet to wallet": "0 % комиссии, с кошелька на кошелёк",
   "Super tip in $WARREN": "Супер-чаевые в $WARREN",
   "Tip the creators you love in $WARREN, straight to their wallet. OM takes nothing.": "Давайте чаевые в $WARREN любимым авторам прямо на их кошелёк. OM ничего не берёт.",
+  "Cashback": "Кэшбэк",
+  "Cashback: you received {n} $WARREN for your trading": "Кэшбэк: вы получили {n} $WARREN за трейдинг",
+  "10% of fees back in $WARREN": "10 % комиссий обратно в $WARREN",
+  "Cashback in $WARREN on your trading": "Кэшбэк в $WARREN за трейдинг",
+  "Every trade on OM gives you back 10% of the fees in $WARREN, sent to your Warren card automatically after $100 traded.": "Каждая сделка на OM возвращает 10 % комиссий в $WARREN — автоматически на вашу карту Warren после $100 оборота.",
+  "Trade now": "Торговать",
 };
 export default p;

@@ -35,6 +35,18 @@ function Cover({ href, live }: { href: string; live: string }) {
       <Big sub={live}>10%</Big>
     </>
   );
+  if (href.includes("cashback=warren")) return (
+    <>
+      <div className="wc-warren absolute inset-x-3 top-[8%] h-[40%] rotate-[6deg] overflow-hidden rounded-[18px] p-3.5 shadow-[0_24px_50px_rgba(0,0,0,.55)] story-float2">
+        <Img src="/warren.png" className="-bottom-10 -right-8 size-36 opacity-25 rotate-[-12deg]" />
+        <span className="relative flex items-center gap-1.5 text-[14px] font-bold"><Img src="/warren.png" className="!static size-5" />Warren · Cashback</span>
+        <p className="num absolute bottom-3.5 left-3.5 text-[26px] font-extrabold leading-none">+10%</p>
+      </div>
+      <Img src="/warren.png" className="left-[8%] top-[52%] h-12 -rotate-12 story-float" />
+      <Img src="/warren.png" className="right-[10%] top-[50%] h-16 rotate-12 story-float2" />
+      <Big sub={live}>10%</Big>
+    </>
+  );
   if (href.includes("tip=warren")) return (
     <>
       {/* La carte Warren du profil, inclinée, comme une carte bancaire */}

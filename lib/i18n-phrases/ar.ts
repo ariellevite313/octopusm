@@ -3315,5 +3315,11 @@ const p: Record<string, string> = {
   "0% fee, wallet to wallet": "رسوم 0%، من محفظة إلى محفظة",
   "Super tip in $WARREN": "إكرامية فائقة بـ $WARREN",
   "Tip the creators you love in $WARREN, straight to their wallet. OM takes nothing.": "أرسل إكراميات بـ $WARREN لصنّاع المحتوى الذين تحبهم مباشرة إلى محافظهم. لا تأخذ OM شيئًا.",
+  "Cashback": "استرداد نقدي",
+  "Cashback: you received {n} $WARREN for your trading": "استرداد نقدي: حصلت على {n} $WARREN مقابل تداولك",
+  "10% of fees back in $WARREN": "استرداد 10% من الرسوم بـ $WARREN",
+  "Cashback in $WARREN on your trading": "استرداد نقدي بـ $WARREN على تداولك",
+  "Every trade on OM gives you back 10% of the fees in $WARREN, sent to your Warren card automatically after $100 traded.": "كل صفقة على OM تعيد لك 10% من الرسوم بـ $WARREN، تُرسل تلقائيًا إلى بطاقة Warren بعد تداول 100 دولار.",
+  "Trade now": "تداول الآن",
 };
 export default p;

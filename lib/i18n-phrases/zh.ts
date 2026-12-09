@@ -3315,5 +3315,11 @@ const p: Record<string, string> = {
   "0% fee, wallet to wallet": "0% 手续费，钱包直达钱包",
   "Super tip in $WARREN": "$WARREN 超级打赏",
   "Tip the creators you love in $WARREN, straight to their wallet. OM takes nothing.": "用 $WARREN 打赏你喜欢的创作者，直接到他们的钱包。OM 不收取任何费用。",
+  "Cashback": "返现",
+  "Cashback: you received {n} $WARREN for your trading": "返现：你的交易获得了 {n} $WARREN",
+  "10% of fees back in $WARREN": "10% 手续费以 $WARREN 返还",
+  "Cashback in $WARREN on your trading": "交易返现 $WARREN",
+  "Every trade on OM gives you back 10% of the fees in $WARREN, sent to your Warren card automatically after $100 traded.": "在 OM 的每笔交易都会以 $WARREN 返还 10% 手续费，交易满 100 美元后自动发到你的 Warren 卡。",
+  "Trade now": "立即交易",
 };
 export default p;
