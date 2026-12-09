@@ -141,31 +141,31 @@ export function WhoToFollowInline() {
     const r = await fetch("/api/follow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wallet: w }) }).catch(() => null);
     if (!r?.ok) setFollowed((m) => ({ ...m, [w]: !m[w] }));
   }
+  // Suggestions façon Threads : cartes pleines, grande photo, bouton Suivre plein
   return (
-    <section className="border-t border-border py-4 xl:hidden">
-      <h2 className="px-4 pb-3 text-[20px] font-extrabold tracking-tight">{tr("Suggestions")}</h2>
-      <div className="flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <section className="border-t border-border pb-5 pt-4 xl:hidden">
+      <h2 className="px-4 pb-3 text-[17px] font-semibold text-muted-foreground">{tr("Suggestions for you")}</h2>
+      <div className="flex gap-2.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {list.map((u) => {
           const name = u.name ?? u.username ?? shortAddress(u.wallet);
           const on = !!followed[u.wallet];
           return (
-            <div key={u.wallet} className="relative flex w-[160px] shrink-0 flex-col items-center rounded-2xl border border-border px-3 pb-3 pt-5">
-              <button onClick={() => setHidden((m) => ({ ...m, [u.wallet]: true }))} aria-label={tr("Hide")} className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted">
-                <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            <div key={u.wallet} className="relative flex w-[180px] shrink-0 flex-col items-center rounded-[22px] bg-card px-4 pb-4 pt-5 ring-1 ring-border/60">
+              <button onClick={() => setHidden((m) => ({ ...m, [u.wallet]: true }))} aria-label={tr("Hide")} className="absolute right-2.5 top-2.5 flex size-6 items-center justify-center text-muted-foreground hover:text-foreground">
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
               </button>
               <Link href={`/profile/${u.wallet}`} className="flex w-full flex-col items-center text-center">
-                <Pic src={u.avatar} name={name} size={72} />
-                <span className="mt-3 block w-full truncate text-[15px] font-bold">{name}</span>
-                <span className="block w-full truncate text-[13px] text-muted-foreground">{u.username ? `@${u.username}` : shortAddress(u.wallet)}</span>
+                <Pic src={u.avatar} name={name} size={92} />
+                <span className="mt-3 block w-full truncate text-[16px] font-semibold">{name}</span>
+                <span className="mt-0.5 block w-full truncate text-[14px] text-muted-foreground">{u.username ?? shortAddress(u.wallet)}</span>
               </Link>
-              <button onClick={() => follow(u.wallet)} className={`mt-3 h-9 w-full rounded-full text-[14px] font-bold ${on ? "border border-border text-foreground" : "bg-foreground text-background"}`}>
+              <button onClick={() => follow(u.wallet)} className={`mt-4 h-10 w-full rounded-xl text-[15px] font-semibold ${on ? "border border-border text-foreground" : "bg-foreground text-background"}`}>
                 {on ? tr("btn:Following") : tr("Follow")}
               </button>
             </div>
           );
         })}
       </div>
-      <Link href="/leaderboard" className="mt-3 block px-4 text-[15px] font-semibold text-primary">{tr("See more")}</Link>
     </section>
   );
 }

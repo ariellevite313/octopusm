@@ -98,7 +98,7 @@ export function BottomNav() {
   const activeIdx = profileActive ? n - 1 : NAV[section].findIndex((it) => it.active(pathname));
 
   return (
-    <nav ref={navRef} className="fixed inset-x-4 bottom-4 z-40 flex gap-1 p-1.5 md:hidden nav-pill" style={{ marginBottom: android ? "0px" : "env(safe-area-inset-bottom, 0px)" }}>
+    <nav ref={navRef} className="chrome-bottom fixed inset-x-4 bottom-4 z-40 flex gap-1 p-1.5 md:hidden nav-pill" style={{ marginBottom: android ? "0px" : "env(safe-area-inset-bottom, 0px)" }}>
       {activeIdx >= 0 && (
         <span aria-hidden className="nav-pill-active pointer-events-none absolute bottom-1.5 top-1.5 rounded-full transition-transform duration-[420ms]"
           style={{ left: 6, width: `calc((100% - 12px - ${(n - 1) * 4}px) / ${n})`, transform: `translateX(calc(${activeIdx} * (100% + 4px)))`, transitionTimingFunction: "cubic-bezier(.2,.9,.3,1.12)" }} />

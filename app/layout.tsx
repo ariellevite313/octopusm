@@ -13,6 +13,7 @@ import { ChillLauncher } from "@/components/social/chill-launcher";
 import { ComposeLauncher } from "@/components/social/compose-launcher";
 import { RefCapture } from "@/components/layout/ref-capture";
 import { RootBottomNav } from "@/components/layout/root-bottom-nav";
+import { ScrollChrome } from "@/components/layout/scroll-chrome";
 import { SearchOverlay } from "@/components/social/search-overlay";
 import { DesktopSidebar } from "@/components/desktop/desktop-sidebar";
 import { getDistinctCategories } from "@/services/prediction-service";
@@ -92,6 +93,7 @@ export default async function RootLayout({
             <main className="flex-1 pb-28 md:pb-0">{children}</main>
             <div className="hidden md:block"><Footer /></div>
             <RootBottomNav />
+            <ScrollChrome />
             <SearchOverlay />
           </div>
           </div>

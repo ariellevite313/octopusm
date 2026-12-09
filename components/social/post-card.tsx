@@ -5,8 +5,9 @@ import { avatarOr } from "@/lib/default-avatar";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Download, EyeOff, Flag, Heart, MessageCircle, MoreVertical, Eye, Send, Trash2, Repeat2, Quote, Pin, Users,
+  Download, EyeOff, Flag, MessageCircle, MoreHorizontal, Plus, Send, Trash2, Repeat2, Quote, Pin, Users,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { ComposeModal } from "./compose-modal";
 import { QuotedCard } from "./quoted-card";
 import { toast } from "sonner";
@@ -23,7 +24,6 @@ import { LivePrice, TickerPills } from "./live-price";
 import { cashtagsOf } from "@/lib/social/live-price";
 import { MARKET_URL_RE, X_STATUS_RE, extractXStatus } from "@/lib/social/rich";
 import { XCard } from "./x-card";
-import { PostReplies } from "./post-replies";
 import { useContentTranslation } from "./translate-toggle";
 import { ShareSheet, POST_PERKS } from "@/components/shared/share-sheet";
 import { OmeroHeadIcon } from "@/components/shared/omero-head-icon";
@@ -38,9 +38,18 @@ import { compactCount } from "@/lib/social/tips";
 import { ArticleCard } from "./article-card";
 import { BagCard } from "./chill";
 import { ProfileHoverCard } from "./profile-hover-card";
-import { Mirage } from "@/components/shared/mirage";
 
-function ago(iso: string, tr: (s: string, v?: Record<string, string | number>) => string) {
+/** Temps court façon Threads : « 25 min », « 16 h », « 2 j » (selon la langue). */
+export function shortAgo(iso: string, tr: (s: string, v?: Record<string, string | number>) => string) {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return tr("now");
+  if (s < 3600) return tr("{n}min", { n: Math.floor(s / 60) });
+  if (s < 86400) return tr("{n}h", { n: Math.floor(s / 3600) });
+  if (s < 7 * 86400) return tr("{n}d", { n: Math.floor(s / 86400) });
+  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+export function ago(iso: string, tr: (s: string, v?: Record<string, string | number>) => string) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
   if (s < 60) return tr("just now");
   if (s < 3600) return tr("{n}m ago", { n: Math.floor(s / 60) });
@@ -109,42 +118,30 @@ function PostText({ postId, body: original, mentions, hideUrl }: { postId: strin
   );
 }
 
-function Media({
-  post, children,
-}: { post: FeedPost; children: React.ReactNode }) {
-  const two = post.images.length > 1;
-  return (
-    <div className="relative overflow-hidden rounded-[26px] bg-muted">
-      {/* Fond flou fait de l'image elle-même */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={post.images[0]} alt="" aria-hidden className="absolute inset-0 size-full scale-125 object-cover opacity-90 blur-2xl" />
-      {two ? (
-        <div className="relative grid grid-cols-2 gap-[3px]">
-          {post.images.map((u) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={u} src={u} alt="" className="aspect-square w-full object-cover" loading="lazy" />
-          ))}
-        </div>
-      ) : (
+/** Médias façon Threads : une image entière aux coins arrondis, plusieurs images en rangée qui défile à l'horizontale. */
+function Media({ post, full = false }: { post: FeedPost; full?: boolean }) {
+  if (post.images.length > 1) return (
+    <div className={`flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${full ? "-mx-4 px-4" : "-mr-4 pr-4"}`} onClick={(e) => e.stopPropagation()}>
+      {post.images.map((u) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={post.images[0]} alt="" className="relative mx-auto block max-h-[460px] w-full object-contain" loading="lazy" />
-      )}
-      {children}
+        <img key={u} src={u} alt="" loading="lazy" className="h-[300px] w-auto max-w-[78%] shrink-0 rounded-2xl border border-border/50 bg-muted object-cover" />
+      ))}
     </div>
   );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={post.images[0]} alt="" loading="lazy" className="block max-h-[520px] w-auto max-w-full rounded-2xl border border-border/50 bg-muted object-cover" />;
 }
 
 /**
  * `bar` : seulement la barre d'actions, fixée en bas (page d'un article) ; `onComments` y remplace l'ouverture
  * des réponses sous la carte.
  */
-export function PostCard({ post: initial, onRemoved, bar = false, onComments, hideCommunity = false }: { post: FeedPost; onRemoved?: (id: string) => void; bar?: boolean; onComments?: () => void; hideCommunity?: boolean }) {
+export function PostCard({ post: initial, onRemoved, bar = false, onComments, hideCommunity = false, detail = false }: { post: FeedPost; onRemoved?: (id: string) => void; bar?: boolean; onComments?: () => void; hideCommunity?: boolean; detail?: boolean }) {
   const { tr } = useT();
+  const router = useRouter();
   const { isAuthenticated } = useAuth();
   const [post, setPost] = useState(initial);
   const [menu, setMenu] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [showReplies, setShowReplies] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [repostMenu, setRepostMenu] = useState(false);
   const [quoting, setQuoting] = useState(false);
@@ -228,7 +225,6 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
 
   async function saveImages() {
     setMenu(false);
-    setBusy(true);
     try {
       for (const [i, u] of post.images.entries()) {
         const blob = await (await fetch(u)).blob();
@@ -239,7 +235,6 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
         URL.revokeObjectURL(a.href);
       }
     } catch { toast.error(tr("Could not save the image")); }
-    setBusy(false);
   }
 
   async function hide() {
@@ -270,7 +265,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
   }
 
   const menuItems = (
-    <div className="absolute right-3 top-12 z-20 w-52 overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-xl">
+    <div className="absolute right-0 top-9 z-20 w-52 overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-xl">
       {post.images.length > 0 && (
         <button onClick={saveImages} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">
           <Download className="size-[18px]" />{tr("Save image")}
@@ -300,31 +295,34 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
 
   const count = (n: number, onClick?: () => void) => n > 0 && (
     onClick
-      ? <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} aria-label={tr("Post activity")} className="num -mx-1 whitespace-nowrap rounded-md px-1 py-1 text-[13px] font-semibold hover:underline">{compactCount(n)}</button>
-      : <span className="num whitespace-nowrap text-[13px] font-semibold">{compactCount(n)}</span>
+      ? <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} aria-label={tr("Post activity")} className="num -mx-1 whitespace-nowrap rounded-md px-1 py-1 text-[14px] hover:underline">{compactCount(n)}</button>
+      : <span className="num whitespace-nowrap text-[14px]">{compactCount(n)}</span>
   );
+  // Fil : la bulle ouvre la page du post (le Thread) ; page d'un article : `onComments`
+  const openThread = () => (onComments ? onComments() : detail ? window.dispatchEvent(new CustomEvent("thread-reply-focus")) : router.push(`/post/${post.id}`));
 
+  // Barre d'actions façon Threads : icônes fines et compteurs, le tip Omero en premier
   const actions = (
     <>
       <span className="flex shrink-0 items-center gap-1 text-foreground">
         <button onClick={openTip} aria-label={tr("Send OMERO")} className="flex items-center">
-          <OmeroHeadIcon filled={post.tipped_by_me} className="size-[24px]" />
+          <OmeroHeadIcon filled={post.tipped_by_me} className="size-[22px]" />
         </button>
         {count(post.tip_total ?? 0, () => setSupporters("tips"))}
       </span>
-      <span className="flex shrink-0 items-center gap-1">
+      <span className="flex shrink-0 items-center gap-1 text-foreground">
         <button onClick={like} aria-label={tr("Like")} className="flex items-center">
-          <BurstHeart liked={!!post.liked_by_me} size={24} className="text-foreground" />
+          <BurstHeart liked={!!post.liked_by_me} size={22} className="text-foreground" />
         </button>
         {count(post.like_count, () => setSupporters("likes"))}
       </span>
-      <button onClick={() => (onComments ? onComments() : setShowReplies((v) => !v))} aria-label={tr("Replies")} className="flex shrink-0 items-center gap-1 text-foreground">
-        <MessageCircle className="size-[23px]" strokeWidth={1.9} />
+      <button onClick={openThread} aria-label={tr("Replies")} className="flex shrink-0 items-center gap-1 text-foreground">
+        <MessageCircle className="size-[21px] -scale-x-100" strokeWidth={1.7} />
         {count(post.reply_count)}
       </button>
       <div className="relative shrink-0">
         <button onClick={() => setRepostMenu((v) => !v)} aria-label={tr("Repost")} className={`flex items-center gap-1 ${post.reposted_by_me ? "text-up" : "text-foreground"}`}>
-          <Repeat2 className="size-[23px]" strokeWidth={post.reposted_by_me ? 2.4 : 1.9} />
+          <Repeat2 className="size-[22px]" strokeWidth={post.reposted_by_me ? 2.3 : 1.7} />
           {count(post.repost_count)}
         </button>
         {repostMenu && (
@@ -338,7 +336,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
           </div>
         )}
       </div>
-      <button onClick={share} aria-label={tr("Share")} className="shrink-0 text-foreground"><Send className="size-[22px]" strokeWidth={1.9} /></button>
+      <button onClick={share} aria-label={tr("Share")} className="shrink-0 text-foreground"><Send className="size-[20px]" strokeWidth={1.7} /></button>
     </>
   );
 
@@ -380,13 +378,45 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
     );
   }
 
-  return (
-    <article ref={root} className="px-4 py-5">
+  const avatar = (size: number) => (
+    <ProfileHoverCard wallet={post.author} className="shrink-0"><Link href={`/profile/${post.author}`} onClick={(e) => e.stopPropagation()} className="block">{borderOf(post.author_border)
+      // Bordure gagnée en tradant sur OM
+      ? <TradeBorderWrap id={post.author_border} size={size}><Avatar src={post.author_avatar} name={name} size={size} /></TradeBorderWrap>
+      : animOf(post.author_anim) || post.author_crown
+      // Animation d'avatar choisie sur le profil (et couronne royale), aussi dans le fil
+      ? <ProfileAnim anim={animOf(post.author_anim)?.id ?? null} crown={!!post.author_crown} size={size}><Avatar src={post.author_avatar} name={name} size={size} /></ProfileAnim>
+      : post.author_frame ? <FrameWrap frame={post.author_frame} small><Avatar src={post.author_avatar} name={name} size={size} /></FrameWrap> : <Avatar src={post.author_avatar} name={name} size={size} />}</Link></ProfileHoverCard>
+  );
+  // « + » sur l'avatar : suivre l'auteur en un geste (comme Threads)
+  const followDot = !post.mine && !post.following_author && (
+    <button onClick={(e) => { e.stopPropagation(); void follow(); }} aria-label={tr("Follow")}
+      className="absolute -bottom-0.5 -right-0.5 z-10 flex size-[20px] items-center justify-center rounded-full border-2 border-background bg-foreground text-background">
+      <Plus className="size-3" strokeWidth={3.2} />
+    </button>
+  );
+  const nameRow = (
+    <ProfileHoverCard wallet={post.author} className="flex min-w-0">
+      <Link href={`/profile/${post.author}`} onClick={(e) => e.stopPropagation()} className="flex min-w-0 items-center gap-1 text-[15px] font-semibold text-foreground hover:underline">
+        <span className="truncate">{name}</span>
+        <OctoBadge totalOcto={post.author_octo} size={15} />
+      </Link>
+    </ProfileHoverCard>
+  );
+  const more = (
+    <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
+      <button onClick={() => setMenu((v) => !v)} aria-label={tr("More")} className="-mr-1.5 flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted">
+        <MoreHorizontal className="size-5" />
+      </button>
+      {menu && <div onMouseLeave={() => setMenu(false)}>{menuItems}</div>}
+    </div>
+  );
+  const context = (
+    <>
       {post.pinned && (
-        <p className="mb-2 flex items-center gap-2 px-1 text-[13px] font-semibold text-muted-foreground"><Pin className="size-4" />{tr("Pinned by community mods")}</p>
+        <p className="mb-1.5 flex items-center gap-2 text-[13px] font-semibold text-muted-foreground"><Pin className="size-4" />{tr("Pinned by community mods")}</p>
       )}
       {post.community && !hideCommunity && (
-        <Link href={`/c/${post.community.slug}`} className="mb-2 flex items-center gap-2 px-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
+        <Link href={`/c/${post.community.slug}`} onClick={(e) => e.stopPropagation()} className="mb-1.5 flex items-center gap-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
           {post.community.logo_src
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={post.community.logo_src} alt="" className="size-4 rounded-[4px] object-cover" />
@@ -395,98 +425,82 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
         </Link>
       )}
       {post.reposted_by && (
-        <Link href={`/profile/${post.reposted_by.wallet}`} className="mb-2 flex items-center gap-2 px-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
+        <Link href={`/profile/${post.reposted_by.wallet}`} onClick={(e) => e.stopPropagation()} className="mb-1.5 flex items-center gap-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
           <Repeat2 className="size-4" />
           {tr("{name} reposted", { name: post.reposted_by.name ?? shortAddress(post.reposted_by.wallet) })}
         </Link>
       )}
-      {/* Auteur */}
-      <div className="mb-3 flex items-center gap-3 px-1">
-        <ProfileHoverCard wallet={post.author} className="shrink-0"><Link href={`/profile/${post.author}`} className="block">{borderOf(post.author_border)
-          // Bordure gagnée en tradant sur OM
-          ? <TradeBorderWrap id={post.author_border} size={44}><Avatar src={post.author_avatar} name={name} /></TradeBorderWrap>
-          : animOf(post.author_anim) || post.author_crown
-          // Animation d'avatar choisie sur le profil (et couronne royale), aussi dans le fil
-          ? <ProfileAnim anim={animOf(post.author_anim)?.id ?? null} crown={!!post.author_crown} size={44}><Avatar src={post.author_avatar} name={name} /></ProfileAnim>
-          : post.author_frame ? <FrameWrap frame={post.author_frame} small><Avatar src={post.author_avatar} name={name} /></FrameWrap> : <Avatar src={post.author_avatar} name={name} ring />}</Link></ProfileHoverCard>
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <ProfileHoverCard wallet={post.author} className="flex min-w-0">
-              <Link href={`/profile/${post.author}`} className="flex min-w-0 items-center gap-1.5 text-[15px] font-bold text-foreground">
-                <span className="truncate">{name}</span>
-                <OctoBadge totalOcto={post.author_octo} size={16} />
-              </Link>
-            </ProfileHoverCard>
-            <TokenPill token={post.author_token} size={16} />
-          </div>
-          <p className="text-xs text-muted-foreground">{ago(post.created_at, tr)}</p>
-        </div>
-        {!post.mine && (
-          <button
-            onClick={follow}
-            className={`shrink-0 rounded-full border px-3.5 py-1 text-[12px] font-bold ${post.following_author ? "border-border text-muted-foreground" : "border-foreground text-foreground"}`}
-          >
-            {post.following_author ? tr("btn:Following") : tr("Follow")}
-          </button>
-        )}
-        {post.images.length === 0 && (
-          <div className="relative">
-            <button onClick={() => setMenu((v) => !v)} aria-label={tr("More")} className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"><MoreVertical className="size-[18px]" /></button>
-            {menu && <div onMouseLeave={() => setMenu(false)}>{menuItems}</div>}
-          </div>
-        )}
-      </div>
-
+    </>
+  );
+  const content = (
+    <>
       {post.article
-        ? <div className="px-1"><ArticleCard post={post} /></div>
-        : post.body && <PostText postId={post.id} body={post.body} mentions={post.mentions ?? {}} hideUrl={!!post.market} />}
-      {post.bag && <div className="px-1"><BagCard postId={post.id} bag={post.bag} author={post.author} authorName={name} mine={!!post.mine} authorOcto={post.author_octo ?? 0} /></div>}
-      {post.market && <div className="px-1"><MarketCard m={post.market} postId={post.id} /></div>}
-      {post.quoted && <div className="mt-3 px-1"><QuotedCard q={post.quoted} /></div>}
-
-      {/* Image (version « entière ») : l'image n'est jamais recouverte, la barre d'actions s'ajoute dessous */}
-      {post.images.length > 0 && (
-        <div className="mt-3">
-          <Media post={post}>
-            <button
-              onClick={() => setMenu((v) => !v)}
-              aria-label={tr("More")}
-              className="absolute right-3 top-3 z-10 flex size-9 items-center justify-center rounded-full bg-white/80 text-neutral-900 backdrop-blur"
-            >
-              {busy ? <Mirage className="size-[18px]" /> : <MoreVertical className="size-[18px]" strokeWidth={2.6} />}
-            </button>
-            {menu && <div onMouseLeave={() => setMenu(false)}>{menuItems}</div>}
-            {/* Barre : encoche en bas à gauche, avatars + likes en bas à droite */}
-            <div className="relative flex h-[54px] items-stretch">
-              <div className="relative flex min-w-[210px] items-center gap-3.5 whitespace-nowrap rounded-tr-[24px] bg-background pl-3 pr-3">
-                <span aria-hidden className="absolute -top-[24px] left-0 size-[24px] bg-[radial-gradient(circle_at_100%_0,transparent_23.5px,var(--background)_24px)]" />
-                {actions}
-                <span aria-hidden className="absolute -right-[24px] bottom-0 size-[24px] bg-[radial-gradient(circle_at_100%_0,transparent_23.5px,var(--background)_24px)]" />
-              </div>
-              <div className="relative flex flex-1 items-center justify-end pl-6 pr-3">{tippers}</div>
-            </div>
-          </Media>
+        ? <ArticleCard post={post} />
+        : post.body && <div className="-mx-1"><PostText postId={post.id} body={post.body} mentions={post.mentions ?? {}} hideUrl={!!post.market} /></div>}
+      {post.bag && <div onClick={(e) => e.stopPropagation()}><BagCard postId={post.id} bag={post.bag} author={post.author} authorName={name} mine={!!post.mine} authorOcto={post.author_octo ?? 0} /></div>}
+      {post.market && <div onClick={(e) => e.stopPropagation()}><MarketCard m={post.market} postId={post.id} /></div>}
+      {post.quoted && <div className="mt-2.5"><QuotedCard q={post.quoted} /></div>}
+      {post.images.length > 0 && <div className="mt-2.5"><Media post={post} full={detail} /></div>}
+      {(shared || post.ticker || (cashtags.length > 0 && !post.market?.price_ticker && !post.bag)) && (
+        <div onClick={(e) => e.stopPropagation()}>
+          {shared ? (
+            // Token partagé par lien : pris à son adresse exacte (un ticker peut appartenir à plusieurs tokens)
+            <SharedTokenCard mint={shared.mint} chain={shared.chain} />
+          ) : post.ticker ? (
+            <TokenCardView ticker={post.ticker} author={post.author} postId={post.id} />
+          ) : cashtags.length === 1 ? <LivePrice mini symbol={cashtags[0]} /> : <TickerPills symbols={cashtags} />}
         </div>
       )}
+      <div className="mt-2 flex flex-nowrap items-center gap-4 whitespace-nowrap py-1 min-[390px]:gap-5" onClick={(e) => e.stopPropagation()}>{actions}<div className="ml-auto flex shrink-0 pl-1">{tippers}</div></div>
+    </>
+  );
+  // Clic sur le post (hors liens et boutons) : ouvre le Thread
+  const open = (e: React.MouseEvent) => {
+    if (detail) return;
+    const t = e.target as HTMLElement;
+    if (t.closest("a,button,input,textarea,video,[role=button]") || window.getSelection()?.toString()) return;
+    router.push(`/post/${post.id}`);
+  };
 
-      {post.images.length === 0 && (
-        <div className="mt-3 flex flex-nowrap items-center gap-2.5 whitespace-nowrap px-1 min-[390px]:gap-3">{actions}<div className="ml-auto flex shrink-0 pl-1">{tippers}</div></div>
+  return (
+    <article ref={root} onClick={open} className={detail ? "px-4 pb-2 pt-3" : "cursor-pointer px-4 pb-2 pt-3.5"}>
+      {detail ? (
+        <>
+          {context}
+          {/* Page du Thread : l'auteur en haut, le texte et les médias sur toute la largeur */}
+          <div className="mb-2 flex items-center gap-3">
+            <div className="relative shrink-0">{avatar(40)}</div>
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              {nameRow}
+              <TokenPill token={post.author_token} size={15} />
+              <span className="shrink-0 text-[15px] text-muted-foreground">{shortAgo(post.created_at, tr)}</span>
+            </div>
+            {!post.mine && !post.following_author && (
+              <button onClick={follow} className="h-8 shrink-0 rounded-[10px] bg-foreground px-4 text-[14px] font-semibold text-background">{tr("Follow")}</button>
+            )}
+            {more}
+          </div>
+          {content}
+        </>
+      ) : (
+        <>
+          <div className="pl-[52px]">{context}</div>
+          <div className="flex gap-3">
+            <div className="relative h-fit shrink-0">{avatar(40)}{followDot}</div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                {nameRow}
+                <TokenPill token={post.author_token} size={15} />
+                <span className="shrink-0 text-[15px] text-muted-foreground">{shortAgo(post.created_at, tr)}</span>
+                <span className="ml-auto" />
+                {more}
+              </div>
+              {content}
+            </div>
+          </div>
+        </>
       )}
 
-      <div className="mt-2 flex items-center gap-3 px-1 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1"><Eye className="size-3.5" /><span className="num">{post.view_count}</span></span>
-      </div>
-
-      {shared ? (
-        // Token partagé par lien : pris à son adresse exacte (un ticker peut appartenir à plusieurs tokens)
-        <div className="px-1"><SharedTokenCard mint={shared.mint} chain={shared.chain} /></div>
-      ) : post.ticker ? (
-        <div className="px-1"><TokenCardView ticker={post.ticker} author={post.author} postId={post.id} /></div>
-      ) : cashtags.length && !post.market?.price_ticker && !post.bag ? (
-        <div className="px-1">{cashtags.length === 1 ? <LivePrice mini symbol={cashtags[0]} /> : <TickerPills symbols={cashtags} />}</div>
-      ) : null}
-
-      {showReplies && <PostReplies postId={post.id} onCount={(n) => setPost((p) => ({ ...p, reply_count: n }))} />}
       {quoting && (
         <ComposeModal
           quote={{ id: post.id, author: post.author, author_name: post.author_name, author_avatar: post.author_avatar, body: post.body, images: post.images, created_at: post.created_at }}

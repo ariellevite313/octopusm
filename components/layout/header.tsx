@@ -60,7 +60,7 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/95 lg:hidden">
+      <header className="chrome-top sticky top-0 z-50 w-full border-b border-border/60 bg-background/95 lg:hidden">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
           <Link href="/" className="flex items-center gap-2.5 text-[17px] font-bold tracking-tight text-foreground lg:invisible">
             <BrandLogo size={38} />

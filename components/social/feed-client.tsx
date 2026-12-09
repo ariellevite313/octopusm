@@ -104,14 +104,16 @@ export function FeedClient() {
 
   return (
     <div className="mx-auto max-w-xl pb-40">
-      <div className="sticky top-16 z-10 lg:top-0 flex gap-6 border-b border-border bg-background/90 px-4 pt-3 backdrop-blur">
+      {/* Onglets façon Threads : deux moitiés, le trait sous l'onglet actif sur toute sa moitié */}
+      <div className="sticky top-16 z-10 flex border-b border-border bg-background/95 backdrop-blur lg:top-0">
         {([["foryou", tr("For you")], ["following", tr("Following")]] as const).map(([k, label]) => (
           <button
             key={k}
             onClick={() => setTab(k)}
-            className={`border-b-2 pb-2.5 text-base font-bold ${tab === k ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
+            className={`relative flex-1 py-3.5 text-center text-[16px] font-semibold transition-colors ${tab === k ? "text-foreground" : "text-muted-foreground"}`}
           >
             {label}
+            {tab === k && <span aria-hidden className="absolute inset-x-0 -bottom-px h-[1.5px] bg-foreground" />}
           </button>
         ))}
         {fresh.count > 0 && (
@@ -155,7 +157,7 @@ export function FeedClient() {
           {posts.map((p, i) => (
             <div key={p.feed_key ?? p.id}>
               <PostCard post={p} onRemoved={(id) => setPosts((l) => l.filter((x) => x.id !== id))} />
-              {i === 3 && tab === "foryou" && !filtered && <WhoToFollowInline />}
+              {i === 2 && tab === "foryou" && !filtered && <WhoToFollowInline />}
             </div>
           ))}
         </div>
