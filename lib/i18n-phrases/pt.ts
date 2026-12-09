@@ -3321,5 +3321,6 @@ const p: Record<string, string> = {
   "Trade now": "Negociar agora",
   "Your wallet session expired on this browser. Reconnect to continue.": "A sessão da sua carteira expirou neste navegador. Reconecte para continuar.",
   "Reconnect wallet": "Reconectar carteira",
+  "Warren card": "Cartão Warren",
 };
 export default p;

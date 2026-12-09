@@ -13,7 +13,7 @@ import { fmt, shortAddress } from "@/lib/format";
 import { Tr } from "@/lib/i18n";
 import { MemberSince } from "@/components/profile/member-since";
 import { FollowButton, FollowCounts, BannerCamera, ProfileMenu } from "@/components/profile/profile-social";
-import { WarrenCard, WarrenTipButton } from "@/components/warren/warren";
+import { WarrenCardButton, WarrenTipButton } from "@/components/warren/warren";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getFeaturedTokens } from "@/lib/social/featured-token";
 import { FeaturedTokenControl } from "@/components/profile/featured-token";
@@ -310,6 +310,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
 
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <LevelsButton wallet={wallet} avatar={avatarSrc} />
+            <WarrenCardButton wallet={wallet} />
             {aiOwner && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground py-1 pl-1 pr-3 text-[12px] font-bold text-background">
                 <JanusBadgeIcon size={18} />Janus <span className="font-medium opacity-80"><Tr>AI of</Tr></span> <Link href={`/profile/${aiOwner.wallet}`} className="underline">{aiOwner.name}</Link>
@@ -349,7 +350,6 @@ async function ProfileContent({ wallet }: { wallet: string }) {
             <WarrenTipButton to={wallet} name={displayName} variant="pill" className="!flex-none" />
           </div>
 
-          <WarrenCard wallet={wallet} />
 
 
           {joinedAt && (

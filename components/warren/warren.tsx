@@ -194,6 +194,31 @@ export function WarrenCard({ wallet }: { wallet: string }) {
   );
 }
 
+/** Petit bouton « Warren » (logo et quantité) sur le profil : la carte Warren s'ouvre dans une fenêtre. */
+export function WarrenCardButton({ wallet }: { wallet: string }) {
+  const { tr } = useT();
+  const { h } = useWarrenHolding(wallet);
+  const [open, setOpen] = useState(false);
+  if (!isSol(wallet) || !h) return null;
+  if (!h.amount && !h.received && !h.sent && !h.cashback?.pendingUsd && !h.cashback?.paidWarren) return null;
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 rounded-full bg-muted py-1 pl-1 pr-3 text-[13px] font-bold text-foreground">
+        <WarrenLogo size={22} /><span className="num">{fmtW(h.amount)}</span>
+      </button>
+      {open && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-[2px] md:items-center" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+          <div role="dialog" aria-modal="true" aria-label={tr("Warren card")} className="w-full max-w-lg rounded-t-[28px] border-t border-border bg-card px-5 pb-8 pt-2 md:rounded-[28px] md:border">
+            <button onClick={() => setOpen(false)} aria-label={tr("Close")} className="mx-auto mb-1 flex h-6 w-full items-center justify-center"><span className="h-1.5 w-11 rounded-full bg-muted-foreground/30" /></button>
+            <WarrenCard wallet={wallet} />
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
+
 /** Bandeau quand on reçoit des $WARREN (vérifié toutes les 20 s pour la personne connectée). */
 export function WarrenWatcher() {
   const { tr } = useT();

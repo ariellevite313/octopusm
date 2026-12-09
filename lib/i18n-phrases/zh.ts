@@ -3323,5 +3323,6 @@ const p: Record<string, string> = {
   "Trade now": "立即交易",
   "Your wallet session expired on this browser. Reconnect to continue.": "你的钱包会话在此浏览器中已过期。请重新连接以继续。",
   "Reconnect wallet": "重新连接钱包",
+  "Warren card": "Warren 卡",
 };
 export default p;
