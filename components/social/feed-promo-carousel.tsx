@@ -7,9 +7,8 @@ import type { LucideIcon } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 
-type Slide = { icon: LucideIcon; accent: string; live: string; title: string; text: string; cta: string; href: string; needsWallet?: boolean };
+export type Slide = { icon: LucideIcon; accent: string; live: string; title: string; text: string; cta: string; href: string; needsWallet?: boolean };
 
-const ROTATE_MS = 10000; // 10 s par annonce : la carte a le temps de bien tourner sur elle-même
 
 /** Cartes qui défilent en haut du fil : parrainage, token, marché, hackathon, tâches du jour. */
 const HIDE_KEY = "om_promo_hidden_until";
@@ -33,7 +32,7 @@ export function FeedPromoCarousel() {
   return <PromoCarouselCard onClose={() => { try { localStorage.setItem(HIDE_KEY, String(Date.now() + HIDE_MS)); } catch { /* ignore */ } setHidden(true); }} />;
 }
 
-function useSlides(): Slide[] {
+export function useSlides(): Slide[] {
   const { tr } = useT();
   // Vrai chiffre de la plateforme pour la carte token (rien d'inventé)
   const [tokenCount, setTokenCount] = useState<number | null>(null);

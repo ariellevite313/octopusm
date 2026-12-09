@@ -3474,5 +3474,6 @@ const p: Record<string, string> = {
   "Tour": "Découverte",
   "Search everything": "Cherche tout",
   "Find people, tokens, markets and posts.": "Trouve des personnes, des tokens, des marchés et des posts.",
+  "News": "Nouveautés",
 };
 export default p;

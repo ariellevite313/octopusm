@@ -10,7 +10,7 @@ import type { FeedPost } from "@/lib/social/posts";
 import { PostCard } from "./post-card";
 import { CreateMenu } from "./create-menu";
 import { WhoToFollowInline } from "./feed-right-rail";
-import { FeedPromoCarousel } from "./feed-promo-carousel";
+import { PromoStories } from "./promo-stories";
 import { Mirage } from "@/components/shared/mirage";
 
 /** Onglets : Pour toi, Suivis, puis une par squad rejointe (« squad:<id> ») */
@@ -162,7 +162,7 @@ export function FeedClient() {
         </div>
       )}
 
-      {tab === "foryou" && !filtered && <FeedPromoCarousel />}
+      {tab === "foryou" && !filtered && <PromoStories />}
       {isSquadTab(tab) && (
         <Link href={tab.startsWith("tsquad:") ? `/squads/${tab.slice(7)}` : `/hackathon/squad/${tab.slice(6)}`} className="flex items-center justify-between border-b border-border px-4 py-3 text-[15px] font-semibold">
           {tr("Open the squad page")}<span aria-hidden className="text-muted-foreground">›</span>

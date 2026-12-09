@@ -3303,5 +3303,6 @@ const p: Record<string, string> = {
   "Tour": "导览",
   "Search everything": "搜索一切",
   "Find people, tokens, markets and posts.": "查找用户、代币、市场和帖子。",
+  "News": "新闻",
 };
 export default p;
