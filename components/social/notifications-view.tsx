@@ -118,7 +118,7 @@ export function NotificationsView() {
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{name[0]?.toUpperCase()}</span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] text-foreground"><span className="font-bold">{name}</span> {text(n)}{n.kind === "warren" && <>{" "}{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/warren-spin.webp" alt="" className="inline size-5 align-[-4px]" /></>}</p>
+                    <p className="text-[15px] text-foreground"><span className="font-bold">{name}</span> {text(n)}{n.kind === "warren" && <>{" "}{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/warren.png" alt="" className="inline size-5 align-[-4px]" /></>}</p>
                     {n.excerpt && <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{n.excerpt}</p>}
                     <p className="mt-0.5 text-xs text-muted-foreground">{ago(n.created_at, tr)}</p>
                   </div>

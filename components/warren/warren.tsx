@@ -11,16 +11,16 @@ import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
 import { Mirage } from "@/components/shared/mirage";
 import { sendSplToken } from "@/lib/solana/send-spl";
-import { WARREN_MINT, WARREN_TIP_AMOUNTS } from "@/lib/warren";
+import { WARREN_MINT, WARREN_SUPPLY, WARREN_TIP_AMOUNTS } from "@/lib/warren";
 
 const isSol = (w: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w);
 const fmtW = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M` : n >= 10_000 ? `${(n / 1000).toFixed(n >= 100_000 ? 0 : 1)}K` : Math.floor(n).toLocaleString("en-US");
 const fmtUsd = (n: number) => `$${n >= 1 ? n.toFixed(2) : n.toFixed(4)}`;
 
-/** Logo $WARREN. `spin` : la pièce qui tourne. */
-export function WarrenLogo({ size = 20, spin = false, className = "" }: { size?: number; spin?: boolean; className?: string }) {
+/** Logo $WARREN (fixe) */
+export function WarrenLogo({ size = 20, className = "" }: { size?: number; className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={spin ? "/warren-spin.webp" : "/warren.png"} alt="WARREN" width={size} height={size} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
+  return <img src="/warren.png" alt="WARREN" width={size} height={size} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
 }
 
 type Holding = { amount: number; usd: number | null; price: number | null; received: number; sent: number; known?: boolean };
@@ -83,14 +83,14 @@ export function WarrenTipSheet({ to, name, postId, onClose }: { to: string; name
         </button>
         {done ? (
           <div className="flex flex-col items-center py-6 text-center">
-            <WarrenLogo spin size={120} className="warren-pop" />
+            <WarrenLogo size={120} className="warren-pop" />
             <p className="mt-4 text-xl font-extrabold">{fmtW(value)} $WARREN</p>
             <p className="mt-1 text-sm text-muted-foreground">{tr("sent to {name}", { name })}</p>
           </div>
         ) : (
           <>
             <div className="mb-5 flex items-center gap-3">
-              <WarrenLogo spin size={52} />
+              <WarrenLogo size={52} />
               <div className="min-w-0">
                 <p className="text-lg font-bold">{tr("Tip in $WARREN")}</p>
                 <p className="truncate text-[13px] text-muted-foreground">{tr("to {name}, straight to their wallet", { name })}</p>
@@ -147,7 +147,7 @@ export function WarrenTipButton({ to, name, postId, variant = "icon", className 
   );
 }
 
-/** Carte Warren du profil : combien de $WARREN la personne détient, et les pourboires reçus. */
+/** Carte Warren du profil, façon carte bancaire du wallet : part détenue sur les 21 000 000. */
 export function WarrenCard({ wallet }: { wallet: string }) {
   const { tr } = useT();
   const { h, reload } = useWarrenHolding(wallet);
@@ -158,25 +158,35 @@ export function WarrenCard({ wallet }: { wallet: string }) {
   }, [reload]);
   if (!isSol(wallet) || !h) return null;
   if (!h.amount && !h.received && !h.sent) return null;
+  const pct = (h.amount / WARREN_SUPPLY) * 100;
   return (
-    <div className="warren-card relative mt-3 overflow-hidden rounded-[22px] p-4 text-[#3b2a05]">
-      <div className="flex items-center gap-3">
-        <WarrenLogo spin size={56} />
-        <div className="min-w-0 flex-1">
-          <p className="num text-[26px] font-extrabold leading-none">{fmtW(h.amount)}</p>
-          <p className="mt-1 text-[12px] font-semibold opacity-75">{h.usd != null ? fmtUsd(h.usd) : "$WARREN"}</p>
-        </div>
-        <WarrenLogo size={30} className="opacity-90" />
+    <div className="wc-card wc-warren mt-3 !relative">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="wc-deco" src="/warren.png" alt="" style={{ right: -46, bottom: -54, width: 210, height: 210, opacity: .22, transform: "rotate(-12deg)" }} />
+      <svg className="wc-deco" width="42" height="32" viewBox="0 0 42 32" style={{ left: 18, top: 96 }} aria-hidden>
+        <defs><linearGradient id="wr-chip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fbeec0" /><stop offset=".5" stopColor="#d9b85c" /><stop offset="1" stopColor="#f5e3a3" /></linearGradient></defs>
+        <rect x="1" y="1" width="40" height="30" rx="6" fill="url(#wr-chip)" stroke="rgba(60,40,0,.35)" />
+        <path d="M1 11h12M1 21h12M29 11h12M29 21h12M13 1v30M29 1v30M13 16h16" stroke="rgba(80,55,10,.45)" fill="none" />
+      </svg>
+      <div className="flex h-[30px] items-center justify-between">
+        <span className="flex items-center gap-2 text-[16px] font-bold"><WarrenLogo size={26} />Warren</span>
+        <span className="num text-[16px] font-bold">{h.usd != null ? fmtUsd(h.usd) : ""}</span>
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
-        <div className="rounded-2xl bg-white/35 px-3 py-2"><p className="num text-[16px] font-extrabold">{fmtW(h.received)}</p><p className="font-semibold opacity-75">{tr("Tips received")}</p></div>
-        <div className="rounded-2xl bg-white/35 px-3 py-2"><p className="num text-[16px] font-extrabold">{fmtW(h.sent)}</p><p className="font-semibold opacity-75">{tr("Tips sent")}</p></div>
+      <p className="num ml-[58px] mt-[30px] whitespace-nowrap text-[30px] font-extrabold leading-none tracking-tight">
+        {Math.floor(h.amount).toLocaleString("en-US")}<span className="text-[15px] font-bold opacity-75">/{WARREN_SUPPLY.toLocaleString("en-US")}</span>
+      </p>
+      <div className="mt-auto flex items-end justify-between">
+        <p className="wc-emb font-mono text-[15px] font-semibold">•••• •••• {wallet.slice(-4)}</p>
+        <div className="text-right text-[11px] font-semibold leading-tight">
+          <p>{pct >= 0.01 ? pct.toFixed(2) : pct > 0 ? "<0.01" : "0"}% {tr("of supply")}</p>
+          <p className="opacity-80">{tr("Tips received")} <span className="num font-bold">{fmtW(h.received)}</span></p>
+        </div>
       </div>
     </div>
   );
 }
 
-/** Pluie de pièces quand on reçoit des $WARREN (vérifié toutes les 20 s pour la personne connectée). */
+/** Bandeau quand on reçoit des $WARREN (vérifié toutes les 20 s pour la personne connectée). */
 export function WarrenWatcher() {
   const { tr } = useT();
   const { isAuthenticated, walletAddress } = useAuth();
@@ -207,15 +217,13 @@ export function WarrenWatcher() {
   useEffect(() => { if (!show) return; const t = setTimeout(() => setShow(null), 5200); return () => clearTimeout(t); }, [show]);
   if (!show) return null;
   return createPortal(
-    <div onClick={() => setShow(null)} className="warren-rain fixed inset-0 z-[120] flex items-center justify-center overflow-hidden bg-black/55 backdrop-blur-[2px]">
-      {Array.from({ length: 16 }).map((_, i) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={i} src="/warren-spin.webp" alt="" className="warren-drop" style={{ left: `${(i * 61) % 100}%`, width: 30 + ((i * 17) % 34), animationDelay: `${(i % 8) * 0.18}s`, animationDuration: `${1.8 + (i % 5) * 0.3}s` }} />
-      ))}
-      <div className="relative flex flex-col items-center px-6 text-center text-white">
-        <WarrenLogo spin size={170} className="warren-pop" />
-        <p className="num mt-4 text-3xl font-extrabold">+{fmtW(show.amount)} $WARREN</p>
-        <p className="mt-1 text-[15px] opacity-85">{tr("from {name}", { name: show.from })}</p>
+    <div onClick={() => setShow(null)} className="fixed inset-x-0 top-0 z-[120] flex justify-center px-4 pt-[max(12px,env(safe-area-inset-top))]">
+      <div className="warren-in flex w-full max-w-sm items-center gap-3 rounded-[22px] border border-border bg-card px-4 py-3 text-foreground shadow-2xl">
+        <WarrenLogo size={44} className="warren-pop" />
+        <div className="min-w-0 flex-1">
+          <p className="num text-[17px] font-extrabold">+{Math.floor(show.amount).toLocaleString("en-US")} $WARREN</p>
+          <p className="truncate text-[13px] text-muted-foreground">{tr("from {name}", { name: show.from })}</p>
+        </div>
       </div>
     </div>,
     document.body,
