@@ -58,11 +58,8 @@ export function CreateMenu({ onPosted }: { onPosted: (p: FeedPost) => void }) {
     { k: "token" as const, icon: Rocket, title: tr("Token") },
     { k: "nft" as const, icon: ImagePlus, title: tr("NFT") },
   ];
-  const R = 200;
-  const pos = items.map((_, i) => {
-    const a = Math.PI / 2 + (i * (Math.PI / 2)) / (items.length - 1); // 90° (haut) -> 180° (gauche)
-    return { x: Math.round(Math.cos(a) * R), y: Math.round(-Math.sin(a) * R) };
-  });
+  // Bulles sans texte, en 3 lignes sur 2 colonnes au-dessus du bouton (Post, Article / Chill, Pool / Token, NFT)
+  const pos = items.map((_, i) => ({ x: i % 2 === 0 ? -72 : 0, y: -(86 + (2 - Math.floor(i / 2)) * 68) }));
 
   return (
     <>
@@ -97,7 +94,6 @@ export function CreateMenu({ onPosted }: { onPosted: (p: FeedPost) => void }) {
             }}
           >
             <span className="flex size-[52px] items-center justify-center rounded-full bg-white text-black shadow-[0_6px_20px_rgba(0,0,0,0.35)] active:scale-95 dark:bg-black dark:text-white dark:ring-1 dark:ring-white/20"><Icon className="size-[22px]" strokeWidth={2.2} /></span>
-            <span className="whitespace-nowrap text-[12px] font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">{title}</span>
           </button>
         ))}
       </div>
