@@ -3253,5 +3253,7 @@ const p: Record<string, string> = {
   "Hold at least $1 of the token to join": "持有至少 1 美元该代币才能加入",
   "The creator stays in the squad": "创建者会留在小队中",
   "Join the squad first": "请先加入小队",
+  "Admin: creating a squad is free. You need to hold at least $1 of the token.": "管理员：创建小队免费。你需要持有至少 1 美元的该代币。",
+  "Create the squad": "创建小队",
 };
 export default p;

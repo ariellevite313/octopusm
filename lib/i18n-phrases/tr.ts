@@ -3251,5 +3251,7 @@ const p: Record<string, string> = {
   "Hold at least $1 of the token to join": "Katılmak için en az 1 $ token tut",
   "The creator stays in the squad": "Kurucu squad'da kalır",
   "Join the squad first": "Önce squad'a katıl",
+  "Admin: creating a squad is free. You need to hold at least $1 of the token.": "Admin: squad oluşturmak ücretsiz. En az 1 $ token tutman gerekir.",
+  "Create the squad": "Squad'ı oluştur",
 };
 export default p;
