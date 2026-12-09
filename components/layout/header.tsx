@@ -2,14 +2,14 @@
 
 import { StoreIcon } from "@/components/shared/store-icon";
 import { MessagesMenuLink, NotificationMenuLink, useUnreadNotifications } from "@/components/social/notification-bell";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getWalletProfile } from "@/services/wallet-service";
 import { SearchButton } from "@/components/social/search-overlay";
 import Link from "next/link";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
+import { X, User as UserIcon } from "lucide-react";
 import { WalletButton } from "./wallet-button";
 import { MenuFooter, MenuSettingsPanel } from "@/components/layout/menu-settings";
 import { useAuth } from "@/providers/auth-provider";
@@ -57,6 +57,14 @@ export function Header() {
   const pathname = usePathname();
   const { isAuthenticated, walletAddress, isAdmin } = useAuth();
   const { tr } = useT();
+  const [drag, setDrag] = useState(0);
+  const dragX = useRef<number | null>(null);
+  const { data: counts } = useQuery({
+    queryKey: ["follow-counts", walletAddress],
+    queryFn: () => fetch(`/api/follow?wallet=${encodeURIComponent(walletAddress ?? "")}`, { cache: "no-store" }).then((r) => r.json()) as Promise<{ followers: number; following: number }>,
+    staleTime: 60_000,
+    enabled: !!walletAddress && open,
+  });
   const { data: me } = useQuery({ queryKey: ["wallet-profile", walletAddress], queryFn: () => getWalletProfile(walletAddress ?? ""), staleTime: 60_000, enabled: !!walletAddress });
   const inLaunchpad = pathname.startsWith("/launchpad") || pathname.startsWith("/dashboard") || pathname.startsWith("/leaderboard/launchpad");
   type NavLink = { href: string; label: string; badge?: string; disabled: boolean; external?: boolean };
@@ -67,8 +75,15 @@ export function Header() {
   return (
     <>
       <header className="chrome-top sticky top-0 z-50 w-full border-b border-border/60 bg-background/95 lg:hidden">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
-          <Link href="/" className="flex items-center gap-2.5 text-[17px] font-bold tracking-tight text-foreground lg:invisible">
+        <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
+          {/* Téléphone : Store et recherche à gauche, logo au centre, profil à droite (comme X) */}
+          <div className="flex items-center gap-1 md:hidden">
+            <Link href="/discover" aria-label="OM Store" title="OM Store" className="flex size-9 shrink-0 items-center justify-center text-foreground transition-transform active:scale-95">
+              <StoreIcon className="size-[19px]" />
+            </Link>
+            <SearchButton />
+          </div>
+          <Link href="/" className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2.5 text-[17px] font-bold tracking-tight text-foreground md:static md:translate-x-0 lg:invisible">
             <BrandLogo size={32} />
             <span className="sr-only">OMdotfun</span>
           </Link>
@@ -107,48 +122,72 @@ export function Header() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            <Link
-              href="/discover"
-              aria-label="OM Store"
-              title="OM Store"
-              className="flex size-9 shrink-0 items-center justify-center text-foreground transition-transform active:scale-95"
-            >
-              <StoreIcon className="size-[19px]" />
-            </Link>
+            <div className="hidden items-center gap-2 md:flex">
+              <Link href="/discover" aria-label="OM Store" title="OM Store" className="flex size-9 shrink-0 items-center justify-center text-foreground transition-transform active:scale-95">
+                <StoreIcon className="size-[19px]" />
+              </Link>
+              <SearchButton />
+            </div>
             {/* Icône NFT retirée pour le moment */}
-            <SearchButton />
             <WalletButton />
-            <button
-              onClick={() => setOpen(true)}
-              aria-label={tr("Open navigation menu")}
-              className="flex size-10 items-center justify-center text-foreground transition-opacity hover:opacity-70"
-            >
-              <span aria-hidden className="relative flex w-6 flex-col gap-[6px]"><span className="h-[3px] w-full rounded-full bg-current" /><span className="h-[3px] w-full rounded-full bg-current" />
-                {unread > 0 && <span className="absolute -right-1.5 -top-1.5 size-2.5 rounded-full bg-down ring-2 ring-background" />}
-              </span>
+            {/* Photo de profil à la place des 3 barres : elle ouvre le menu */}
+            <button onClick={() => setOpen(true)} aria-label={tr("Open navigation menu")} className="relative flex size-10 items-center justify-center text-foreground transition-transform active:scale-95">
+              {isAuthenticated && me?.avatar_src ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={me.avatar_src} alt="" className="size-[34px] rounded-full object-cover" />
+              ) : (
+                <span className="flex size-[34px] items-center justify-center rounded-full bg-muted"><UserIcon className="size-[18px]" /></span>
+              )}
+              {unread > 0 && <span className="absolute right-0.5 top-0.5 size-2.5 rounded-full bg-down ring-2 ring-background" />}
             </button>
           </div>
         </div>
       </header>
 
       {/* Mobile nav drawer */}
-      {open && (
+      {(
         <>
           <div
-            className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm"
+            className={`fixed inset-0 z-[60] bg-black/60 transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            style={drag ? { opacity: Math.max(0, 1 - drag / 300), transition: "none" } : undefined}
             onClick={() => setOpen(false)}
           />
-          <div className="fixed inset-y-0 right-0 z-[60] w-72 rounded-l-3xl border-l border-border bg-card shadow-xl flex flex-col">
+          <div
+            aria-hidden={!open}
+            onTouchStart={(e) => { dragX.current = e.touches[0].clientX; }}
+            onTouchMove={(e) => { if (dragX.current != null) setDrag(Math.max(0, e.touches[0].clientX - dragX.current)); }}
+            onTouchEnd={() => { if (drag > 80) setOpen(false); dragX.current = null; setDrag(0); }}
+            className={`fixed inset-y-0 right-0 z-[60] flex w-[300px] max-w-[85vw] flex-col rounded-l-3xl border-l border-border bg-card shadow-xl ${open ? "" : "pointer-events-none"}`}
+            style={{ transform: open ? `translateX(${drag}px)` : "translateX(105%)", transition: drag ? "none" : "transform .42s cubic-bezier(.2,.9,.25,1)", visibility: open || drag ? "visible" : undefined }}
+          >
             {settings ? <MenuSettingsPanel onBack={() => setSettings(false)} onClose={() => setOpen(false)} /> : (<>
-            <div className="flex h-16 items-center justify-between px-5">
-              <span className="text-lg font-bold tracking-tight text-foreground">{tr("Menu")}</span>
-              <button
-                onClick={() => setOpen(false)}
-                aria-label={tr("Close menu")}
-                className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"
-              >
-                <X className="size-4" />
-              </button>
+            {/* En-tête façon X : photo, nom, @pseudo, abonnements et abonnés */}
+            <div className="px-5 pb-1 pt-5">
+              <div className="flex items-start justify-between">
+                {isAuthenticated && walletAddress ? (
+                  <Link href={`/profile/${walletAddress}`} onClick={() => setOpen(false)}>
+                    {me?.avatar_src ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={me.avatar_src} alt="" className="size-12 rounded-full object-cover" />
+                    ) : <span className="flex size-12 items-center justify-center rounded-full bg-muted"><UserIcon className="size-6" /></span>}
+                  </Link>
+                ) : <span className="text-lg font-bold tracking-tight text-foreground">{tr("Menu")}</span>}
+                <button onClick={() => setOpen(false)} aria-label={tr("Close menu")} className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
+                  <X className="size-4" />
+                </button>
+              </div>
+              {isAuthenticated && walletAddress && (
+                <Link href={`/profile/${walletAddress}`} onClick={() => setOpen(false)} className="mt-2 block">
+                  <p className="truncate text-[17px] font-extrabold text-foreground">{me?.display_name || me?.username || `${walletAddress.slice(0, 4)}…${walletAddress.slice(-4)}`}</p>
+                  {me?.username && <p className="truncate text-[14px] text-muted-foreground">@{me.username}</p>}
+                  {counts && (
+                    <p className="mt-2 text-[14px] text-muted-foreground">
+                      <span className="font-bold text-foreground">{counts.following.toLocaleString("en-US")}</span> {tr("Following")}
+                      <span className="ml-3 font-bold text-foreground">{counts.followers.toLocaleString("en-US")}</span> {tr("Followers")}
+                    </p>
+                  )}
+                </Link>
+              )}
             </div>
             {/* Wallet — only reachable from this menu on mobile */}
             <div className="px-3 pt-3">
