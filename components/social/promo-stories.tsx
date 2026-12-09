@@ -42,7 +42,6 @@ function Cover({ href, live }: { href: string; live: string }) {
         <Img key={c as string} src={`/packs/${c}.webp`} className="left-1/2 top-0 h-[60%] w-auto drop-shadow-[0_18px_30px_rgba(0,0,0,.55)]"
           style={{ transform: `translateX(calc(-50% + ${x})) rotate(${r}deg)`, transformOrigin: "50% 120%", zIndex: z as number }} />
       ))}
-      <Img src="/omero-stand.png" className="bottom-[4%] right-[-2%] z-[5] h-[38%] story-float" />
       <Big sub={live}>10x</Big>
     </>
   );
@@ -91,7 +90,6 @@ function Cover({ href, live }: { href: string; live: string }) {
           </div>
         ))}
       </div>
-      <Img src="/omero-stand.png" className="bottom-[22%] right-[-4%] h-[44%] story-float" />
       <Big sub={live}>+OMERO</Big>
     </>
   );
