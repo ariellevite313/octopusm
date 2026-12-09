@@ -35,6 +35,14 @@ function Cover({ href, live }: { href: string; live: string }) {
       <Big sub={live}>10%</Big>
     </>
   );
+  if (href.includes("tip=warren")) return (
+    <>
+      <Img src="/warren.png" className="inset-x-0 top-[4%] mx-auto h-[52%] drop-shadow-[0_20px_40px_rgba(201,162,60,.35)] story-float" />
+      <Img src="/warren.png" className="left-[6%] top-[46%] h-14 -rotate-12 opacity-90 story-float2" />
+      <Img src="/warren.png" className="right-[6%] top-[8%] h-12 rotate-12 opacity-90 story-float2" />
+      <Big sub={live}>0%</Big>
+    </>
+  );
   if (href.startsWith("/packs")) return (
     <>
       {/* Les sachets en éventail, comme une main de cartes */}
@@ -72,7 +80,7 @@ function Cover({ href, live }: { href: string; live: string }) {
   );
   if (href.startsWith("/hackathon")) return (
     <>
-      <Img src="/profile/royal-crown.png" className="left-1/2 top-0 w-[46%] -translate-x-1/2 story-float2" />
+      <Img src="/profile/royal-crown.png" className="inset-x-0 top-0 mx-auto w-[46%] story-float2" />
       <Img src="/usdc-coin.png" className="left-[6%] top-[30%] size-14 -rotate-12 story-float" />
       <Img src="/usdc-coin.png" className="right-[8%] top-[22%] size-20 rotate-12 story-float2" />
       <Big sub={`USDC · ${live}`}>100K</Big>

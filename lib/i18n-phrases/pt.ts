@@ -3310,5 +3310,8 @@ const p: Record<string, string> = {
   "Open a pack": "Abrir um pack",
   "The $WARREN meme": "O meme $WARREN",
   "Interview clip: CNBC.": "Trecho de entrevista: CNBC.",
+  "0% fee, wallet to wallet": "0% de taxa, de carteira para carteira",
+  "Super tip in $WARREN": "Super gorjeta em $WARREN",
+  "Tip the creators you love in $WARREN, straight to their wallet. OM takes nothing.": "Dê gorjetas em $WARREN aos criadores que você ama, direto na carteira deles. A OM não fica com nada.",
 };
 export default p;

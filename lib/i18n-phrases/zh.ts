@@ -3312,5 +3312,8 @@ const p: Record<string, string> = {
   "Open a pack": "打开卡包",
   "The $WARREN meme": "$WARREN 梗",
   "Interview clip: CNBC.": "采访片段：CNBC。",
+  "0% fee, wallet to wallet": "0% 手续费，钱包直达钱包",
+  "Super tip in $WARREN": "$WARREN 超级打赏",
+  "Tip the creators you love in $WARREN, straight to their wallet. OM takes nothing.": "用 $WARREN 打赏你喜欢的创作者，直接到他们的钱包。OM 不收取任何费用。",
 };
 export default p;
