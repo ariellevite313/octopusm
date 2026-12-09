@@ -54,7 +54,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!s) return NextResponse.json({ error: "Squad not found" }, { status: 404 });
   if (action === "pin") {
     if (!s.members.some((m) => m.wallet === norm(w.wallet))) return NextResponse.json({ error: "Vote for this project to join its squad" }, { status: 403 });
-    const { error } = await db.from("wallets").update({ profile_squad: id }).eq("address", w.wallet);
+    // Une seule squad sur le profil : celle-ci remplace une squad de token (colonne absente avant la migration : sans elle)
+    let { error } = await db.from("wallets").update({ profile_squad: id, profile_token_squad: null }).eq("address", w.wallet);
+    if (error) ({ error } = await db.from("wallets").update({ profile_squad: id }).eq("address", w.wallet));
     if (error) return NextResponse.json({ error: "Could not update right now" }, { status: 500 });
     try { revalidatePath(`/profile/${w.wallet}`); } catch { /* sans effet */ }
     return NextResponse.json({ ok: true });

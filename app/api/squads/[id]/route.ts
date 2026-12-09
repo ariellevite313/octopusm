@@ -1,0 +1,73 @@
+/**
+ * GET  /api/squads/:id : la squad, ses membres et ma place.
+ * POST /api/squads/:id { action: join | leave | pin | unpin | follow_all }
+ *   join : il faut détenir au moins 1 $ du token de la squad.
+ */
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/server";
+import { getWalletAddress } from "@/lib/auth/get-wallet";
+import { requireWallet } from "@/lib/social/session";
+import { limited } from "@/lib/limit";
+import { UUID_RE } from "@/lib/social/posts";
+import { SQUAD_MIN_USD, heldUsd, loadTokenSquad } from "@/lib/squads";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID_RE.test(id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = createAdminClient() as any;
+  const d = await loadTokenSquad(db, id).catch(() => null);
+  if (!d) return NextResponse.json({ error: "Squad not found" }, { status: 404 });
+  const me = await getWalletAddress().catch(() => null);
+  let pinned = false;
+  if (me) { const { data } = await db.from("wallets").select("profile_token_squad").eq("address", me).maybeSingle().then((r: unknown) => r, () => ({ data: null })); pinned = data?.profile_token_squad === id; }
+  return NextResponse.json({ ...d, me: { wallet: me, member: !!me && d.members.some((m) => m.wallet === me), pinned } }, { headers: { "Cache-Control": "no-store" } });
+}
+
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  { const lim = await limited(req, "squad-act", 20, 60_000); if (lim) return lim; }
+  const { id } = await params;
+  if (!UUID_RE.test(id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+  const s = await requireWallet();
+  if ("error" in s) return s.error;
+  const { action } = (await req.json().catch(() => ({}))) as { action?: string };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = createAdminClient() as any;
+  const { data: sq } = await db.from("squads").select("id, mint, creator, hidden").eq("id", id).maybeSingle();
+  if (!sq || sq.hidden) return NextResponse.json({ error: "Squad not found" }, { status: 404 });
+
+  if (action === "join") {
+    const usd = await heldUsd(s.wallet, sq.mint);
+    if (usd == null) return NextResponse.json({ error: "Network busy, retrying" }, { status: 503 });
+    if (usd < SQUAD_MIN_USD) return NextResponse.json({ error: "Hold at least $1 of the token to join", needToken: true }, { status: 403 });
+    const { error } = await db.from("squad_members").upsert({ squad_id: id, wallet: s.wallet, held_usd: usd, checked_at: new Date().toISOString() }, { onConflict: "squad_id,wallet" });
+    if (error) return NextResponse.json({ error: "Could not update right now" }, { status: 500 });
+    return NextResponse.json({ ok: true });
+  }
+  if (action === "leave") {
+    if (s.wallet === sq.creator) return NextResponse.json({ error: "The creator stays in the squad" }, { status: 400 });
+    await db.from("squad_members").delete().eq("squad_id", id).eq("wallet", s.wallet);
+    await db.from("wallets").update({ profile_token_squad: null }).eq("address", s.wallet).eq("profile_token_squad", id);
+    return NextResponse.json({ ok: true });
+  }
+  if (action === "pin" || action === "unpin") {
+    if (action === "pin") {
+      const { data: m } = await db.from("squad_members").select("wallet").eq("squad_id", id).eq("wallet", s.wallet).maybeSingle();
+      if (!m) return NextResponse.json({ error: "Join the squad first" }, { status: 403 });
+    }
+    // Une seule squad sur le profil : afficher celle-ci retire celle du hackathon
+    const patch = action === "pin" ? { profile_token_squad: id, profile_squad: null } : { profile_token_squad: null };
+    const { error } = await db.from("wallets").update(patch).eq("address", s.wallet);
+    if (error) return NextResponse.json({ error: "Could not update right now" }, { status: 500 });
+    return NextResponse.json({ ok: true });
+  }
+  if (action === "follow_all") {
+    const { data: m } = await db.from("squad_members").select("wallet").eq("squad_id", id).limit(60);
+    const rows = ((m ?? []) as { wallet: string }[]).filter((x) => x.wallet !== s.wallet).map((x) => ({ follower: s.wallet, following: x.wallet }));
+    if (rows.length) await db.from("follows").upsert(rows, { onConflict: "follower,following", ignoreDuplicates: true });
+    return NextResponse.json({ ok: true, followed: rows.length });
+  }
+  return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+}

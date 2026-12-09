@@ -10,7 +10,7 @@ const TABS = [
   { href: "/hackathon/infos",       label: T("Info") },
   { href: "/hackathon/classement",  label: T("Leaderboard") },
   { href: "/hackathon/mes-votes",   label: T("My votes") },
-  { href: "/hackathon/candidater",  label: T("Create a squad") },
+  { href: "/squads/new",            label: T("Create a squad") },
 ];
 
 /** Onglets du hackathon : une seule ligne qui défile de côté. */

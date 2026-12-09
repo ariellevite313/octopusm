@@ -113,16 +113,22 @@ function ProfileSkeleton() {
 }
 
 /** Squad du hackathon choisie par le wallet : nom et logo du token du projet. */
-async function profileSquad(wallet: string): Promise<{ id: string; name: string; logo: string | null } | null> {
+async function profileSquad(wallet: string): Promise<{ id: string; name: string; logo: string | null; href: string } | null> {
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const db = createAdminClient() as any;
+    // Squad autour d'un token (si la migration 20270112 est passée), sinon celle du hackathon
+    const tk = await db.from("wallets").select("profile_token_squad").eq("address", wallet).maybeSingle();
+    if (!tk.error && tk.data?.profile_token_squad) {
+      const { data: q } = await db.from("squads").select("id, name, logo_url, hidden").eq("id", tk.data.profile_token_squad).maybeSingle();
+      if (q && !q.hidden) return { id: q.id, name: q.name, logo: q.logo_url ?? null, href: `/squads/${q.id}` };
+    }
     const { data: w, error } = await db.from("wallets").select("profile_squad").eq("address", wallet).maybeSingle();
     if (error || !w?.profile_squad) return null;
     const { data: p } = await db.from("hackathon_projects").select("id, name, status, token_id").eq("id", w.profile_squad).maybeSingle();
     if (!p || p.status !== "approved") return null;
     const { data: t } = await db.from("launchpad_tokens").select("logo_url").eq("id", p.token_id).maybeSingle();
-    return { id: p.id, name: p.name, logo: t?.logo_url ?? null };
+    return { id: p.id, name: p.name, logo: t?.logo_url ?? null, href: `/hackathon/squad/${p.id}` };
   } catch { return null; }
 }
 
@@ -291,7 +297,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
             <FeaturedTokenControl wallet={wallet} token={featured} />
           </div>
           {squad && (
-            <Link href={`/hackathon/squad/${squad.id}`} className="mt-1.5 inline-flex max-w-full items-center gap-2 rounded-full bg-muted py-1 pl-1 pr-3">
+            <Link href={squad.href} className="mt-1.5 inline-flex max-w-full items-center gap-2 rounded-full bg-muted py-1 pl-1 pr-3">
               {squad.logo ? <img src={squad.logo} alt="" className="size-6 rounded-full object-cover" /> : <span className="size-6 rounded-full bg-foreground/20" />}
               <span className="font-squad truncate text-[12px]">{squad.name.toUpperCase()}</span>
               <span className="font-squad shrink-0 rounded bg-foreground px-1 text-[9px] text-background">SQUAD</span>

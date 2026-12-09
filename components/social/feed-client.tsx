@@ -15,8 +15,9 @@ import { Mirage } from "@/components/shared/mirage";
 
 /** Onglets : Pour toi, Suivis, puis une par squad rejointe (« squad:<id> ») */
 type Tab = string;
-type MySquad = { id: string; name: string; logo: string | null };
-const tabQuery = (t: Tab) => (t.startsWith("squad:") ? `tab=squad&squad=${t.slice(6)}` : `tab=${t}`);
+type MySquad = { id: string; name: string; logo: string | null; kind?: "token" | "hackathon" };
+const tabQuery = (t: Tab) => (t.startsWith("tsquad:") ? `tab=squad&tsquad=${t.slice(7)}` : t.startsWith("squad:") ? `tab=squad&squad=${t.slice(6)}` : `tab=${t}`);
+const isSquadTab = (t: Tab) => t.startsWith("squad:") || t.startsWith("tsquad:");
 
 export function FeedClient() {
   const { tr } = useT();
@@ -63,7 +64,7 @@ export function FeedClient() {
   }, [tq]);
 
   useEffect(() => {
-    if (filtered || tab.startsWith("squad:")) return;
+    if (filtered || isSquadTab(tab)) return;
     const check = () => {
       if (document.hidden || !since.current) return;
       fetch(`/api/posts/new?tab=${tab}&since=${encodeURIComponent(since.current)}`, { cache: "no-store" }).then((r) => r.json()).then((j) => setFresh({ count: j.count ?? 0, avatars: j.avatars ?? [] })).catch(() => {});
@@ -116,7 +117,7 @@ export function FeedClient() {
       {/* Onglets façon Threads : deux moitiés, le trait sous l'onglet actif sur toute sa moitié */}
       <div className="sticky top-16 z-10 border-b border-border bg-background/95 backdrop-blur lg:top-0">
         <div className="flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {[["foryou", tr("For you"), null] as const, ["following", tr("Following"), null] as const, ...squads.map((q) => [`squad:${q.id}`, q.name, q] as const)].map(([k, label, q]) => (
+        {[["foryou", tr("For you"), null] as const, ["following", tr("Following"), null] as const, ...squads.map((q) => [`${q.kind === "token" ? "tsquad" : "squad"}:${q.id}`, q.name, q] as const)].map(([k, label, q]) => (
           <button
             key={k}
             onClick={() => setTab(k)}
@@ -158,8 +159,8 @@ export function FeedClient() {
       )}
 
       {tab === "foryou" && !filtered && <FeedPromoCarousel />}
-      {tab.startsWith("squad:") && (
-        <Link href={`/hackathon/squad/${tab.slice(6)}`} className="flex items-center justify-between border-b border-border px-4 py-3 text-[15px] font-semibold">
+      {isSquadTab(tab) && (
+        <Link href={tab.startsWith("tsquad:") ? `/squads/${tab.slice(7)}` : `/hackathon/squad/${tab.slice(6)}`} className="flex items-center justify-between border-b border-border px-4 py-3 text-[15px] font-semibold">
           {tr("Open the squad page")}<span aria-hidden className="text-muted-foreground">›</span>
         </Link>
       )}

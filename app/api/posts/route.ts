@@ -22,6 +22,8 @@ export async function GET(req: Request) {
   const authorParam = url.searchParams.get("author");
   const squadRaw = url.searchParams.get("squad") ?? "";
   const squadParam = UUID_RE.test(squadRaw) ? squadRaw : null;
+  const tsquadRaw = url.searchParams.get("tsquad") ?? "";
+  const tsquadParam = UUID_RE.test(tsquadRaw) ? tsquadRaw : null;
   let before = url.searchParams.get("before");
   const tag = (url.searchParams.get("tag") ?? "").replace(/^#/, "").toLowerCase().slice(0, 30);
   // $PEPE : posts qui citent cette crypto (symbole alphanumérique uniquement)
@@ -70,7 +72,7 @@ export async function GET(req: Request) {
   // Fil classé « Pour toi »
   const RANK_HOURS = 72;
   const cutoff = new Date(Date.now() - RANK_HOURS * 3600_000).toISOString();
-  if (tab === "foryou" && !authorParam && !squadParam && !tag && !cashtag && (!before || before.startsWith("o:"))) {
+  if (tab === "foryou" && !authorParam && !squadParam && !tsquadParam && !tag && !cashtag && (!before || before.startsWith("o:"))) {
     const offset = before ? Math.max(0, parseInt(before.slice(2)) || 0) : 0;
     const [{ data: cand }, fol] = await Promise.all([
       admin.from("posts").select(POST_COLUMNS).eq("hidden", false).gte("created_at", cutoff).order("created_at", { ascending: false }).limit(400),
@@ -106,6 +108,12 @@ export async function GET(req: Request) {
     if (kind === "posts") q = q.is("repost_of", null);
     else if (kind === "reposts") q = q.not("repost_of", "is", null);
     else if (kind === "media") q = q.is("repost_of", null).neq("images", "{}");
+  } else if (tsquadParam) {
+    // Onglet d'une squad de token : les posts de ses membres
+    const { data: m } = await admin.from("squad_members").select("wallet").eq("squad_id", tsquadParam).limit(300);
+    const list = ((m ?? []) as { wallet: string }[]).map((x) => x.wallet);
+    if (list.length === 0) return NextResponse.json({ posts: [], next: null });
+    q = q.in("author", list);
   } else if (squadParam) {
     // Onglet d'une squad du hackathon : les posts de ses membres (équipe et votants)
     const sq = await loadSquad(admin, squadParam).catch(() => null);
