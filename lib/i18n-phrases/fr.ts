@@ -3481,5 +3481,7 @@ const p: Record<string, string> = {
   "Win up to 10x": "Gagne jusqu'à 10x",
   "Open a pack, reveal a card and win up to 10x in OMERO.": "Ouvre un pack, révèle une carte et gagne jusqu'à 10x en OMERO.",
   "Open a pack": "Ouvrir un pack",
+  "The $WARREN meme": "Le mème $WARREN",
+  "Interview clip: CNBC.": "Extrait d'interview : CNBC.",
 };
 export default p;

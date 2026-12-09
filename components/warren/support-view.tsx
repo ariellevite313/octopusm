@@ -7,6 +7,7 @@ import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
 import { Mirage } from "@/components/shared/mirage";
 import { WarrenLogo, WarrenTipSheet } from "@/components/warren/warren";
+import { WarrenMeme } from "@/components/warren/warren-meme";
 import { WARREN_TIP_AMOUNTS } from "@/lib/warren";
 
 type Who = { wallet: string; name: string; avatar: string; amount: number; at?: string };
@@ -51,6 +52,8 @@ export function SupportView() {
         <button onClick={() => donate()} className="mt-3 h-12 w-full rounded-2xl bg-[#17120a] text-[15px] font-bold text-white">{tr("Donate $WARREN")}</button>
       </div>
       <p className="mt-2 text-center text-[12px] text-muted-foreground">{tr("Sent from your wallet, on Solana. OM never holds your keys.")}</p>
+
+      <WarrenMeme />
 
       <div className="mt-8 flex border-b border-border">
         {([["recent", tr("Latest")], ["top", tr("Top supporters")]] as const).map(([k, l]) => (
