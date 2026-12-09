@@ -3429,5 +3429,6 @@ const p: Record<string, string> = {
   "Sell all your tokens and you leave the squad. If the creator sells everything, control goes to the biggest holder.": "Qui vend tout quitte la squad. Si le créateur vend tout, le contrôle passe au plus gros détenteur.",
   "Squads gather the holders of a token. Hold at least $1 of the token to join.": "Les squads réunissent les détenteurs d'un token. Détiens au moins 1 $ du token pour rejoindre.",
   "Admin: creating a squad is free, no token needed.": "Admin : créer une squad est gratuit, sans détenir le token.",
+  "Hold at least $1 of the token to join": "Détiens au moins 1 $ du token pour rejoindre",
 };
 export default p;
