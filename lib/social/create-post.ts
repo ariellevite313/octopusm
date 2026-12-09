@@ -6,20 +6,23 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { notify } from "@/lib/social/notify";
 import { moderateImage, moderateText, sniffImage } from "@/lib/moderation";
 import { extractMarketRef, extractMentions, extractTags } from "@/lib/social/rich";
-import { enrichPosts, POST_COLUMNS, MAX_BODY, MAX_IMAGES, MAX_IMAGE_BYTES, IMAGE_TYPES, TICKER_RE } from "@/lib/social/posts";
+import { enrichPosts, POST_COLUMNS, MAX_BODY, MAX_IMAGES, MAX_IMAGE_BYTES, IMAGE_TYPES, TICKER_RE, GIPHY_RE } from "@/lib/social/posts";
 
 export type PostFile = { type: string; size: number; bytes: () => Promise<ArrayBuffer> };
 type Result = { status: number; data: Record<string, unknown> };
 
 const TICKER_ALIASES: Record<string, string> = { CLAWDTRUST: "CLT" };
 
-export async function createPost(wallet: string, bodyIn: string, files: PostFile[], opts: { quoteOf?: string | null; community?: string | null } = {}): Promise<Result> {
+export async function createPost(wallet: string, bodyIn: string, files: PostFile[], opts: { quoteOf?: string | null; community?: string | null; gif?: string | null } = {}): Promise<Result> {
   const body = bodyIn.trim();
   const err = (status: number, error: string): Result => ({ status, data: { error } });
 
   if (body.length > MAX_BODY) return err(400, `Max ${MAX_BODY} characters`);
-  if (files.length > MAX_IMAGES) return err(400, `Max ${MAX_IMAGES} images`);
-  if (!body && files.length === 0) return err(400, "Empty post");
+  // GIF choisi dans GIPHY : publié comme une image (son adresse GIPHY), compte dans la limite d'images
+  const gif = (opts.gif ?? "").trim();
+  if (gif && !GIPHY_RE.test(gif)) return err(400, "Invalid GIF");
+  if (files.length + (gif ? 1 : 0) > MAX_IMAGES) return err(400, `Max ${MAX_IMAGES} images`);
+  if (!body && files.length === 0 && !gif) return err(400, "Empty post");
   for (const f of files) {
     if (!IMAGE_TYPES.includes(f.type)) return err(400, "Images only (JPG, PNG, WEBP, GIF). No video.");
     if (f.size > MAX_IMAGE_BYTES) return err(400, "Image too large (max 5 MB)");
@@ -118,6 +121,7 @@ export async function createPost(wallet: string, bodyIn: string, files: PostFile
     urls.push(admin.storage.from("post-images").getPublicUrl(path).data.publicUrl);
   }
 
+  if (gif) urls.push(gif);
   const { data: row, error } = await admin.from("posts").insert({ author: wallet, body, images: urls, ticker, token_id: tokenId, tags, mentions, market_kind, market_id, quote_of, ...(community_id ? { community_id } : {}), images_checked: files.length === 0 || allChecked }).select(POST_COLUMNS).single();
   if (error) return err(500, error.message);
   await notify(Object.values(mentions).map((w) => ({ wallet: w, kind: "mention" as const, actor: wallet, postId: row.id })));

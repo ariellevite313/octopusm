@@ -8,10 +8,8 @@ import { notify } from "@/lib/social/notify";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { limited } from "@/lib/limit";
 import { moderateImage, moderateText, sniffImage } from "@/lib/moderation";
-import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/social/posts";
+import { IMAGE_TYPES, MAX_IMAGE_BYTES, GIPHY_RE as GIF_RE } from "@/lib/social/posts";
 
-/** GIF choisi dans GIPHY : seules les adresses de GIPHY sont acceptées */
-const GIF_RE = /^https:\/\/media\d*\.giphy\.com\/media\/[A-Za-z0-9/._-]{4,200}\.(gif|webp)$/;
 const MAX_REPLY_IMAGES = 2;
 
 const norm = (w: string) => (/^0x[0-9a-fA-F]{40}$/.test(w) ? w.toLowerCase() : w);

@@ -141,6 +141,7 @@ export async function POST(req: Request) {
 
   const quoteOf = String(form.get("quote_of") ?? "").trim() || null;
   const community = String(form.get("community") ?? "").trim() || null;
-  const r = await createPost(s.wallet, body, files.map((f) => ({ type: f.type, size: f.size, bytes: () => f.arrayBuffer() })), { quoteOf, community });
+  const gif = String(form.get("gif") ?? "").trim() || null;
+  const r = await createPost(s.wallet, body, files.map((f) => ({ type: f.type, size: f.size, bytes: () => f.arrayBuffer() })), { quoteOf, community, gif });
   return NextResponse.json(r.data, { status: r.status });
 }

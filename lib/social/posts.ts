@@ -347,3 +347,6 @@ export async function previewMarket(admin: any, ref: { kind: "pool" | "predictio
 export function normWallet(w: string): string {
   return /^0x[0-9a-fA-F]{40}$/.test(w) ? w.toLowerCase() : w;
 }
+
+/** GIF choisi dans GIPHY : seules les adresses de GIPHY sont acceptées (posts et réponses) */
+export const GIPHY_RE = /^https:\/\/media\d*\.giphy\.com\/media\/[A-Za-z0-9/._-]{4,200}\.(gif|webp)$/;

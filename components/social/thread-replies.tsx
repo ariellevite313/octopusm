@@ -29,7 +29,7 @@ type Reply = {
   like_count?: number; reply_count?: number; liked_by_me?: boolean; images?: string[]; following_author?: boolean; mine?: boolean;
 };
 type Target = { id: string | null; name: string; avatar: string | null; body: string; image: string | null; created_at: string };
-type Gif = { id: string; url: string; preview: string; w: number; h: number };
+export type Gif = { id: string; url: string; preview: string; w: number; h: number };
 const MAX_MEDIA = 2;
 
 function Pic({ src, size }: { src: string | null; size: number }) {
@@ -277,7 +277,7 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
   );
 }
 
-function GifIcon() {
+export function GifIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden>
       <path d="M14 21H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7z" /><path d="M14 21v-3a4 4 0 0 1 4-4h3" />
@@ -371,7 +371,7 @@ function ReplyComposer({ target, text, setText, previews, gif, sending, canSend,
 }
 
 /** Choix d'un GIF : feuille du bas avec recherche GIPHY. */
-function GifSheet({ onClose, onPick }: { onClose: () => void; onPick: (g: Gif) => void }) {
+export function GifSheet({ onClose, onPick }: { onClose: () => void; onPick: (g: Gif) => void }) {
   const { tr } = useT();
   const [q, setQ] = useState("");
   const [gifs, setGifs] = useState<Gif[] | null>(null);
