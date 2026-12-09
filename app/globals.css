@@ -958,3 +958,18 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .story-float2 { animation: story-float 5.5s ease-in-out -2s infinite reverse; }
 @keyframes story-float { 0%,100% { translate: 0 0 } 50% { translate: 0 -8px } }
 @media (prefers-reduced-motion: reduce) { .story-float, .story-float2 { animation: none } }
+/* Couvertures animées : chaque élément arrive l'un après l'autre, puis flotte ; le chiffre monte ; un reflet passe */
+.sc > * { animation: sc-pop .7s cubic-bezier(.2,1.45,.4,1) both; }
+.sc > .story-float { animation: sc-pop .7s cubic-bezier(.2,1.45,.4,1) both, story-float 4.5s ease-in-out 1.2s infinite; }
+.sc > .story-float2 { animation: sc-pop .7s cubic-bezier(.2,1.45,.4,1) both, story-float 5.5s ease-in-out 1.2s infinite reverse; }
+.sc > .sc-big { animation: sc-up .75s cubic-bezier(.2,.9,.3,1) both; animation-delay: .45s; }
+.sc > :nth-child(1) { animation-delay: .05s, 1.2s; } .sc > :nth-child(2) { animation-delay: .15s, 1.3s; }
+.sc > :nth-child(3) { animation-delay: .25s, 1.4s; } .sc > :nth-child(4) { animation-delay: .35s, 1.5s; }
+.sc > :nth-child(5) { animation-delay: .45s, 1.6s; } .sc > :nth-child(6) { animation-delay: .55s, 1.7s; }
+.sc > :nth-child(7) { animation-delay: .65s, 1.8s; }
+.sc > .sc-big:nth-child(n) { animation-delay: .5s; }
+@keyframes sc-pop { from { opacity: 0; scale: .55; translate: 0 26px; } to { opacity: 1; scale: 1; translate: 0 0; } }
+@keyframes sc-up { from { opacity: 0; translate: 0 40px; filter: blur(6px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
+.story-cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 20; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.10) 48%, transparent 60%); background-size: 260% 100%; animation: sc-shine 5s ease-in-out 1s infinite; }
+@keyframes sc-shine { 0% { background-position: 130% 0; } 35%, 100% { background-position: -60% 0; } }
+@media (prefers-reduced-motion: reduce) { .sc > *, .story-cover::after { animation: none !important; } }

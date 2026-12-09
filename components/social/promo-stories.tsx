@@ -22,7 +22,7 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 // eslint-disable-next-line @next/next/no-img-element
 const Img = ({ src, className, style }: { src: string; className: string; style?: React.CSSProperties }) => <img src={src} alt="" aria-hidden className={`pointer-events-none absolute select-none ${className}`} style={style} />;
 const Big = ({ children, sub }: { children: React.ReactNode; sub: string }) => (
-  <div className="absolute bottom-0 left-0 z-10">
+  <div className="sc-big absolute bottom-0 left-0 z-10">
     <p className="num text-[64px] font-black leading-[.9] tracking-[-.04em]">{children}</p>
     <p className="mt-2 text-[15px] font-semibold text-white/70">{sub}</p>
   </div>
@@ -165,7 +165,7 @@ export function PromoStories() {
             </span>
             <button onClick={close} aria-label={tr("Close")} className="relative z-10 flex size-9 items-center justify-center rounded-full bg-white/10 text-white"><X className="size-5" /></button>
           </div>
-          <div key={i} className="relative flex flex-1 animate-in fade-in zoom-in-95 duration-500">
+          <div key={i} className="sc relative flex flex-1">
             <Cover href={s.href} live={s.live} />
           </div>
           <button aria-label={tr("Back")} onClick={() => go(i - 1)} className="absolute bottom-0 left-0 top-16 w-1/3" />
