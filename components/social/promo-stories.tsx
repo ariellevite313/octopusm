@@ -37,9 +37,21 @@ function Cover({ href, live }: { href: string; live: string }) {
   );
   if (href.includes("tip=warren")) return (
     <>
-      <Img src="/warren.png" className="inset-x-0 top-[4%] mx-auto h-[52%] drop-shadow-[0_20px_40px_rgba(201,162,60,.35)] story-float" />
-      <Img src="/warren.png" className="left-[6%] top-[46%] h-14 -rotate-12 opacity-90 story-float2" />
-      <Img src="/warren.png" className="right-[6%] top-[8%] h-12 rotate-12 opacity-90 story-float2" />
+      {/* La carte Warren du profil, inclinée, comme une carte bancaire */}
+      <div className="wc-warren absolute inset-x-1 top-[6%] h-[46%] rotate-[-7deg] overflow-hidden rounded-[18px] p-3.5 shadow-[0_24px_50px_rgba(0,0,0,.55)] story-float2">
+        <Img src="/warren.png" className="-bottom-10 -right-8 size-40 opacity-25 rotate-[-12deg]" />
+        <div className="relative flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-[14px] font-bold"><Img src="/warren.png" className="!static size-5" />Warren</span>
+          <span className="text-[13px] font-bold">$WARREN</span>
+        </div>
+        <svg className="absolute left-3.5 top-[44%]" width="34" height="26" viewBox="0 0 42 32" aria-hidden>
+          <rect x="1" y="1" width="40" height="30" rx="6" fill="#f2dc9a" stroke="rgba(60,40,0,.35)" />
+          <path d="M1 11h12M1 21h12M29 11h12M29 21h12M13 1v30M29 1v30M13 16h16" stroke="rgba(80,55,10,.45)" fill="none" />
+        </svg>
+        <p className="num absolute left-[60px] top-[42%] whitespace-nowrap text-[22px] font-extrabold leading-none">5,045<span className="text-[12px] font-bold opacity-75">/21,000,000</span></p>
+        <p className="wc-emb absolute bottom-3 left-3.5 font-mono text-[13px] font-semibold">•••• •••• WARN</p>
+      </div>
+      <Img src="/warren.png" className="right-[4%] top-[50%] h-14 rotate-12 story-float" />
       <Big sub={live}>0%</Big>
     </>
   );
