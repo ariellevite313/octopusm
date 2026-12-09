@@ -17,7 +17,6 @@ type Card = { id: string; pack: string; rarity: Rarity; reward: number; free: bo
 type Data = { balance: number | null; freeAt: string | null; freeEligible: boolean; freeNeed: number; cards: Card[] };
 type Result = { pack: PackDef; rarity: Rarity; reward: number };
 
-const SPIN_FRAMES = 36;
 const fmt = (n: number) => n.toLocaleString("en-US");
 const short = (n: number) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)}K` : String(n));
 const RARITY_LABEL: Record<Rarity, string> = { common: "Common", rare: "Rare", epic: "Epic", legendary: "Legendary" };
@@ -28,33 +27,36 @@ function Coin({ className = "size-5" }: { className?: string }) {
 }
 
 /** Pack qui tourne sur lui-même (36 images d'un tour), qu'on peut aussi faire tourner au doigt. */
+/**
+ * Le sachet en 3D : l'image nette du pack qui se balance doucement (on peut l'incliner au doigt).
+ * Remplace l'ancienne rotation 360 image par image, dont certaines images étaient abîmées.
+ */
 function Spin({ pack, speed = 1, className = "" }: { pack: PackDef; speed?: number; className?: string }) {
-  const el = useRef<HTMLDivElement>(null);
-  const frame = useRef(0);
-  const drag = useRef<{ x: number; f: number } | null>(null);
+  const el = useRef<HTMLImageElement>(null);
+  const drag = useRef<{ x: number; a: number } | null>(null);
+  const angle = useRef(0);
   const speedRef = useRef(speed);
   speedRef.current = speed;
   useEffect(() => {
-    let raf = 0; let last = performance.now();
+    let raf = 0; const t0 = performance.now();
     const tick = (t: number) => {
-      const dt = t - last; last = t;
-      if (!drag.current) frame.current = (frame.current + (dt / 1000) * 12 * speedRef.current) % SPIN_FRAMES;
-      const i = Math.floor((frame.current + SPIN_FRAMES) % SPIN_FRAMES);
-      if (el.current) el.current.style.backgroundPositionX = `${(i / (SPIN_FRAMES - 1)) * 100}%`;
+      const s = (t - t0) / 1000;
+      if (!drag.current) angle.current = Math.sin(s * 1.1 * speedRef.current) * (speedRef.current > 1 ? 10 : 22);
+      const tilt = Math.cos(s * 0.9) * 4;
+      if (el.current) el.current.style.transform = `rotateY(${angle.current}deg) rotateX(${tilt}deg)`;
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []);
   return (
-    <div
-      ref={el}
-      onPointerDown={(e) => { drag.current = { x: e.clientX, f: frame.current }; (e.target as HTMLElement).setPointerCapture(e.pointerId); }}
-      onPointerMove={(e) => { if (drag.current) frame.current = (drag.current.f + (e.clientX - drag.current.x) / 8 + SPIN_FRAMES * 100) % SPIN_FRAMES; }}
-      onPointerUp={() => { drag.current = null; }}
-      className={`aspect-[260/505] touch-none select-none bg-no-repeat ${className}`}
-      style={{ backgroundImage: `url(/packs/${pack.color}-spin.webp)`, backgroundSize: `${SPIN_FRAMES * 100}% 100%` }}
-    />
+    <div className={`touch-none select-none [perspective:900px] ${className}`}
+      onPointerDown={(e) => { drag.current = { x: e.clientX, a: angle.current }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }}
+      onPointerMove={(e) => { if (drag.current) angle.current = Math.max(-40, Math.min(40, drag.current.a + (e.clientX - drag.current.x) / 3)); }}
+      onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img ref={el} src={`/packs/${pack.color}.webp`} alt="" draggable={false} className="block w-full will-change-transform" />
+    </div>
   );
 }
 

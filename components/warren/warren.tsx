@@ -127,6 +127,7 @@ export function WarrenTipButton({ to, name, postId, variant = "icon", className 
   const { tr } = useT();
   const { isAuthenticated, walletAddress } = useAuth();
   const [open, setOpen] = useState(false);
+  const [burst, setBurst] = useState(0);
   if (!isSol(to) || (walletAddress && walletAddress === to)) return null;
   const go = (e: React.MouseEvent) => {
     e.stopPropagation(); e.preventDefault();
@@ -140,7 +141,11 @@ export function WarrenTipButton({ to, name, postId, variant = "icon", className 
           <WarrenLogo size={18} />{tr("Tip")}
         </button>
       ) : (
-        <button onClick={go} aria-label={tr("Tip in $WARREN")} className={`flex shrink-0 items-center ${className}`}><WarrenLogo size={21} /></button>
+        <button onClick={(e) => { setBurst((n) => n + 1); go(e); }} aria-label={tr("Tip in $WARREN")} className={`wtip relative flex shrink-0 items-center ${className}`}>
+          {/* Pièce qui brille de temps en temps ; au toucher elle rebondit et lâche des petites pièces */}
+          <span key={`c${burst}`} className={`wtip-coin relative block overflow-hidden rounded-full ${burst ? "wtip-bounce" : ""}`}><WarrenLogo size={21} /><span className="wtip-glint" /></span>
+          {burst > 0 && [0, 1, 2].map((k) => <img key={`${burst}-${k}`} src="/warren.png" alt="" aria-hidden className={`wtip-fly wtip-fly${k}`} />)}
+        </button>
       )}
       {open && <WarrenTipSheet to={to} name={name} postId={postId} onClose={() => setOpen(false)} />}
     </>

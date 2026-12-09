@@ -974,3 +974,14 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .story-cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 20; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.10) 48%, transparent 60%); background-size: 260% 100%; animation: sc-shine 5s ease-in-out 1s infinite; }
 @keyframes sc-shine { 0% { background-position: 130% 0; } 35%, 100% { background-position: -60% 0; } }
 @media (prefers-reduced-motion: reduce) { .sc > *, .story-cover::after { animation: none !important; } }
+/* Pièce $WARREN sous les posts : reflet régulier, rebond et petites pièces au toucher */
+.wtip-glint { position: absolute; inset: 0; border-radius: 9999px; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.85) 50%, transparent 65%); background-size: 260% 100%; animation: wtip-glint 4.5s ease-in-out infinite; }
+@keyframes wtip-glint { 0%, 70% { background-position: 140% 0; } 85%, 100% { background-position: -60% 0; } }
+.wtip:hover .wtip-coin { animation: wtip-tilt .6s ease-in-out; }
+@keyframes wtip-tilt { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-14deg) scale(1.08); } 65% { transform: rotate(10deg) scale(1.08); } }
+.wtip-bounce { animation: wtip-bounce .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes wtip-bounce { 0% { transform: scale(.7); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.wtip-fly { position: absolute; left: 4px; top: 4px; width: 13px; height: 13px; pointer-events: none; opacity: 0; animation: wtip-fly .8s ease-out forwards; }
+.wtip-fly0 { --x: -14px; --y: -26px; } .wtip-fly1 { --x: 2px; --y: -34px; animation-delay: .06s; } .wtip-fly2 { --x: 16px; --y: -24px; animation-delay: .12s; }
+@keyframes wtip-fly { 0% { opacity: 1; transform: translate(0, 0) scale(.6) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1) rotate(160deg); } }
+@media (prefers-reduced-motion: reduce) { .wtip-glint, .wtip-coin, .wtip-bounce, .wtip-fly { animation: none !important; } .wtip-fly { display: none; } }
