@@ -11,7 +11,7 @@ import { solanaConnection } from "@/lib/solana/rpc";
 import { jupTokens } from "@/lib/bags";
 import { moderateText } from "@/lib/moderation";
 import { isAdminCaller } from "@/lib/auth/is-admin";
-import { SQUAD_COST, SQUAD_MIN_USD, heldUsd, isSolMint, listSquads, validName } from "@/lib/squads";
+import { SQUAD_COST, SQUAD_CREATE_MIN_USD, heldUsd, isSolMint, listSquads, validName } from "@/lib/squads";
 
 export const dynamic = "force-dynamic";
 
@@ -45,17 +45,18 @@ export async function POST(req: Request) {
   const [info, jup] = await Promise.all([solanaConnection().getParsedAccountInfo(new PublicKey(mint)).catch(() => null), jupTokens([mint])]);
   if ((info?.value?.data as { parsed?: { type?: string } } | undefined)?.parsed?.type !== "mint") return NextResponse.json({ error: "Token not found" }, { status: 404 });
   const t = jup.get(mint);
+  const admin = await isAdminCaller().catch(() => false);
   const held = await heldUsd(s.wallet, mint, t?.usdPrice ?? null);
-  if (held == null) return NextResponse.json({ error: "Network busy, retrying" }, { status: 503 });
-  if (held < SQUAD_MIN_USD) return NextResponse.json({ error: "Hold at least $10 of this token to create its squad" }, { status: 403 });
+  if (held == null && !admin) return NextResponse.json({ error: "Network busy, retrying" }, { status: 503 });
+  if (!admin && (held ?? 0) < SQUAD_CREATE_MIN_USD) return NextResponse.json({ error: "Hold at least $10 of this token to create its squad" }, { status: 403 });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
   // L'admin crée des squads sans payer d'Omero
-  const cost = (await isAdminCaller().catch(() => false)) ? 0 : SQUAD_COST;
+  const cost = admin ? 0 : SQUAD_COST;
   const logo = t?.icon && /^https:\/\//.test(t.icon) ? t.icon : null;
   const { data, error } = await db.rpc("create_token_squad", {
-    p_wallet: s.wallet, p_name: name, p_desc: description, p_mint: mint, p_symbol: (t?.symbol ?? "").slice(0, 16) || null, p_logo: logo, p_cost: cost, p_held_usd: held,
+    p_wallet: s.wallet, p_name: name, p_desc: description, p_mint: mint, p_symbol: (t?.symbol ?? "").slice(0, 16) || null, p_logo: logo, p_cost: cost, p_held_usd: held ?? 0, p_official: admin,
   });
   if (error) return NextResponse.json({ error: "Squads are not available yet" }, { status: 503 });
   if (data?.error) { const [m, c] = ERRORS[data.error] ?? ["Something went wrong", 400]; return NextResponse.json({ error: m }, { status: c }); }

@@ -3426,5 +3426,8 @@ const p: Record<string, string> = {
   "Join the squad first": "Rejoins d'abord la squad",
   "Admin: creating a squad is free. You need to hold at least $10 of the token.": "Admin : créer une squad est gratuit. Tu dois détenir au moins 10 $ du token.",
   "Create the squad": "Créer la squad",
+  "Sell all your tokens and you leave the squad. If the creator sells everything, control goes to the biggest holder.": "Qui vend tout quitte la squad. Si le créateur vend tout, le contrôle passe au plus gros détenteur.",
+  "Squads gather the holders of a token. Hold at least $1 of the token to join.": "Les squads réunissent les détenteurs d'un token. Détiens au moins 1 $ du token pour rejoindre.",
+  "Admin: creating a squad is free, no token needed.": "Admin : créer une squad est gratuit, sans détenir le token.",
 };
 export default p;

@@ -41,7 +41,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (action === "join") {
     const usd = await heldUsd(s.wallet, sq.mint);
     if (usd == null) return NextResponse.json({ error: "Network busy, retrying" }, { status: 503 });
-    if (usd < SQUAD_MIN_USD) return NextResponse.json({ error: "Hold at least $10 of the token to join", needToken: true }, { status: 403 });
+    if (usd < SQUAD_MIN_USD) return NextResponse.json({ error: "Hold at least $1 of the token to join", needToken: true }, { status: 403 });
     const { error } = await db.from("squad_members").upsert({ squad_id: id, wallet: s.wallet, held_usd: usd, checked_at: new Date().toISOString() }, { onConflict: "squad_id,wallet" });
     if (error) return NextResponse.json({ error: "Could not update right now" }, { status: 500 });
     return NextResponse.json({ ok: true });

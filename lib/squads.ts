@@ -1,6 +1,9 @@
 /**
- * Squads autour d'un token (hors hackathon). Créer une squad coûte 10 000 Omero ; on la rejoint en détenant
- * au moins 10 $ du token. Les avoirs des membres sont revérifiés régulièrement : sous 10 $, on quitte la squad.
+ * Squads autour d'un token (hors hackathon).
+ *  - Créer : 10 000 Omero et au moins 10 $ du token (l'admin : gratuit et sans token, squad « officielle »).
+ *  - Rejoindre : au moins 1 $ du token.
+ *  - Les avoirs sont revérifiés toutes les 30 min : qui a tout vendu quitte la squad ; si c'est le créateur,
+ *    il perd le contrôle, qui passe au plus gros détenteur (le créateur d'une squad officielle n'est pas concerné).
  * Tokens Solana pour l'instant.
  */
 import { PublicKey } from "@solana/web3.js";
@@ -12,11 +15,12 @@ import { avatarOr } from "@/lib/default-avatar";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
 export const SQUAD_COST = 10_000;
-export const SQUAD_MIN_USD = 10;
+export const SQUAD_MIN_USD = 1;
+export const SQUAD_CREATE_MIN_USD = 10;
 const RECHECK_MS = 30 * 60_000;
 
 export type TokenSquad = {
-  id: string; name: string; description: string; mint: string; symbol: string | null; logo: string | null; creator: string; created_at: string;
+  id: string; name: string; description: string; mint: string; symbol: string | null; logo: string | null; creator: string | null; official: boolean; created_at: string;
   members: number; valueUsd: number;
 };
 export type TokenSquadMember = { wallet: string; name: string; avatar: string; heldUsd: number; followers: number; creator: boolean };
@@ -24,9 +28,9 @@ export type TokenSquadMember = { wallet: string; name: string; avatar: string; h
 export const isSolMint = (m: string) => { try { return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m) && !!new PublicKey(m); } catch { return false; } };
 export const validName = (n: string) => /^[\p{L}\p{N} ._-]{3,24}$/u.test(n.trim());
 
-/** Valeur en $ de ce que le wallet détient du token (null si le réseau ne répond pas). */
-export async function heldUsd(wallet: string, mint: string, price?: number | null): Promise<number | null> {
-  if (wallet.startsWith("0x")) return 0;
+/** Ce que le wallet détient du token : quantité et valeur en $ (null si le réseau ne répond pas). */
+export async function holding(wallet: string, mint: string, price?: number | null): Promise<{ amount: number; usd: number } | null> {
+  if (wallet.startsWith("0x")) return { amount: 0, usd: 0 };
   try {
     const [accs, p] = await Promise.all([
       solanaConnection().getParsedTokenAccountsByOwner(new PublicKey(wallet), { mint: new PublicKey(mint) }),
@@ -34,42 +38,56 @@ export async function heldUsd(wallet: string, mint: string, price?: number | nul
     ]);
     let ui = 0;
     for (const a of accs.value) ui += Number((a.account.data as { parsed?: { info?: { tokenAmount?: { uiAmount?: number } } } }).parsed?.info?.tokenAmount?.uiAmount ?? 0);
-    return p ? ui * p : 0;
+    return { amount: ui, usd: p ? ui * p : 0 };
   } catch { return null; }
 }
+export const heldUsd = async (wallet: string, mint: string, price?: number | null) => (await holding(wallet, mint, price))?.usd ?? null;
 
-/** Revérifie les membres dont le contrôle date (au plus 40 à la fois) ; ceux sous 10 $ quittent la squad. */
-export async function recheckMembers(db: Db, squadId: string, mint: string) {
+/**
+ * Revérifie les membres dont le contrôle date (au plus 40 à la fois). Qui a tout vendu quitte la squad ;
+ * si c'est le créateur (squad non officielle), le contrôle passe au plus gros détenteur restant.
+ */
+export async function recheckMembers(db: Db, squadId: string, mint: string, creator: string | null, official: boolean) {
   const { data } = await db.from("squad_members").select("wallet, checked_at").eq("squad_id", squadId).lt("checked_at", new Date(Date.now() - RECHECK_MS).toISOString()).limit(40);
-  const rows = (data ?? []) as { wallet: string }[];
+  const rows = ((data ?? []) as { wallet: string }[]).filter((r) => !(official && r.wallet === creator));
   if (!rows.length) return;
   const price = (await jupTokens([mint])).get(mint)?.usdPrice ?? null;
-  if (!price) return;
+  let creatorLeft = false;
   await Promise.all(rows.map(async (r) => {
-    const usd = await heldUsd(r.wallet, mint, price);
-    if (usd == null) return; // réseau saturé : on réessaiera
-    if (usd < SQUAD_MIN_USD) await db.from("squad_members").delete().eq("squad_id", squadId).eq("wallet", r.wallet);
-    else await db.from("squad_members").update({ held_usd: usd, checked_at: new Date().toISOString() }).eq("squad_id", squadId).eq("wallet", r.wallet);
+    const h = await holding(r.wallet, mint, price);
+    if (h == null) return; // réseau saturé : on réessaiera
+    if (h.amount <= 0) {
+      await db.from("squad_members").delete().eq("squad_id", squadId).eq("wallet", r.wallet);
+      await db.from("wallets").update({ profile_token_squad: null }).eq("address", r.wallet).eq("profile_token_squad", squadId);
+      if (r.wallet === creator) creatorLeft = true;
+    } else await db.from("squad_members").update({ held_usd: h.usd, checked_at: new Date().toISOString() }).eq("squad_id", squadId).eq("wallet", r.wallet);
   }));
+  if (creatorLeft) {
+    const { data: top } = await db.from("squad_members").select("wallet").eq("squad_id", squadId).order("held_usd", { ascending: false }).limit(1).maybeSingle();
+    await db.from("squads").update({ creator: top?.wallet ?? null }).eq("id", squadId);
+  }
 }
 
 /** Liste des squads, les plus peuplées d'abord. */
 export async function listSquads(db: Db, limit = 60): Promise<TokenSquad[]> {
-  const { data: sq } = await db.from("squads").select("id, name, description, mint, symbol, logo_url, creator, created_at").eq("hidden", false).order("created_at", { ascending: false }).limit(300);
-  const rows = (sq ?? []) as { id: string; name: string; description: string; mint: string; symbol: string | null; logo_url: string | null; creator: string; created_at: string }[];
+  const { data: sq } = await db.from("squads").select("id, name, description, mint, symbol, logo_url, creator, official, created_at").eq("hidden", false).order("created_at", { ascending: false }).limit(300);
+  const rows = (sq ?? []) as { id: string; name: string; description: string; mint: string; symbol: string | null; logo_url: string | null; creator: string | null; official: boolean; created_at: string }[];
   if (!rows.length) return [];
   const { data: m } = await db.from("squad_members").select("squad_id, held_usd").in("squad_id", rows.map((r) => r.id)).limit(50_000);
   const agg = new Map<string, { n: number; v: number }>();
   for (const x of (m ?? []) as { squad_id: string; held_usd: number }[]) { const a = agg.get(x.squad_id) ?? { n: 0, v: 0 }; a.n++; a.v += Number(x.held_usd) || 0; agg.set(x.squad_id, a); }
-  return rows.map((r) => ({ id: r.id, name: r.name, description: r.description, mint: r.mint, symbol: r.symbol, logo: r.logo_url, creator: r.creator, created_at: r.created_at, members: agg.get(r.id)?.n ?? 0, valueUsd: agg.get(r.id)?.v ?? 0 }))
+  return rows.map((r) => ({ id: r.id, name: r.name, description: r.description, mint: r.mint, symbol: r.symbol, logo: r.logo_url, creator: r.creator, official: !!r.official, created_at: r.created_at, members: agg.get(r.id)?.n ?? 0, valueUsd: agg.get(r.id)?.v ?? 0 }))
     .sort((a, b) => b.members - a.members || b.valueUsd - a.valueUsd).slice(0, limit);
 }
 
 /** Une squad avec ses membres (photo, nom, abonnés, avoirs). */
 export async function loadTokenSquad(db: Db, id: string): Promise<{ squad: TokenSquad; members: TokenSquadMember[] } | null> {
-  const { data: s } = await db.from("squads").select("id, name, description, mint, symbol, logo_url, creator, created_at, hidden").eq("id", id).maybeSingle();
+  await db.from("squads").select("id, mint, creator, official").eq("id", id).maybeSingle()
+    .then(({ data: q }: { data: { mint: string; creator: string | null; official: boolean } | null }) => q && recheckMembers(db, id, q.mint, q.creator, !!q.official))
+    .catch(() => {});
+  // Relu après la vérification (le créateur a pu changer)
+  const { data: s } = await db.from("squads").select("id, name, description, mint, symbol, logo_url, creator, official, created_at, hidden").eq("id", id).maybeSingle();
   if (!s || s.hidden) return null;
-  await recheckMembers(db, id, s.mint).catch(() => {});
   const { data: m } = await db.from("squad_members").select("wallet, held_usd").eq("squad_id", id).order("held_usd", { ascending: false }).limit(500);
   const rows = (m ?? []) as { wallet: string; held_usd: number }[];
   const wallets = rows.map((r) => r.wallet);
@@ -84,7 +102,7 @@ export async function loadTokenSquad(db: Db, id: string): Promise<{ squad: Token
     return { wallet: r.wallet, name: p?.name ?? `${r.wallet.slice(0, 4)}…${r.wallet.slice(-4)}`, avatar: avatarOr(p?.avatar_src ?? null), heldUsd: Number(r.held_usd) || 0, followers: followers.get(r.wallet) ?? 0, creator: r.wallet === s.creator };
   }).sort((a, b) => Number(b.creator) - Number(a.creator) || b.heldUsd - a.heldUsd);
   return {
-    squad: { id: s.id, name: s.name, description: s.description, mint: s.mint, symbol: s.symbol, logo: s.logo_url, creator: s.creator, created_at: s.created_at, members: members.length, valueUsd: members.reduce((n, x) => n + x.heldUsd, 0) },
+    squad: { id: s.id, name: s.name, description: s.description, mint: s.mint, symbol: s.symbol, logo: s.logo_url, creator: s.creator, official: !!s.official, created_at: s.created_at, members: members.length, valueUsd: members.reduce((n, x) => n + x.heldUsd, 0) },
     members,
   };
 }

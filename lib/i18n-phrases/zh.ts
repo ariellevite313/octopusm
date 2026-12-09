@@ -3255,5 +3255,8 @@ const p: Record<string, string> = {
   "Join the squad first": "请先加入小队",
   "Admin: creating a squad is free. You need to hold at least $10 of the token.": "管理员：创建小队免费。你需要持有至少 10 美元的该代币。",
   "Create the squad": "创建小队",
+  "Sell all your tokens and you leave the squad. If the creator sells everything, control goes to the biggest holder.": "卖光代币就会离开小队。如果创建者卖光，控制权将交给最大持有者。",
+  "Squads gather the holders of a token. Hold at least $1 of the token to join.": "小队聚集了某个代币的持有者。持有至少 1 美元该代币即可加入。",
+  "Admin: creating a squad is free, no token needed.": "管理员：创建小队免费，无需持有代币。",
 };
 export default p;

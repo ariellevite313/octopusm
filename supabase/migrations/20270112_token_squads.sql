@@ -1,5 +1,6 @@
--- Squads autour d'un token (hors hackathon) : n'importe qui en crée une pour 10 000 Omero,
--- on la rejoint en détenant au moins 10 $ du token (vérifié à l'entrée puis régulièrement).
+-- Squads autour d'un token (hors hackathon) : n'importe qui en crée une pour 10 000 Omero en détenant au moins 10 $ du token
+-- (l'admin : gratuit, sans token). On la rejoint avec au moins 1 $ du token ; qui vend tout quitte la squad,
+-- et un créateur qui vend tout perd le contrôle (il passe au plus gros détenteur).
 
 ALTER TABLE public.octo_transactions DROP CONSTRAINT IF EXISTS octo_transactions_type_check;
 ALTER TABLE public.octo_transactions ADD CONSTRAINT octo_transactions_type_check
@@ -14,7 +15,8 @@ CREATE TABLE IF NOT EXISTS public.squads (
   mint        text NOT NULL,
   symbol      text,
   logo_url    text,
-  creator     text NOT NULL,
+  creator     text,
+  official    boolean NOT NULL DEFAULT false,
   hidden      boolean NOT NULL DEFAULT false,
   created_at  timestamptz NOT NULL DEFAULT now()
 );
@@ -36,7 +38,7 @@ ALTER TABLE public.squad_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.wallets ADD COLUMN IF NOT EXISTS profile_token_squad uuid;
 
 -- Création : verrou par wallet, nom libre, solde Omero vérifié, débit, squad et premier membre en une transaction
-CREATE OR REPLACE FUNCTION public.create_token_squad(p_wallet text, p_name text, p_desc text, p_mint text, p_symbol text, p_logo text, p_cost integer, p_held_usd numeric)
+CREATE OR REPLACE FUNCTION public.create_token_squad(p_wallet text, p_name text, p_desc text, p_mint text, p_symbol text, p_logo text, p_cost integer, p_held_usd numeric, p_official boolean)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   v_balance numeric;
@@ -50,9 +52,9 @@ BEGIN
   IF p_cost > 0 THEN
     INSERT INTO octo_transactions (wallet_address, type, amount, label) VALUES (p_wallet, 'squad', -p_cost, 'squad:' || lower(trim(p_name)));
   END IF;
-  INSERT INTO squads (name, name_key, description, mint, symbol, logo_url, creator)
-    VALUES (trim(p_name), lower(trim(p_name)), coalesce(p_desc, ''), p_mint, p_symbol, p_logo, p_wallet) RETURNING id INTO v_id;
+  INSERT INTO squads (name, name_key, description, mint, symbol, logo_url, creator, official)
+    VALUES (trim(p_name), lower(trim(p_name)), coalesce(p_desc, ''), p_mint, p_symbol, p_logo, p_wallet, coalesce(p_official, false)) RETURNING id INTO v_id;
   INSERT INTO squad_members (squad_id, wallet, held_usd) VALUES (v_id, p_wallet, p_held_usd);
   RETURN jsonb_build_object('ok', true, 'id', v_id);
 END $$;
-REVOKE ALL ON FUNCTION public.create_token_squad(text, text, text, text, text, text, integer, numeric) FROM public, anon, authenticated;
+REVOKE ALL ON FUNCTION public.create_token_squad(text, text, text, text, text, text, integer, numeric, boolean) FROM public, anon, authenticated;
