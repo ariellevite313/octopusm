@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BarChart3, ListChecks, Rocket, Trophy, Users, X } from "lucide-react";
+import { BarChart3, Candy, ListChecks, Rocket, Trophy, Users, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
@@ -46,6 +46,7 @@ export function useSlides(): Slide[] {
     { icon: Rocket, accent: "#fb923c", live: tokenCount ? tr("{n} tokens launched", { n: tokenCount }) : tr("Live on Solana and Arc"), title: tr("Launch a token"), text: tr("Solana or Arc, in 2 minutes. Earn creator fees on every trade."), cta: tr("Launch a token"), href: "/launchpad/create", needsWallet: true },
     { icon: BarChart3, accent: "#38bdf8", live: tr("Open to everyone"), title: tr("Prediction markets"), text: tr("Ask any question, share it, earn when your followers bet."), cta: tr("Create a market"), href: "/pools", needsWallet: true },
     { icon: Trophy, accent: "#facc15", live: tr("Starts Nov 24"), title: tr("OM Hackathon"), text: tr("Up to 100,000 USDC. Launch a token, rally voters, climb the board."), cta: tr("Join the hackathon"), href: "/hackathon" },
+    { icon: Candy, accent: "#fb923c", live: tr("White 10 · Orange 100 OMERO"), title: tr("Omero bonbons"), text: tr("Tip the posts you love with bonbons. A white bonbon is 10 OMERO, an orange bonbon is 100 OMERO."), cta: tr("Tip a post"), href: "/?bonbons=1" },
     { icon: ListChecks, accent: "#a78bfa", live: tr("New every day"), title: tr("Daily tasks"), text: tr("Post, share a market, invite someone. Every action earns OMERO."), cta: tr("See my tasks"), href: "/dashboard/tasks", needsWallet: true },
   ];
 }

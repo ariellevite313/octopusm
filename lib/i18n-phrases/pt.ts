@@ -3302,5 +3302,8 @@ const p: Record<string, string> = {
   "Search everything": "Pesquise tudo",
   "Find people, tokens, markets and posts.": "Encontre pessoas, tokens, mercados e posts.",
   "News": "Novidades",
+  "White 10 · Orange 100 OMERO": "Branco 10 · Laranja 100 OMERO",
+  "Omero bonbons": "Balas Omero",
+  "Tip the posts you love with bonbons. A white bonbon is 10 OMERO, an orange bonbon is 100 OMERO.": "Dê balas aos posts que você ama. Uma bala branca vale 10 OMERO, uma laranja 100 OMERO.",
 };
 export default p;

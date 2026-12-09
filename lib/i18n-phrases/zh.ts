@@ -3304,5 +3304,8 @@ const p: Record<string, string> = {
   "Search everything": "搜索一切",
   "Find people, tokens, markets and posts.": "查找用户、代币、市场和帖子。",
   "News": "新闻",
+  "White 10 · Orange 100 OMERO": "白色 10 · 橙色 100 OMERO",
+  "Omero bonbons": "Omero 糖果",
+  "Tip the posts you love with bonbons. A white bonbon is 10 OMERO, an orange bonbon is 100 OMERO.": "用糖果打赏你喜欢的帖子。白色糖果 10 OMERO，橙色糖果 100 OMERO。",
 };
 export default p;

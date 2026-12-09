@@ -30,10 +30,21 @@ const Big = ({ children, sub }: { children: React.ReactNode; sub: string }) => (
 function Cover({ href, live }: { href: string; live: string }) {
   if (href.startsWith("/dashboard/referrals")) return (
     <>
-      <Img src="/profile/omero-peek.png" className="-right-10 top-2 w-[78%] story-float" />
-      <Img src="/bonbon-orange.png" className="left-2 top-6 h-16 -rotate-12 story-float2" />
-      <Img src="/bonbon-white.png" className="right-[46%] top-[42%] h-12 rotate-12 story-float" />
+      <Img src="/omero-stand.png" className="-right-1 top-1 h-[92%] story-float" />
+      <Img src="/bonbon-orange.png" className="left-3 top-6 h-14 -rotate-12 story-float2" />
       <Big sub={live}>10%</Big>
+    </>
+  );
+  if (href.includes("bonbons")) return (
+    <>
+      <Img src="/omero-stand.png" className="left-[-6%] top-[8%] h-[80%] -rotate-6 story-float2" />
+      <Img src="/bonbon-orange.png" className="right-[4%] top-[2%] h-[46%] rotate-12 story-float" />
+      <Img src="/bonbon-white.png" className="right-[34%] top-[26%] h-[30%] -rotate-12 story-float2" />
+      <div className="absolute bottom-0 right-0 z-10 text-right">
+        <p className="num text-[44px] font-black leading-none">100</p>
+        <p className="text-[13px] font-semibold text-white/70">OMERO</p>
+      </div>
+      <Big sub="OMERO">10</Big>
     </>
   );
   if (href.startsWith("/launchpad")) return (
@@ -81,6 +92,7 @@ function Cover({ href, live }: { href: string; live: string }) {
           </div>
         ))}
       </div>
+      <Img src="/omero-stand.png" className="bottom-[22%] right-[-4%] h-[44%] story-float" />
       <Big sub={live}>+OMERO</Big>
     </>
   );
