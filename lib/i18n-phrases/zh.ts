@@ -3321,5 +3321,7 @@ const p: Record<string, string> = {
   "Cashback in $WARREN on your trading": "交易返现 $WARREN",
   "Every trade on OM gives you back 10% of the fees in $WARREN, sent to your Warren card automatically after $100 traded.": "在 OM 的每笔交易都会以 $WARREN 返还 10% 手续费，交易满 100 美元后自动发到你的 Warren 卡。",
   "Trade now": "立即交易",
+  "Your wallet session expired on this browser. Reconnect to continue.": "你的钱包会话在此浏览器中已过期。请重新连接以继续。",
+  "Reconnect wallet": "重新连接钱包",
 };
 export default p;

@@ -943,7 +943,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 }
 
 /* ── $WARREN : carte façon carte bancaire, bandeau de réception ── */
-.wc-warren { touch-action: auto; user-select: auto; -webkit-user-select: auto; background: repeating-radial-gradient(circle at 100% 0%, rgba(255,255,255,.10) 0 1px, transparent 1px 9px), radial-gradient(110% 90% at 0% 0%, #f6dc84 0%, rgba(246,220,132,0) 55%), radial-gradient(80% 90% at 100% 100%, #8a6414 0%, rgba(138,100,20,0) 60%), #c9a23c; color: #2e2104; }
+.wc-static { touch-action: auto; user-select: auto; -webkit-user-select: auto; }
+.wc-warren { background: repeating-radial-gradient(circle at 100% 0%, rgba(255,255,255,.10) 0 1px, transparent 1px 9px), radial-gradient(110% 90% at 0% 0%, #f6dc84 0%, rgba(246,220,132,0) 55%), radial-gradient(80% 90% at 100% 100%, #8a6414 0%, rgba(138,100,20,0) 60%), #c9a23c; color: #2e2104; }
 .wc-warren .wc-emb { text-shadow: 0 1px 0 rgba(255,255,255,.35), 0 -1px 0 rgba(0,0,0,.2); }
 .warren-pop { animation: warren-pop .6s cubic-bezier(.2,1.5,.4,1) both; }
 @keyframes warren-pop { from { transform: scale(.3); opacity: 0 } to { transform: scale(1); opacity: 1 } }

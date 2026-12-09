@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { getPublicProfile } from "@/services/profile-service";
 import { ProfileWorth } from "@/components/profile/profile-worth";
 import { MessageButton, ViewStatsButton } from "@/components/profile/profile-actions";
-import { ProfilePinnedPost, type PinnedPost } from "@/components/profile/profile-pinned";
+import type { PinnedPost } from "@/components/profile/profile-pinned";
 import { ProfileTabs } from "@/components/profile/profile-tabs";
 import { OctoBadge } from "@/components/leaderboard/octo-tier-badge";
 import { fmt, shortAddress } from "@/lib/format";
@@ -351,7 +351,6 @@ async function ProfileContent({ wallet }: { wallet: string }) {
 
           <WarrenCard wallet={wallet} />
 
-          {pinnedPost && <ProfilePinnedPost post={pinnedPost} wallet={wallet} />}
 
           {joinedAt && (
             <p className="mt-2 text-[13px] text-muted-foreground">
@@ -372,6 +371,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
         tokens={data.created_tokens}
         markets={data.created_markets}
         wallet={wallet}
+        pinnedId={pinnedPost?.id ?? null}
       />
 
       {/* Empty state */}

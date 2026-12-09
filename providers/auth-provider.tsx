@@ -70,6 +70,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Type de wallet perdu (stockage vidé) : une adresse 0x ne peut venir que d'un wallet EVM
   useEffect(() => {
     if (walletAddress && !walletType && /^0x[0-9a-fA-F]{40}$/.test(walletAddress)) setWalletType("metamask");
+    // Adresse Solana sans type : on retrouve le wallet du navigateur s'il est là (Phantom, Solflare, Backpack)
+    if (walletAddress && !walletType && !walletAddress.startsWith("0x") && typeof window !== "undefined") {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const w = window as any;
+      const found: WalletType | null = w.phantom?.solana?.isPhantom ? "phantom" : w.solflare?.isSolflare ? "solflare" : w.backpack ? "backpack" : null;
+      if (found) setWalletType(found);
+    }
   }, [walletAddress, walletType, setWalletType]);
 
   const checkAdmin = useCallback(async () => {

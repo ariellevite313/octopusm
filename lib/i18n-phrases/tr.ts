@@ -3319,5 +3319,7 @@ const p: Record<string, string> = {
   "Cashback in $WARREN on your trading": "İşlemlerinde $WARREN nakit iade",
   "Every trade on OM gives you back 10% of the fees in $WARREN, sent to your Warren card automatically after $100 traded.": "OM'daki her işlem, ücretlerin %10'unu $WARREN olarak geri verir; 100 $ işlemden sonra Warren kartına otomatik gönderilir.",
   "Trade now": "Şimdi işlem yap",
+  "Your wallet session expired on this browser. Reconnect to continue.": "Bu tarayıcıda cüzdan oturumun sona erdi. Devam etmek için yeniden bağlan.",
+  "Reconnect wallet": "Cüzdanı yeniden bağla",
 };
 export default p;

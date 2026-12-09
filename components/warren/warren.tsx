@@ -160,7 +160,7 @@ export function WarrenCard({ wallet }: { wallet: string }) {
   if (!h.amount && !h.received && !h.sent && !h.cashback?.pendingUsd && !h.cashback?.paidWarren) return null;
   const pct = (h.amount / WARREN_SUPPLY) * 100;
   return (
-    <div className="wc-card wc-warren mt-3 !relative">
+    <div className="wc-card wc-warren wc-static mt-3 !relative">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="wc-deco" src="/warren.png" alt="" style={{ right: -46, bottom: -54, width: 210, height: 210, opacity: .22, transform: "rotate(-12deg)" }} />
       <svg className="wc-deco" width="42" height="32" viewBox="0 0 42 32" style={{ left: 18, top: 96 }} aria-hidden>

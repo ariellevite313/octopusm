@@ -3491,5 +3491,7 @@ const p: Record<string, string> = {
   "Cashback in $WARREN on your trading": "Cashback en $WARREN sur ton trading",
   "Every trade on OM gives you back 10% of the fees in $WARREN, sent to your Warren card automatically after $100 traded.": "Chaque trade sur OM te rend 10 % des frais en $WARREN, envoyés automatiquement sur ta carte Warren après 100 $ tradés.",
   "Trade now": "Trader maintenant",
+  "Your wallet session expired on this browser. Reconnect to continue.": "La session de ton wallet a expiré sur ce navigateur. Reconnecte-le pour continuer.",
+  "Reconnect wallet": "Reconnecter le wallet",
 };
 export default p;

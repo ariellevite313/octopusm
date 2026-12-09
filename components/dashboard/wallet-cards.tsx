@@ -24,6 +24,7 @@ const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 /** ClawdTrust (CLT), partenaire d'OM : sa propre carte, comme Omero */
 const CLT_MINT = "DjdyfQGdtiejPhaSgraS1qaiWVhgrEFTSnd9bVnYBAGS";
 const SOL_MINT = "So11111111111111111111111111111111111111112";
+const WARREN_MINT = "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4";
 const ORDER_KEY = "om-wallet-order";
 const TOP = 0, STEP = 76, H = 214;
 
@@ -99,7 +100,8 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
   const sol = all.find((b) => b.chain === "solana" && b.id === "native");
   const usdc = arc ? all.find((b) => b.chain === "arc" && b.id === "native") : all.find((b) => b.id === USDC_MINT);
   const clt = arc ? undefined : all.find((b) => b.id === CLT_MINT);
-  const tokens = (bags?.main ?? []).filter((b) => b !== sol && b !== usdc && b !== clt && b.amount > 0);
+  const warren = arc ? undefined : all.find((b) => b.id === WARREN_MINT);
+  const tokens = (bags?.main ?? []).filter((b) => b !== sol && b !== usdc && b !== clt && b !== warren && b.amount > 0);
   const tokensTotal = tokens.reduce((s, b) => s + (b.value ?? 0), 0);
   // Session EVM ouverte avec Phantom : carte aux couleurs de Phantom (le reste du site la traite comme MetaMask)
   const brand = (walletType === "metamask" && prefersPhantomEvm() ? BRAND.phantom_evm : BRAND[walletType ?? (arc ? "metamask" : "phantom")]) ?? BRAND.phantom;
@@ -144,6 +146,27 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
     details: {
       rows: [[tr("Balance"), `${qty(clt?.amount ?? 0)} CLT`], [tr("Value"), `$${n2(clt?.value ?? 0)}`]],
       actions: [{ label: tr("Trade"), href: `/terminal?mint=${CLT_MINT}` }, { label: tr("Token page"), href: `/launchpad/${CLT_MINT}` }],
+    },
+  });
+  // Carte Warren ($WARREN) : part détenue sur les 21 000 000, valeur ; elle se range dans la pile comme les autres
+  if (!arc) cards.push({
+    key: "warren", label: "Warren",
+    node: (
+      <div className="wc-card wc-warren">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="wc-deco" src="/warren.png" alt="" style={{ right: -46, bottom: -54, width: 210, height: 210, opacity: .22, transform: "rotate(-12deg)" }} />
+        <Chip />
+        <Head logo="/warren.png" label="Warren" right={`$${n2(warren?.value ?? 0)}`} />
+        <p className="num ml-[58px] mt-[30px] whitespace-nowrap text-[30px] font-extrabold leading-none tracking-tight">{int(warren?.amount ?? 0)}<span className="text-[15px] font-bold opacity-75">/21,000,000</span></p>
+        <div className="mt-[34px] flex items-center justify-between">
+          <p className="wc-emb font-mono text-[15px] font-semibold">•••• •••• {wallet.slice(-4)}</p>
+          <span className="text-[12px] font-bold">{(((warren?.amount ?? 0) / 21_000_000) * 100).toFixed(2)}% {tr("of supply")}</span>
+        </div>
+      </div>
+    ),
+    details: {
+      rows: [[tr("Balance"), `${qty(warren?.amount ?? 0)} WARREN`], [tr("Value"), `$${n2(warren?.value ?? 0)}`], [tr("Supply"), "21,000,000"]],
+      actions: [{ label: tr("Trade"), href: `/terminal?mint=${WARREN_MINT}` }, { label: tr("Support OM"), href: "/support" }, { label: tr("My profile"), href: `/profile/${wallet}` }],
     },
   });
   if (!arc) cards.push({

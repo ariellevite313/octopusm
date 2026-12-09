@@ -35,7 +35,7 @@ export function SupportView() {
         <p className="mt-2 max-w-sm text-[15px] text-muted-foreground">{tr("Donate $WARREN to help OM grow. Everything goes straight to the omdot.fun wallet.")}</p>
       </div>
 
-      <div className="wc-card wc-warren !relative mt-6 !h-auto">
+      <div className="wc-card wc-warren wc-static !relative mt-6 !h-auto">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="wc-deco" src="/warren.png" alt="" style={{ right: -46, bottom: -54, width: 200, height: 200, opacity: .22, transform: "rotate(-12deg)" }} />
         <div className="flex h-[30px] items-center justify-between">

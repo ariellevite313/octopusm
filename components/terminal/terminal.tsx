@@ -856,6 +856,15 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
       {sheet === "swap" && <Sheet title={`$${t.symbol}`} onClose={() => setSheet(null)}>{isEvmChain(chain) ? <EvmSwapBox chain={chain} token={mint} /> : chain === "arc" ? <ArcTradeBox token={mint} symbol={t.symbol} /> : <SwapBox mint={mint} initialSide={sellOpen ? "sell" : "buy"} onSwapped={() => setSheet(null)} />}</Sheet>}
       {sheet === "limit" && walletType && <Sheet title={`${tr("Limit and TWAP")} $${t.symbol}`} onClose={() => { setSheet(null); setPreset(null); }}><LimitSheet mint={mint} symbol={t.symbol} mcap={t.mcap ?? null} walletType={walletType} preset={preset} /></Sheet>}
       {sheet === "quick" && walletType && <Sheet title={tr("Quick buy")} onClose={() => setSheet(null)}><QuickBuy mint={mint} symbol={t.symbol} feeBps={info?.fee_bps ?? 30} walletType={walletType} onDone={() => setSheet(null)} /></Sheet>}
+      {/* Type de wallet perdu (stockage du navigateur vidé) : on le dit au lieu de ne rien ouvrir */}
+      {(sheet === "limit" || sheet === "quick") && !walletType && (
+        <Sheet title={sheet === "quick" ? tr("Quick buy") : tr("Limit and TWAP")} onClose={() => setSheet(null)}>
+          <div className="py-6 text-center">
+            <p className="text-[15px] text-muted-foreground">{tr("Your wallet session expired on this browser. Reconnect to continue.")}</p>
+            <button onClick={() => { setSheet(null); window.dispatchEvent(new CustomEvent("open-wallet-connect")); }} className="mt-5 h-12 w-full rounded-2xl bg-foreground text-[15px] font-bold text-background">{tr("Reconnect wallet")}</button>
+          </div>
+        </Sheet>
+      )}
       {sheet === "alert" && <Sheet title={tr("Price alert")} onClose={() => setSheet(null)}><AlertSheet chain={chain} mint={mint} symbol={t.symbol} mcap={t.mcap ?? null} /></Sheet>}
     </div>
   );

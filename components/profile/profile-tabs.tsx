@@ -9,9 +9,27 @@ import { useT } from "@/lib/i18n";
 import { PostCard } from "@/components/social/post-card";
 import type { FeedPost } from "@/lib/social/posts";
 import Link from "next/link";
+import { Pin } from "lucide-react";
+import { useIsMine } from "@/components/profile/profile-social";
 import { shortAddress } from "@/lib/format";
 
-function ProfilePosts({ wallet, kind = "posts" }: { wallet: string; kind?: "posts" | "reposts" | "media" }) {
+/** « Épinglé » au-dessus du post, comme sur X ; le propriétaire peut le désépingler. */
+function PinnedLabel({ postId, wallet, onUnpin }: { postId: string; wallet: string; onUnpin: () => void }) {
+  const { tr } = useT();
+  const mine = useIsMine(wallet);
+  async function unpin() {
+    const r = await fetch("/api/profile/pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: null }) });
+    if (r.ok) onUnpin();
+  }
+  return (
+    <div data-post={postId} className="flex items-center gap-2 px-4 pt-3 text-[13px] font-bold text-muted-foreground">
+      <Pin className="size-3.5 fill-current" />{tr("Pinned")}
+      {mine && <button onClick={unpin} className="ml-auto text-[12px] font-semibold hover:text-foreground">{tr("Unpin")}</button>}
+    </div>
+  );
+}
+
+function ProfilePosts({ wallet, kind = "posts", pinnedId = null }: { wallet: string; kind?: "posts" | "reposts" | "media"; pinnedId?: string | null }) {
   const { tr } = useT();
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   useEffect(() => {
@@ -19,7 +37,15 @@ function ProfilePosts({ wallet, kind = "posts" }: { wallet: string; kind?: "post
     setPosts(null);
     fetch(`/api/posts?author=${encodeURIComponent(wallet)}&kind=${kind}&limit=20`, { cache: "no-store" })
       .then((r) => r.json())
-      .then((j) => !off && setPosts(j.posts ?? []))
+      .then(async (j) => {
+        let list = (j.posts ?? []) as FeedPost[];
+        // Post épinglé : en tête de la liste, comme sur X
+        if (pinnedId) {
+          const pin = list.find((x) => x.id === pinnedId) ?? (await fetch(`/api/posts/${pinnedId}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((x) => x?.post ?? null).catch(() => null));
+          if (pin) list = [{ ...pin, pinned: true } as FeedPost & { pinned: boolean }, ...list.filter((x) => x.id !== pinnedId)];
+        }
+        if (!off) setPosts(list);
+      })
       .catch(() => !off && setPosts([]));
     return () => { off = true; };
   }, [wallet, kind]);
@@ -28,7 +54,10 @@ function ProfilePosts({ wallet, kind = "posts" }: { wallet: string; kind?: "post
   return (
     <div className="divide-y divide-border">
       {posts.map((p) => (
-        <PostCard key={p.feed_key ?? p.id} post={p} onRemoved={(id) => setPosts((l) => (l ?? []).filter((x) => x.id !== id))} />
+        <div key={p.feed_key ?? p.id}>
+          {(p as FeedPost & { pinned?: boolean }).pinned && <PinnedLabel postId={p.id} wallet={wallet} onUnpin={() => setPosts((l) => (l ?? []).map((x) => (x.id === p.id ? { ...x, pinned: false } as FeedPost : x)))} />}
+          <PostCard post={p} onRemoved={(id) => setPosts((l) => (l ?? []).filter((x) => x.id !== id))} />
+        </div>
       ))}
     </div>
   );
@@ -64,8 +93,9 @@ type Tab = "posts" | "replies" | "reposts" | "media" | "activity" | "tokens" | "
 
 /** One scrollable tab row: Recent activity / Tokens launched / Markets created. */
 export function ProfileTabs({
-  activity, volume, tokens, markets, wallet,
+  activity, volume, tokens, markets, wallet, pinnedId = null,
 }: {
+  pinnedId?: string | null;
   activity: ActivityItem[];
   volume: { usdc: number; clt: number };
   tokens: CreatedToken[];
@@ -105,7 +135,7 @@ export function ProfileTabs({
           </button>
         ))}
       </div>
-      {current === "posts" && <ProfilePosts wallet={wallet} />}
+      {current === "posts" && <ProfilePosts wallet={wallet} pinnedId={pinnedId} />}
       {current === "replies" && <ProfileReplies wallet={wallet} />}
       {current === "reposts" && <ProfilePosts wallet={wallet} kind="reposts" />}
       {current === "media" && <ProfilePosts wallet={wallet} kind="media" />}
