@@ -3257,5 +3257,8 @@ const p: Record<string, string> = {
   "Squads gather the holders of a token. Hold at least $1 of the token to join.": "Squad'lar bir tokenın sahiplerini bir araya getirir. Katılmak için en az 1 $ token tut.",
   "Admin: creating a squad is free, no token needed.": "Admin: squad oluşturmak ücretsiz, token gerekmez.",
   "Hold at least $1 of the token to join": "Katılmak için en az 1 $ token tut",
+  "Creating a squad costs 1,000 Omero. You need to hold at least $10 of the token.": "Squad oluşturmak 1 000 Omero tutar. En az 10 $ token tutman gerekir.",
+  "Create for 1,000 Omero": "1 000 Omero'ya oluştur",
+  "Not enough Omero (1,000 needed)": "Yeterli Omero yok (1 000 gerekli)",
 };
 export default p;

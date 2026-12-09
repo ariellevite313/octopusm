@@ -1,6 +1,6 @@
 /**
  * GET  /api/squads : les squads (autour d'un token), les plus peuplées d'abord.
- * POST /api/squads { name, description, mint } : crée une squad pour 10 000 Omero (gratuit pour l'admin) ; il faut détenir au moins 1 $ du token.
+ * POST /api/squads { name, description, mint } : crée une squad pour 1 000 Omero (gratuit pour l'admin) ; il faut détenir au moins 1 $ du token.
  */
 import { NextResponse } from "next/server";
 import { PublicKey } from "@solana/web3.js";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, [string, number]> = {
   name_taken: ["This squad name is already taken", 409],
-  insufficient_balance: ["Not enough Omero (10,000 needed)", 402],
+  insufficient_balance: ["Not enough Omero (1,000 needed)", 402],
   invalid: ["Invalid squad", 400],
 };
 

@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-/** Créer une squad : nom, description et adresse du token (Solana). Coûte 10 000 Omero ; il faut détenir au moins 1 $ du token. */
+/** Créer une squad : nom, description et adresse du token (Solana). Coûte 1 000 Omero ; il faut détenir au moins 1 $ du token. */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -68,9 +68,9 @@ export function SquadCreate({ initialMint = "" }: { initialMint?: string }) {
       )}
       <label className="mt-4 block text-[14px] font-semibold">{tr("Description")}</label>
       <textarea value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 280))} rows={3} placeholder={tr("What is this squad about?")} className="mt-1.5 w-full resize-none rounded-2xl border border-border bg-transparent p-4 text-[15px] outline-none focus:border-foreground/40" />
-      <p className="mt-3 text-[13px] text-muted-foreground">{isAdmin ? tr("Admin: creating a squad is free, no token needed.") : tr("Creating a squad costs 10,000 Omero. You need to hold at least $10 of the token.")}</p>
+      <p className="mt-3 text-[13px] text-muted-foreground">{isAdmin ? tr("Admin: creating a squad is free, no token needed.") : tr("Creating a squad costs 1,000 Omero. You need to hold at least $10 of the token.")}</p>
       <button onClick={create} disabled={!ok} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-[17px] font-bold text-background disabled:opacity-40">
-        {busy && <Mirage className="size-4" />}{isAdmin ? tr("Create the squad") : tr("Create for 10,000 Omero")}
+        {busy && <Mirage className="size-4" />}{isAdmin ? tr("Create the squad") : tr("Create for 1,000 Omero")}
       </button>
     </div>
   );

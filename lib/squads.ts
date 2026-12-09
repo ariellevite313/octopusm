@@ -1,6 +1,6 @@
 /**
  * Squads autour d'un token (hors hackathon).
- *  - Créer : 10 000 Omero et au moins 10 $ du token (l'admin : gratuit et sans token, squad « officielle »).
+ *  - Créer : 1 000 Omero et au moins 10 $ du token (l'admin : gratuit et sans token, squad « officielle »).
  *  - Rejoindre : au moins 1 $ du token.
  *  - Les avoirs sont revérifiés toutes les 30 min : qui a tout vendu quitte la squad ; si c'est le créateur,
  *    il perd le contrôle, qui passe au plus gros détenteur (le créateur d'une squad officielle n'est pas concerné).
@@ -14,7 +14,7 @@ import { avatarOr } from "@/lib/default-avatar";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
-export const SQUAD_COST = 10_000;
+export const SQUAD_COST = 1_000;
 export const SQUAD_MIN_USD = 1;
 export const SQUAD_CREATE_MIN_USD = 10;
 const RECHECK_MS = 30 * 60_000;

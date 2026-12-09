@@ -1,4 +1,4 @@
--- Squads autour d'un token (hors hackathon) : n'importe qui en crée une pour 10 000 Omero en détenant au moins 10 $ du token
+-- Squads autour d'un token (hors hackathon) : n'importe qui en crée une pour 1 000 Omero en détenant au moins 10 $ du token
 -- (l'admin : gratuit, sans token). On la rejoint avec au moins 1 $ du token ; qui vend tout quitte la squad,
 -- et un créateur qui vend tout perd le contrôle (il passe au plus gros détenteur).
 
