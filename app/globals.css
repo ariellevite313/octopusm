@@ -952,3 +952,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 @media (prefers-reduced-motion: reduce) { .warren-pop, .warren-in { animation: none } }
 .tour-pop { animation: tour-pop .35s cubic-bezier(.2,1.2,.4,1) both; }
 @keyframes tour-pop { from { opacity: 0; transform: translateY(8px) scale(.97) } to { opacity: 1; transform: none } }
+/* Annonces en plein écran : couverture sombre, lumière douce, fines trames */
+.story-cover { background: radial-gradient(90% 60% at 70% 20%, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 60%), radial-gradient(70% 50% at 10% 100%, rgba(255,255,255,.08) 0%, rgba(255,255,255,0) 60%), repeating-radial-gradient(circle at 100% 0%, rgba(255,255,255,.05) 0 1px, transparent 1px 10px), #0e0e13; }
+.story-float { animation: story-float 4.5s ease-in-out infinite; }
+.story-float2 { animation: story-float 5.5s ease-in-out -2s infinite reverse; }
+@keyframes story-float { 0%,100% { translate: 0 0 } 50% { translate: 0 -8px } }
+@media (prefers-reduced-motion: reduce) { .story-float, .story-float2 { animation: none } }

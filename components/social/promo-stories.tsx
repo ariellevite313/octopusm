@@ -18,6 +18,74 @@ const EVERY = 24 * 60 * 60 * 1000;
 const DURATION = 6500;
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 
+/* ── Couvertures : grandes affiches faites avec les vrais éléments d'OM ── */
+// eslint-disable-next-line @next/next/no-img-element
+const Img = ({ src, className, style }: { src: string; className: string; style?: React.CSSProperties }) => <img src={src} alt="" aria-hidden className={`pointer-events-none absolute select-none ${className}`} style={style} />;
+const Big = ({ children, sub }: { children: React.ReactNode; sub: string }) => (
+  <div className="absolute bottom-0 left-0 z-10">
+    <p className="num text-[64px] font-black leading-[.9] tracking-[-.04em]">{children}</p>
+    <p className="mt-2 text-[15px] font-semibold text-white/70">{sub}</p>
+  </div>
+);
+function Cover({ href, live }: { href: string; live: string }) {
+  if (href.startsWith("/dashboard/referrals")) return (
+    <>
+      <Img src="/profile/omero-peek.png" className="-right-10 top-2 w-[78%] story-float" />
+      <Img src="/bonbon-orange.png" className="left-2 top-6 h-16 -rotate-12 story-float2" />
+      <Img src="/bonbon-white.png" className="right-[46%] top-[42%] h-12 rotate-12 story-float" />
+      <Big sub={live}>10%</Big>
+    </>
+  );
+  if (href.startsWith("/launchpad")) return (
+    <>
+      {[["/doge.png", "left-[8%] top-[6%] size-16"], ["/pepe.png", "right-[10%] top-[2%] size-20"], ["/warren.png", "left-[40%] top-[20%] size-24"], ["/solana.png", "right-[4%] top-[38%] size-14"], ["/octo-coin.png", "left-[12%] top-[38%] size-14"]].map(([src, c], k) => (
+        <Img key={src} src={src} className={`${c} rounded-full object-cover shadow-[0_14px_40px_rgba(0,0,0,.5)] ${k % 2 ? "story-float" : "story-float2"}`} />
+      ))}
+      <Big sub={/\d/.test(live) ? live.replace(/^\d+\s*/, "") : live}>{/\d/.test(live) ? live.replace(/\D+/g, "") : "2 min"}</Big>
+    </>
+  );
+  if (href.startsWith("/pools")) return (
+    <>
+      <div className="absolute inset-x-1 top-3 rotate-[-4deg] rounded-[20px] bg-white/[.07] p-4 ring-1 ring-white/10 backdrop-blur-sm story-float2">
+        <div className="flex items-center gap-2.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/bitcoin.png" alt="" className="size-9 rounded-full" />
+          <p className="text-[15px] font-bold leading-tight">BTC above $150K?</p>
+        </div>
+        <div className="mt-3 flex h-9 overflow-hidden rounded-full text-[13px] font-bold">
+          <span className="flex w-1/2 items-center justify-center bg-white text-black">Yes</span>
+          <span className="flex flex-1 items-center justify-center bg-white/15">No</span>
+        </div>
+      </div>
+      <Img src="/usdc-coin.png" className="right-2 top-[44%] size-16 story-float" />
+      <Big sub={live}>Yes / No</Big>
+    </>
+  );
+  if (href.startsWith("/hackathon")) return (
+    <>
+      <Img src="/profile/royal-crown.png" className="left-1/2 top-0 w-[46%] -translate-x-1/2 story-float2" />
+      <Img src="/usdc-coin.png" className="left-[6%] top-[30%] size-14 -rotate-12 story-float" />
+      <Img src="/usdc-coin.png" className="right-[8%] top-[22%] size-20 rotate-12 story-float2" />
+      <Big sub={`USDC · ${live}`}>100K</Big>
+    </>
+  );
+  return (
+    <>
+      <div className="absolute inset-x-1 top-3 space-y-2 story-float2">
+        {["Post something", "Share a market", "Invite a friend"].map((t, k) => (
+          <div key={t} className="flex items-center gap-3 rounded-2xl bg-white/[.07] px-3.5 py-2.5 ring-1 ring-white/10" style={{ marginLeft: k * 10, marginRight: (2 - k) * 10 }}>
+            <span className={`flex size-6 items-center justify-center rounded-full text-[13px] font-black ${k === 0 ? "bg-white text-black" : "ring-2 ring-white/30"}`}>{k === 0 ? "✓" : ""}</span>
+            <span className="flex-1 text-[14px] font-semibold">{t}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/octo-coin.png" alt="" className="size-5 rounded-full" />
+          </div>
+        ))}
+      </div>
+      <Big sub={live}>+OMERO</Big>
+    </>
+  );
+}
+
 export function PromoStories() {
   const { tr } = useT();
   const router = useRouter();
@@ -57,7 +125,6 @@ export function PromoStories() {
 
   if (!open || typeof document === "undefined") return null;
   const s = slides[i];
-  const Icon = s.icon;
   const go = (k: number) => { setI(Math.max(0, Math.min(n - 1, k))); setTick((t) => t + 1); };
   const close = () => setOpen(false);
   const act = () => {
@@ -71,8 +138,8 @@ export function PromoStories() {
       <style>{`@keyframes omstory{from{width:0}to{width:100%}}`}</style>
       <div className="flex h-full w-full max-w-[440px] flex-col bg-background px-4 pb-5 pt-3 md:h-[820px] md:max-h-full md:rounded-[32px] md:border md:border-border">
         {/* Grande carte : toucher à gauche = retour, à droite = suivant */}
-        <div className="relative flex h-[58%] shrink-0 flex-col overflow-hidden rounded-[30px] bg-[#16161c] px-5 pb-6 pt-4 text-white">
-          <div className="flex gap-1.5">
+        <div className="story-cover relative flex h-[58%] shrink-0 flex-col overflow-hidden rounded-[30px] px-5 pb-6 pt-4 text-white">
+          <div className="relative z-10 flex gap-1.5">
             {slides.map((_, k) => (
               <span key={k} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/20">
                 {k < i && <span className="block h-full w-full bg-white" />}
@@ -80,14 +147,15 @@ export function PromoStories() {
               </span>
             ))}
           </div>
-          <div className="mt-4 flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-white/70">{s.live}</span>
+          <div className="relative z-10 mt-4 flex items-center justify-between">
+            <span className="flex items-center gap-2 text-[13px] font-semibold text-white/80">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/omdot-icon.png" alt="" className="size-6 rounded-full" />OMdot.fun
+            </span>
             <button onClick={close} aria-label={tr("Close")} className="relative z-10 flex size-9 items-center justify-center rounded-full bg-white/10 text-white"><X className="size-5" /></button>
           </div>
-          <div className="relative flex flex-1 items-center justify-center">
-            <div key={i} className="flex flex-col items-center animate-in fade-in zoom-in-95 duration-500">
-              <span className="flex size-[132px] items-center justify-center rounded-full bg-white text-black shadow-[0_12px_40px_rgba(0,0,0,.45)]"><Icon className="size-14" strokeWidth={2} /></span>
-            </div>
+          <div key={i} className="relative flex flex-1 animate-in fade-in zoom-in-95 duration-500">
+            <Cover href={s.href} live={s.live} />
           </div>
           <button aria-label={tr("Back")} onClick={() => go(i - 1)} className="absolute bottom-0 left-0 top-16 w-1/3" />
           <button aria-label={tr("Next")} onClick={() => (last ? undefined : go(i + 1))} className="absolute bottom-0 right-0 top-16 w-1/3" />
