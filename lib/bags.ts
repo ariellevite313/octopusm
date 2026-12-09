@@ -9,6 +9,7 @@
 import { PublicKey } from "@solana/web3.js";
 import { createPublicClient, http } from "viem";
 import { solanaConnection } from "@/lib/solana/rpc";
+import { OM_VERIFIED_MINTS, WARREN_MINT, WARREN_SYMBOL } from "@/lib/warren";
 
 export type Bag = {
   chain: "solana" | "arc";
@@ -88,6 +89,7 @@ export async function jupVerified(mints: string[]): Promise<Set<string>> {
       for (const t of (await r.json()) as JupToken[]) if (t?.id && t.isVerified) out.add(t.id);
     } catch { /* indisponible : pas de pastille */ }
   }
+  for (const m of mints) if (OM_VERIFIED_MINTS.has(m)) out.add(m);
   return out;
 }
 
@@ -122,6 +124,8 @@ export async function jupTokens(mints: string[]): Promise<Map<string, JupToken>>
       }
     } catch { /* rien */ }
   }
+  // Tokens vérifiés par OM ($WARREN) : pastille bleue et logo officiel partout
+  for (const m of mints) if (OM_VERIFIED_MINTS.has(m)) { const t = out.get(m); out.set(m, { ...t, id: m, symbol: t?.symbol ?? WARREN_SYMBOL, isVerified: true, icon: m === WARREN_MINT ? "/warren.png" : t?.icon }); }
   return out;
 }
 

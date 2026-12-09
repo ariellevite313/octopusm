@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
+import { FollowListSheet, type FollowKind } from "@/components/profile/follow-list";
 
 type FollowInfo = { followers: number; following: number; is_following: boolean };
 
@@ -74,6 +75,7 @@ export function FollowCounts({ wallet }: { wallet: string }) {
   const { data } = useFollow(wallet);
   // Gains « Chill ton sac » (affichés seulement s'il y en a)
   const [chill, setChill] = useState(0);
+  const [list, setList] = useState<FollowKind | null>(null);
   useEffect(() => {
     if (wallet.startsWith("0x")) return;
     fetch(`/api/chill/earnings?wallet=${wallet}`).then((r) => r.json()).then((j) => setChill(Number(j.usd) || 0)).catch(() => {});
@@ -81,8 +83,9 @@ export function FollowCounts({ wallet }: { wallet: string }) {
   return (
     <>
       {chill > 0 && <span><span className="num font-bold text-foreground">${chill < 1 ? chill.toFixed(3) : chill.toFixed(2)}</span> <span className="text-muted-foreground">{tr("earned with bags")}</span></span>}
-      <span><span className="font-bold text-foreground">{data?.followers ?? 0}</span> <span className="text-muted-foreground">{tr("Followers")}</span></span>
-      <span><span className="font-bold text-foreground">{data?.following ?? 0}</span> <span className="text-muted-foreground">{tr("Following")}</span></span>
+      <button onClick={() => setList("followers")} className="hover:underline"><span className="font-bold text-foreground">{data?.followers ?? 0}</span> <span className="text-muted-foreground">{tr("Followers")}</span></button>
+      <button onClick={() => setList("following")} className="hover:underline"><span className="font-bold text-foreground">{data?.following ?? 0}</span> <span className="text-muted-foreground">{tr("Following")}</span></button>
+      {list && <FollowListSheet wallet={wallet} initial={list} onClose={() => setList(null)} />}
     </>
   );
 }

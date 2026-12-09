@@ -1,0 +1,223 @@
+"use client";
+
+/**
+ * $WARREN sur OM : logo (fixe ou pièce qui tourne), fenêtre de pourboire, carte sur le profil,
+ * et l'animation de pièces quand on reçoit des $WARREN.
+ */
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { toast } from "sonner";
+import { useT } from "@/lib/i18n";
+import { useAuth } from "@/providers/auth-provider";
+import { Mirage } from "@/components/shared/mirage";
+import { sendSplToken } from "@/lib/solana/send-spl";
+import { WARREN_MINT, WARREN_TIP_AMOUNTS } from "@/lib/warren";
+
+const isSol = (w: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w);
+const fmtW = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M` : n >= 10_000 ? `${(n / 1000).toFixed(n >= 100_000 ? 0 : 1)}K` : Math.floor(n).toLocaleString("en-US");
+const fmtUsd = (n: number) => `$${n >= 1 ? n.toFixed(2) : n.toFixed(4)}`;
+
+/** Logo $WARREN. `spin` : la pièce qui tourne. */
+export function WarrenLogo({ size = 20, spin = false, className = "" }: { size?: number; spin?: boolean; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={spin ? "/warren-spin.webp" : "/warren.png"} alt="WARREN" width={size} height={size} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
+}
+
+type Holding = { amount: number; usd: number | null; price: number | null; received: number; sent: number; known?: boolean };
+function useWarrenHolding(wallet: string | null) {
+  const [h, setH] = useState<Holding | null>(null);
+  const load = useCallback(() => {
+    if (!wallet || !isSol(wallet)) return;
+    fetch(`/api/warren/holding?wallet=${wallet}`, { cache: "no-store" }).then((r) => r.json()).then(setH).catch(() => {});
+  }, [wallet]);
+  useEffect(() => { load(); }, [load]);
+  return { h, reload: load };
+}
+
+/** Fenêtre de pourboire en $WARREN (envoi direct de wallet à wallet, OM ne prend rien). */
+export function WarrenTipSheet({ to, name, postId, onClose }: { to: string; name: string; postId?: string; onClose: () => void }) {
+  const { tr } = useT();
+  const { walletAddress, walletType } = useAuth();
+  const { h: mine } = useWarrenHolding(walletAddress);
+  const [amount, setAmount] = useState<number>(WARREN_TIP_AMOUNTS[0]);
+  const [custom, setCustom] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const value = custom ? Number(custom.replace(",", ".")) : amount;
+  const bal = mine?.amount ?? null;
+  const tooMuch = bal != null && value > bal;
+  const ok = value > 0 && !tooMuch && !busy;
+
+  async function send() {
+    if (!ok) return;
+    if (!walletAddress || !walletType) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; }
+    if (!isSol(walletAddress)) { toast.error(tr("Connect a Solana wallet to send $WARREN")); return; }
+    if (walletAddress === to) { toast.error(tr("You can't tip yourself")); return; }
+    setBusy(true);
+    try {
+      const sig = await sendSplToken({ walletType, from: walletAddress, to, mint: WARREN_MINT, amount: value });
+      // Enregistre le pourboire (relu on-chain côté serveur) ; quelques essais le temps que la transaction soit visible
+      for (let i = 0; i < 4; i++) {
+        const r = await fetch("/api/warren/tip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sig, to, amount: value, postId }) });
+        if (r.status !== 202) break;
+        await new Promise((res) => setTimeout(res, 2500));
+      }
+      setDone(true);
+      window.dispatchEvent(new CustomEvent("warren-sent"));
+      setTimeout(onClose, 2600);
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "";
+      toast.error(/reject|cancel|denied/i.test(m) ? tr("Cancelled") : tr("Tip failed, try again"));
+    } finally { setBusy(false); }
+  }
+
+  if (!mounted) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-[2px]" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+      <div role="dialog" aria-modal="true" className="w-full max-w-lg rounded-t-[28px] border-t border-border bg-card px-5 pb-8 pt-2 text-foreground shadow-2xl">
+        <button onClick={onClose} aria-label={tr("Close")} className="mx-auto mb-3 flex h-6 w-full items-center justify-center">
+          <span className="h-1.5 w-11 rounded-full bg-muted-foreground/30" />
+        </button>
+        {done ? (
+          <div className="flex flex-col items-center py-6 text-center">
+            <WarrenLogo spin size={120} className="warren-pop" />
+            <p className="mt-4 text-xl font-extrabold">{fmtW(value)} $WARREN</p>
+            <p className="mt-1 text-sm text-muted-foreground">{tr("sent to {name}", { name })}</p>
+          </div>
+        ) : (
+          <>
+            <div className="mb-5 flex items-center gap-3">
+              <WarrenLogo spin size={52} />
+              <div className="min-w-0">
+                <p className="text-lg font-bold">{tr("Tip in $WARREN")}</p>
+                <p className="truncate text-[13px] text-muted-foreground">{tr("to {name}, straight to their wallet", { name })}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-4 gap-2">
+              {WARREN_TIP_AMOUNTS.map((a) => (
+                <button key={a} onClick={() => { setAmount(a); setCustom(""); }}
+                  className={`num h-12 rounded-2xl text-[15px] font-bold transition-colors ${!custom && amount === a ? "bg-foreground text-background" : "border border-border text-foreground hover:bg-muted"}`}>
+                  {fmtW(a)}
+                </button>
+              ))}
+            </div>
+            <input value={custom} onChange={(e) => setCustom(e.target.value.replace(/[^0-9.,]/g, ""))} inputMode="decimal" placeholder={tr("Other amount")}
+              className="num mt-2 h-12 w-full rounded-2xl border border-border bg-transparent px-4 text-[15px] font-semibold outline-none focus:border-foreground" />
+            <div className="mt-3 flex items-center justify-between text-[13px] text-muted-foreground">
+              <span className="flex items-center gap-1.5"><WarrenLogo size={16} />{tr("Your balance")}</span>
+              <span className={`num font-semibold ${tooMuch ? "text-down" : "text-foreground"}`}>{bal == null ? "…" : fmtW(bal)}</span>
+            </div>
+            <p className="mt-1 text-[12px] text-muted-foreground">{tr("0% fee. OM takes nothing, everything goes to {name}.", { name })}</p>
+            <button onClick={send} disabled={!ok} className="mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-[15px] font-bold text-background disabled:opacity-40">
+              {busy ? <Mirage className="size-5" /> : tooMuch ? tr("Not enough $WARREN") : tr("Send {n} $WARREN", { n: fmtW(value || 0) })}
+            </button>
+          </>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Bouton « pièce Warren » : ouvre la fenêtre de pourboire. */
+export function WarrenTipButton({ to, name, postId, variant = "icon", className = "" }: { to: string; name: string; postId?: string; variant?: "icon" | "pill"; className?: string }) {
+  const { tr } = useT();
+  const { isAuthenticated, walletAddress } = useAuth();
+  const [open, setOpen] = useState(false);
+  if (!isSol(to) || (walletAddress && walletAddress === to)) return null;
+  const go = (e: React.MouseEvent) => {
+    e.stopPropagation(); e.preventDefault();
+    if (!isAuthenticated) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; }
+    setOpen(true);
+  };
+  return (
+    <>
+      {variant === "pill" ? (
+        <button onClick={go} className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-bold text-foreground transition-colors hover:bg-muted ${className}`}>
+          <WarrenLogo size={18} />{tr("Tip")}
+        </button>
+      ) : (
+        <button onClick={go} aria-label={tr("Tip in $WARREN")} className={`flex shrink-0 items-center ${className}`}><WarrenLogo size={21} /></button>
+      )}
+      {open && <WarrenTipSheet to={to} name={name} postId={postId} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** Carte Warren du profil : combien de $WARREN la personne détient, et les pourboires reçus. */
+export function WarrenCard({ wallet }: { wallet: string }) {
+  const { tr } = useT();
+  const { h, reload } = useWarrenHolding(wallet);
+  useEffect(() => {
+    const f = () => setTimeout(reload, 4000);
+    window.addEventListener("warren-sent", f);
+    return () => window.removeEventListener("warren-sent", f);
+  }, [reload]);
+  if (!isSol(wallet) || !h) return null;
+  if (!h.amount && !h.received && !h.sent) return null;
+  return (
+    <div className="warren-card relative mt-3 overflow-hidden rounded-[22px] p-4 text-[#3b2a05]">
+      <div className="flex items-center gap-3">
+        <WarrenLogo spin size={56} />
+        <div className="min-w-0 flex-1">
+          <p className="num text-[26px] font-extrabold leading-none">{fmtW(h.amount)}</p>
+          <p className="mt-1 text-[12px] font-semibold opacity-75">{h.usd != null ? fmtUsd(h.usd) : "$WARREN"}</p>
+        </div>
+        <WarrenLogo size={30} className="opacity-90" />
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
+        <div className="rounded-2xl bg-white/35 px-3 py-2"><p className="num text-[16px] font-extrabold">{fmtW(h.received)}</p><p className="font-semibold opacity-75">{tr("Tips received")}</p></div>
+        <div className="rounded-2xl bg-white/35 px-3 py-2"><p className="num text-[16px] font-extrabold">{fmtW(h.sent)}</p><p className="font-semibold opacity-75">{tr("Tips sent")}</p></div>
+      </div>
+    </div>
+  );
+}
+
+/** Pluie de pièces quand on reçoit des $WARREN (vérifié toutes les 20 s pour la personne connectée). */
+export function WarrenWatcher() {
+  const { tr } = useT();
+  const { isAuthenticated, walletAddress } = useAuth();
+  const [show, setShow] = useState<{ amount: number; from: string } | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated || !walletAddress || !isSol(walletAddress)) return;
+    const key = `warren-seen:${walletAddress}`;
+    let after = ""; try { after = localStorage.getItem(key) ?? ""; } catch { /* rien */ }
+    if (!after) { after = new Date().toISOString(); try { localStorage.setItem(key, after); } catch { /* rien */ } }
+    let off = false;
+    const tick = async () => {
+      if (document.hidden) return;
+      const j = await fetch(`/api/warren/incoming?after=${encodeURIComponent(after)}`, { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+      if (off || !j) return;
+      const tips = (j.tips ?? []) as { amount: number; from: string }[];
+      if (tips.length) {
+        after = j.now; try { localStorage.setItem(key, after); } catch { /* rien */ }
+        const total = tips.reduce((n, t) => n + t.amount, 0);
+        setShow({ amount: total, from: tips.length === 1 ? tips[0].from : tr("{n} people", { n: tips.length }) });
+      }
+    };
+    tick();
+    const id = setInterval(tick, 20_000);
+    return () => { off = true; clearInterval(id); };
+  }, [isAuthenticated, walletAddress, tr]);
+
+  useEffect(() => { if (!show) return; const t = setTimeout(() => setShow(null), 5200); return () => clearTimeout(t); }, [show]);
+  if (!show) return null;
+  return createPortal(
+    <div onClick={() => setShow(null)} className="warren-rain fixed inset-0 z-[120] flex items-center justify-center overflow-hidden bg-black/55 backdrop-blur-[2px]">
+      {Array.from({ length: 16 }).map((_, i) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={i} src="/warren-spin.webp" alt="" className="warren-drop" style={{ left: `${(i * 61) % 100}%`, width: 30 + ((i * 17) % 34), animationDelay: `${(i % 8) * 0.18}s`, animationDuration: `${1.8 + (i % 5) * 0.3}s` }} />
+      ))}
+      <div className="relative flex flex-col items-center px-6 text-center text-white">
+        <WarrenLogo spin size={170} className="warren-pop" />
+        <p className="num mt-4 text-3xl font-extrabold">+{fmtW(show.amount)} $WARREN</p>
+        <p className="mt-1 text-[15px] opacity-85">{tr("from {name}", { name: show.from })}</p>
+      </div>
+    </div>,
+    document.body,
+  );
+}

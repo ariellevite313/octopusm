@@ -941,3 +941,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
   /* Le bouton patte descend à la place du menu, un peu transparent */
   html[data-chrome="hidden"] .chrome-fab { bottom: 1.25rem; opacity: .55; }
 }
+
+/* ── $WARREN : carte du profil, pièce qui apparaît, pluie de pièces ── */
+.warren-card { background: linear-gradient(135deg, #f3d675 0%, #d4ad3f 45%, #b88a22 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+.warren-pop { animation: warren-pop .7s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes warren-pop { from { transform: scale(.2); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+.warren-drop { position: absolute; top: -80px; height: auto; animation-name: warren-fall; animation-timing-function: cubic-bezier(.4,0,.7,1); animation-iteration-count: 2; pointer-events: none; }
+@keyframes warren-fall { from { transform: translateY(0) rotate(-10deg) } to { transform: translateY(115vh) rotate(25deg) } }
+.warren-rain { animation: warren-fade .3s ease-out both; }
+@keyframes warren-fade { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .warren-drop { display: none } .warren-pop { animation: none } }

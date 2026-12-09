@@ -28,6 +28,7 @@ import { useContentTranslation } from "./translate-toggle";
 import { ShareSheet, POST_PERKS } from "@/components/shared/share-sheet";
 import { OmeroHeadIcon } from "@/components/shared/omero-head-icon";
 import { TipSheet } from "./tip-sheet";
+import { WarrenTipButton } from "@/components/warren/warren";
 import { SupportersSheet } from "./supporters-sheet";
 import { FrameWrap } from "@/components/profile/profile-flair";
 import { ProfileAnim } from "@/components/profile/profile-anim";
@@ -310,6 +311,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
         </button>
         {count(post.tip_total ?? 0, () => setSupporters("tips"))}
       </span>
+      {!post.mine && <WarrenTipButton to={post.author} name={name} postId={post.id} />}
       <span className="flex shrink-0 items-center gap-1 text-foreground">
         <button onClick={like} aria-label={tr("Like")} className="flex items-center">
           <BurstHeart liked={!!post.liked_by_me} size={22} className="text-foreground" />

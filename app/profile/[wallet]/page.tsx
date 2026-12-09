@@ -13,6 +13,7 @@ import { fmt, shortAddress } from "@/lib/format";
 import { Tr } from "@/lib/i18n";
 import { MemberSince } from "@/components/profile/member-since";
 import { FollowButton, FollowCounts, BannerCamera, ProfileMenu } from "@/components/profile/profile-social";
+import { WarrenCard, WarrenTipButton } from "@/components/warren/warren";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getFeaturedTokens } from "@/lib/social/featured-token";
 import { FeaturedTokenControl } from "@/components/profile/featured-token";
@@ -345,7 +346,10 @@ async function ProfileContent({ wallet }: { wallet: string }) {
           <div className="mt-4 flex gap-2 [&>button]:flex-1">
             <MessageButton wallet={wallet} />
             <FollowButton wallet={wallet} />
+            <WarrenTipButton to={wallet} name={displayName} variant="pill" className="!flex-none" />
           </div>
+
+          <WarrenCard wallet={wallet} />
 
           {pinnedPost && <ProfilePinnedPost post={pinnedPost} wallet={wallet} />}
 

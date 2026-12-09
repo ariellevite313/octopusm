@@ -14,6 +14,7 @@ import { ComposeLauncher } from "@/components/social/compose-launcher";
 import { RefCapture } from "@/components/layout/ref-capture";
 import { RootBottomNav } from "@/components/layout/root-bottom-nav";
 import { ScrollChrome } from "@/components/layout/scroll-chrome";
+import { WarrenWatcher } from "@/components/warren/warren";
 import { SearchOverlay } from "@/components/social/search-overlay";
 import { DesktopSidebar } from "@/components/desktop/desktop-sidebar";
 import { getDistinctCategories } from "@/services/prediction-service";
@@ -94,6 +95,7 @@ export default async function RootLayout({
             <div className="hidden md:block"><Footer /></div>
             <RootBottomNav />
             <ScrollChrome />
+            <WarrenWatcher />
             <SearchOverlay />
           </div>
           </div>
