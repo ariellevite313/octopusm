@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart2, MessageSquare, Trophy, User } from "lucide-react";
+import { BarChart2, Menu, MessageSquare, Trophy } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/providers/auth-provider";
 import { getWalletProfile } from "@/services/wallet-service";
@@ -92,43 +92,39 @@ export function BottomNav() {
 
   const cls = (active: boolean) =>
     `relative z-[1] flex h-14 flex-1 items-center justify-center rounded-full transition-colors ${active ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`;
-  const profileActive = !!walletAddress && pathname.toLowerCase() === `/profile/${walletAddress.toLowerCase()}`;
   // Pastille qui glisse jusqu'à l'onglet actif (UI Moments, Tab Bar)
-  const n = NAV[section].length + 1;
-  const activeIdx = profileActive ? n - 1 : NAV[section].findIndex((it) => it.active(pathname));
+  const n = NAV[section].length;
+  const activeIdx = NAV[section].findIndex((it) => it.active(pathname));
+  const tourId = (href: string) => (href === "/" ? "feed" : href === "/terminal" ? "terminal" : href === "/prediction" ? "markets" : "leaderboard");
 
+  // Comme Trust Wallet : les onglets dans une pilule, et le bouton Menu rond à part (le profil est dans le menu)
   return (
-    <nav ref={navRef} className="chrome-bottom fixed inset-x-4 bottom-4 z-40 flex gap-1 p-1.5 md:hidden nav-pill" style={{ marginBottom: android ? "0px" : "env(safe-area-inset-bottom, 0px)" }}>
-      {activeIdx >= 0 && (
-        <span aria-hidden className="nav-pill-active pointer-events-none absolute bottom-1.5 top-1.5 rounded-full transition-transform duration-[420ms]"
-          style={{ left: 6, width: `calc((100% - 12px - ${(n - 1) * 4}px) / ${n})`, transform: `translateX(calc(${activeIdx} * (100% + 4px)))`, transitionTimingFunction: "cubic-bezier(.2,.9,.3,1.12)" }} />
-      )}
-      {NAV[section].map(({ label, href, icon: Icon, active }) => {
-        const on = active(pathname);
-        return (
-          <Link key={href} href={href} className={cls(on)}>
-            <Icon className="size-[26px]" strokeWidth={on ? 2.25 : 1.75} />
-            <span className="sr-only">{tr(label)}</span>
-          </Link>
-        );
-      })}
-
-      {isAuthenticated && walletAddress ? (
-        <Link href={`/profile/${walletAddress}`} className={cls(profileActive)}>
-          {me?.avatar_src ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={me.avatar_src} alt="" className={`size-8 rounded-full object-cover ${profileActive ? "ring-2 ring-foreground" : ""}`} />
-          ) : (
-            <User className="size-[26px]" strokeWidth={profileActive ? 2.25 : 1.75} />
-          )}
-          <span className="sr-only">{tr("Profile")}</span>
-        </Link>
-      ) : (
-        <button onClick={() => window.dispatchEvent(new CustomEvent("open-wallet-connect"))} className={cls(false)}>
-          <User className="size-[26px]" strokeWidth={1.75} />
-          <span className="sr-only">{tr("Profile")}</span>
-        </button>
-      )}
+    <nav ref={navRef} className="chrome-bottom fixed inset-x-4 bottom-4 z-40 flex items-center gap-3 md:hidden" style={{ marginBottom: android ? "0px" : "env(safe-area-inset-bottom, 0px)" }}>
+      <div className="nav-pill relative flex flex-1 gap-1 p-1.5">
+        {activeIdx >= 0 && (
+          <span aria-hidden className="nav-pill-active pointer-events-none absolute bottom-1.5 top-1.5 rounded-full transition-transform duration-[420ms]"
+            style={{ left: 6, width: `calc((100% - 12px - ${(n - 1) * 4}px) / ${n})`, transform: `translateX(calc(${activeIdx} * (100% + 4px)))`, transitionTimingFunction: "cubic-bezier(.2,.9,.3,1.12)" }} />
+        )}
+        {NAV[section].map(({ label, href, icon: Icon, active }) => {
+          const on = active(pathname);
+          return (
+            <Link key={href} href={href} data-tour={tourId(href)} className={cls(on)}>
+              <Icon className="size-[26px]" strokeWidth={on ? 2.25 : 1.75} />
+              <span className="sr-only">{tr(label)}</span>
+            </Link>
+          );
+        })}
+      </div>
+      <button data-tour="menu" onClick={() => window.dispatchEvent(new CustomEvent("open-main-menu"))} aria-label={tr("Menu")}
+        className="nav-pill relative flex size-[68px] shrink-0 items-center justify-center rounded-full text-foreground">
+        {isAuthenticated && walletAddress && me?.avatar_src ? (
+          <span className="relative">
+            <Menu className="size-[26px]" strokeWidth={1.9} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={me.avatar_src} alt="" className="absolute -bottom-2.5 -right-3 size-[18px] rounded-full object-cover ring-2 ring-background" />
+          </span>
+        ) : <Menu className="size-[26px]" strokeWidth={1.9} />}
+      </button>
     </nav>
   );
 }

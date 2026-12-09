@@ -196,6 +196,7 @@ export function DesktopSidebar() {
               key={href}
               ref={setRef(href)}
               href={href}
+              data-tour={href === "/" ? "feed" : href === "/terminal" ? "terminal" : href.startsWith("/leaderboard") ? "leaderboard" : href === "/prediction" ? "markets" : undefined}
               title={tr(label)}
               aria-label={tr(label)}
               aria-current={active ? "page" : undefined}
@@ -268,6 +269,7 @@ export function DesktopSidebar() {
           title={tr("More")}
           aria-label={tr("More")}
           aria-expanded={moreOpen}
+          data-tour="menu"
           onMouseDown={(e) => e.stopPropagation()}
           onClick={() => setMoreOpen((v) => !v)}
           className={`flex size-11 items-center justify-center rounded-2xl transition-colors ${moreOpen ? "bg-foreground/[0.06] text-foreground" : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"}`}

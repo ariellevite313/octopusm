@@ -3,6 +3,8 @@
 import { StoreIcon } from "@/components/shared/store-icon";
 import { MessagesMenuLink, NotificationMenuLink, useUnreadNotifications } from "@/components/social/notification-bell";
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getWalletProfile } from "@/services/wallet-service";
 import { SearchButton } from "@/components/social/search-overlay";
 import Link from "next/link";
 import { BrandLogo } from "@/components/shared/brand-logo";
@@ -55,6 +57,7 @@ export function Header() {
   const pathname = usePathname();
   const { isAuthenticated, walletAddress, isAdmin } = useAuth();
   const { tr } = useT();
+  const { data: me } = useQuery({ queryKey: ["wallet-profile", walletAddress], queryFn: () => getWalletProfile(walletAddress ?? ""), staleTime: 60_000, enabled: !!walletAddress });
   const inLaunchpad = pathname.startsWith("/launchpad") || pathname.startsWith("/dashboard") || pathname.startsWith("/leaderboard/launchpad");
   type NavLink = { href: string; label: string; badge?: string; disabled: boolean; external?: boolean };
   const links: NavLink[] = (NAV_LINKS as NavLink[]).map((l) => (l.label === T("Leaderboard") && inLaunchpad ? { ...l, href: "/leaderboard/launchpad" } : l))
@@ -150,19 +153,21 @@ export function Header() {
             {/* Wallet — only reachable from this menu on mobile */}
             <div className="px-3 pt-3">
               {isAuthenticated && walletAddress ? (
-                <button
-                  type="button"
-                  onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent("open-wallet-profile")); }}
-                  className="flex w-full items-center justify-between gap-3 rounded-2xl bg-muted px-4 py-3.5 text-left transition-colors hover:bg-muted/70"
-                >
-                  <span className="flex items-center gap-2.5">
+                <div className="flex w-full items-center gap-2 rounded-2xl bg-muted px-4 py-3.5">
+                  <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent("open-wallet-profile")); }} className="flex shrink-0 items-center gap-2.5 text-left">
                     <span className="size-2 rounded-full bg-up" />
                     <span className="text-[15px] font-semibold text-foreground">{tr("My wallet")}</span>
-                  </span>
-                  <span className="font-mono text-[13px] text-muted-foreground">
-                    {walletAddress.slice(0, 4)}…{walletAddress.slice(-4)}
-                  </span>
-                </button>
+                  </button>
+                  {/* Le profil devant l'adresse, petit, à la taille de l'adresse : il ouvre la page profil */}
+                  <Link href={`/profile/${walletAddress}`} onClick={() => setOpen(false)} className="ml-auto flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+                    {me?.avatar_src && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={me.avatar_src} alt="" className="size-[16px] shrink-0 rounded-full object-cover" />
+                    )}
+                    {me?.display_name && <span className="max-w-[64px] truncate font-semibold text-foreground">{me.display_name}</span>}
+                    <span className="shrink-0 font-mono">{walletAddress.slice(0, 4)}…{walletAddress.slice(-4)}</span>
+                  </Link>
+                </div>
               ) : (
                 <button
                   type="button"

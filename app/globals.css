@@ -950,3 +950,5 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .warren-in { animation: warren-in .45s cubic-bezier(.2,1.2,.4,1) both; }
 @keyframes warren-in { from { transform: translateY(-120%); opacity: 0 } to { transform: none; opacity: 1 } }
 @media (prefers-reduced-motion: reduce) { .warren-pop, .warren-in { animation: none } }
+.tour-pop { animation: tour-pop .35s cubic-bezier(.2,1.2,.4,1) both; }
+@keyframes tour-pop { from { opacity: 0; transform: translateY(8px) scale(.97) } to { opacity: 1; transform: none } }

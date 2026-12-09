@@ -3288,5 +3288,18 @@ const p: Record<string, string> = {
   "Top supporters": "最佳支持者",
   "Be the first to support omdot.fun.": "成为第一个支持 omdot.fun 的人。",
   "Support OM": "支持 OM",
+  "Your feed": "你的动态",
+  "Posts, tips and squads from the people you follow. Tap a coin to tip in $WARREN.": "你关注的人的帖子、打赏和小队。点击硬币用 $WARREN 打赏。",
+  "Trade in the Terminal": "在终端交易",
+  "Buy and sell any Solana token, with quick buy, limit orders and TWAP.": "买卖任何 Solana 代币，支持快速买入、限价单和 TWAP。",
+  "Climb the leaderboard": "登上排行榜",
+  "Every trade and prediction counts. The best earn Omero every week.": "每笔交易和预测都算数。最佳者每周赚取 Omero。",
+  "Predict crypto, sports and more. Create your own market and share it.": "预测加密、体育等。创建你自己的市场并分享。",
+  "Create in one tap": "一键创建",
+  "Post, launch a token, create a market or a squad from the paw.": "通过爪子发帖、发行代币、创建市场或小队。",
+  "Everything else is here": "其他一切都在这里",
+  "Your wallet, your profile, Packs, Squads, Support OM and settings.": "你的钱包、个人资料、Packs、Squads、支持 OM 和设置。",
+  "Got it": "知道了",
+  "Tour": "导览",
 };
 export default p;

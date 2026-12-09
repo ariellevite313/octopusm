@@ -3286,5 +3286,18 @@ const p: Record<string, string> = {
   "Top supporters": "Лучшие сторонники",
   "Be the first to support omdot.fun.": "Станьте первым, кто поддержит omdot.fun.",
   "Support OM": "Поддержать OM",
+  "Your feed": "Ваша лента",
+  "Posts, tips and squads from the people you follow. Tap a coin to tip in $WARREN.": "Посты, чаевые и сквады тех, на кого вы подписаны. Нажмите на монету, чтобы дать чаевые в $WARREN.",
+  "Trade in the Terminal": "Торгуйте в Терминале",
+  "Buy and sell any Solana token, with quick buy, limit orders and TWAP.": "Покупайте и продавайте любые токены Solana: быстрая покупка, лимитные ордера и TWAP.",
+  "Climb the leaderboard": "Поднимайтесь в рейтинге",
+  "Every trade and prediction counts. The best earn Omero every week.": "Каждая сделка и прогноз на счету. Лучшие получают Omero каждую неделю.",
+  "Predict crypto, sports and more. Create your own market and share it.": "Прогнозируйте крипту, спорт и многое другое. Создайте свой рынок и поделитесь им.",
+  "Create in one tap": "Создавайте в одно касание",
+  "Post, launch a token, create a market or a squad from the paw.": "Публикуйте, запускайте токен, создавайте рынок или сквад через лапку.",
+  "Everything else is here": "Всё остальное здесь",
+  "Your wallet, your profile, Packs, Squads, Support OM and settings.": "Ваш кошелёк, профиль, Packs, Squads, поддержка OM и настройки.",
+  "Got it": "Понятно",
+  "Tour": "Обзор",
 };
 export default p;
