@@ -153,7 +153,7 @@ export function WarrenTipButton({ to, name, postId, variant = "icon", className 
 }
 
 /** Carte Warren du profil, façon carte bancaire du wallet : part détenue sur les 21 000 000. */
-export function WarrenCard({ wallet }: { wallet: string }) {
+export function WarrenCard({ wallet, reveal = false }: { wallet: string; reveal?: boolean }) {
   const { tr } = useT();
   const { h, reload } = useWarrenHolding(wallet);
   useEffect(() => {
@@ -164,7 +164,9 @@ export function WarrenCard({ wallet }: { wallet: string }) {
   if (!isSol(wallet) || !h) return null;
   const pct = (h.amount / WARREN_SUPPLY) * 100;
   return (
-    <div className="wc-card wc-warren wc-static mt-3 !relative">
+    <div className={reveal ? "wcard-stage mt-3" : "mt-3"}>
+    <div className={`wc-card wc-warren wc-static !relative ${reveal ? "wcard-in" : ""}`}>
+      {reveal && <><span aria-hidden className="wcard-shine absolute" />{[0, 1, 2, 3, 4, 5].map((k) => <span key={k} aria-hidden className={`wcard-spark absolute wcard-spark${k}`} />)}</>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="wc-deco" src="/warren.png" alt="" style={{ right: -46, bottom: -54, width: 210, height: 210, opacity: .22, transform: "rotate(-12deg)" }} />
       <svg className="wc-deco" width="42" height="32" viewBox="0 0 42 32" style={{ left: 18, top: 96 }} aria-hidden>
@@ -190,6 +192,7 @@ export function WarrenCard({ wallet }: { wallet: string }) {
         </div>
       </div>
     </div>
+    </div>
   );
 }
 
@@ -209,7 +212,7 @@ export function WarrenCardButton({ wallet }: { wallet: string }) {
         <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-[2px] md:items-center" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
           <div role="dialog" aria-modal="true" aria-label={tr("Warren card")} className="w-full max-w-lg rounded-t-[28px] border-t border-border bg-card px-5 pb-8 pt-2 md:rounded-[28px] md:border">
             <button onClick={() => setOpen(false)} aria-label={tr("Close")} className="mx-auto mb-1 flex h-6 w-full items-center justify-center"><span className="h-1.5 w-11 rounded-full bg-muted-foreground/30" /></button>
-            <WarrenCard wallet={wallet} />
+            <WarrenCard wallet={wallet} reveal />
           </div>
         </div>,
         document.body,
