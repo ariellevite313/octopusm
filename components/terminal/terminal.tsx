@@ -8,7 +8,7 @@
 import { HoldersBubbles } from "@/components/launchpad/holders-bubbles";
 import { ARC_FEE_TIERS } from "@/lib/arc-launchpad";
 import { TokenHolders } from "@/components/launchpad/token-holders";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -545,7 +545,11 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
   const [deskTab, setDeskTabRaw] = useState<"swap" | "limit">("swap");
   useEffect(() => { try { if (localStorage.getItem("om_desk_trade_tab") === "limit") setDeskTabRaw("limit"); } catch { /* ignore */ } }, []);
   const setDeskTab = (v: "swap" | "limit") => { setDeskTabRaw(v); try { localStorage.setItem("om_desk_trade_tab", v); } catch { /* ignore */ } };
-  const openLimit = () => { if (desk) setDeskTab("limit"); else setSheet("limit"); };
+  // Téléphone : un panneau d'achat s'ouvre sous le graphique ; un 2e appui sur son bouton le ferme
+  const tradeRef = useRef<HTMLDivElement>(null);
+  const showTrade = () => setTimeout(() => tradeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  const toggleSheet = (k: "swap" | "quick" | "limit") => { setSheet((cur) => (cur === k ? null : k)); showTrade(); };
+  const openLimit = () => { if (desk) setDeskTab("limit"); else { setSheet("limit"); showTrade(); } };
   useEffect(() => { if (waitLimit && isAuthenticated && walletAddress && !walletAddress.startsWith("0x")) { setWaitLimit(false); openLimit(); } }, [waitLimit, isAuthenticated, walletAddress]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ordinateur : graphique pro avec outils de dessin (le téléphone garde le graphique simple)
   const [desk, setDesk] = useState(false);
@@ -562,7 +566,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
   // Lien « vendre » (alerte stop-loss / take-profit) : ouvre directement la vente
   const sp2 = useSearchParams();
   const sellOpen = sp2.get("sell") === "1";
-  useEffect(() => { if (sellOpen && isSol) setSheet("swap"); }, [sellOpen, isSol]);
+  useEffect(() => { if (sellOpen && isSol) { setSheet("swap"); showTrade(); } }, [sellOpen, isSol]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Token sans pool connue (onglet Crypto, BAGS) : on cherche sa pool pour le graphique
   const needPool = !!t && !t.pool && !t.href && chain !== "arc";
@@ -635,7 +639,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
 
   return (
     // Ordinateur : chaque zone (graphique et onglets, achat et trades) défile seule, sans entraîner l'autre
-    <div className="min-w-0 pb-40 lg:flex lg:h-[calc(100vh-2rem)] lg:flex-col lg:pb-0">
+    <div className="min-w-0 pb-28 lg:flex lg:h-[calc(100vh-2rem)] lg:flex-col lg:pb-0">
       <ShareSheet
         open={!!shareCard}
         onClose={() => setShareCard(null)}
@@ -784,6 +788,37 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
             )}
           </div>
 
+          {/* Téléphone : boutons d'achat juste sous le graphique ; achat, achat rapide, limite et TWAP s'ouvrent ici, en dessous */}
+          <div ref={tradeRef} className="px-4 pb-1 pt-2 lg:hidden">
+            {!isSol ? (
+              isEvmChain(chain) || chain === "arc"
+                ? <button onClick={() => toggleSheet("swap")} className="h-14 w-full rounded-2xl bg-foreground text-[17px] font-bold text-background">{tr("Buy")} / {tr("Sell")}</button>
+                : <SoonTrade chain={chain} />
+            ) : (
+              <>
+                <Verified info={info} />
+                <div className="mt-2 flex gap-2">
+                  <button onClick={() => toggleSheet("swap")} className={`h-14 flex-1 rounded-2xl text-[17px] font-bold ${sheet === "swap" ? "border border-border text-foreground" : "bg-foreground text-background"}`}>{tr("Buy")} / {tr("Sell")}</button>
+                  <button onClick={() => (isAuthenticated && walletAddress && !walletAddress.startsWith("0x") ? toggleSheet("quick") : window.dispatchEvent(new CustomEvent("open-wallet-connect")))} aria-pressed={sheet === "quick"}
+                    aria-label={tr("Quick buy")} className={`flex size-14 items-center justify-center rounded-2xl ${sheet === "quick" ? "bg-foreground text-background" : "bg-muted text-foreground"}`}><Zap className="size-6 fill-current" /></button>
+                  <button onClick={() => (isAuthenticated && walletAddress && !walletAddress.startsWith("0x") ? toggleSheet("limit") : window.dispatchEvent(new CustomEvent("open-wallet-connect")))} aria-pressed={sheet === "limit"}
+                    aria-label={tr("Limit order")} className={`flex size-14 items-center justify-center rounded-2xl ${sheet === "limit" ? "bg-foreground text-background" : "bg-muted text-foreground"}`}><Crosshair className="size-6" /></button>
+                </div>
+              </>
+            )}
+            {(sheet === "swap" || ((sheet === "limit" || sheet === "quick") && walletType)) && (
+              <div className={`mt-3 ${sheet === "swap" ? "" : "rounded-3xl border border-border p-4"}`}>
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-[16px] font-bold">{sheet === "swap" ? `$${t.symbol}` : sheet === "limit" ? `${tr("Limit and TWAP")} $${t.symbol}` : tr("Quick buy")}</p>
+                  <button onClick={() => { setSheet(null); setPreset(null); }} aria-label={tr("Close")} className="flex size-8 items-center justify-center rounded-full bg-muted"><X className="size-4" /></button>
+                </div>
+                {sheet === "swap" && (isEvmChain(chain) ? <EvmSwapBox chain={chain} token={mint} /> : chain === "arc" ? <ArcTradeBox token={mint} symbol={t.symbol} /> : <SwapBox mint={mint} initialSide={sellOpen ? "sell" : "buy"} onSwapped={() => setSheet(null)} />)}
+                {sheet === "limit" && walletType && <LimitSheet mint={mint} symbol={t.symbol} mcap={t.mcap ?? null} walletType={walletType} preset={preset} />}
+                {sheet === "quick" && walletType && <QuickBuy mint={mint} symbol={t.symbol} feeBps={info?.fee_bps ?? 30} walletType={walletType} onDone={() => setSheet(null)} />}
+              </div>
+            )}
+          </div>
+
           {/* Ordinateur : historique des trades sous le graphique, avant l'avertissement */}
           {desk && GT_NET[chain] && (
             <div className="px-4 pt-3">
@@ -831,25 +866,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
         </aside>
       </div>
 
-      {/* Téléphone : barre d'achat */}
-      {!isSol ? <div className="fixed inset-x-0 bottom-[88px] z-30 border-t border-border bg-background px-4 pb-2 pt-2.5 lg:hidden">
-        {isEvmChain(chain) || chain === "arc" ? <button onClick={() => setSheet("swap")} className="h-14 w-full rounded-2xl bg-foreground text-[17px] font-bold text-background">{tr("Buy")} / {tr("Sell")}</button> : <SoonTrade chain={chain} />}
-      </div> : (
-      <div className="fixed inset-x-0 bottom-[88px] z-30 border-t border-border bg-background px-4 pb-2 pt-2.5 lg:hidden">
-        <Verified info={info} />
-        <div className="mt-2 flex gap-2">
-          <button onClick={() => setSheet("swap")} className="h-14 flex-1 rounded-2xl bg-foreground text-[17px] font-bold text-background">{tr("Buy")} / {tr("Sell")}</button>
-          <button onClick={() => (isAuthenticated && walletAddress && !walletAddress.startsWith("0x") ? setSheet("quick") : window.dispatchEvent(new CustomEvent("open-wallet-connect")))}
-            aria-label={tr("Quick buy")} className="flex size-14 items-center justify-center rounded-2xl bg-muted text-foreground"><Zap className="size-6 fill-current" /></button>
-          <button onClick={() => (isAuthenticated && walletAddress && !walletAddress.startsWith("0x") ? setSheet("limit") : window.dispatchEvent(new CustomEvent("open-wallet-connect")))}
-            aria-label={tr("Limit order")} className="flex size-14 items-center justify-center rounded-2xl bg-muted text-foreground"><Crosshair className="size-6" /></button>
-        </div>
-      </div>)}
-
-      {sheet === "swap" && <Sheet title={`$${t.symbol}`} onClose={() => setSheet(null)}>{isEvmChain(chain) ? <EvmSwapBox chain={chain} token={mint} /> : chain === "arc" ? <ArcTradeBox token={mint} symbol={t.symbol} /> : <SwapBox mint={mint} initialSide={sellOpen ? "sell" : "buy"} onSwapped={() => setSheet(null)} />}</Sheet>}
-      {sheet === "limit" && walletType && <Sheet title={`${tr("Orders")} $${t.symbol}`} onClose={() => { setSheet(null); setPreset(null); }}><LimitSheet mint={mint} symbol={t.symbol} mcap={t.mcap ?? null} walletType={walletType} preset={preset} /></Sheet>}
       {sheet === "alert" && <Sheet title={tr("Price alert")} onClose={() => setSheet(null)}><AlertSheet chain={chain} mint={mint} symbol={t.symbol} mcap={t.mcap ?? null} /></Sheet>}
-      {sheet === "quick" && walletType && <Sheet title={tr("Quick buy")} onClose={() => setSheet(null)}><QuickBuy mint={mint} symbol={t.symbol} feeBps={info?.fee_bps ?? 30} walletType={walletType} onDone={() => setSheet(null)} /></Sheet>}
     </div>
   );
 }
