@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   const t = jup.get(mint);
   const held = await heldUsd(s.wallet, mint, t?.usdPrice ?? null);
   if (held == null) return NextResponse.json({ error: "Network busy, retrying" }, { status: 503 });
-  if (held < SQUAD_MIN_USD) return NextResponse.json({ error: "Hold at least $1 of this token to create its squad" }, { status: 403 });
+  if (held < SQUAD_MIN_USD) return NextResponse.json({ error: "Hold at least $10 of this token to create its squad" }, { status: 403 });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;

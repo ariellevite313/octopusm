@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Hash, X } from "lucide-react";
+import { ArrowUp, Hash, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/providers/auth-provider";
@@ -131,6 +131,10 @@ export function FeedClient() {
             {tab === k && <span aria-hidden className="absolute inset-x-0 -bottom-px h-[1.5px] bg-foreground" />}
           </button>
         ))}
+        {/* « + » au bout des onglets, comme les communautés sur X : voir et rejoindre des squads */}
+        <Link href="/squads" aria-label={tr("Squads")} className="sticky right-0 flex shrink-0 items-center bg-background/95 px-4 text-muted-foreground hover:text-foreground">
+          <Plus className="size-5" strokeWidth={2} />
+        </Link>
         </div>
         {fresh.count > 0 && (
           <button

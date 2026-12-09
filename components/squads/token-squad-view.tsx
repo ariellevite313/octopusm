@@ -96,7 +96,7 @@ export function TokenSquadView({ id }: { id: string }) {
             {me.wallet !== s.creator && <button onClick={() => act("leave")} disabled={!!busy} className="h-12 rounded-2xl border border-border px-5 text-[15px] font-bold disabled:opacity-60">{tr("Leave")}</button>}
           </div>
         )}
-        <p className="mt-2 text-center text-[12px] text-muted-foreground">{tr("Hold at least $1 of the token to stay in the squad.")}</p>
+        <p className="mt-2 text-center text-[12px] text-muted-foreground">{tr("Hold at least $10 of the token to stay in the squad.")}</p>
       </div>
 
       <div className="flex items-center border-b border-border px-2">

@@ -1,5 +1,5 @@
 -- Squads autour d'un token (hors hackathon) : n'importe qui en crée une pour 10 000 Omero,
--- on la rejoint en détenant au moins 1 $ du token (vérifié à l'entrée puis régulièrement).
+-- on la rejoint en détenant au moins 10 $ du token (vérifié à l'entrée puis régulièrement).
 
 ALTER TABLE public.octo_transactions DROP CONSTRAINT IF EXISTS octo_transactions_type_check;
 ALTER TABLE public.octo_transactions ADD CONSTRAINT octo_transactions_type_check

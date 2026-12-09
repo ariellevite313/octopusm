@@ -21,7 +21,7 @@ export function SquadsList() {
         <h1 className="font-squad flex-1 text-[22px]">SQUADS</h1>
         <Link href="/squads/new" className="flex h-10 items-center gap-1.5 rounded-full bg-foreground px-4 text-[14px] font-bold text-background"><Plus className="size-4" />{tr("Create a squad")}</Link>
       </div>
-      <p className="px-4 pt-2 text-[14px] text-muted-foreground">{tr("Squads gather the holders of a token. Hold at least $1 of the token to join.")}</p>
+      <p className="px-4 pt-2 text-[14px] text-muted-foreground">{tr("Squads gather the holders of a token. Hold at least $10 of the token to join.")}</p>
       <div className="mt-3 divide-y divide-border border-y border-border">
         {list === null && <div className="flex justify-center py-12"><Mirage className="size-5 text-muted-foreground" /></div>}
         {list?.length === 0 && <p className="px-6 py-12 text-center text-[15px] text-muted-foreground">{tr("No squad yet. Create the first one.")}</p>}

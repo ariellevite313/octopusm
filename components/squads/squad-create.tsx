@@ -63,12 +63,12 @@ export function SquadCreate({ initialMint = "" }: { initialMint?: string }) {
         <div className="mt-2 flex items-center gap-3 rounded-2xl bg-muted/50 p-3">
           {tok.logo ? <img src={tok.logo} alt="" className="size-10 rounded-xl object-cover" /> : <span className="size-10 rounded-xl bg-muted" />}
           <span className="min-w-0 flex-1"><span className="block truncate font-bold">{tok.name}</span><span className="text-[13px] text-muted-foreground">${tok.symbol}</span></span>
-          {held != null && <span className={`text-[13px] font-semibold ${held >= 1 ? "text-up" : "text-down"}`}>{tr("You hold")} ${held.toFixed(2)}</span>}
+          {held != null && <span className={`text-[13px] font-semibold ${held >= 10 ? "text-up" : "text-down"}`}>{tr("You hold")} ${held.toFixed(2)}</span>}
         </div>
       )}
       <label className="mt-4 block text-[14px] font-semibold">{tr("Description")}</label>
       <textarea value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 280))} rows={3} placeholder={tr("What is this squad about?")} className="mt-1.5 w-full resize-none rounded-2xl border border-border bg-transparent p-4 text-[15px] outline-none focus:border-foreground/40" />
-      <p className="mt-3 text-[13px] text-muted-foreground">{isAdmin ? tr("Admin: creating a squad is free. You need to hold at least $1 of the token.") : tr("Creating a squad costs 10,000 Omero. You need to hold at least $1 of the token.")}</p>
+      <p className="mt-3 text-[13px] text-muted-foreground">{isAdmin ? tr("Admin: creating a squad is free. You need to hold at least $10 of the token.") : tr("Creating a squad costs 10,000 Omero. You need to hold at least $10 of the token.")}</p>
       <button onClick={create} disabled={!ok} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-[17px] font-bold text-background disabled:opacity-40">
         {busy && <Mirage className="size-4" />}{isAdmin ? tr("Create the squad") : tr("Create for 10,000 Omero")}
       </button>

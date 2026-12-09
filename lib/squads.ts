@@ -1,6 +1,6 @@
 /**
  * Squads autour d'un token (hors hackathon). Créer une squad coûte 10 000 Omero ; on la rejoint en détenant
- * au moins 1 $ du token. Les avoirs des membres sont revérifiés régulièrement : sous 1 $, on quitte la squad.
+ * au moins 10 $ du token. Les avoirs des membres sont revérifiés régulièrement : sous 10 $, on quitte la squad.
  * Tokens Solana pour l'instant.
  */
 import { PublicKey } from "@solana/web3.js";
@@ -12,7 +12,7 @@ import { avatarOr } from "@/lib/default-avatar";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
 export const SQUAD_COST = 10_000;
-export const SQUAD_MIN_USD = 1;
+export const SQUAD_MIN_USD = 10;
 const RECHECK_MS = 30 * 60_000;
 
 export type TokenSquad = {
@@ -38,7 +38,7 @@ export async function heldUsd(wallet: string, mint: string, price?: number | nul
   } catch { return null; }
 }
 
-/** Revérifie les membres dont le contrôle date (au plus 40 à la fois) ; ceux sous 1 $ quittent la squad. */
+/** Revérifie les membres dont le contrôle date (au plus 40 à la fois) ; ceux sous 10 $ quittent la squad. */
 export async function recheckMembers(db: Db, squadId: string, mint: string) {
   const { data } = await db.from("squad_members").select("wallet, checked_at").eq("squad_id", squadId).lt("checked_at", new Date(Date.now() - RECHECK_MS).toISOString()).limit(40);
   const rows = (data ?? []) as { wallet: string }[];
