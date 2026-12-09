@@ -3192,5 +3192,7 @@ const p: Record<string, string> = {
   "Camera": "الكاميرا",
   "Anyone can reply and quote": "يمكن للجميع الرد والاقتباس",
   "Search GIPHY": "ابحث في GIPHY",
+  "Create a squad": "أنشئ فريقًا",
+  "Open the squad page": "افتح صفحة الفريق",
 };
 export default p;

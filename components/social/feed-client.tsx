@@ -13,12 +13,21 @@ import { WhoToFollowInline } from "./feed-right-rail";
 import { FeedPromoCarousel } from "./feed-promo-carousel";
 import { Mirage } from "@/components/shared/mirage";
 
-type Tab = "foryou" | "following";
+/** Onglets : Pour toi, Suivis, puis une par squad rejointe (« squad:<id> ») */
+type Tab = string;
+type MySquad = { id: string; name: string; logo: string | null };
+const tabQuery = (t: Tab) => (t.startsWith("squad:") ? `tab=squad&squad=${t.slice(6)}` : `tab=${t}`);
 
 export function FeedClient() {
   const { tr } = useT();
   const { isAuthenticated } = useAuth();
   const [tab, setTab] = useState<Tab>("foryou");
+  // Squads du hackathon rejointes (équipe ou vote) : un onglet chacune, comme les communautés sur X
+  const [squads, setSquads] = useState<MySquad[]>([]);
+  useEffect(() => {
+    if (!isAuthenticated) { setSquads([]); return; }
+    fetch("/api/hackathon/my-squads", { cache: "no-store" }).then((r) => r.json()).then((j) => setSquads(j.squads ?? [])).catch(() => {});
+  }, [isAuthenticated]);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,7 +51,7 @@ export function FeedClient() {
   const load = useCallback(async (t: Tab) => {
     setLoading(true);
     try {
-      const r = await fetch(`/api/posts?tab=${t}&limit=10${tq}`, { cache: "no-store" });
+      const r = await fetch(`/api/posts?${tabQuery(t)}&limit=10${tq}`, { cache: "no-store" });
       const j = await r.json();
       const list = (j.posts ?? []) as FeedPost[];
       setPosts(list);
@@ -54,7 +63,7 @@ export function FeedClient() {
   }, [tq]);
 
   useEffect(() => {
-    if (filtered) return;
+    if (filtered || tab.startsWith("squad:")) return;
     const check = () => {
       if (document.hidden || !since.current) return;
       fetch(`/api/posts/new?tab=${tab}&since=${encodeURIComponent(since.current)}`, { cache: "no-store" }).then((r) => r.json()).then((j) => setFresh({ count: j.count ?? 0, avatars: j.avatars ?? [] })).catch(() => {});
@@ -78,7 +87,7 @@ export function FeedClient() {
     loadingMoreRef.current = true;
     setMore(true);
     try {
-      const r = await fetch(`/api/posts?tab=${tab}&limit=10${tq}&before=${encodeURIComponent(next)}`, { cache: "no-store" });
+      const r = await fetch(`/api/posts?${tabQuery(tab)}&limit=10${tq}&before=${encodeURIComponent(next)}`, { cache: "no-store" });
       const j = await r.json().catch(() => ({}));
       setPosts((l) => { const seen = new Set(l.map((x) => x.feed_key ?? x.id)); return [...l, ...((j.posts ?? []) as FeedPost[]).filter((x) => !seen.has(x.feed_key ?? x.id))]; });
       setNext(j.next ?? null);
@@ -105,17 +114,23 @@ export function FeedClient() {
   return (
     <div className="mx-auto max-w-xl pb-40">
       {/* Onglets façon Threads : deux moitiés, le trait sous l'onglet actif sur toute sa moitié */}
-      <div className="sticky top-16 z-10 flex border-b border-border bg-background/95 backdrop-blur lg:top-0">
-        {([["foryou", tr("For you")], ["following", tr("Following")]] as const).map(([k, label]) => (
+      <div className="sticky top-16 z-10 border-b border-border bg-background/95 backdrop-blur lg:top-0">
+        <div className="flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {[["foryou", tr("For you"), null] as const, ["following", tr("Following"), null] as const, ...squads.map((q) => [`squad:${q.id}`, q.name, q] as const)].map(([k, label, q]) => (
           <button
             key={k}
             onClick={() => setTab(k)}
-            className={`relative flex-1 py-3.5 text-center text-[16px] font-semibold transition-colors ${tab === k ? "text-foreground" : "text-muted-foreground"}`}
+            className={`relative flex min-w-max flex-1 items-center justify-center gap-1.5 px-4 py-3.5 text-[16px] font-semibold transition-colors ${tab === k ? "text-foreground" : "text-muted-foreground"}`}
           >
-            {label}
+            {q && (q.logo
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src={q.logo} alt="" className="size-5 rounded-[6px] object-cover" />
+              : null)}
+            <span className={q ? "font-squad text-[14px] uppercase tracking-normal" : ""}>{label}</span>
             {tab === k && <span aria-hidden className="absolute inset-x-0 -bottom-px h-[1.5px] bg-foreground" />}
           </button>
         ))}
+        </div>
         {fresh.count > 0 && (
           <button
             onClick={showFresh}
@@ -143,6 +158,11 @@ export function FeedClient() {
       )}
 
       {tab === "foryou" && !filtered && <FeedPromoCarousel />}
+      {tab.startsWith("squad:") && (
+        <Link href={`/hackathon/squad/${tab.slice(6)}`} className="flex items-center justify-between border-b border-border px-4 py-3 text-[15px] font-semibold">
+          {tr("Open the squad page")}<span aria-hidden className="text-muted-foreground">›</span>
+        </Link>
+      )}
 
       {loading ? (
         <div className="space-y-4 p-4">{[0, 1].map((i) => <div key={i} className="h-64 animate-pulse rounded-3xl bg-muted/30" />)}</div>

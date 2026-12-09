@@ -3190,5 +3190,7 @@ const p: Record<string, string> = {
   "Camera": "Камера",
   "Anyone can reply and quote": "Все могут отвечать и цитировать",
   "Search GIPHY": "Поиск в GIPHY",
+  "Create a squad": "Создать сквад",
+  "Open the squad page": "Открыть страницу сквада",
 };
 export default p;

@@ -1,5 +1,5 @@
 /**
- * GET  /api/posts?tab=foryou|following&author=<wallet>&before=<iso | o:offset>&limit=10
+ * GET  /api/posts?tab=foryou|following&author=<wallet>&squad=<projet hackathon>&before=<iso | o:offset>&limit=10
  *      « Pour toi » (sans author ni tag) : posts des 3 derniers jours classés (voir lib/social/rank.ts),
  *      pagination par décalage « o:N », puis le reste dans l'ordre chronologique.
  * POST /api/posts  (multipart: body, images[] ≤ 2 — JPG/PNG/WEBP/GIF ≤ 5 Mo, pas de vidéo)
@@ -8,7 +8,8 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { requireWallet } from "@/lib/social/session";
-import { enrichPosts, normWallet, POST_COLUMNS } from "@/lib/social/posts";
+import { enrichPosts, normWallet, POST_COLUMNS, UUID_RE } from "@/lib/social/posts";
+import { loadSquad } from "@/lib/hackathon/squad";
 import { createPost } from "@/lib/social/create-post";
 import { rankFeed, type RankRow } from "@/lib/social/rank";
 import { limited } from "@/lib/limit";
@@ -19,6 +20,8 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const tab = url.searchParams.get("tab") === "following" ? "following" : "foryou";
   const authorParam = url.searchParams.get("author");
+  const squadRaw = url.searchParams.get("squad") ?? "";
+  const squadParam = UUID_RE.test(squadRaw) ? squadRaw : null;
   let before = url.searchParams.get("before");
   const tag = (url.searchParams.get("tag") ?? "").replace(/^#/, "").toLowerCase().slice(0, 30);
   // $PEPE : posts qui citent cette crypto (symbole alphanumérique uniquement)
@@ -67,7 +70,7 @@ export async function GET(req: Request) {
   // Fil classé « Pour toi »
   const RANK_HOURS = 72;
   const cutoff = new Date(Date.now() - RANK_HOURS * 3600_000).toISOString();
-  if (tab === "foryou" && !authorParam && !tag && !cashtag && (!before || before.startsWith("o:"))) {
+  if (tab === "foryou" && !authorParam && !squadParam && !tag && !cashtag && (!before || before.startsWith("o:"))) {
     const offset = before ? Math.max(0, parseInt(before.slice(2)) || 0) : 0;
     const [{ data: cand }, fol] = await Promise.all([
       admin.from("posts").select(POST_COLUMNS).eq("hidden", false).gte("created_at", cutoff).order("created_at", { ascending: false }).limit(400),
@@ -103,6 +106,12 @@ export async function GET(req: Request) {
     if (kind === "posts") q = q.is("repost_of", null);
     else if (kind === "reposts") q = q.not("repost_of", "is", null);
     else if (kind === "media") q = q.is("repost_of", null).neq("images", "{}");
+  } else if (squadParam) {
+    // Onglet d'une squad du hackathon : les posts de ses membres (équipe et votants)
+    const sq = await loadSquad(admin, squadParam).catch(() => null);
+    const list = (sq?.members ?? []).map((m) => m.wallet).slice(0, 300);
+    if (list.length === 0) return NextResponse.json({ posts: [], next: null });
+    q = q.in("author", list);
   } else if (tab === "following") {
     if (!viewer) return NextResponse.json({ posts: [], next: null });
     const { data: f } = await admin.from("follows").select("following").eq("follower", viewer);

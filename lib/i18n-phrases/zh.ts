@@ -3192,5 +3192,7 @@ const p: Record<string, string> = {
   "Camera": "相机",
   "Anyone can reply and quote": "所有人都可以回复和引用",
   "Search GIPHY": "搜索 GIPHY",
+  "Create a squad": "创建小队",
+  "Open the squad page": "打开小队页面",
 };
 export default p;
