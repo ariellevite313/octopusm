@@ -17,17 +17,17 @@ export const ODDS: { rarity: Rarity; chance: number; mult: number }[] = [
 export const RARITY_COLOR: Record<Rarity, string> = { common: "#9ca3af", rare: "#3b82f6", epic: "#a855f7", legendary: "#f5c542" };
 
 export const PACKS: PackDef[] = [
-  { id: "starter", name: "Starter Pack", color: "green", hex: "#22c55e", price: 500 },
-  { id: "rookie", name: "Rookie Pack", color: "blue", hex: "#2f7bf5", price: 1_000 },
-  { id: "elite", name: "Elite Pack", color: "red", hex: "#ef2b2b", price: 2_500 },
-  { id: "master", name: "Master Pack", color: "orange", hex: "#f26a12", price: 5_000 },
-  { id: "gold", name: "Gold Pack", color: "yellow", hex: "#f5c518", price: 10_000 },
-  { id: "legendary", name: "Legendary Pack", color: "black", hex: "#3a3a44", price: 25_000 },
+  { id: "starter", name: "Starter Pack", color: "green", hex: "#22c55e", price: 10_000 },
+  { id: "rookie", name: "Rookie Pack", color: "blue", hex: "#2f7bf5", price: 20_000 },
+  { id: "elite", name: "Elite Pack", color: "red", hex: "#ef2b2b", price: 50_000 },
+  { id: "master", name: "Master Pack", color: "orange", hex: "#f26a12", price: 100_000 },
+  { id: "gold", name: "Gold Pack", color: "yellow", hex: "#f5c518", price: 200_000 },
+  { id: "legendary", name: "Legendary Pack", color: "black", hex: "#3a3a44", price: 500_000 },
 ];
 
-/** Pack gratuit du jour (onglet Missions) : un Starter toutes les 24 h, pour ceux qui ont déjà gagné 1 000 Omero */
+/** Pack gratuit du jour (onglet Missions) : un Starter toutes les 24 h, pour ceux qui ont déjà gagné 10 000 Omero */
 export const FREE_PACK: PackId = "starter";
-export const FREE_PACK_NEED = 1_000;
+export const FREE_PACK_NEED = 10_000;
 
 export const packOf = (id: unknown) => PACKS.find((p) => p.id === id) ?? null;
 export const rewardOf = (p: PackDef, r: Rarity) => Math.round(p.price * (ODDS.find((o) => o.rarity === r)?.mult ?? 0));

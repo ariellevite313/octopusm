@@ -3224,5 +3224,6 @@ const p: Record<string, string> = {
   "Earn 1,000 Omero to unlock the free pack": "اربح 1000 Omero لفتح الحزمة المجانية",
   "Invalid pack": "حزمة غير صالحة",
   "Packs are not available yet": "الحزم غير متاحة بعد",
+  "Earn 10,000 Omero to unlock the free pack": "اربح 10000 Omero لفتح الحزمة المجانية",
 };
 export default p;

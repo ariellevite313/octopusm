@@ -3222,5 +3222,6 @@ const p: Record<string, string> = {
   "Earn 1,000 Omero to unlock the free pack": "Заработайте 1 000 Omero, чтобы открыть бесплатный пак",
   "Invalid pack": "Неверный пак",
   "Packs are not available yet": "Паки пока недоступны",
+  "Earn 10,000 Omero to unlock the free pack": "Заработайте 10 000 Omero, чтобы открыть бесплатный пак",
 };
 export default p;

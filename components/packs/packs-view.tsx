@@ -174,7 +174,7 @@ export function PacksView() {
                 {!isAuthenticated ? (
                   <button onClick={needAuth} className="mt-3 h-10 rounded-xl bg-foreground px-5 text-[14px] font-bold text-background">{tr("Connect wallet")}</button>
                 ) : !data?.freeEligible ? (
-                  <p className="mt-3 text-[13px] font-semibold text-muted-foreground">{tr("Earn {n} Omero to unlock", { n: fmt(data?.freeNeed ?? 1000) })}</p>
+                  <p className="mt-3 text-[13px] font-semibold text-muted-foreground">{tr("Earn {n} Omero to unlock", { n: fmt(data?.freeNeed ?? 10000) })}</p>
                 ) : data.freeAt ? (
                   <p className="mt-3 text-[13px] font-semibold text-muted-foreground">{tr("Next free pack at {t}", { t: new Date(data.freeAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })}</p>
                 ) : (

@@ -12,7 +12,7 @@ import { FREE_PACK, FREE_PACK_NEED, packOf, rarityFor, rewardOf } from "@/lib/pa
 const ERRORS: Record<string, [string, number]> = {
   insufficient_balance: ["Not enough Omero", 402],
   free_used: ["Your free pack is already used today", 429],
-  free_locked: ["Earn 1,000 Omero to unlock the free pack", 403],
+  free_locked: ["Earn 10,000 Omero to unlock the free pack", 403],
   invalid: ["Invalid pack", 400],
 };
 

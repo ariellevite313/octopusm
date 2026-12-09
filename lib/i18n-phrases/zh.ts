@@ -3224,5 +3224,6 @@ const p: Record<string, string> = {
   "Earn 1,000 Omero to unlock the free pack": "赚取 1,000 Omero 以解锁免费卡包",
   "Invalid pack": "无效卡包",
   "Packs are not available yet": "卡包暂不可用",
+  "Earn 10,000 Omero to unlock the free pack": "赚取 10,000 Omero 以解锁免费卡包",
 };
 export default p;
