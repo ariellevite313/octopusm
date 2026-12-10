@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, [string, number]> = {
   name_taken: ["This squad name is already taken", 409],
-  insufficient_balance: ["Not enough Omero (1,000 needed)", 402],
+  insufficient_balance: ["Not enough Omero (100 needed)", 402],
   invalid: ["Invalid squad", 400],
 };
 

@@ -14,7 +14,7 @@ import { avatarOr } from "@/lib/default-avatar";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
-export const SQUAD_COST = 1_000;
+export const SQUAD_COST = 100;
 export const SQUAD_MIN_USD = 1;
 export const SQUAD_CREATE_MIN_USD = 10;
 const RECHECK_MS = 30 * 60_000;
