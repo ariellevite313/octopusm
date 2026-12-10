@@ -148,7 +148,7 @@ export function ProfileMenu({ wallet, hasFeatured = false, name }: { wallet: str
   }
 
   return (
-    <div className="absolute right-3 top-3 z-20">
+    <div className="absolute right-3 top-[calc(env(safe-area-inset-top)+12px)] z-20">
       <ProfileShareSheet wallet={wallet} name={name ?? `${wallet.slice(0, 4)}…${wallet.slice(-4)}`} open={share} onClose={() => setShare(false)} />
       <button
         onClick={() => setOpen((v) => !v)}

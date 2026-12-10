@@ -13,6 +13,7 @@ import { fmt, shortAddress } from "@/lib/format";
 import { Tr } from "@/lib/i18n";
 import { MemberSince } from "@/components/profile/member-since";
 import { FollowButton, FollowCounts, BannerCamera, ProfileMenu } from "@/components/profile/profile-social";
+import { ProfileTopBar, ProfileWatermark } from "@/components/profile/profile-top-bar";
 import { WarrenCardButton, WarrenTipButton } from "@/components/warren/warren";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getFeaturedTokens } from "@/lib/social/featured-token";
@@ -239,12 +240,14 @@ async function ProfileContent({ wallet }: { wallet: string }) {
       <div className="-mx-4 overflow-hidden border-b border-border bg-card sm:mx-0 sm:rounded-[24px] sm:border">
         {/* Banner */}
         <div
-          className="profile-banner relative h-44 bg-cover bg-center sm:h-56"
+          className="profile-banner relative h-[calc(11rem+env(safe-area-inset-top))] bg-cover bg-center sm:h-56"
           style={bannerSrc ? { backgroundImage: `url(${bannerSrc})` } : undefined}
         >
+          <ProfileTopBar />
           <ProfileMenu wallet={wallet} hasFeatured={!!featured} name={displayName} />
           <BannerCamera wallet={wallet} />
         </div>
+        <ProfileWatermark />
 
         {/* Le contenu remonte sur la bannière en courbe */}
         <div className="relative -mt-7 flow-root rounded-t-[28px] bg-card px-5 pb-5">
