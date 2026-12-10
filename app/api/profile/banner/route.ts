@@ -24,7 +24,27 @@ export async function POST(req: Request) {
   // Type réel lu dans les octets du fichier (le type annoncé par le navigateur peut mentir)
   const realType = sniffImage(new Uint8Array(await file.arrayBuffer()));
   if (!realType) return NextResponse.json({ error: "Invalid image file" }, { status: 400 });
-  const { error } = await admin.storage.from("avatars").upload(path, await file.arrayBuffer(), { contentType: realType, upsert: true });
+  let bytes: ArrayBuffer | Buffer = await file.arrayBuffer();
+  // GIF animé recadré : la zone choisie est découpée ici, toutes les images de l'animation gardées
+  const crop = form?.get("crop");
+  if (realType === "image/gif" && typeof crop === "string") {
+    try {
+      const c = JSON.parse(crop) as { x: number; y: number; w: number; h: number };
+      const sharp = (await import("sharp")).default;
+      const meta = await sharp(Buffer.from(bytes), { animated: true }).metadata();
+      const W = meta.width ?? 0, H = meta.pageHeight ?? meta.height ?? 0;
+      const n = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
+      const x = Math.min(Math.max(0, n(c.x)), W - 1), y = Math.min(Math.max(0, n(c.y)), H - 1);
+      const w = Math.max(1, Math.min(W - x, n(c.w))), h = Math.max(1, Math.min(H - y, n(c.h)));
+      const outW = Math.min(1200, w);
+      bytes = await sharp(Buffer.from(bytes), { animated: true, limitInputPixels: 50_000_000 })
+        .extract({ left: x, top: y, width: w, height: h })
+        .resize(outW, Math.round(outW / 3), { fit: "cover" })
+        .gif({ effort: 4 })
+        .toBuffer();
+    } catch { /* recadrage impossible : le GIF part tel quel */ }
+  }
+  const { error } = await admin.storage.from("avatars").upload(path, bytes, { contentType: realType, upsert: true });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   const url = `${admin.storage.from("avatars").getPublicUrl(path).data.publicUrl}?t=${Date.now()}`;
   const { error: upd } = await admin.from("wallets").update({ banner_src: url }).eq("address", s.wallet);
