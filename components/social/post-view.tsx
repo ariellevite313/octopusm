@@ -1,5 +1,5 @@
 "use client";
-import { useSafeBack } from "@/hooks/use-safe-back";
+import { useRouter } from "next/navigation";
 
 import { useEffect, useState } from "react";
 import { ArrowLeft, MoreHorizontal } from "lucide-react";
@@ -30,7 +30,8 @@ export function PostView({ id }: { id: string }) {
     return () => { off = true; };
   }, [id, isAuthenticated]);
 
-  const back = useSafeBack();
+  const router = useRouter();
+  const back = () => router.push("/"); // retour direct au fil
   const views = post?.view_count ?? 0;
 
   return (
@@ -38,8 +39,7 @@ export function PostView({ id }: { id: string }) {
       <div className="sticky top-16 z-10 flex items-center gap-4 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur lg:top-0">
         <button onClick={back} aria-label={tr("Back")} className="flex size-9 shrink-0 items-center justify-center"><ArrowLeft className="size-6" /></button>
         <div className="min-w-0 flex-1 leading-tight">
-          <h1 className="text-[20px] font-bold">{tr("Thread")}</h1>
-          {post && <p className="num text-[13px] text-muted-foreground">{tr("{n} views", { n: views.toLocaleString() })}</p>}
+          {post && <p className="num text-[14px] text-muted-foreground">{tr("{n} views", { n: views.toLocaleString() })}</p>}
         </div>
         {post && (
           <button onClick={() => setSharing(true)} aria-label={tr("More")} className="flex size-10 items-center justify-center rounded-full border-2 border-foreground">
