@@ -905,6 +905,13 @@ function QuickBuy({ mint, symbol, feeBps, walletType, onDone }: { mint: string; 
   const [cfg, setCfg] = useState<QuickCfg>(QUICK_DEFAULT);
   const [edit, setEdit] = useState(false);
   useEffect(() => { setCfg(readQuick()); }, []);
+  // Solde SOL du wallet connecté (lu par le serveur : marche aussi pour les wallets créés avec X, GitHub ou Twitch)
+  const [solBal, setSolBal] = useState<number | null>(null);
+  const loadBal = useCallback(() => {
+    fetch(`/api/swap/token?mint=${mint}&only=balances`, { cache: "no-store" }).then((r) => r.json())
+      .then((j) => { if (j?.balances?.sol != null) setSolBal(Number(j.balances.sol) / 1e9); }).catch(() => {});
+  }, [mint]);
+  useEffect(() => { loadBal(); const id = setInterval(loadBal, 20_000); return () => clearInterval(id); }, [loadBal]);
   const save = (v: QuickCfg) => { setCfg(v); try { localStorage.setItem(QUICK_KEY, JSON.stringify(v)); } catch { /* ignore */ } };
   async function buy(sol: string) {
     const raw = toRaw(sol, 9);
@@ -912,6 +919,7 @@ function QuickBuy({ mint, symbol, feeBps, walletType, onDone }: { mint: string; 
     setBusy(sol);
     try {
       const sig = await executeSwap({ inputMint: SOL_MINT, outputMint: mint, amount: raw, slippageBps: Math.round(cfg.slippagePct * 100), priority: cfg.priority }, walletType);
+      loadBal();
       toast.success(tr("Bought {symbol}", { symbol }), { action: { label: "Solscan", onClick: () => window.open(`https://solscan.io/tx/${sig}`, "_blank", "noopener") } });
       onDone();
     } catch (e) {
@@ -927,9 +935,16 @@ function QuickBuy({ mint, symbol, feeBps, walletType, onDone }: { mint: string; 
         <p className="text-sm text-muted-foreground">{tr("One tap, then confirm in your wallet.")} {tr("Slippage {pct}%", { pct: cfg.slippagePct })} · {tr(cfg.priority === "auto" ? "Auto fee" : cfg.priority === "fast" ? "Fast" : "Turbo")}</p>
         <button onClick={() => setEdit(true)} aria-label={tr("Settings")} className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground"><SlidersHorizontal className="size-4" /></button>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <div className="mt-4 flex items-center justify-between rounded-2xl bg-muted/60 px-4 py-3">
+        <span className="text-[13px] font-semibold text-muted-foreground">{tr("Available")}</span>
+        <span className="num flex items-center gap-1.5 text-[16px] font-extrabold text-foreground">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/solana.png" alt="" className="size-4 rounded-full" />{solBal == null ? "…" : `${solBal.toLocaleString("en-US", { maximumFractionDigits: 4 })} SOL`}
+        </span>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2">
         {cfg.amounts.map((a, i) => (
-          <button key={`${i}-${a}`} disabled={!!busy} onClick={() => buy(a)} className="flex h-16 items-center justify-center gap-2 rounded-2xl bg-muted text-[18px] font-bold text-foreground hover:bg-muted/70 disabled:opacity-50">
+          <button key={`${i}-${a}`} disabled={!!busy || (solBal != null && Number(a) > solBal)} onClick={() => buy(a)} className="flex h-16 items-center justify-center gap-2 rounded-2xl bg-muted text-[18px] font-bold text-foreground hover:bg-muted/70 disabled:opacity-50">
             {busy === a ? <Mirage className="size-5" /> : <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/solana.png" alt="" className="size-5 rounded-full" />{a} SOL</>}
