@@ -9,7 +9,8 @@ import { SearchButton } from "@/components/social/search-overlay";
 import Link from "next/link";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { usePathname } from "next/navigation";
-import { X, User as UserIcon } from "lucide-react";
+import { Copy, X, User as UserIcon } from "lucide-react";
+import { toast } from "sonner";
 import { WalletButton } from "./wallet-button";
 import { MenuFooter, MenuSettingsPanel } from "@/components/layout/menu-settings";
 import { useAuth } from "@/providers/auth-provider";
@@ -191,20 +192,18 @@ export function Header() {
             {/* Wallet — only reachable from this menu on mobile */}
             <div className="px-3 pt-3">
               {isAuthenticated && walletAddress ? (
-                <div className="flex w-full items-center gap-2 rounded-2xl bg-muted px-4 py-3.5">
-                  <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent("open-wallet-profile")); }} className="flex shrink-0 items-center gap-2.5 text-left">
+                // Une seule ligne : « Mon wallet » ouvre le wallet ; à droite l'adresse courte, copiable (le nom et la photo sont déjà au-dessus)
+                <div className="flex w-full items-center gap-2 rounded-2xl bg-muted pl-4 pr-2">
+                  <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent("open-wallet-profile")); }} className="flex flex-1 items-center gap-2.5 py-3.5 text-left">
                     <span className="size-2 rounded-full bg-up" />
                     <span className="text-[15px] font-semibold text-foreground">{tr("My wallet")}</span>
+                    <span className="ml-auto font-mono text-[13px] text-muted-foreground">{walletAddress.slice(0, 4)}…{walletAddress.slice(-4)}</span>
                   </button>
-                  {/* Le profil devant l'adresse, petit, à la taille de l'adresse : il ouvre la page profil */}
-                  <Link href={`/profile/${walletAddress}`} onClick={() => setOpen(false)} className="ml-auto flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
-                    {me?.avatar_src && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={me.avatar_src} alt="" className="size-[16px] shrink-0 rounded-full object-cover" />
-                    )}
-                    {me?.display_name && <span className="max-w-[64px] truncate font-semibold text-foreground">{me.display_name}</span>}
-                    <span className="shrink-0 font-mono">{walletAddress.slice(0, 4)}…{walletAddress.slice(-4)}</span>
-                  </Link>
+                  <button type="button" aria-label={tr("Copy address")}
+                    onClick={() => { void navigator.clipboard?.writeText(walletAddress).then(() => toast.success(tr("Address copied")), () => {}); }}
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground">
+                    <Copy className="size-4" />
+                  </button>
                 </div>
               ) : (
                 <button
