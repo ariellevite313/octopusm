@@ -1,5 +1,6 @@
 /** POST /api/admin/moderation { action: "ban" | "unban" | "image_ok", wallet?, reason?, post_id? } */
 import { NextResponse } from "next/server";
+import { banWalletCascade } from "@/lib/security/ip";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdminApi } from "@/lib/auth/require-admin";
 import { forgetBan } from "@/lib/moderation";
@@ -27,11 +28,13 @@ export async function POST(req: Request) {
     const reason = String(b.reason ?? "").slice(0, 300) || null;
     const { error } = await admin.from("banned_wallets").upsert({ wallet, reason, banned_by: "admin" }, { onConflict: "wallet" });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    // Ses IP sont bloquées et les comptes vus sur ces IP sont bannis aussi
+    const cascade = await banWalletCascade(wallet, reason ?? "Banned by admin", "admin");
     // Masque ses posts, coupe les applications connectées
     await admin.from("posts").update({ hidden: true }).eq("author", wallet);
     await admin.from("oauth_tokens").update({ revoked: true }).eq("wallet", wallet);
     forgetBan(wallet);
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, ...(cascade ?? {}) });
   }
   if (b.action === "unban") {
     await admin.from("banned_wallets").delete().eq("wallet", wallet);

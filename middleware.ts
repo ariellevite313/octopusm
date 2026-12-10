@@ -27,9 +27,9 @@ function crossSiteWrite(request: NextRequest): boolean {
 }
 
 /** Adresses IP bloquées (BLOCKED_IPS sur le serveur, séparées par des virgules) : le site ne leur répond plus. */
-const BLOCKED_IPS = new Set((process.env.BLOCKED_IPS ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+const BLOCKED_IPS = new Set((process.env.BLOCKED_IPS ?? "").split(",").map((s) => s.trim().replace(/^::ffff:/i, "")).filter(Boolean));
 function clientIp(request: NextRequest): string {
-  return (request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",").at(-1) ?? "").trim();
+  return (request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",").at(-1) ?? "").trim().replace(/^::ffff:/i, "");
 }
 
 export async function middleware(request: NextRequest) {

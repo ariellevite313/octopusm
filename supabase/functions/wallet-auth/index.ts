@@ -138,9 +138,17 @@ serve(async (req: Request) => {
       if (ban) return fail("This account has been suspended.");
     }
 
+    // Adresse IP du visiteur : bloquée → refus ; sinon notée (bannissement en chaîne)
+    const clientIp = (req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",").at(-1) ?? "").trim().replace(/^::ffff:/i, "") || "unknown";
+    {
+      const { data: blk } = await admin.from("blocked_ips").select("ip").eq("ip", clientIp).maybeSingle();
+      if (blk) return fail("This network is blocked.");
+      if (clientIp !== "unknown") await admin.rpc("note_wallet_ip", { p_wallet: walletAddress, p_ip: clientIp }).then(() => {}, () => {});
+    }
+
     // Création de comptes en série (script) : au plus 5 nouveaux wallets par IP et par heure
     {
-      const ip = (req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",").at(-1) ?? "").trim() || "unknown";
+      const ip = clientIp;
       const { data: exists } = await admin.from("wallets").select("address").eq("address", walletAddress).maybeSingle();
       if (!exists) {
         const { data: ok } = await admin.rpc("rl_hit", { p_key: `signup-ip:${ip}`, p_max: 5, p_window_ms: 3_600_000 });

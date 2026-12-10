@@ -57,7 +57,9 @@ async function alertDenied(wallet: string) {
   const { count } = await db.from("security_events").select("id", { count: "exact", head: true }).eq("kind", "admin_denied").eq("wallet", wallet).gte("created_at", since);
   if ((count ?? 0) >= 3 && /^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/.test(wallet)) {
     const key = wallet.startsWith("0x") ? wallet.toLowerCase() : wallet;
-    await db.from("banned_wallets").upsert({ wallet: key, reason: "Auto: repeated admin attempts", banned_by: "system" }, { onConflict: "wallet", ignoreDuplicates: true });
+    const { banWalletCascade, noteWalletIp } = await import("@/lib/security/ip");
+    if (ip) await noteWalletIp(wallet, ip);
+    await banWalletCascade(key, "Auto: repeated admin attempts", "system");
     await db.from("security_events").insert({ kind: "auto_banned", wallet: key, detail: path, ip });
   }
   const { data: admins } = await db.from("wallets").select("address").eq("role", "admin");

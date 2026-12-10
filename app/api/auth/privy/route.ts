@@ -6,6 +6,7 @@
  */
 import { NextResponse } from "next/server";
 import { isBanned } from "@/lib/moderation";
+import { ipFromHeaders, isIpBlocked, noteWalletIp } from "@/lib/security/ip";
 import { createClient as createSb } from "@supabase/supabase-js";
 import { PrivyClient } from "@privy-io/server-auth";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -43,6 +44,11 @@ export async function POST(req: Request) {
 
     // Compte banni : pas de session
     if (await isBanned(address, true)) return NextResponse.json({ error: "This account has been suspended" }, { status: 403 });
+    {
+      const ip = ipFromHeaders(req.headers);
+      if (await isIpBlocked(ip)) return NextResponse.json({ error: "This network is blocked" }, { status: 403 });
+      await noteWalletIp(address, ip);
+    }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const admin = createAdminClient() as any;
     // Un compte X ne peut pas ouvrir un wallet different de celui deja lie
