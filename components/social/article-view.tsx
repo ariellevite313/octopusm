@@ -1,9 +1,9 @@
 "use client";
+import { useSafeBack } from "@/hooks/use-safe-back";
 
 /** Lecture d'un article : couverture, titre, auteur, texte ; en haut le titre se fixe au défilement, barre d'actions en bas. */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
@@ -16,7 +16,6 @@ import { ArticleCover } from "./article-card";
 
 export function ArticleView({ id, title, cover, md, minutes }: { id: string; title: string; cover: string | null; md: string; minutes: number }) {
   const { tr } = useT();
-  const router = useRouter();
   const { isAuthenticated } = useAuth();
   const [post, setPost] = useState<FeedPost | null>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -45,7 +44,7 @@ export function ArticleView({ id, title, cover, md, minutes }: { id: string; tit
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const back = () => (window.history.length > 1 ? router.back() : router.push("/"));
+  const back = useSafeBack();
   const name = post ? post.author_name ?? shortAddress(post.author) : "";
 
   async function follow() {

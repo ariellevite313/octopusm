@@ -1,11 +1,11 @@
 "use client";
+import { useSafeBack } from "@/hooks/use-safe-back";
 
 /**
  * Packs Omero : carrousel de packs (le fond prend la couleur du pack au centre), page du pack qui tourne en 360,
  * ouverture avec la carte gagnée, pack gratuit du jour (Missions) et cartes gagnées (My cards).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowLeft, Gift, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
@@ -62,7 +62,7 @@ function Spin({ pack, speed = 1, className = "" }: { pack: PackDef; speed?: numb
 
 export function PacksView() {
   const { tr } = useT();
-  const router = useRouter();
+  const back = useSafeBack();
   const { isAuthenticated } = useAuth();
   const [tab, setTab] = useState<"explore" | "missions" | "cards">("explore");
   const [data, setData] = useState<Data | null>(null);
@@ -127,7 +127,7 @@ export function PacksView() {
 
       <div className="relative">
         <div className="flex items-center gap-3 px-4 pt-3">
-          <button onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} aria-label={tr("Back")} className="flex size-9 items-center justify-center rounded-full bg-muted/60"><ArrowLeft className="size-5" /></button>
+          <button onClick={back} aria-label={tr("Back")} className="flex size-9 items-center justify-center rounded-full bg-muted/60"><ArrowLeft className="size-5" /></button>
           <h1 className="flex-1 text-[18px] font-bold">{tr("Omero Packs")}</h1>
           {balance != null && <span className="flex items-center gap-1.5 rounded-full bg-muted/60 px-3 py-1.5 text-[14px] font-bold"><Coin className="size-4" /><span className="num">{fmt(balance)}</span></span>}
         </div>

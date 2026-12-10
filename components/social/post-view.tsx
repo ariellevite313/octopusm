@@ -1,7 +1,7 @@
 "use client";
+import { useSafeBack } from "@/hooks/use-safe-back";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
@@ -15,7 +15,6 @@ import { Mirage } from "@/components/shared/mirage";
 /** Page d'un post façon Threads : « Thread » et le nombre de vues en haut, le post, puis les réponses. */
 export function PostView({ id }: { id: string }) {
   const { tr } = useT();
-  const router = useRouter();
   const { isAuthenticated } = useAuth();
   const [post, setPost] = useState<FeedPost | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "missing">("loading");
@@ -31,7 +30,7 @@ export function PostView({ id }: { id: string }) {
     return () => { off = true; };
   }, [id, isAuthenticated]);
 
-  const back = () => (window.history.length > 1 ? router.back() : router.push("/"));
+  const back = useSafeBack();
   const views = post?.view_count ?? 0;
 
   return (
