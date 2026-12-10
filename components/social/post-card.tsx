@@ -506,7 +506,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
           <div className="flex gap-3">
             <div className="flex shrink-0 flex-col items-center">
               <div className="relative h-fit">{avatar(40)}{followDot}</div>
-              {post.top_reply && <span aria-hidden className="mt-1 w-0.5 flex-1 rounded-full bg-border" />}
+              {post.top_reply && <span aria-hidden className="thread-flow mt-1 w-0.5 flex-1 rounded-full" />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">

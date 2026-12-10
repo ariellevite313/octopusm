@@ -1018,3 +1018,15 @@ html[data-scrolling] :is(.logo-bounce, .logo-ring, .oma *, .wtip-glint, .tok-fol
   -webkit-mask: url("/chat-pattern.png") 0 0 / 320px 320px repeat;
   mask: url("/chat-pattern.png") 0 0 / 320px 320px repeat;
 }
+
+/* Fil entre un post et sa réponse : une lueur bleu clair qui monte et descend */
+.thread-flow {
+  background-color: var(--border);
+  background-image: linear-gradient(to bottom, transparent 0%, rgba(110, 190, 255, .95) 50%, transparent 100%);
+  background-size: 100% 60px;
+  background-repeat: no-repeat;
+  animation: thread-flow 2.4s ease-in-out infinite alternate;
+}
+@keyframes thread-flow { from { background-position: 0 -60px; } to { background-position: 0 calc(100% + 60px); } }
+html[data-scrolling] .thread-flow { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .thread-flow { animation: none; } }
