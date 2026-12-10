@@ -123,14 +123,6 @@ const WALLET_CONFIGS: WalletConfig[] = [
     installUrl: "https://www.coinbase.com/wallet",
   },
   {
-    id: "trust",
-    name: "Trust Wallet",
-    icon: "",
-    iconUrl: "https://trustwallet.com/favicon.ico",
-    get: () => byType("trustwallet"),
-    installUrl: "https://trustwallet.com",
-  },
-  {
     id: "robinhood",
     name: "Robinhood",
     icon: "",

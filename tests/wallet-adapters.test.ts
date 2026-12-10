@@ -113,13 +113,19 @@ describe("detection", () => {
 });
 
 describe("mobile links", () => {
-  const link = (t: string) => A.getAvailableWallets().find((w) => w.type === t)!.mobileDeepLink;
+  const link = (t: string) => A.WALLET_CATALOG.find((w) => w.type === t)!.mobileDeepLink ?? null;
   const url = "https://omdot.fun/mobile-connect?wallet=x";
   it("use each wallet's documented browse format", () => {
     expect(link("phantom")!(url)).toBe(`https://phantom.app/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent("https://omdot.fun")}`);
     expect(link("solflare")!(url)).toBe(`https://solflare.com/ul/v1/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent("https://omdot.fun")}`);
     expect(link("backpack")!(url)).toBe(`https://backpack.app/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent("https://omdot.fun")}`);
     expect(link("trustwallet")!(url)).toBe(`https://link.trustwallet.com/open_url?coin_id=501&url=${encodeURIComponent(url)}`);
+  });
+  it("hides Trust Wallet and Phantom EVM from the list (a single Phantom)", () => {
+    const types = A.getAvailableWallets().map((w) => w.type);
+    expect(types).not.toContain("trustwallet");
+    expect(types).not.toContain("phantom_evm");
+    expect(types.filter((t) => t === "phantom")).toHaveLength(1);
   });
   it("has no invented link for Robinhood", () => {
     expect(link("robinhood")).toBeNull();

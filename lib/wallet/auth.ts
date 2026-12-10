@@ -166,9 +166,12 @@ export async function connectWalletAndAuth(
 
     // Trust Wallet ne supporte pas le 2e argument "utf8" et peut retourner
     // directement un Uint8Array au lieu de { signature: Uint8Array }
-    const signResult = await provider.signMessage(message).catch(() =>
-      provider.signMessage!(message, "utf8")
-    );
+    // Si la personne refuse, on ne redemande pas une 2e signature
+    const signResult = await provider.signMessage(message).catch((e: unknown) => {
+      const m = e instanceof Error ? e.message : String(e);
+      if ((e as { code?: number })?.code === 4001 || /reject|denied|cancel/i.test(m)) throw e;
+      return provider.signMessage!(message, "utf8");
+    });
     const signature: Uint8Array =
       signResult instanceof Uint8Array
         ? signResult

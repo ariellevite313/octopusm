@@ -316,17 +316,26 @@ function fromStd(re: RegExp): SolanaProvider | null {
 
 type Flags = { isTrust?: boolean; isTrustWallet?: boolean; isRobinhood?: boolean; isSolflare?: boolean; isBackpack?: boolean };
 
+/** Fournisseur d'une autre extension qui se déclare aussi « Phantom » (Trust Wallet, OKX, Bitget…). */
+function isImpostor(p: SolanaProvider & Flags): boolean {
+  const f = p as unknown as Record<string, unknown>;
+  return !!(f.isTrust || f.isTrustWallet || f.isOkxWallet || f.isBitKeep || f.isBitget || f.isCoin98 || f.isExodus);
+}
+
 function rawProviderByType(type: WalletType): SolanaProvider | null {
   if (typeof window === "undefined") return null;
   const w = window as WindowWithWallets;
   const sol = w.solana as (SolanaProvider & Flags) | undefined;
   switch (type) {
+    // Sur ordinateur, d'autres extensions (Trust Wallet…) se font passer pour Phantom dans window.solana :
+    // on prend d'abord le vrai fournisseur de l'extension, puis Wallet Standard, et window.solana seulement en dernier
     case "phantom":
-      return w.phantom?.solana ?? (sol?.isPhantom ? sol : null) ?? fromStd(/^phantom$/i);
+      return (w.phantom?.solana && !isImpostor(w.phantom.solana as SolanaProvider & Flags) ? w.phantom.solana : null)
+        ?? fromStd(/^phantom$/i) ?? (sol?.isPhantom && !isImpostor(sol) ? sol : null);
     case "solflare":
-      return w.solflare ?? (sol?.isSolflare ? sol : null) ?? fromStd(/solflare/i);
+      return w.solflare ?? fromStd(/solflare/i) ?? (sol?.isSolflare && !isImpostor(sol) ? sol : null);
     case "backpack":
-      return w.backpack ?? (sol?.isBackpack ? sol : null) ?? fromStd(/backpack/i);
+      return w.backpack ?? fromStd(/backpack/i) ?? (sol?.isBackpack && !isImpostor(sol) ? sol : null);
     case "trustwallet":
       // Extension : window.trustwallet.solana ; navigateur de l'app : window.solana (isTrust / isTrustWallet) ; sinon Wallet Standard
       return w.trustwallet?.solana ?? (sol?.isTrust || sol?.isTrustWallet ? sol : null) ?? fromStd(/trust/i);
@@ -358,7 +367,10 @@ export function getProviderByType(type: WalletType): SolanaProvider | null {
 
 export function getAvailableWallets(): WalletInfo[] {
   // Le wallet des connexions sociales ne se choisit pas dans la liste : il vient de « Continuer avec X / GitHub / Twitch »
-  return WALLET_CATALOG.filter((w) => w.type !== "privy").map((w) => ({
+  // Retirés de la liste (une session déjà ouverte continue de marcher) :
+  // Trust Wallet (conflits avec les autres extensions) ; « Phantom (EVM) » : un seul Phantom, celui de Solana
+  const HIDDEN: WalletType[] = ["privy", "trustwallet", "phantom_evm"];
+  return WALLET_CATALOG.filter((w) => !HIDDEN.includes(w.type)).map((w) => ({
     ...w,
     detected: getProviderByType(w.type) !== null,
   })).sort((a, b) => (b.detected ? 1 : 0) - (a.detected ? 1 : 0));
