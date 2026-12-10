@@ -24,6 +24,19 @@ export function Conversation({ wallet }: { wallet: string }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  // Écran de discussion fixe (comme X) : la page ne bouge plus, seule la liste des messages défile.
+  // Sur téléphone, la hauteur suit la zone visible : la barre de saisie reste juste au-dessus du clavier.
+  const [vv, setVv] = useState<{ h: number; top: number } | null>(null);
+  useEffect(() => {
+    const v = window.visualViewport;
+    const on = () => v && setVv({ h: v.height, top: v.offsetTop });
+    on();
+    v?.addEventListener("resize", on); v?.addEventListener("scroll", on);
+    const html = document.documentElement, prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => { v?.removeEventListener("resize", on); v?.removeEventListener("scroll", on); html.style.overflow = prev; };
+  }, []);
   const count = useRef(0);
 
   useEffect(() => {
@@ -39,9 +52,9 @@ export function Conversation({ wallet }: { wallet: string }) {
     return () => { off = true; clearInterval(t); };
   }, [wallet, isAuthenticated]);
 
-  // Descend en bas quand un message arrive
+  // Descend en bas quand un message arrive (dans la liste seulement)
   useEffect(() => {
-    if (msgs && msgs.length !== count.current) { count.current = msgs.length; end.current?.scrollIntoView({ block: "end" }); }
+    if (msgs && msgs.length !== count.current) { count.current = msgs.length; const l = list.current; if (l) l.scrollTop = l.scrollHeight; }
   }, [msgs]);
 
   async function send() {
@@ -62,10 +75,15 @@ export function Conversation({ wallet }: { wallet: string }) {
 
   const name = peer?.name ?? shortAddress(wallet);
   return (
-    <div className="relative isolate flex min-h-[calc(100dvh-10rem)] flex-col">
+    <div
+      style={vv ? ({ "--vvh": `${vv.h}px`, "--vvt": `${vv.top}px` } as React.CSSProperties) : undefined}
+      className="fixed inset-x-0 top-[var(--vvt,0px)] z-[60] flex h-[var(--vvh,100dvh)] flex-col overflow-hidden bg-background md:relative md:inset-auto md:top-auto md:z-auto md:h-[calc(100dvh-6rem)] md:rounded-2xl md:border md:border-border"
+    >
       {/* Fond à motifs : Omero et petits dessins d'OM, en traits discrets (suit le thème clair / sombre) */}
-      <div aria-hidden className="chat-doodles pointer-events-none absolute inset-y-0 -inset-x-4 -z-10" />
-      <div className="sticky top-0 z-10 -mx-4 flex items-center gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur">
+      <div aria-hidden className="chat-doodles pointer-events-none absolute inset-0" />
+
+      {/* En-tête fixe */}
+      <div className="relative z-10 flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[max(10px,env(safe-area-inset-top))] backdrop-blur">
         <Link href="/messages" aria-label={tr("Back")} className="flex size-10 items-center justify-center rounded-full hover:bg-muted"><ArrowLeft className="size-5" /></Link>
         <Link href={`/profile/${encodeURIComponent(wallet)}`} className="flex min-w-0 items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -74,42 +92,49 @@ export function Conversation({ wallet }: { wallet: string }) {
         </Link>
       </div>
 
-      <div className="flex-1 space-y-2 py-4">
-        {msgs === null ? (
-          <div className="flex justify-center py-12"><Mirage className="size-5 text-muted-foreground" /></div>
-        ) : msgs.length === 0 ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">{tr("Say hello to {name}.", { name })}</p>
-        ) : msgs.map((m, i) => {
-          const last = i === msgs.length - 1;
-          return (
-            <div key={m.id} className={`flex flex-col ${m.mine ? "items-end" : "items-start"}`}>
-              <p className={`max-w-[80%] whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 text-[15px] ${m.mine ? "rounded-br-md bg-foreground text-background" : "rounded-bl-md bg-muted text-foreground"}`}>{m.text}</p>
-              {last && m.mine && <span className="mt-1 text-[11px] text-muted-foreground">{m.read ? tr("Seen") : tr("Sent")}</span>}
-            </div>
-          );
-        })}
-        <div ref={end} />
+      {/* Seule cette liste défile, et seulement si les messages dépassent ; jamais de gauche à droite */}
+      <div ref={list} className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden overscroll-contain px-4">
+        <div className="flex min-h-full flex-col justify-end space-y-2 py-4">
+          {msgs === null ? (
+            <div className="flex justify-center py-12"><Mirage className="size-5 text-muted-foreground" /></div>
+          ) : msgs.length === 0 ? (
+            <p className="py-12 text-center text-sm text-muted-foreground">{tr("Say hello to {name}.", { name })}</p>
+          ) : msgs.map((m, i) => {
+            const last = i === msgs.length - 1;
+            return (
+              <div key={m.id} className={`flex flex-col ${m.mine ? "items-end" : "items-start"}`}>
+                <p className={`max-w-[80%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[22px] px-4 py-2.5 text-[15px] ${m.mine ? "rounded-br-md bg-foreground text-background" : "rounded-bl-md bg-muted text-foreground"}`}>{m.text}</p>
+                {last && m.mine && <span className="mt-1 text-[11px] text-muted-foreground">{m.read ? tr("Seen") : tr("Sent")}</span>}
+              </div>
+            );
+          })}
+          <div ref={end} />
+        </div>
       </div>
 
-      {block ? (
-        <p className="sticky bottom-24 rounded-2xl bg-muted px-4 py-3 text-center text-[13px] text-muted-foreground md:bottom-4">
-          {block === "closed" ? tr("This person does not accept messages") : tr("You can only message people who follow you back")}
-        </p>
-      ) : (
-        <div className="sticky bottom-24 flex items-end gap-2 rounded-[26px] border border-border bg-card p-1.5 md:bottom-4">
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value.slice(0, MAX))}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-            rows={1}
-            placeholder={tr("Write a message")}
-            className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[15px] outline-none"
-          />
-          <button onClick={send} disabled={!text.trim() || sending} aria-label={tr("Send")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background disabled:opacity-40">
-            {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-5" />}
-          </button>
-        </div>
-      )}
+      {/* Barre de saisie fixe en bas (au-dessus du clavier) */}
+      <div className="relative z-10 shrink-0 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">
+        {block ? (
+          <p className="rounded-2xl bg-muted px-4 py-3 text-center text-[13px] text-muted-foreground">
+            {block === "closed" ? tr("This person does not accept messages") : tr("You can only message people who follow you back")}
+          </p>
+        ) : (
+          <div className="flex items-end gap-2 rounded-[26px] border border-border bg-card p-1.5">
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value.slice(0, MAX))}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
+              onFocus={() => setTimeout(() => { const l = list.current; if (l) l.scrollTop = l.scrollHeight; }, 300)}
+              rows={1}
+              placeholder={tr("Write a message")}
+              className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[16px] outline-none"
+            />
+            <button onClick={send} disabled={!text.trim() || sending} aria-label={tr("Send")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background disabled:opacity-40">
+              {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-5" />}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
