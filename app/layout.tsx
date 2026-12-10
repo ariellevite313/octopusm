@@ -1,3 +1,4 @@
+import { MainShell, FooterSlot } from "@/components/desktop/main-shell";
 import type { Metadata, Viewport } from "next";
 import { COLOR_MODE_BOOT } from "@/lib/color-mode";
 import { CARD_STYLE_BOOT } from "@/lib/card-style";
@@ -91,8 +92,8 @@ export default async function RootLayout({
           <div className="flex min-h-screen min-w-0 flex-1 flex-col">
             <HeaderSwitch />
             <CategoryNavWrapper categories={categories} />
-            <main className="flex-1 pb-28 md:pb-0">{children}</main>
-            <div className="hidden md:block"><Footer /></div>
+            <MainShell>{children}</MainShell>
+            <FooterSlot><Footer /></FooterSlot>
             <RootBottomNav />
             <ScrollChrome />
             <WarrenWatcher />

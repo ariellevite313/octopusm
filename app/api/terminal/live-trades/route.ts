@@ -20,7 +20,7 @@ type GtTrade = { attributes: {
 export type LiveTrade = { tx: string; wallet: string; side: "buy" | "sell"; usd: number; amount: number; price: number; t: number; via?: "fomo" };
 
 /** Wallet qui signe et paie les trades faits dans l'app Fomo (repéré sur la blockchain, non confirmé par Fomo) */
-export const FOMO_SIGNER = "AgmLJBMDCqWynYnQiPCuj9ewsNNsBJXyzoUhD9LJzN51";
+const FOMO_SIGNER = "AgmLJBMDCqWynYnQiPCuj9ewsNNsBJXyzoUhD9LJzN51";
 const fomoOwner = new Map<string, string | null>();
 
 /** Vrai wallet d'un trade Fomo : le compte dont le solde du token a bougé dans le sens du trade (hors relais Fomo). */
