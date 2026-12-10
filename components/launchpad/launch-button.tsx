@@ -98,46 +98,6 @@ const WALLET_CONFIGS: WalletConfig[] = [
     get: () => byType("phantom"),
     installUrl: "https://phantom.app",
   },
-  {
-    id: "backpack",
-    name: "Backpack",
-    icon: "",
-    iconUrl: "https://backpack.app/favicon.ico",
-    get: () => byType("backpack"),
-    installUrl: "https://backpack.app",
-  },
-  {
-    id: "okx",
-    name: "OKX Wallet",
-    icon: "",
-    iconUrl: "https://www.okx.com/favicon.ico",
-    get: () => norm(w()?.okxwallet?.solana),
-    installUrl: "https://www.okx.com/web3",
-  },
-  {
-    id: "coinbase",
-    name: "Coinbase Wallet",
-    icon: "",
-    iconUrl: "https://www.coinbase.com/favicon.ico",
-    get: () => norm(w()?.coinbaseSolana),
-    installUrl: "https://www.coinbase.com/wallet",
-  },
-  {
-    id: "robinhood",
-    name: "Robinhood",
-    icon: "",
-    iconUrl: "/robinhood-logo.png",
-    get: () => byType("robinhood"),
-    installUrl: "https://robinhood.com/us/en/support/articles/connect-to-dapps",
-  },
-  {
-    id: "brume",
-    name: "Brume",
-    icon: "",
-    iconUrl: "/wallets/brume.png",
-    get: () => byType("brume"),
-    installUrl: "https://brume.cash",
-  },
 ];
 
 function getInstalledWallets(): WalletConfig[] {

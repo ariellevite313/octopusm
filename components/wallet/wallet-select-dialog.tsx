@@ -6,6 +6,7 @@ import { startDeeplinkConnect } from "@/lib/wallet/phantom-deeplink";
 import { X_LOGIN_ENABLED, XLogo, GithubLogo, TwitchLogo } from "@/components/auth/x-login";
 import type { SocialMethod } from "@/components/auth/x-login-flow";
 import { useState } from "react";
+import { ArcMark } from "@/components/shared/solana-mark";
 import { getProviderByType, type WalletInfo, type WalletType, WALLET_COLORS } from "@/lib/wallet/adapters";
 
 type Props = {
@@ -119,8 +120,11 @@ export function WalletSelectDialog({ wallets, onSelect, onClose, onX }: Props) {
             {([["phantom", "Solana", tr("Predictions, trading, launches"), "/solana.png"], ["phantom_evm", "Arc (EVM)", tr("Arc markets with your Phantom EVM address"), "/arc-mark.png"]] as const).map(([t, label, sub, icon]) => (
               <button key={t} type="button" onClick={() => onSelect(t)}
                 className="flex w-full items-center gap-3 rounded-xl border border-border bg-secondary/40 px-4 py-3 text-left transition-colors hover:bg-secondary">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={icon} alt="" className="size-9 shrink-0 rounded-xl object-contain" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = "hidden"; }} />
+                {t === "phantom_evm"
+                  // Logo Arc dans la couleur du texte : visible en mode clair comme en mode sombre
+                  ? <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted"><ArcMark className="size-6 text-foreground" /></span>
+                  // eslint-disable-next-line @next/next/no-img-element
+                  : <img src={icon} alt="" className="size-9 shrink-0 rounded-xl object-contain" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = "hidden"; }} />}
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-foreground">{label}</span>
                   <span className="block text-xs text-muted-foreground">{sub}</span>

@@ -3349,5 +3349,6 @@ const p: Record<string, string> = {
   "$WARREN received": "$WARREN recebidos",
   "Security alert: {w} just became admin. If it is not you, remove it now.": "Alerta de segurança: {w} acabou de virar admin. Se não foi você, remova agora.",
   "Security alert: {w} tried an admin action ({path}).": "Alerta de segurança: {w} tentou uma ação de admin ({path}).",
+  "Choose your language": "Escolha seu idioma",
 };
 export default p;

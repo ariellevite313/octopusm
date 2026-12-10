@@ -369,7 +369,9 @@ export function getAvailableWallets(): WalletInfo[] {
   // Le wallet des connexions sociales ne se choisit pas dans la liste : il vient de « Continuer avec X / GitHub / Twitch »
   // Retirés de la liste (une session déjà ouverte continue de marcher) :
   // Trust Wallet (conflits avec les autres extensions) ; « Phantom (EVM) » : un seul Phantom, le réseau (Solana ou Arc) se choisit ensuite
-  const HIDDEN: WalletType[] = ["privy", "trustwallet", "phantom_evm"];
+  // Liste réduite aux wallets vérifiés : Phantom (Solana + choix Arc), Solflare et MetaMask.
+  // Backpack, Robinhood et Brume restent reconnus pour les sessions déjà ouvertes, mais ne sont plus proposés.
+  const HIDDEN: WalletType[] = ["privy", "trustwallet", "phantom_evm", "backpack", "robinhood", "brume"];
   return WALLET_CATALOG.filter((w) => !HIDDEN.includes(w.type)).map((w) => ({
     ...w,
     detected: getProviderByType(w.type) !== null,

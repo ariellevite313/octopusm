@@ -2,22 +2,33 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { useT, Rich } from "@/lib/i18n";
+import { useT, Rich, LANGS, type Lang } from "@/lib/i18n";
 
 const KEY = "om_age_ok_v1";
 
 /** Entry notice: 18+ only and no-liability clause. Shown once per browser. */
 export function AgeGate() {
-  const { tr } = useT();
+  const { tr, lang, setLang } = useT();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    let first = false;
     try {
-      if (localStorage.getItem(KEY) !== "1") setOpen(true);
+      if (localStorage.getItem(KEY) !== "1") { setOpen(true); first = true; }
     } catch {
-      setOpen(true);
+      setOpen(true); first = true;
     }
+    // Première visite sans langue choisie : on propose celle du téléphone si on la parle
+    if (first) {
+      try {
+        if (!localStorage.getItem("octo-lang")) {
+          const nav = (navigator.language || "en").slice(0, 2).toLowerCase();
+          if (LANGS.some((l) => l.code === nav) && nav !== "en") setLang(nav as Lang);
+        }
+      } catch { /* ignore */ }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Legal pages stay readable before accepting.
@@ -41,6 +52,18 @@ export function AgeGate() {
   return (
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
       <div className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-background p-6 shadow-xl">
+        {/* Langue choisie dès l'entrée : les guides et les annonces qui suivent s'affichent dans cette langue */}
+        <div>
+          <p className="mb-2 text-[13px] font-semibold text-muted-foreground">{tr("Choose your language")}</p>
+          <div className="grid grid-cols-4 gap-1.5">
+            {LANGS.map((l) => (
+              <button key={l.code} type="button" onClick={() => setLang(l.code)}
+                className={`rounded-xl px-2 py-2 text-[13px] font-semibold transition-colors ${lang === l.code ? "bg-foreground text-background" : "bg-muted text-foreground hover:bg-muted/70"}`}>
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <h2 className="text-lg font-bold text-foreground">{tr("Notice before you enter")}</h2>
         <p className="text-sm leading-relaxed text-foreground">
           {tr("OMdotfun is not intended for anyone under 18. By entering, you confirm that you are at least 18 years old (or of legal age in your country) and that prediction markets and token trading are allowed where you live.")}
