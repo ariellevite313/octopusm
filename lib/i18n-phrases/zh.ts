@@ -3416,5 +3416,6 @@ const p: Record<string, string> = {
   "Upload failed": "上传失败",
   "Total earned on the platform": "平台累计收益",
   "Show": "显示",
+  "Views": "浏览量",
 };
 export default p;

@@ -3412,5 +3412,6 @@ const p: Record<string, string> = {
   "Upload failed": "Error al subir",
   "Total earned on the platform": "Total ganado en la plataforma",
   "Show": "Mostrar",
+  "Views": "Vistas",
 };
 export default p;

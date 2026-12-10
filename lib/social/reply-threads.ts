@@ -1,8 +1,11 @@
 /** Tri et regroupement des réponses sous un post. */
 
-/** « Les plus pertinentes » : comptes vérifiés (1 000 OMERO et plus) d'abord, puis dans l'ordre. */
-export function sortReplies<T extends { author_octo?: number; created_at: string }>(list: T[]): T[] {
-  return [...list].sort((a, b) => Number((b.author_octo ?? 0) >= 1000) - Number((a.author_octo ?? 0) >= 1000) || a.created_at.localeCompare(b.created_at));
+/** « Les plus pertinentes » : la réponse qui a reçu le plus d'attention (likes, réponses) d'abord,
+ *  puis les comptes vérifiés (1 000 OMERO et plus), puis dans l'ordre. */
+type Sortable = { author_octo?: number; created_at: string; like_count?: number; reply_count?: number };
+const attention = (r: Sortable) => (r.like_count ?? 0) * 2 + (r.reply_count ?? 0) * 3;
+export function sortReplies<T extends Sortable>(list: T[]): T[] {
+  return [...list].sort((a, b) => attention(b) - attention(a) || Number((b.author_octo ?? 0) >= 1000) - Number((a.author_octo ?? 0) >= 1000) || a.created_at.localeCompare(b.created_at));
 }
 
 

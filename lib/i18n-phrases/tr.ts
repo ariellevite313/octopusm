@@ -3414,5 +3414,6 @@ const p: Record<string, string> = {
   "Upload failed": "Yükleme başarısız",
   "Total earned on the platform": "Platformda kazanılan toplam",
   "Show": "Göster",
+  "Views": "Görüntülenme",
 };
 export default p;

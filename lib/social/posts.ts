@@ -44,6 +44,8 @@ export type FeedPost = {
   warren_total?: number;
   /** Le viewer a déjà envoyé des $WARREN sur ce post */
   warren_by_me?: boolean;
+  /** Réponse la plus suivie (likes et réponses), montrée sous le post dans le fil comme sur X */
+  top_reply?: { id: string; author: string; name: string | null; avatar: string | null; body: string; like_count: number; reply_count: number; created_at: string } | null;
   /** Présent quand le post est un article long (le texte complet est sur /article/:id) */
   article: { title: string; cover_url: string | null; read_minutes: number } | null;
   /** « Chill ton sac » : token montré par l'auteur (achat / vente depuis le post) */
@@ -169,6 +171,7 @@ export async function enrichPosts(admin: any, rowsIn: Row[], viewer: string | nu
   ]);
   const tipperProfiles = await getProfiles(admin, [...tips.top.values()].flat());
   const communities = await loadCommunities(admin, ids);
+  const topReplies = await loadTopReplies(admin, rows.filter((r) => (r.reply_count ?? 0) > 0).map((r) => r.id));
 
   return entries.map(({ row: r, by }) => {
     const p = profiles.get(r.author);
@@ -203,6 +206,7 @@ export async function enrichPosts(admin: any, rowsIn: Row[], viewer: string | nu
       tipped_by_me: tips.mine.has(r.id),
       warren_total: warren.total.get(r.id) ?? 0,
       warren_by_me: warren.mine.has(r.id),
+      top_reply: topReplies.get(r.id) ?? null,
       tipper_avatars: (tips.top.get(r.id) ?? []).map((w) => tipperProfiles.get(w)?.avatar_src ?? "/omdot-icon.png"),
       article: articles.get(r.id) ?? null,
       bag: bags.get(r.id) ?? null,
@@ -212,6 +216,27 @@ export async function enrichPosts(admin: any, rowsIn: Row[], viewer: string | nu
       market: r.market_id ? markets.get(r.market_id) ?? null : null,
     };
   });
+}
+
+/** Réponse qui a reçu le plus d'attention sous chaque post (likes, puis réponses, puis la plus ancienne). Jamais bloquant. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function loadTopReplies(admin: any, ids: string[]) {
+  const map = new Map<string, NonNullable<FeedPost["top_reply"]>>();
+  if (!ids.length) return map;
+  try {
+    const { data, error } = await admin.from("post_replies").select("id, post_id, author, body, like_count, reply_count, created_at").in("post_id", ids).order("created_at", { ascending: true }).limit(1500);
+    if (error) return map;
+    type R = { id: string; post_id: string; author: string; body: string; like_count: number | null; reply_count: number | null; created_at: string };
+    const best = new Map<string, R>();
+    const score = (r: R) => (r.like_count ?? 0) * 2 + (r.reply_count ?? 0) * 3;
+    for (const r of (data ?? []) as R[]) { const b = best.get(r.post_id); if (!b || score(r) > score(b)) best.set(r.post_id, r); }
+    const profiles = await getProfiles(admin, [...new Set([...best.values()].map((r) => r.author))]).catch(() => new Map());
+    for (const [pid, r] of best) {
+      const p = profiles.get(r.author);
+      map.set(pid, { id: r.id, author: r.author, name: p?.name ?? null, avatar: p?.avatar_src ?? null, body: r.body, like_count: r.like_count ?? 0, reply_count: r.reply_count ?? 0, created_at: r.created_at });
+    }
+  } catch { /* fil sans réponses */ }
+  return map;
 }
 
 /** Titre, couverture et durée des articles parmi ces posts. Jamais bloquant (colonnes absentes avant la migration). */

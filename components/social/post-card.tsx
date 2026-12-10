@@ -6,7 +6,7 @@ import { avatarOr } from "@/lib/default-avatar";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Download, EyeOff, Flag, MessageCircle, MoreHorizontal, Plus, Send, Trash2, Repeat2, Quote, Pin, Users,
+  BarChart2, Download, EyeOff, Flag, Heart, MessageCircle, MoreHorizontal, Plus, Send, Trash2, Repeat2, Quote, Pin, Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ComposeModal } from "./compose-modal";
@@ -342,7 +342,14 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
           </div>
         )}
       </div>
-      <button onClick={share} aria-label={tr("Share")} className="shrink-0 text-foreground"><Send className="size-[20px]" strokeWidth={1.7} /></button>
+      {/* Vues, visibles directement comme sur X */}
+      {post.view_count > 0 && (
+        <span className="flex shrink-0 items-center gap-1 text-muted-foreground" title={tr("Views")}>
+          <BarChart2 className="size-[19px]" strokeWidth={1.8} />{count(post.view_count)}
+        </span>
+      )}
+      {/* Dans le fil, le partage passe en haut à droite du post (place pour les vues) */}
+      {detail && <button onClick={share} aria-label={tr("Share")} className="shrink-0 text-foreground"><Send className="size-[20px]" strokeWidth={1.7} /></button>}
     </>
   );
 
@@ -369,7 +376,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
   if (bar) {
     return (
       <div className="fixed inset-x-3 bottom-[88px] z-30 rounded-2xl border border-border bg-background/95 shadow-xl backdrop-blur md:inset-x-0 md:bottom-0 md:rounded-none md:border-x-0 md:border-b-0 md:shadow-none">
-        <div className="mx-auto flex max-w-2xl flex-nowrap items-center gap-2.5 whitespace-nowrap px-4 py-3 min-[390px]:gap-3">{actions}<div className="ml-auto flex shrink-0 pl-1">{tippers}</div></div>
+        <div className="mx-auto flex max-w-2xl flex-nowrap items-center gap-2.5 whitespace-nowrap px-4 py-3 min-[390px]:gap-3">{actions}<div className={`ml-auto shrink-0 pl-1 ${detail ? "flex" : "hidden min-[430px]:flex"}`}>{tippers}</div></div>
         {sheets}
         {quoting && (
           <ComposeModal
@@ -457,7 +464,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
           ) : cashtags.length === 1 ? <LivePrice mini symbol={cashtags[0]} /> : <TickerPills symbols={cashtags} />}
         </div>
       )}
-      <div className="mt-2 flex flex-nowrap items-center gap-4 whitespace-nowrap py-1 min-[390px]:gap-5" onClick={(e) => e.stopPropagation()}>{actions}<div className="ml-auto flex shrink-0 pl-1">{tippers}</div></div>
+      <div className={`mt-2 flex flex-nowrap items-center whitespace-nowrap py-1 ${detail ? "gap-4 min-[390px]:gap-5" : "gap-3 min-[400px]:gap-4"}`} onClick={(e) => e.stopPropagation()}>{actions}<div className={`ml-auto shrink-0 pl-1 ${detail ? "flex" : "hidden min-[430px]:flex"}`}>{tippers}</div></div>
     </>
   );
   // Clic sur le post (hors liens et boutons) : ouvre le Thread
@@ -497,18 +504,45 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
         <>
           <div className="pl-[52px]">{context}</div>
           <div className="flex gap-3">
-            <div className="relative h-fit shrink-0">{avatar(40)}{followDot}</div>
+            <div className="flex shrink-0 flex-col items-center">
+              <div className="relative h-fit">{avatar(40)}{followDot}</div>
+              {post.top_reply && <span aria-hidden className="mt-1 w-0.5 flex-1 rounded-full bg-border" />}
+            </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 {nameRow}
                 <TokenPill token={post.author_token} size={15} />
                 <span className="shrink-0 text-[15px] text-muted-foreground">{shortAgo(post.created_at, tr)}</span>
                 <span className="ml-auto" />
+                <button onClick={(e) => { e.stopPropagation(); share(); }} aria-label={tr("Share")} className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"><Send className="size-[17px]" strokeWidth={1.8} /></button>
                 {more}
               </div>
               {content}
             </div>
           </div>
+          {/* Réponse qui a reçu le plus d'attention, reliée au post par un trait (comme sur X) */}
+          {post.top_reply && (
+            <Link href={`/post/${post.id}`} onClick={(e) => e.stopPropagation()} className="flex gap-3">
+              <div className="flex w-10 shrink-0 flex-col items-center">
+                <span aria-hidden className="h-1.5 w-0.5 rounded-full bg-border" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={post.top_reply.avatar ?? "/omdot-icon.png"} alt="" className="size-8 rounded-full bg-muted object-cover" />
+              </div>
+              <div className="min-w-0 flex-1 pb-1 pt-1">
+                <div className="flex items-center gap-1.5 text-[14px]">
+                  <span className="truncate font-semibold text-foreground">{post.top_reply.name ?? shortAddress(post.top_reply.author)}</span>
+                  <span className="shrink-0 text-muted-foreground">{shortAgo(post.top_reply.created_at, tr)}</span>
+                </div>
+                <p className="line-clamp-3 whitespace-pre-line break-words text-[14.5px] leading-snug text-foreground/90">{post.top_reply.body}</p>
+                {(post.top_reply.like_count > 0 || post.top_reply.reply_count > 0) && (
+                  <p className="num mt-1 flex items-center gap-3.5 text-[13px] text-muted-foreground">
+                    {post.top_reply.reply_count > 0 && <span className="flex items-center gap-1"><MessageCircle className="size-[15px] -scale-x-100" />{compactCount(post.top_reply.reply_count)}</span>}
+                    {post.top_reply.like_count > 0 && <span className="flex items-center gap-1"><Heart className="size-[15px]" />{compactCount(post.top_reply.like_count)}</span>}
+                  </p>
+                )}
+              </div>
+            </Link>
+          )}
         </>
       )}
 
