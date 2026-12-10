@@ -336,9 +336,6 @@ function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }
       {tab === "tokens" && filter === "om" && !q.trim() && <OmLaunches onOpen={(m, c) => router.push(`/terminal?${c !== "solana" ? `chain=${c}&` : ""}mint=${m}`, { scroll: true })} />}
       {tab === "tokens" && filter === "pulse" && !q.trim() && <PulseView onOpen={(t) => open(t.mint, t)} pass={adv.pass} />}
 
-      {tab === "tokens" && filter === "stocks" && (
-        <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2 text-[12px] leading-snug text-muted-foreground">{tr("Tokenized stocks and ETFs from xStocks, Ondo and Backpack. Their price follows the real share. Not available to US persons. Liquidity can be low when the stock market is closed.")}</p>
-      )}
       <div className={`mt-1 ${tab === "updown" || tab === "positions" || (tab === "tokens" && (filter === "pulse" || filter === "om") && !q.trim()) ? "hidden" : ""}`}>
         {rows === null ? Array.from({ length: 8 }).map((_, i) => <div key={i} className="my-2 h-14 animate-pulse rounded-2xl bg-muted/40" />)
           : rows.length === 0 ? (
