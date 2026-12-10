@@ -368,7 +368,7 @@ export function getProviderByType(type: WalletType): SolanaProvider | null {
 export function getAvailableWallets(): WalletInfo[] {
   // Le wallet des connexions sociales ne se choisit pas dans la liste : il vient de « Continuer avec X / GitHub / Twitch »
   // Retirés de la liste (une session déjà ouverte continue de marcher) :
-  // Trust Wallet (conflits avec les autres extensions) ; « Phantom (EVM) » : un seul Phantom, celui de Solana
+  // Trust Wallet (conflits avec les autres extensions) ; « Phantom (EVM) » : un seul Phantom, le réseau (Solana ou Arc) se choisit ensuite
   const HIDDEN: WalletType[] = ["privy", "trustwallet", "phantom_evm"];
   return WALLET_CATALOG.filter((w) => !HIDDEN.includes(w.type)).map((w) => ({
     ...w,

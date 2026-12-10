@@ -3345,5 +3345,8 @@ const p: Record<string, string> = {
   "Mention": "提及",
   "Share a market": "分享市场",
   "Paste a market link to show its card": "粘贴市场链接即可显示卡片",
+  "Connect Phantom on": "将 Phantom 连接到",
+  "Predictions, trading, launches": "预测、交易、发行",
+  "Arc markets with your Phantom EVM address": "用你的 Phantom EVM 地址参与 Arc 市场",
 };
 export default p;

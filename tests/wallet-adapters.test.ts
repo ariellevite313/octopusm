@@ -121,7 +121,7 @@ describe("mobile links", () => {
     expect(link("backpack")!(url)).toBe(`https://backpack.app/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent("https://omdot.fun")}`);
     expect(link("trustwallet")!(url)).toBe(`https://link.trustwallet.com/open_url?coin_id=501&url=${encodeURIComponent(url)}`);
   });
-  it("hides Trust Wallet and Phantom EVM from the list (a single Phantom)", () => {
+  it("hides Trust Wallet and lists a single Phantom (network chosen after)", () => {
     const types = A.getAvailableWallets().map((w) => w.type);
     expect(types).not.toContain("trustwallet");
     expect(types).not.toContain("phantom_evm");

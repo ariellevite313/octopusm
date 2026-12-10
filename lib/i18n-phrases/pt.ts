@@ -3343,5 +3343,8 @@ const p: Record<string, string> = {
   "Mention": "Mencionar",
   "Share a market": "Partilhar um mercado",
   "Paste a market link to show its card": "Cole o link de um mercado para mostrar o cartão",
+  "Connect Phantom on": "Conectar Phantom na",
+  "Predictions, trading, launches": "Previsões, trading, lançamentos",
+  "Arc markets with your Phantom EVM address": "Mercados Arc com o seu endereço EVM do Phantom",
 };
 export default p;

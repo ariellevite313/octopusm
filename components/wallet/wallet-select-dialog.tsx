@@ -5,7 +5,8 @@ import { useT, Rich } from "@/lib/i18n";
 import { startDeeplinkConnect } from "@/lib/wallet/phantom-deeplink";
 import { X_LOGIN_ENABLED, XLogo, GithubLogo, TwitchLogo } from "@/components/auth/x-login";
 import type { SocialMethod } from "@/components/auth/x-login-flow";
-import { type WalletInfo, type WalletType, WALLET_COLORS } from "@/lib/wallet/adapters";
+import { useState } from "react";
+import { getProviderByType, type WalletInfo, type WalletType, WALLET_COLORS } from "@/lib/wallet/adapters";
 
 type Props = {
   wallets: WalletInfo[];
@@ -27,8 +28,12 @@ export function WalletSelectDialog({ wallets, onSelect, onClose, onX }: Props) {
   // Brume n'existe qu'en extension Chrome : pas proposé sur mobile s'il n'est pas déjà là
   const notInstalled = wallets.filter((w) => !w.detected && !(mobile && w.type === "brume"));
 
+  // Un seul Phantom dans la liste : s'il gère aussi l'EVM, on demande ensuite le réseau (Solana ou Arc)
+  const [phantomNet, setPhantomNet] = useState(false);
+
   function handleSelect(wallet: WalletInfo) {
     if (wallet.detected) {
+      if (wallet.type === "phantom" && getProviderByType("phantom_evm")) { setPhantomNet(true); return; }
       onSelect(wallet.type);
       return;
     }
@@ -106,8 +111,27 @@ export function WalletSelectDialog({ wallets, onSelect, onClose, onX }: Props) {
           </>
         )}
 
+        {/* Phantom : choix du réseau */}
+        {phantomNet && (
+          <div className="space-y-2">
+            <button type="button" onClick={() => setPhantomNet(false)} className="mb-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground">← {tr("Back")}</button>
+            <p className="mb-2 text-[15px] font-bold text-foreground">{tr("Connect Phantom on")}</p>
+            {([["phantom", "Solana", tr("Predictions, trading, launches"), "/solana.png"], ["phantom_evm", "Arc (EVM)", tr("Arc markets with your Phantom EVM address"), "/arc-mark.png"]] as const).map(([t, label, sub, icon]) => (
+              <button key={t} type="button" onClick={() => onSelect(t)}
+                className="flex w-full items-center gap-3 rounded-xl border border-border bg-secondary/40 px-4 py-3 text-left transition-colors hover:bg-secondary">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={icon} alt="" className="size-9 shrink-0 rounded-xl object-contain" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = "hidden"; }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-foreground">{label}</span>
+                  <span className="block text-xs text-muted-foreground">{sub}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Installed wallets */}
-        {installed.length > 0 && (
+        {!phantomNet && installed.length > 0 && (
           <div className="mb-4 space-y-2">
             {installed.map((w) => (
               <WalletItem key={w.type} wallet={w} onClick={() => handleSelect(w)} />
@@ -116,7 +140,7 @@ export function WalletSelectDialog({ wallets, onSelect, onClose, onX }: Props) {
         )}
 
         {/* Not installed wallets */}
-        {notInstalled.length > 0 && (
+        {!phantomNet && notInstalled.length > 0 && (
           <>
             {installed.length > 0 && (
               <p className="mb-2 text-[13px] font-medium text-muted-foreground">

@@ -3343,5 +3343,8 @@ const p: Record<string, string> = {
   "Mention": "Bahset",
   "Share a market": "Bir piyasa paylaş",
   "Paste a market link to show its card": "Kartını göstermek için bir piyasa bağlantısı yapıştır",
+  "Connect Phantom on": "Phantom'u şu ağda bağla",
+  "Predictions, trading, launches": "Tahminler, işlem, lansmanlar",
+  "Arc markets with your Phantom EVM address": "Phantom EVM adresinle Arc piyasaları",
 };
 export default p;
