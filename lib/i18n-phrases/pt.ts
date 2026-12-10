@@ -3384,5 +3384,12 @@ const p: Record<string, string> = {
   "How far the price is from its moving average, in percent. A large gap tends to close: price often comes back toward the average.": "Distância em porcentagem entre o preço e sua média móvel. Uma grande distância tende a fechar: o preço costuma voltar para a média.",
   "KOL and Fomo traders on the chart": "Traders KOL e Fomo no gráfico",
   "Choose a crypto": "Escolha uma cripto",
+  "Tap to rate": "Toque para avaliar",
+  "Write a review": "Escrever avaliação",
+  "Most helpful reviews": "Avaliações mais úteis",
+  "Information": "Informações",
+  "Listed on": "Publicado em",
+  "Project website": "Site do projeto",
+  "Report a problem": "Relatar um problema",
 };
 export default p;

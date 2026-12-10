@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArcMark, SolanaMark } from "@/components/shared/solana-mark";
-import { ArrowLeft, BadgeCheck, Flag, MoreVertical, Rocket, Share2, Star, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BadgeCheck, ChevronRight, Compass, Flag, LayoutGrid, MoreHorizontal, Rocket, Share, SquarePen, Star, UserRound, X } from "lucide-react";
+import { useSafeBack } from "@/hooks/use-safe-back";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
@@ -149,7 +150,7 @@ function BoostButton({ id, until, onDone }: { id: string; until: string | null; 
     } finally { setBusy(false); }
   };
   return (
-    <button onClick={go} disabled={busy} className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border text-[15px] font-bold transition-colors hover:bg-muted disabled:opacity-50">
+    <button onClick={go} disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border text-[15px] font-bold transition-colors hover:bg-muted disabled:opacity-50">
       {busy ? <Mirage className="size-4" /> : <Rocket className="size-4" />}
       {active
         ? tr("Boosted until {date} · extend for {n} Omero", { date: new Date(until!).toLocaleDateString(LOCALES[lang], { day: "numeric", month: "short" }), n: cost })
@@ -157,6 +158,9 @@ function BoostButton({ id, until, onDone }: { id: string; until: string | null; 
     </button>
   );
 }
+
+const NET_LABEL: Record<string, string> = { solana: "Solana", arc: "Arc", base: "Base", bnb: "BNB Chain", ethereum: "Ethereum" };
+const CatIcon = () => <LayoutGrid className="size-6" />;
 
 function Stars({ n, size = "size-4" }: { n: number; size?: string }) {
   return <span className="inline-flex gap-0.5">{[1, 2, 3, 4, 5].map((i) => <Star key={i} className={`${size} ${i <= Math.round(n) ? "fill-foreground text-foreground" : "text-muted-foreground/40"}`} />)}</span>;
@@ -176,6 +180,17 @@ export function AppDetail({ id }: { id: string }) {
   const [report, setReport] = useState(false);
   const [reason, setReason] = useState<string>("");
   const [note, setNote] = useState("");
+  const [more, setMore] = useState(false);
+  const [write, setWrite] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const back = useSafeBack("/discover");
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 150);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  const openReport = () => { if (!isAuthenticated) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; } setReport(true); };
 
   const load = useCallback(() => {
     fetch(`/api/discover/apps/${id}`, { cache: "no-store" }).then(async (r) => {
@@ -223,132 +238,177 @@ export function AppDetail({ id }: { id: string }) {
 
   return (
     <div>
-      {/* Image du projet en haut, qui s'estompe vers la page (comme un store) */}
-      <div className="relative">
-        <div className="relative h-[180px] overflow-hidden sm:h-[240px] lg:h-[300px] lg:rounded-b-[32px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {a.banner && <img src={a.banner} alt="" className="size-full object-cover opacity-70" />}
-          <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/50 to-background" />
+      {/* Barre du haut (comme l'App Store) : retour et partage ; l'icône du projet apparaît au centre en défilant */}
+      <div className={`sticky top-0 z-40 -mx-0 flex items-center justify-between px-3 pb-2 pt-[calc(env(safe-area-inset-top)+8px)] transition-colors duration-200 ${scrolled ? "border-b border-border/60 bg-background/85 backdrop-blur-xl" : ""}`}>
+        <button onClick={back} aria-label={tr("Back")} className="flex size-11 items-center justify-center rounded-full bg-muted/80 backdrop-blur hover:bg-muted"><ArrowLeft className="size-5" /></button>
+        <span className={`absolute left-1/2 -translate-x-1/2 transition-all duration-200 ${scrolled ? "scale-100 opacity-100" : "pointer-events-none scale-75 opacity-0"}`}><AppIcon app={a} className="size-9" /></span>
+        <div className="relative flex items-center gap-2">
+          <button onClick={() => setShare(true)} aria-label={tr("Share")} className="flex size-11 items-center justify-center rounded-full bg-muted/80 backdrop-blur hover:bg-muted"><Share className="size-5" /></button>
+          {(d.isAdmin || !d.isOwner) && <button onClick={() => setMenu((v) => !v)} aria-label={tr("More")} className="flex size-11 items-center justify-center rounded-full bg-muted/80 backdrop-blur hover:bg-muted"><MoreHorizontal className="size-5" /></button>}
+          {menu && (
+            <div className="absolute right-0 top-12 z-20 w-52 overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
+              {d.isAdmin && <button onClick={() => { setMenu(false); toggleVerified(); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] hover:bg-muted"><BadgeCheck className="size-4 text-[#34a4f1]" />{a.verified ? tr("Remove blue badge") : tr("Give blue badge")}</button>}
+              {!d.isOwner && <button onClick={() => { setMenu(false); openReport(); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] text-down hover:bg-muted"><Flag className="size-4" />{tr("Report")}</button>}
+            </div>
+          )}
         </div>
-        <div className="absolute inset-x-0 top-0 flex items-center justify-between px-2 pt-2 sm:px-4">
-          <Link href="/discover" aria-label={tr("Back")} className="flex size-11 items-center justify-center rounded-full bg-background/60 backdrop-blur hover:bg-background/80"><ArrowLeft className="size-5" /></Link>
-          <div className="relative flex items-center gap-1">
+      </div>
+
+      <div className="space-y-7 px-4 pt-2 sm:px-6 lg:px-8">
+      {/* En-tête : grande icône à gauche, nom, accroche et bouton Ouvrir à droite */}
+      <div className="flex gap-4">
+        <AppIcon app={a} className="size-[118px] sm:size-32" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h1 className="text-[22px] font-bold leading-tight tracking-tight text-foreground sm:text-[28px]">{a.name} <NameMarks app={a} size="size-5" /></h1>
+          <p className="mt-0.5 line-clamp-2 break-words text-[15px] leading-snug text-muted-foreground">{a.tagline}</p>
+          <div className="mt-auto flex items-center gap-2 pt-3">
+            <a href={a.siteUrl} target="_blank" rel="noopener noreferrer" onClick={() => visit(a.id)} className="flex h-9 items-center justify-center rounded-full bg-foreground px-6 text-[15px] font-bold text-background transition-opacity hover:opacity-90">{tr("Open")}</a>
             <Socials s={a.socials} />
-            <button onClick={() => setMenu((v) => !v)} aria-label={tr("More")} className="flex size-11 items-center justify-center rounded-full bg-background/60 backdrop-blur hover:bg-background/80"><MoreVertical className="size-5" /></button>
-            {menu && (
-              <div className="absolute right-0 top-12 z-20 w-48 overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
-                <button onClick={() => { setMenu(false); setShare(true); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] hover:bg-muted"><Share2 className="size-4" />{tr("Share")}</button>
-                {d.isAdmin && <button onClick={() => { setMenu(false); toggleVerified(); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] hover:bg-muted"><BadgeCheck className="size-4 text-[#34a4f1]" />{a.verified ? tr("Remove blue badge") : tr("Give blue badge")}</button>}
-                {!d.isOwner && <button onClick={() => { setMenu(false); if (!isAuthenticated) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; } setReport(true); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] text-down hover:bg-muted"><Flag className="size-4" />{tr("Report")}</button>}
-              </div>
-            )}
           </div>
         </div>
       </div>
 
-      <div className="relative -mt-24 space-y-7 px-4 sm:-mt-28 sm:px-6 lg:-mt-32 lg:px-8">
-      {/* En-tête */}
-      <div className="lg:grid lg:grid-cols-[1fr_340px] lg:items-end lg:gap-8">
-        <div>
-          <Link href={`/profile/${a.owner.wallet}`} className="text-[14px] font-semibold text-primary">{a.owner.name ?? shortAddress(a.owner.wallet)}</Link>
-          <div className="mt-1 flex items-start gap-4">
-            <h1 className="min-w-0 flex-1 text-[32px] font-bold leading-[1.1] tracking-tight text-foreground sm:text-[40px] lg:text-[48px]">{a.name} <NameMarks app={a} size="size-6 sm:size-7 lg:size-8" /></h1>
-            <AppIcon app={a} className="size-20 sm:size-24 lg:hidden" />
+      {/* Bande d'infos qui défile : notes, visites, catégorie, réseau ou token, créateur */}
+      <div className="-mx-4 flex overflow-x-auto scrollbar-none border-y border-border py-3 sm:-mx-6 lg:mx-0">
+        {[
+          { k: tr("{n} reviews", { n: compact(a.ratings) }), v: <span className="num">{a.ratings ? a.rating.toFixed(1) : "-"}</span>, s: <Stars n={a.rating} size="size-3" /> },
+          { k: tr("Visits"), v: <span className="num">{compact(a.visits)}</span>, s: <span>{tr("Total")}</span> },
+          { k: tr("Category"), v: <CatIcon />, s: <span>{cat}</span> },
+          ...(a.platform || a.noToken
+            ? (a.network && a.network !== "other" ? [{ k: tr("Network"), v: <ChainMark id={a.network} className="size-6" />, s: <span>{NET_LABEL[a.network] ?? "-"}</span> }] : [])
+            : [{ k: tr("Its token"), v: <Link href={`/launchpad/${a.token.slug}`}>${a.token.ticker}</Link>, s: <span>{a.token.chain === "arc" ? "Arc" : "Solana"}</span> }]),
+          { k: tr("Creator"), v: <UserRound className="size-6" />, s: <Link href={`/profile/${a.owner.wallet}`} className="truncate">{a.owner.name ?? shortAddress(a.owner.wallet)}</Link> },
+        ].map((x, i) => (
+          <div key={i} className={`flex w-[112px] shrink-0 flex-col items-center px-2 text-center ${i ? "border-l border-border" : ""}`}>
+            <p className="max-w-full truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{x.k}</p>
+            <div className="mt-1 flex h-7 items-center text-[20px] font-bold text-muted-foreground">{x.v}</div>
+            <div className="mt-0.5 max-w-full truncate text-[12px] text-muted-foreground">{x.s}</div>
           </div>
-          <p className="mt-1 break-words text-[15px] text-muted-foreground">{a.tagline}</p>
-          <div className="mt-4 flex divide-x divide-border text-center">
-            <div className="flex-1 px-2 sm:flex-none sm:pr-6 sm:text-left"><p className="num flex items-center justify-center gap-1 text-[16px] font-bold sm:justify-start">{a.ratings ? a.rating.toFixed(1) : "-"}<Star className="size-3.5 fill-current" /></p><p className="text-[12px] text-muted-foreground">{tr("{n} reviews", { n: compact(a.ratings) })}</p></div>
-            <div className="flex-1 px-2 sm:flex-none sm:px-6 sm:text-left"><p className="num text-[16px] font-bold">{compact(a.visits)}</p><p className="text-[12px] text-muted-foreground">{tr("Visits")}</p></div>
-            <div className="flex-1 px-2 sm:flex-none sm:px-6 sm:text-left"><p className="text-[16px] font-bold">{cat}</p><p className="text-[12px] text-muted-foreground">{tr("Category")}</p></div>
-            {a.platform || a.noToken
-              ? (a.network && a.network !== "other" ? <div className="flex-1 px-2 sm:flex-none sm:pl-6 sm:text-left"><p className="flex items-center justify-center gap-1.5 text-[16px] font-bold sm:justify-start"><ChainMark id={a.network} className="size-4" />{({ solana: "Solana", arc: "Arc", base: "Base", bnb: "BNB Chain", ethereum: "Ethereum" } as Record<string, string>)[a.network] ?? "-"}</p><p className="text-[12px] text-muted-foreground">{tr("Network")}</p></div> : null)
-              : <Link href={`/launchpad/${a.token.slug}`} className="flex-1 px-2 sm:flex-none sm:pl-6 sm:text-left"><p className="text-[16px] font-bold">${a.token.ticker}</p><p className="text-[12px] text-muted-foreground">{tr("Its token")}</p></Link>}
-          </div>
-        </div>
-        <div className="mt-5 lg:mt-0">
-          <AppIcon app={a} className="mb-4 hidden size-28 lg:block" />
-          <a href={a.siteUrl} target="_blank" rel="noopener noreferrer" onClick={() => visit(a.id)} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[16px] font-bold text-background transition-opacity hover:opacity-90">{tr("Open website")}</a>
-          {d.isOwner && <BoostButton id={a.id} until={a.boostedUntil ?? null} onDone={load} />}
-        </div>
+        ))}
       </div>
+
+      {d.isOwner && <BoostButton id={a.id} until={a.boostedUntil ?? null} onDone={load} />}
+
+      {/* Aperçu */}
+      {images.length > 0 && (
+        <section>
+          <h2 className="text-[22px] font-bold">{tr("Preview")}</h2>
+          <div className="-mx-4 mt-3 flex snap-x scroll-pl-4 gap-3 overflow-x-auto scrollbar-none px-4 sm:-mx-6 sm:scroll-pl-6 sm:px-6 lg:mx-0 lg:px-0">
+            {images.map((src) => (
+              <button key={src} onClick={() => setShot(src)} className="h-[440px] max-w-[80vw] shrink-0 snap-start overflow-hidden rounded-[26px] border border-border bg-muted sm:h-[480px]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt="" className="h-full w-auto object-cover" />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Description, qui se déplie avec « plus » */}
+      <section className="border-t border-border pt-4">
+        <div className="relative">
+          <p className={`whitespace-pre-line break-words text-[15px] leading-relaxed text-foreground ${more ? "" : "line-clamp-3"}`}>{a.description}</p>
+          {!more && a.description.length > 140 && (
+            <button onClick={() => setMore(true)} className="absolute bottom-0 right-0 bg-gradient-to-l from-background via-background to-transparent pl-10 text-[15px] font-medium text-[#34a4f1]">{tr("more")}</button>
+          )}
+        </div>
+        <Link href={`/profile/${a.owner.wallet}`} className="mt-4 flex items-center justify-between">
+          <span><span className="block text-[15px] text-[#34a4f1]">{a.owner.name ?? shortAddress(a.owner.wallet)}</span><span className="block text-[13px] text-muted-foreground">{tr("Creator")}</span></span>
+          <ChevronRight className="size-5 text-muted-foreground" />
+        </Link>
+      </section>
 
       {!a.platform && !a.noToken && <TokenValue a={a} paymentNote={a.paymentNote ?? ""} />}
       {(a.platform || a.noToken) && a.network && NET_COIN[a.network] && <NetworkValue network={a.network} />}
 
-      {/* Images */}
-      {images.length > 0 && (
-        <div className="-mx-4 flex snap-x scroll-pl-4 gap-3 overflow-x-auto scrollbar-none px-4 sm:-mx-6 sm:scroll-pl-6 sm:px-6 lg:mx-0 lg:px-0">
-          {images.map((src) => (
-            <button key={src} onClick={() => setShot(src)} className="h-[220px] shrink-0 snap-start overflow-hidden rounded-[18px] bg-muted sm:h-[280px] lg:h-[340px]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" className="h-full w-auto object-cover" />
-            </button>
-          ))}
-        </div>
-      )}
-
-      <section>
-        <h2 className="text-[19px] font-bold">{tr("About this project")}</h2>
-        <p className="mt-2 whitespace-pre-line break-words text-[15px] leading-relaxed text-muted-foreground">{a.description}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <span className="rounded-xl border border-border px-3 py-1.5 text-[13px] font-semibold">{cat}</span>
-          {a.network && a.network !== "other" && <span className="flex items-center gap-1.5 py-1.5 text-[13px] font-semibold"><ChainMark id={a.network} className="size-4" />{({ solana: "Solana", arc: "Arc", base: "Base", bnb: "BNB Chain", ethereum: "Ethereum" } as Record<string, string>)[a.network]}</span>}
-        </div>
-      </section>
-
       {/* Notes et avis */}
       <section>
-        <h2 className="text-[19px] font-bold">{tr("Ratings and reviews")}</h2>
-        <div className="mt-3 flex items-center gap-5">
-          <div className="text-center">
-            <p className="num text-[52px] font-semibold leading-none">{a.ratings ? a.rating.toFixed(1) : "-"}</p>
-            <Stars n={a.rating} size="size-3.5" />
-            <p className="num mt-1 text-[12px] text-muted-foreground">{a.ratings}</p>
-          </div>
-          <div className="flex-1 space-y-1">
-            {d.bars.map((b) => (
-              <div key={b.star} className="flex items-center gap-2.5 text-[12px] text-muted-foreground">
-                <span className="num w-2">{b.star}</span>
-                <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-foreground" style={{ width: `${a.ratings ? b.pct : 0}%` }} /></span>
-              </div>
-            ))}
+        <h2 className="flex items-center gap-1 text-[22px] font-bold">{tr("Ratings and reviews")}<ChevronRight className="size-5 text-muted-foreground" /></h2>
+        <div className="mt-2 flex items-end justify-between">
+          <p className="num text-[64px] font-bold leading-none tracking-tight">{a.ratings ? a.rating.toFixed(1) : "-"}</p>
+          <div className="text-right">
+            <Stars n={a.rating} size="size-5" />
+            <p className="num mt-1 text-[14px] text-muted-foreground">{tr("{n} reviews", { n: compact(a.ratings) })}</p>
           </div>
         </div>
-
-        {!d.isOwner && (
-          <div className="mt-5 rounded-[22px] border border-border bg-card p-4">
-            <p className="text-[15px] font-bold">{d.mine ? tr("Your review") : tr("Rate this project")}</p>
-            <div className="mt-2 flex gap-1.5">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <button key={i} onClick={() => setRating(i)} aria-label={tr("{n} stars", { n: i })}><Star className={`size-8 ${i <= rating ? "fill-foreground text-foreground" : "text-muted-foreground/50"}`} /></button>
-              ))}
-            </div>
-            <textarea value={body} onChange={(e) => setBody(e.target.value.slice(0, 600))} rows={3} placeholder={tr("Describe your experience (optional)")}
-              className="mt-3 w-full resize-none rounded-2xl bg-muted px-3.5 py-3 text-[15px] text-foreground outline-none" />
-            <button onClick={sendReview} disabled={busy || rating === 0} className="mt-2 flex h-11 w-full items-center justify-center rounded-full bg-foreground text-[15px] font-bold text-background disabled:opacity-40">
-              {busy ? <Mirage className="size-4" /> : d.mine ? tr("Update my review") : tr("Publish")}
-            </button>
-          </div>
-        )}
-
-        <div className="mt-4 divide-y divide-border">
-          {d.reviews.length === 0 ? <p className="py-4 text-[14px] text-muted-foreground">{tr("No review yet.")}</p> : d.reviews.map((r) => (
-            <div key={r.wallet} className="py-4">
-              <div className="flex items-center gap-2.5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {r.avatar ? <img src={r.avatar} alt="" className="size-8 rounded-full object-cover" /> : <span className="flex size-8 items-center justify-center rounded-full bg-muted text-[13px] font-bold">{(r.name ?? r.wallet).slice(0, 1).toUpperCase()}</span>}
-                <span className="text-[14px] font-semibold">{r.name ?? shortAddress(r.wallet)}</span>
-              </div>
-              <div className="mt-2 flex items-center gap-2"><Stars n={r.rating} size="size-3" /><span className="text-[12px] text-muted-foreground">{new Date(r.at).toLocaleDateString()}</span></div>
-              <p className="mt-1.5 text-[14px] leading-relaxed text-foreground">{r.body}</p>
+        <div className="mt-3 space-y-1">
+          {d.bars.map((b) => (
+            <div key={b.star} className="flex items-center gap-2.5 text-[11px] text-muted-foreground">
+              <span className="num w-2">{b.star}</span>
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-foreground" style={{ width: `${a.ratings ? b.pct : 0}%` }} /></span>
             </div>
           ))}
+        </div>
+
+        {d.reviews.length > 0 && (
+          <>
+            <p className="mt-5 text-[17px] font-bold">{tr("Most helpful reviews")}</p>
+            <div className="-mx-4 mt-2 flex snap-x scroll-pl-4 gap-3 overflow-x-auto scrollbar-none px-4 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+              {d.reviews.map((r) => (
+                <div key={r.wallet} className="w-[84vw] max-w-[360px] shrink-0 snap-start rounded-[22px] border border-border bg-card p-4 shadow-sm">
+                  <div className="flex items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {r.avatar ? <img src={r.avatar} alt="" className="size-7 rounded-full object-cover" /> : <span className="flex size-7 items-center justify-center rounded-full bg-muted text-[12px] font-bold">{(r.name ?? r.wallet).slice(0, 1).toUpperCase()}</span>}
+                    <span className="truncate text-[15px] font-bold">{r.name ?? shortAddress(r.wallet)}</span>
+                  </div>
+                  <div className="mt-1.5 flex items-center gap-2"><Stars n={r.rating} size="size-3.5" /><span className="text-[13px] text-muted-foreground">{new Date(r.at).toLocaleDateString()}</span></div>
+                  {r.body && <p className="mt-1.5 line-clamp-4 text-[14px] leading-relaxed text-muted-foreground">{r.body}</p>}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {!d.isOwner && (
+          <>
+            <p className="mt-5 text-center text-[15px] font-semibold">{d.mine ? tr("Your review") : tr("Tap to rate")}</p>
+            <div className="mt-2 flex justify-center gap-4">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <button key={i} onClick={() => { setRating(i); setWrite(true); }} aria-label={tr("{n} stars", { n: i })}><Star className={`size-8 ${i <= rating ? "fill-[#34a4f1] text-[#34a4f1]" : "text-[#34a4f1]"}`} strokeWidth={1.6} /></button>
+              ))}
+            </div>
+            {write && (
+              <div className="mt-4 rounded-[22px] border border-border bg-card p-4">
+                <textarea value={body} onChange={(e) => setBody(e.target.value.slice(0, 600))} rows={3} autoFocus placeholder={tr("Describe your experience (optional)")}
+                  className="w-full resize-none rounded-2xl bg-muted px-3.5 py-3 text-[15px] text-foreground outline-none" />
+                <button onClick={sendReview} disabled={busy || rating === 0} className="mt-2 flex h-11 w-full items-center justify-center rounded-full bg-foreground text-[15px] font-bold text-background disabled:opacity-40">
+                  {busy ? <Mirage className="size-4" /> : d.mine ? tr("Update my review") : tr("Publish")}
+                </button>
+              </div>
+            )}
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <button onClick={() => { if (!isAuthenticated) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; } setWrite(true); }} className="flex h-12 items-center justify-center gap-2 rounded-full bg-muted text-[15px] font-semibold"><SquarePen className="size-4" />{tr("Write a review")}</button>
+              <button onClick={openReport} className="flex h-12 items-center justify-center gap-2 rounded-full bg-muted text-[15px] font-semibold"><Flag className="size-4" />{tr("Report")}</button>
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Informations */}
+      <section>
+        <h2 className="text-[22px] font-bold">{tr("Information")}</h2>
+        <div className="mt-2 divide-y divide-border">
+          {[
+            [tr("Creator"), a.owner.name ?? shortAddress(a.owner.wallet)],
+            [tr("Category"), cat],
+            ...(a.network && a.network !== "other" ? [[tr("Network"), NET_LABEL[a.network] ?? "-"]] : []),
+            ...(!a.platform && !a.noToken ? [[tr("Its token"), `$${a.token.ticker}`]] : []),
+            [tr("Visits"), compact(a.visits)],
+            [tr("Listed on"), new Date(a.createdAt).toLocaleDateString()],
+          ].map(([k, v]) => (
+            <div key={k} className="flex items-center justify-between gap-4 py-3.5 text-[15px]">
+              <span className="text-muted-foreground">{k}</span><span className="truncate text-right text-foreground">{v}</span>
+            </div>
+          ))}
+          <a href={a.siteUrl} target="_blank" rel="noopener noreferrer" onClick={() => visit(a.id)} className="flex items-center justify-between py-3.5 text-[15px] text-[#34a4f1]">{tr("Project website")}<Compass className="size-5" /></a>
+          <button onClick={() => setShare(true)} className="flex w-full items-center justify-between py-3.5 text-[15px] text-[#34a4f1]">{tr("Share")}<Share className="size-5" /></button>
+          {!d.isOwner && <button onClick={openReport} className="flex w-full items-center justify-between py-3.5 text-[15px] text-[#34a4f1]">{tr("Report a problem")}<AlertTriangle className="size-5" /></button>}
         </div>
       </section>
 
       {d.similar.length > 0 && (
         <section>
-          <h2 className="text-[19px] font-bold">{tr("Similar projects")}</h2>
+          <h2 className="text-[22px] font-bold">{tr("Similar projects")}</h2>
           <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto scrollbar-none px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
             {d.similar.map((s) => (
               <Link key={s.id} href={`/discover/${s.id}`} className="w-[104px] shrink-0">

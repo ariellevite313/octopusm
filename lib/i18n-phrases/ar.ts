@@ -3386,5 +3386,12 @@ const p: Record<string, string> = {
   "How far the price is from its moving average, in percent. A large gap tends to close: price often comes back toward the average.": "ابتعاد السعر عن متوسطه المتحرك بالنسبة المئوية. الفجوة الكبيرة تميل إلى الانغلاق: غالبًا ما يعود السعر نحو المتوسط.",
   "KOL and Fomo traders on the chart": "متداولو KOL وFomo على الرسم البياني",
   "Choose a crypto": "اختر عملة مشفرة",
+  "Tap to rate": "اضغط للتقييم",
+  "Write a review": "اكتب مراجعة",
+  "Most helpful reviews": "أكثر المراجعات فائدة",
+  "Information": "معلومات",
+  "Listed on": "تاريخ النشر",
+  "Project website": "موقع المشروع",
+  "Report a problem": "الإبلاغ عن مشكلة",
 };
 export default p;

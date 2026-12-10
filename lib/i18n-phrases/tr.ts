@@ -3384,5 +3384,12 @@ const p: Record<string, string> = {
   "How far the price is from its moving average, in percent. A large gap tends to close: price often comes back toward the average.": "Fiyatın hareketli ortalamasından yüzde olarak uzaklığı. Büyük fark kapanma eğilimindedir: fiyat genelde ortalamaya geri döner.",
   "KOL and Fomo traders on the chart": "Grafikte KOL ve Fomo traderları",
   "Choose a crypto": "Bir kripto seç",
+  "Tap to rate": "Puanlamak için dokun",
+  "Write a review": "Yorum yaz",
+  "Most helpful reviews": "En faydalı yorumlar",
+  "Information": "Bilgiler",
+  "Listed on": "Yayın tarihi",
+  "Project website": "Proje sitesi",
+  "Report a problem": "Sorun bildir",
 };
 export default p;

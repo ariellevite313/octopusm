@@ -74,7 +74,7 @@ export function Header() {
 
   return (
     <>
-      <header className={`chrome-top sticky top-0 z-50 w-full border-b border-border/60 bg-background/95 lg:hidden ${pathname.startsWith("/profile/") ? "hidden" : ""}`}>
+      <header className={`chrome-top sticky top-0 z-50 w-full border-b border-border/60 bg-background/95 lg:hidden ${pathname.startsWith("/profile/") || /^\/discover\/(?!submit)[^/]+$/.test(pathname) ? "hidden" : ""}`}>
         <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
           {/* Téléphone : Store et recherche à gauche, logo au centre, profil à droite (comme X) */}
           <div className="flex items-center gap-1 md:hidden">

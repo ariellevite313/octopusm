@@ -3386,5 +3386,12 @@ const p: Record<string, string> = {
   "How far the price is from its moving average, in percent. A large gap tends to close: price often comes back toward the average.": "价格与其移动平均线的百分比偏离。偏离过大往往会收敛：价格常会回到均线附近。",
   "KOL and Fomo traders on the chart": "图表上的 KOL 和 Fomo 交易者",
   "Choose a crypto": "选择加密货币",
+  "Tap to rate": "轻点评分",
+  "Write a review": "撰写评论",
+  "Most helpful reviews": "最有用的评论",
+  "Information": "信息",
+  "Listed on": "上架日期",
+  "Project website": "项目网站",
+  "Report a problem": "报告问题",
 };
 export default p;

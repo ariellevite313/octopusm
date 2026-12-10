@@ -3384,5 +3384,12 @@ const p: Record<string, string> = {
   "How far the price is from its moving average, in percent. A large gap tends to close: price often comes back toward the average.": "Отклонение цены от скользящей средней в процентах. Большое отклонение обычно сокращается: цена часто возвращается к средней.",
   "KOL and Fomo traders on the chart": "Трейдеры KOL и Fomo на графике",
   "Choose a crypto": "Выберите криптовалюту",
+  "Tap to rate": "Нажмите, чтобы оценить",
+  "Write a review": "Написать отзыв",
+  "Most helpful reviews": "Самые полезные отзывы",
+  "Information": "Информация",
+  "Listed on": "Опубликовано",
+  "Project website": "Сайт проекта",
+  "Report a problem": "Сообщить о проблеме",
 };
 export default p;
