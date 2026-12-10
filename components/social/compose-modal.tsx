@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { AtSign, BarChart3, Check, ChevronDown, Globe, Hash, ImagePlus, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/providers/auth-provider";
+import { getWalletProfile } from "@/services/wallet-service";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import type { FeedPost, QuotedPost } from "@/lib/social/posts";
@@ -13,17 +16,46 @@ import { MAX_BODY, MAX_IMAGES, MAX_IMAGE_BYTES, IMAGE_TYPES } from "@/lib/social
 import { Mirage } from "@/components/shared/mirage";
 import { GifIcon, GifSheet, type Gif } from "./thread-replies";
 
+type Comm = { slug: string; name: string; logo_src?: string | null; member_count?: number };
 type Suggest = { wallet: string; username: string; name: string | null; avatar: string | null };
 
-export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null, community = null }: { onClose: () => void; onPosted: (p: FeedPost) => void; initialBody?: string; quote?: QuotedPost | null; community?: { slug: string; name: string } | null }) {
+export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null, community = null }: { onClose: () => void; onPosted: (p: FeedPost) => void; initialBody?: string; quote?: QuotedPost | null; community?: Comm | null }) {
   const { tr } = useT();
   // Où publier : mon profil ou une de mes communautés
   const [target, setTarget] = useState<string>(community?.slug ?? "");
-  const [mine, setMine] = useState<{ slug: string; name: string }[]>(community ? [community] : []);
+  const [mine, setMine] = useState<Comm[]>(community ? [community] : []);
   useEffect(() => {
     if (quote || community) return;
-    fetch("/api/communities?mine=1").then((r) => (r.ok ? r.json() : null)).then((j) => setMine(((j?.communities ?? []) as { slug: string; name: string }[]).map((c) => ({ slug: c.slug, name: c.name })))).catch(() => {});
+    fetch("/api/communities?mine=1").then((r) => (r.ok ? r.json() : null)).then((j) => setMine(((j?.communities ?? []) as Comm[]).map((c) => ({ slug: c.slug, name: c.name, logo_src: c.logo_src ?? null, member_count: c.member_count ?? 0 })))).catch(() => {});
   }, [quote, community]);
+  const [audOpen, setAudOpen] = useState(false);
+  const { walletAddress } = useAuth();
+  const { data: me } = useQuery({ queryKey: ["wallet-profile", walletAddress], queryFn: () => getWalletProfile(walletAddress ?? ""), staleTime: 60_000, enabled: !!walletAddress });
+  // Téléphone : la fenêtre suit la zone visible, la barre d'outils reste juste au-dessus du clavier
+  const [vv, setVv] = useState<{ h: number; top: number } | null>(null);
+  useEffect(() => {
+    const v = window.visualViewport;
+    if (!v) return;
+    const on = () => setVv({ h: v.height, top: v.offsetTop });
+    on();
+    v.addEventListener("resize", on); v.addEventListener("scroll", on);
+    return () => { v.removeEventListener("resize", on); v.removeEventListener("scroll", on); };
+  }, []);
+  // Le champ grandit avec le texte
+  useEffect(() => {
+    const el = area.current; if (!el) return;
+    el.style.height = "auto"; el.style.height = `${Math.max(quote ? 72 : 120, el.scrollHeight)}px`;
+  });
+  // Insère $, @ ou # à l'endroit du curseur (les suggestions @ s'ouvrent ensuite)
+  function insert(ch: string) {
+    const el = area.current;
+    const pos = el?.selectionStart ?? body.length;
+    const pre = body.slice(0, pos), sep = pre && !/\s$/.test(pre) ? " " : "";
+    const next = (pre + sep + ch + body.slice(pos)).slice(0, MAX_BODY);
+    setBody(next);
+    const at = pre.length + sep.length + ch.length;
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(at, at); });
+  }
   const [body, setBody] = useState(initialBody);
   const [sug, setSug] = useState<Suggest[]>([]);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -108,99 +140,153 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
 
   const canPost = (body.trim().length > 0 || files.length > 0 || !!gif) && !sending;
 
+  const current = mine.find((c) => c.slug === target) ?? null;
+  const left = MAX_BODY - body.length;
+  const R = 9, C = 2 * Math.PI * R;
+  const toolBtn = "flex size-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted disabled:opacity-35";
+
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg rounded-t-[28px] border border-border bg-card p-5 sm:rounded-[28px]">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-foreground">{quote ? tr("Quote") : tr("New post")}</h2>
-          <button onClick={onClose} aria-label={tr("Close")} className="flex size-9 items-center justify-center rounded-full hover:bg-muted"><X className="size-5" /></button>
+    <div className="fixed inset-0 z-[60] bg-black/60 sm:flex sm:items-start sm:justify-center sm:pt-[6vh]" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true"
+        style={vv ? { "--vvh": `${vv.h}px`, "--vvt": `${vv.top}px` } as React.CSSProperties : undefined}
+        className="fixed inset-x-0 top-[var(--vvt,0px)] flex h-[var(--vvh,100dvh)] flex-col bg-background sm:static sm:h-auto sm:max-h-[86vh] sm:w-full sm:max-w-[600px] sm:rounded-[24px] sm:border sm:border-border">
+        {/* Haut : fermer, publier */}
+        <div className="flex shrink-0 items-center justify-between px-3 pb-2 pt-[max(10px,env(safe-area-inset-top))]">
+          <button onClick={onClose} aria-label={tr("Close")} className="flex size-10 items-center justify-center rounded-full hover:bg-muted"><X className="size-6" /></button>
+          <button onClick={submit} disabled={!canPost} className="flex h-9 items-center gap-2 rounded-full bg-foreground px-5 text-[15px] font-bold text-background disabled:opacity-40">
+            {sending && <Mirage className="size-4" />}{quote ? tr("Quote") : tr("Post")}
+          </button>
         </div>
-        {!quote && mine.length > 0 && (
-          <div className="mb-2 flex items-center gap-2 text-[13px]">
-            <span className="text-muted-foreground">{tr("Post to")}</span>
-            {community ? <span className="rounded-full border border-border px-3 py-1 font-semibold text-foreground">{community.name}</span> : (
-              <select value={target} onChange={(e) => setTarget(e.target.value)} className="rounded-full border border-border bg-transparent px-3 py-1 font-semibold text-foreground outline-none">
-                <option value="">{tr("My profile")}</option>
-                {mine.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-              </select>
-            )}
-          </div>
-        )}
-        <div className="relative">
-        <textarea
-          ref={area}
-          value={body}
-          onChange={(e) => onType(e.target.value)}
-          rows={quote ? 3 : 5}
-          autoFocus
-          placeholder={quote ? tr("Add a comment") : tr("Share something. Use $TICKER, #hashtag, @name or paste a market link.")}
-          className="w-full resize-none rounded-2xl border border-border bg-transparent p-3 text-[15px] outline-none focus:border-foreground/40"
-        />
-        {sug.length > 0 && (
-          <ul className="absolute inset-x-2 top-full z-10 mt-1 overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
-            {sug.map((u) => (
-              <li key={u.wallet}>
-                <button type="button" onClick={() => pickUser(u)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted">
-                  {u.avatar ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={u.avatar} alt="" className="size-8 rounded-full object-cover" />
-                  ) : <span className="size-8 rounded-full bg-muted" />}
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-foreground">{u.name ?? u.username}</span>
-                    <span className="block text-xs text-muted-foreground">@{u.username}</span>
-                  </span>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+          <div className="flex gap-3">
+            {me?.avatar_src
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src={me.avatar_src} alt="" className="size-10 shrink-0 rounded-full object-cover" />
+              : <span className="size-10 shrink-0 rounded-full bg-muted" />}
+            <div className="min-w-0 flex-1">
+              {!quote && (
+                <button type="button" onClick={() => !community && setAudOpen(true)} disabled={!!community}
+                  className="mb-2 inline-flex h-7 items-center gap-1 rounded-full border border-foreground/40 px-3 text-[13px] font-bold text-foreground disabled:opacity-100">
+                  {current ? current.name : tr("Everyone")}{!community && <ChevronDown className="size-3.5" />}
                 </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        </div>
-        {market && !quote && <div className="pointer-events-none px-1"><MarketCard m={market} /></div>}
-        {quote && <div className="mt-3"><QuotedCard q={quote} link={false} /></div>}
-        {gif && (
-          <div className="relative mt-3 w-fit overflow-hidden rounded-2xl">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={gif.url} alt="" className="max-h-60 w-auto" />
-            <button onClick={() => setGif(null)} aria-label={tr("Remove")} className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-black/60 text-white"><X className="size-4" /></button>
-          </div>
-        )}
-        {previews.length > 0 && (
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {previews.map((u, i) => (
-              <div key={u} className="relative overflow-hidden rounded-2xl">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={u} alt="" className="aspect-square w-full object-cover" />
-                <button onClick={() => setFiles((l) => l.filter((_, j) => j !== i))} aria-label={tr("Remove")} className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-black/60 text-white"><X className="size-4" /></button>
+              )}
+              <div className="relative">
+                <textarea
+                  ref={area}
+                  value={body}
+                  onChange={(e) => onType(e.target.value)}
+                  autoFocus
+                  placeholder={quote ? tr("Add a comment") : tr("What's happening?")}
+                  className="block w-full resize-none bg-transparent pt-1 text-[18px] leading-snug text-foreground outline-none placeholder:text-muted-foreground"
+                />
+                {sug.length > 0 && (
+                  <ul className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
+                    {sug.map((u) => (
+                      <li key={u.wallet}>
+                        <button type="button" onClick={() => pickUser(u)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted">
+                          {u.avatar ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={u.avatar} alt="" className="size-8 rounded-full object-cover" />
+                          ) : <span className="size-8 rounded-full bg-muted" />}
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold text-foreground">{u.name ?? u.username}</span>
+                            <span className="block text-xs text-muted-foreground">@{u.username}</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
-            ))}
+              {market && !quote && <div className="pointer-events-none"><MarketCard m={market} /></div>}
+              {quote && <div className="mt-3"><QuotedCard q={quote} link={false} /></div>}
+              {gif && (
+                <div className="relative mt-3 w-fit overflow-hidden rounded-2xl">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={gif.url} alt="" className="max-h-60 w-auto" />
+                  <button onClick={() => setGif(null)} aria-label={tr("Remove")} className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-black/60 text-white"><X className="size-4" /></button>
+                </div>
+              )}
+              {previews.length > 0 && (
+                <div className={`mt-3 grid gap-2 ${previews.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+                  {previews.map((u, i) => (
+                    <div key={u} className="relative overflow-hidden rounded-2xl">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={u} alt="" className={`w-full object-cover ${previews.length > 1 ? "aspect-square" : "max-h-80"}`} />
+                      <button onClick={() => setFiles((l) => l.filter((_, j) => j !== i))} aria-label={tr("Remove")} className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-black/60 text-white"><X className="size-4" /></button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        )}
-        <div className="mt-3 flex items-center gap-3">
-          <input ref={fileRef} type="file" accept={IMAGE_TYPES.join(",")} multiple className="hidden" onChange={pick} />
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={files.length >= MAX_IMAGES}
-            aria-label={tr("Add image")}
-            className="flex size-10 items-center justify-center rounded-full border border-border text-foreground hover:bg-muted disabled:opacity-40"
-          >
-            <ImagePlus className="size-5" />
-          </button>
-          {gifsOn && (
-            <button
-              onClick={() => setGifOpen(true)}
-              disabled={!!gif || files.length >= MAX_IMAGES}
-              aria-label="GIF"
-              className="flex size-10 items-center justify-center rounded-full border border-border text-foreground hover:bg-muted disabled:opacity-40"
-            >
-              <GifIcon />
-            </button>
+        </div>
+
+        {/* Bas : qui peut répondre, outils (au-dessus du clavier) */}
+        <div className="shrink-0 border-t border-border pb-[max(6px,env(safe-area-inset-bottom))]">
+          {!quote && (
+            <p className="flex items-center gap-1.5 px-4 pt-2.5 text-[13px] font-semibold text-foreground">
+              <Globe className="size-4" />{current ? tr("Posted in {name}", { name: current.name }) : tr("Everyone can reply")}
+            </p>
           )}
-          <span className="num ml-auto text-xs text-muted-foreground">{body.length}/{MAX_BODY}</span>
-          <button onClick={submit} disabled={!canPost} className="flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-bold text-background disabled:opacity-40">
-            {sending && <Mirage className="size-4" />}{tr("Post")}
-          </button>
+          <div className="flex items-center gap-0.5 px-2 pt-1">
+            <input ref={fileRef} type="file" accept={IMAGE_TYPES.join(",")} multiple className="hidden" onChange={pick} />
+            <button onClick={() => fileRef.current?.click()} disabled={files.length >= MAX_IMAGES} aria-label={tr("Add image")} className={toolBtn}><ImagePlus className="size-[21px]" /></button>
+            {gifsOn && (
+              <button onClick={() => setGifOpen(true)} disabled={!!gif || files.length >= MAX_IMAGES} aria-label="GIF" className={toolBtn}><GifIcon /></button>
+            )}
+            <button onClick={() => insert("$")} aria-label={tr("Token")} className={`${toolBtn} text-[19px] font-extrabold`}>$</button>
+            <button onClick={() => insert("@")} aria-label={tr("Mention")} className={toolBtn}><AtSign className="size-[20px]" /></button>
+            <button onClick={() => insert("#")} aria-label={tr("Hashtag")} className={toolBtn}><Hash className="size-[20px]" /></button>
+            <a href="/markets" aria-label={tr("Share a market")} title={tr("Paste a market link to show its card")} className={toolBtn}><BarChart3 className="size-[20px]" /></a>
+            {/* Caractères restants, en cercle comme sur X */}
+            <span className="ml-auto flex items-center gap-2 pr-2">
+              {body.length > 0 && (
+                <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden className="-rotate-90">
+                  <circle cx="13" cy="13" r={R} fill="none" stroke="currentColor" strokeOpacity=".18" strokeWidth="2.4" />
+                  <circle cx="13" cy="13" r={R} fill="none" stroke={left < 0 ? "#f4212e" : left <= 20 ? "#f5a623" : "currentColor"} strokeWidth="2.4" strokeLinecap="round"
+                    strokeDasharray={C} strokeDashoffset={C * Math.max(0, 1 - body.length / MAX_BODY)} />
+                </svg>
+              )}
+              {left <= 20 && <span className={`num text-[12px] ${left < 0 ? "text-down" : "text-muted-foreground"}`}>{left}</span>}
+            </span>
+          </div>
         </div>
       </div>
+
+      {/* Choix de l'audience : tout le monde ou une de mes communautés */}
+      {audOpen && (
+        <div className="fixed inset-0 z-[65] flex items-end justify-center bg-black/50 sm:items-center" onClick={(e) => { e.stopPropagation(); setAudOpen(false); }}>
+          <div onClick={(e) => e.stopPropagation()} className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-background px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-2 sm:rounded-[28px] sm:border sm:border-border">
+            <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-muted-foreground/30" />
+            <h3 className="mb-4 text-[24px] font-extrabold leading-tight">{tr("Choose audience")}</h3>
+            <button onClick={() => { setTarget(""); setAudOpen(false); }} className="flex w-full items-center gap-3 py-2.5 text-left">
+              <span className="relative flex size-12 items-center justify-center rounded-full bg-foreground text-background"><Globe className="size-6" />
+                {!target && <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border-2 border-background bg-up text-white"><Check className="size-3" strokeWidth={3} /></span>}
+              </span>
+              <span className="text-[16px] font-semibold">{tr("Everyone")}</span>
+            </button>
+            {mine.length > 0 && <p className="mb-1 mt-4 text-[15px] font-bold">{tr("My communities")}</p>}
+            {mine.map((c) => (
+              <button key={c.slug} onClick={() => { setTarget(c.slug); setAudOpen(false); }} className="flex w-full items-center gap-3 py-2.5 text-left">
+                <span className="relative shrink-0">
+                  {c.logo_src
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={c.logo_src} alt="" className="size-12 rounded-xl object-cover" />
+                    : <span className="flex size-12 items-center justify-center rounded-xl bg-muted text-[18px] font-bold">{c.name[0]?.toUpperCase()}</span>}
+                  {target === c.slug && <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border-2 border-background bg-up text-white"><Check className="size-3" strokeWidth={3} /></span>}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[16px] font-semibold">{c.name}</span>
+                  <span className="block text-[13px] text-muted-foreground">{tr("{n} members", { n: (c.member_count ?? 0).toLocaleString("en-US") })}</span>
+                </span>
+              </button>
+            ))}
+            {mine.length === 0 && <a href="/communities" className="mt-3 block text-[14px] font-semibold text-muted-foreground underline">{tr("Join a community to post there")}</a>}
+          </div>
+        </div>
+      )}
       {gifOpen && <div onClick={(e) => e.stopPropagation()}><GifSheet onClose={() => setGifOpen(false)} onPick={(g) => { setGif(g); setFiles((l) => l.slice(0, MAX_IMAGES - 1)); setGifOpen(false); }} /></div>}
     </div>
   );

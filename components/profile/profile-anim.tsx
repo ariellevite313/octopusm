@@ -6,7 +6,7 @@
  * on le met à l'échelle de l'avatar. La partie « back » passe derrière l'avatar, la partie « front » devant.
  * Avec la couronne, l'avatar prend un effet de boule.
  */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { AnimId } from "@/lib/profile-anims";
 
 type Part = { edge: string; glow: string; back: string; front: string };
@@ -20,6 +20,15 @@ export function ProfileAnim({ anim, crown = false, size, children }: { anim: Ani
   const [parts, setParts] = useState<Record<string, Part> | null>(null);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   useEffect(() => { if (anim) loadAnims().then(setParts); }, [anim]);
+  // Hors de l'écran, l'animation se met en pause (sinon chaque avatar du fil redessine en continu)
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !anim || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => el.classList.toggle("oma-off", !e.isIntersecting), { rootMargin: "100px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [anim]);
   const p = anim ? parts?.[anim] : null;
   const k = size / 200;
   const layer = (html: string, z: number) => (
@@ -27,7 +36,7 @@ export function ProfileAnim({ anim, crown = false, size, children }: { anim: Ani
       dangerouslySetInnerHTML={{ __html: html.replaceAll("__UID__", uid) }} />
   );
   return (
-    <span className="oma relative inline-flex shrink-0" style={{ width: size, height: size }}>
+    <span ref={box} className="oma relative inline-flex shrink-0" style={{ width: size, height: size }}>
       {p && layer(p.back, 0)}
       <span data-oma={uid} className="relative z-[1] inline-flex rounded-full" style={p ? { boxShadow: `0 0 0 ${Math.max(1, 1.2 * k)}px ${p.edge}, 0 0 ${40 * k}px ${p.glow}` } : undefined}>
         {children}

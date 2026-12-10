@@ -14,7 +14,12 @@ export function ScrollChrome() {
     root.dataset.chrome = "shown"; // nouvelle page : tout est visible
     let last = window.scrollY;
     let ticking = false;
+    let stop: ReturnType<typeof setTimeout> | undefined;
     const onScroll = () => {
+      // Pendant le défilement, les animations décoratives sont en pause (voir globals.css)
+      if (!root.dataset.scrolling) root.dataset.scrolling = "1";
+      clearTimeout(stop);
+      stop = setTimeout(() => { delete root.dataset.scrolling; }, 180);
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(() => {
@@ -28,7 +33,7 @@ export function ScrollChrome() {
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { window.removeEventListener("scroll", onScroll); root.dataset.chrome = "shown"; };
+    return () => { window.removeEventListener("scroll", onScroll); clearTimeout(stop); delete root.dataset.scrolling; root.dataset.chrome = "shown"; };
   }, [pathname]);
   return null;
 }

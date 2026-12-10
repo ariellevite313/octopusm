@@ -10,6 +10,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
 import { FollowListSheet, type FollowKind } from "@/components/profile/follow-list";
+import { BannerCropper } from "@/components/profile/banner-cropper";
 
 type FollowInfo = { followers: number; following: number; is_following: boolean };
 
@@ -97,6 +98,7 @@ export function BannerCamera({ wallet }: { wallet: string }) {
   const mine = useIsMine(wallet);
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [crop, setCrop] = useState<File | null>(null);
   useEffect(() => {
     const pick = () => ref.current?.click();
     window.addEventListener("open-banner-picker", pick);
@@ -108,9 +110,15 @@ export function BannerCamera({ wallet }: { wallet: string }) {
     const f = e.target.files?.[0];
     if (ref.current) ref.current.value = "";
     if (!f) return;
+    // Un GIF animé perdrait son animation en passant par le recadrage : il part tel quel
+    if (f.type === "image/gif") { void upload(f); return; }
+    setCrop(f);
+  }
+
+  async function upload(f: Blob) {
     setBusy(true);
     const fd = new FormData();
-    fd.append("file", f);
+    fd.append("file", f, f instanceof File ? f.name : "banner.jpg");
     const r = await fetch("/api/profile/banner", { method: "POST", body: fd });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
@@ -121,6 +129,7 @@ export function BannerCamera({ wallet }: { wallet: string }) {
   return (
     <>
       <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={onFile} />
+      {crop && <BannerCropper file={crop} onCancel={() => setCrop(null)} onDone={(b) => { setCrop(null); void upload(b); }} />}
       {busy && <span className="absolute bottom-3 right-3 z-20 flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md"><Mirage className="size-4" /></span>}
     </>
   );

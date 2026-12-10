@@ -62,7 +62,7 @@ function Avatar({ src, name, size = 44, ring = false }: { src: string | null; na
   void name;
   // Sans photo : chien bleu par défaut
   // eslint-disable-next-line @next/next/no-img-element
-  const inner = <img src={avatarOr(src)} alt="" className="size-full rounded-full object-cover" />;
+  const inner = <img src={avatarOr(src)} alt="" loading="lazy" decoding="async" className="size-full rounded-full object-cover" />;
   return (
     <div
       style={{ width: size, height: size }}

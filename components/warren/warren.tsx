@@ -37,7 +37,7 @@ function useWarrenHolding(wallet: string | null) {
 }
 
 /** Fenêtre de pourboire en $WARREN (envoi direct de wallet à wallet, OM ne prend rien). */
-export function WarrenTipSheet({ to, name, postId, initial, onClose }: { to: string; name: string; postId?: string; initial?: number; onClose: () => void }) {
+export function WarrenTipSheet({ to, name, postId, initial, onClose, onSent }: { to: string; name: string; postId?: string; initial?: number; onClose: () => void; onSent?: () => void }) {
   const { tr } = useT();
   const { walletAddress, walletType } = useAuth();
   const { h: mine } = useWarrenHolding(walletAddress);
@@ -86,6 +86,7 @@ export function WarrenTipSheet({ to, name, postId, initial, onClose }: { to: str
       const saved = await record(sig);
       if (!saved) toast.message(tr("Sent on-chain, it will show up on OM in a moment"));
       setDone(true);
+      onSent?.();
       window.dispatchEvent(new CustomEvent("warren-sent"));
       setTimeout(onClose, 2600);
     } catch (e) {
@@ -158,27 +159,56 @@ export function WarrenTipButton({ to, name, postId, variant = "icon", className 
   const { tr } = useT();
   const { isAuthenticated, walletAddress } = useAuth();
   const [open, setOpen] = useState(false);
-  const [burst, setBurst] = useState(0);
+  const [tipped, setTipped] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
   if (!isSol(to) || (walletAddress && walletAddress === to)) return null;
   const go = (e: React.MouseEvent) => {
     e.stopPropagation(); e.preventDefault();
     if (!isAuthenticated) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; }
     setOpen(true);
   };
+  // Comme le like : la pièce s'écrase puis rebondit, un anneau doré s'ouvre et des éclats partent en cercle
+  const celebrate = () => {
+    setTipped(true);
+    const el = box.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.querySelector<HTMLElement>("[data-coin]")?.animate([{ scale: "1" }, { scale: ".7" }, { scale: "1.3", rotate: "-12deg" }, { scale: ".95", rotate: "6deg" }, { scale: "1", rotate: "0deg" }], { duration: 560, easing: "ease-out" });
+    el.querySelector<HTMLElement>("[data-ring]")?.animate([{ scale: ".4", opacity: .9 }, { scale: "1.7", opacity: 0 }], { duration: 560, easing: "cubic-bezier(.2,.7,.3,1)" });
+    el.querySelectorAll<HTMLElement>("[data-spark]").forEach((sp, k, all) => {
+      const a = (k / all.length) * Math.PI * 2 + 0.2, d = (k % 2 ? 0.8 : 1.05) * 22;
+      sp.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.2)`, opacity: 0 }], { duration: 600, delay: 60, easing: "cubic-bezier(.15,.75,.3,1)" });
+    });
+  };
+  const sheet = open && <WarrenTipSheet to={to} name={name} postId={postId} onSent={celebrate} onClose={() => setOpen(false)} />;
+  if (variant === "pill") return (
+    <>
+      <button onClick={go} className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-bold text-foreground transition-colors hover:bg-muted ${className}`}>
+        <span ref={box} className="relative inline-grid place-items-center"><span data-coin className="block"><WarrenLogo size={18} /></span><TipBurstParts /></span>{tr("Tip")}
+      </button>
+      {sheet}
+    </>
+  );
   return (
     <>
-      {variant === "pill" ? (
-        <button onClick={go} className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-bold text-foreground transition-colors hover:bg-muted ${className}`}>
-          <WarrenLogo size={18} />{tr("Tip")}
-        </button>
-      ) : (
-        <button onClick={(e) => { setBurst((n) => n + 1); go(e); }} aria-label={tr("Tip in $WARREN")} className={`wtip relative flex shrink-0 items-center ${className}`}>
-          {/* Pièce qui brille de temps en temps ; au toucher elle rebondit et lâche des petites pièces */}
-          <span key={`c${burst}`} className={`wtip-coin relative block overflow-hidden rounded-full ${burst ? "wtip-bounce" : ""}`}><WarrenLogo size={21} /><span className="wtip-glint" /></span>
-          {burst > 0 && [0, 1, 2].map((k) => <img key={`${burst}-${k}`} src="/warren.png" alt="" aria-hidden className={`wtip-fly wtip-fly${k}`} />)}
-        </button>
-      )}
-      {open && <WarrenTipSheet to={to} name={name} postId={postId} onClose={() => setOpen(false)} />}
+      <button onClick={go} aria-label={tr("Tip in $WARREN")} className={`wtip relative flex shrink-0 items-center ${className}`}>
+        <span ref={box} className="relative inline-grid place-items-center">
+          <span data-coin className={`wtip-coin relative block overflow-hidden rounded-full ${tipped ? "ring-2 ring-[#f5c84c]" : ""}`}><WarrenLogo size={21} /><span className="wtip-glint" /></span>
+          <TipBurstParts />
+        </span>
+      </button>
+      {sheet}
+    </>
+  );
+}
+
+/** Anneau et éclats dorés de l'animation de tip (cachés au repos). */
+function TipBurstParts() {
+  return (
+    <>
+      <span data-ring aria-hidden className="pointer-events-none absolute -inset-1 rounded-full border-2 border-[#f5c84c] opacity-0" />
+      {Array.from({ length: 8 }, (_, k) => (
+        <i key={k} data-spark aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 rounded-full opacity-0" style={{ width: k % 2 ? 4 : 6, height: k % 2 ? 4 : 6, margin: k % 2 ? -2 : -3, background: k % 2 ? "#ffe9a8" : "#f5c84c" }} />
+      ))}
     </>
   );
 }
@@ -197,7 +227,9 @@ export function WarrenCard({ wallet, reveal = false }: { wallet: string; reveal?
   const live = reveal && h.amount > 0; // pas de $WARREN : carte immobile, sans éclat
   return (
     <div className={reveal ? "wcard-stage" : "mt-3"}>
-    <div className={`wc-card wc-warren wc-static !relative ${live ? "wcard-in wcard-float" : ""} ${reveal && !live ? "wcard-empty" : ""}`}>
+    {/* L'animation bouge un calque à part (la carte elle-même ne se redessine pas : plus de saccades sur iPhone) */}
+    <div className={live ? "wcard-in wcard-float" : ""}>
+    <div className={`wc-card wc-warren wc-static !relative ${live ? "wcard-lit" : ""} ${reveal && !live ? "wcard-empty" : ""}`}>
       {live && <><span aria-hidden className="wcard-shine absolute" />{[0, 1, 2, 3, 4, 5].map((k) => <span key={k} aria-hidden className={`wcard-spark absolute wcard-spark${k}`} />)}</>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="wc-deco" src="/warren.png" alt="" style={{ right: -46, bottom: -54, width: 210, height: 210, opacity: .22, transform: "rotate(-12deg)" }} />
@@ -223,6 +255,7 @@ export function WarrenCard({ wallet, reveal = false }: { wallet: string; reveal?
           )}
         </div>
       </div>
+    </div>
     </div>
     </div>
   );
