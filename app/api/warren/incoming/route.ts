@@ -10,7 +10,10 @@ export async function GET(req: Request) {
   const me = await getWalletAddress().catch(() => null);
   if (!me) return NextResponse.json({ tips: [], now: new Date().toISOString() });
   const after = new URL(req.url).searchParams.get("after");
-  const since = after && !Number.isNaN(Date.parse(after)) ? new Date(after).toISOString() : new Date(Date.now() - 60_000).toISOString();
+  // L'heure est passée telle quelle (avec ses microsecondes) : la convertir en Date la tronquait à la milliseconde,
+  // et le dernier tip vu repassait « après » cette heure à chaque fois (notification répétée sans fin)
+  const since = after && /^\d{4}-\d{2}-\d{2}[ T][\d:.]+(Z|[+-]\d{2}(:?\d{2})?)?$/.test(after)
+    ? after : new Date(Date.now() - 60_000).toISOString();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
   const { data } = await db.from("warren_tips").select("sender, amount, created_at").eq("recipient", me).gt("created_at", since).order("created_at", { ascending: true }).limit(10);
