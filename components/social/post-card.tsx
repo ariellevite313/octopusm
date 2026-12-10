@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaViewer } from "./media-viewer";
 import { BurstHeart } from "@/components/motion/moments";
 import { avatarOr } from "@/lib/default-avatar";
 import { useEffect, useRef, useState } from "react";
@@ -120,17 +121,18 @@ function PostText({ postId, body: original, mentions, hideUrl }: { postId: strin
 }
 
 /** Médias façon Threads : images telles qu'envoyées (ni flou ni recadrage), coins arrondis ; plusieurs images défilent à l'horizontale. */
-function Media({ post, full = false }: { post: FeedPost; full?: boolean }) {
+function Media({ post, full = false, onOpen }: { post: FeedPost; full?: boolean; onOpen?: (i: number) => void }) {
+  const open = (i: number) => (e: React.MouseEvent) => { e.stopPropagation(); onOpen?.(i); };
   if (post.images.length > 1) return (
-    <div className={`flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${full ? "-mx-4 px-4" : "-mr-4 pr-4"}`} onClick={(e) => e.stopPropagation()}>
-      {post.images.map((u) => (
+    <div className={`flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${full ? "-mx-4 px-4" : "-mr-4 pr-4"}`} data-hscroll onClick={(e) => e.stopPropagation()}>
+      {post.images.map((u, i) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={u} src={u} alt="" loading="lazy" className="h-[300px] w-auto max-w-none shrink-0 rounded-2xl border border-border/50 bg-muted" />
+        <img key={u} src={u} alt="" loading="lazy" onClick={open(i)} className="h-[300px] w-auto max-w-none shrink-0 cursor-zoom-in rounded-2xl border border-border/50 bg-muted" />
       ))}
     </div>
   );
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={post.images[0]} alt="" loading="lazy" className="block h-auto max-h-[520px] w-auto max-w-full rounded-2xl border border-border/50 bg-muted" />;
+  return <img src={post.images[0]} alt="" loading="lazy" onClick={open(0)} className="block h-auto max-h-[520px] w-auto max-w-full cursor-zoom-in rounded-2xl border border-border/50 bg-muted" />;
 }
 
 /**
@@ -152,6 +154,8 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
   const viewed = useRef(false);
 
   const name = post.author_name ?? shortAddress(post.author);
+  // Visionneuse plein écran des images (index de l'image ouverte)
+  const [viewer, setViewer] = useState<number | null>(null);
   // Crypto mentionnée ($BTC…) qui n'est pas un token OMdotfun : prix en temps réel
   // 1 crypto : carte avec graphique ; 2 ou plus : pastilles compactes
   const cashtags = cashtagsOf(post.body, 15);
@@ -442,7 +446,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
       {post.bag && <div onClick={(e) => e.stopPropagation()}><BagCard postId={post.id} bag={post.bag} author={post.author} authorName={name} mine={!!post.mine} authorOcto={post.author_octo ?? 0} /></div>}
       {post.market && <div onClick={(e) => e.stopPropagation()}><MarketCard m={post.market} postId={post.id} /></div>}
       {post.quoted && <div className="mt-2.5"><QuotedCard q={post.quoted} /></div>}
-      {post.images.length > 0 && <div className="mt-2.5"><Media post={post} full={detail} /></div>}
+      {post.images.length > 0 && <div className="mt-2.5"><Media post={post} full={detail} onOpen={setViewer} /></div>}
       {(shared || post.ticker || (cashtags.length > 0 && !post.market?.price_ticker && !post.bag)) && (
         <div onClick={(e) => e.stopPropagation()}>
           {shared ? (
@@ -463,6 +467,11 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
     if (t.closest("a,button,input,textarea,video,[role=button]") || window.getSelection()?.toString()) return;
     router.push(`/post/${post.id}`);
   };
+
+  const viewerEl = viewer !== null && (
+    <MediaViewer images={post.images} start={viewer} onClose={() => setViewer(null)} author={{ wallet: post.author, name, avatar: post.author_avatar }}
+      text={post.body} actions={actions} replyHref={`/post/${post.id}`} />
+  );
 
   return (
     <article ref={root} onClick={open} className={detail ? "px-4 pb-2 pt-3" : "cursor-pointer px-4 pb-2 pt-3.5"}>
@@ -524,6 +533,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
         perks={POST_PERKS}
         feed={false}
       />
+      {viewerEl}
     </article>
   );
 }
