@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const POST_URL = "https://omdot.fun/api/solana/rpc";
+// Par défaut, comme un navigateur sur le site : « Sec-Fetch-Site: same-origin »
 const req = (body: unknown, headers: Record<string, string> = {}) =>
-  new Request(POST_URL, { method: "POST", headers: { "Content-Type": "application/json", host: "omdot.fun", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
+  new Request(POST_URL, { method: "POST", headers: { "Content-Type": "application/json", host: "omdot.fun", "sec-fetch-site": "same-origin", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
 const rpc = (method: string, id = 1) => ({ jsonrpc: "2.0", id, method, params: [] });
 
 let n = 0;
@@ -37,10 +38,27 @@ describe("proxys RPC : garde-fous", () => {
     expect(ok.ok).toBe(true);
   });
 
-  it("refuse un autre site d'origine, accepte le nôtre et les appels sans Origin", async () => {
+  it("refuse un autre site d'origine, accepte le nôtre ; sans Origin, seulement un navigateur sur le site", async () => {
     expect((await guardRpc(req(rpc("getBalance"), { ...freshIp(), origin: "https://evil.example" }), opts)).ok).toBe(false);
     expect((await guardRpc(req(rpc("getBalance"), { ...freshIp(), origin: "https://omdot.fun" }), opts)).ok).toBe(true);
     expect((await guardRpc(req(rpc("getBalance"), freshIp()), opts)).ok).toBe(true);
+    // Script externe (curl) : ni Origin ni Sec-Fetch-Site → refusé
+    expect((await guardRpc(req(rpc("getBalance"), { ...freshIp(), "sec-fetch-site": "" }), opts)).ok).toBe(false);
+    expect((await guardRpc(req(rpc("getBalance"), { ...freshIp(), "sec-fetch-site": "cross-site" }), opts)).ok).toBe(false);
+  });
+
+  it("chaque requête d'un lot compte dans la limite par IP", async () => {
+    const ip = freshIp();
+    expect((await guardRpc(req([rpc("getBalance"), rpc("getSlot", 2), rpc("getSlot", 3)], ip), opts)).ok).toBe(true);
+    expect((await guardRpc(req([rpc("getBalance"), rpc("getSlot", 2), rpc("getSlot", 3)], ip), opts)).ok).toBe(false);
+  });
+
+  it("historique d'adresse : 50 résultats au plus par appel", async () => {
+    const r = await guardRpc(req({ jsonrpc: "2.0", id: 1, method: "getSignaturesForAddress", params: ["addr", { limit: 1000 }] }, freshIp()), opts);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(JSON.stringify(r.body)).toContain('"limit":50');
+    const r2 = await guardRpc(req({ jsonrpc: "2.0", id: 1, method: "getSignaturesForAddress", params: ["addr"] }, freshIp()), opts);
+    if (r2.ok) expect(JSON.stringify(r2.body)).toContain('"limit":50');
   });
 
   it("accepte l'adresse officielle du site même si le serveur web ne transmet pas l'hôte", async () => {
