@@ -37,7 +37,7 @@ function useWarrenHolding(wallet: string | null) {
 }
 
 /** Fenêtre de pourboire en $WARREN (envoi direct de wallet à wallet, OM ne prend rien). */
-export function WarrenTipSheet({ to, name, postId, initial, onClose, onSent }: { to: string; name: string; postId?: string; initial?: number; onClose: () => void; onSent?: (amount: number) => void }) {
+export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, onSent }: { to: string; name: string; postId?: string; replyId?: string; initial?: number; onClose: () => void; onSent?: (amount: number) => void }) {
   const { tr } = useT();
   const { walletAddress, walletType } = useAuth();
   const { h: mine } = useWarrenHolding(walletAddress);
@@ -61,7 +61,7 @@ export function WarrenTipSheet({ to, name, postId, initial, onClose, onSent }: {
   // Enregistre le pourboire (relu on-chain côté serveur) ; le serveur répond 202 tant que la transaction n'est pas visible
   async function record(sig: string): Promise<boolean> {
     for (let i = 0; i < 8; i++) {
-      const r = await fetch("/api/warren/tip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sig, to, amount: value, postId }) }).catch(() => null);
+      const r = await fetch("/api/warren/tip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sig, to, amount: value, postId, replyId }) }).catch(() => null);
       if (r && r.status !== 202) return r.ok;
       await new Promise((res) => setTimeout(res, 2500));
     }
@@ -155,7 +155,7 @@ export function WarrenTipSheet({ to, name, postId, initial, onClose, onSent }: {
 }
 
 /** Bouton « pièce Warren » : ouvre la fenêtre de pourboire. */
-export function WarrenTipButton({ to, name, postId, variant = "icon", className = "", total, tippedByMe = false }: { to: string; name: string; postId?: string; variant?: "icon" | "pill"; className?: string; total?: number; tippedByMe?: boolean }) {
+export function WarrenTipButton({ to, name, postId, replyId, size = 21, variant = "icon", className = "", total, tippedByMe = false }: { to: string; name: string; postId?: string; replyId?: string; size?: number; variant?: "icon" | "pill"; className?: string; total?: number; tippedByMe?: boolean }) {
   const { tr } = useT();
   const { isAuthenticated, walletAddress } = useAuth();
   const [open, setOpen] = useState(false);
@@ -171,7 +171,7 @@ export function WarrenTipButton({ to, name, postId, variant = "icon", className 
     if (variant === "pill" || !(sum > 0)) return null;
     return (
       <span className={`flex shrink-0 items-center gap-1 ${className}`} aria-label={tr("$WARREN received")}>
-        <span className="block overflow-hidden rounded-full"><WarrenLogo size={21} /></span>
+        <span className="block overflow-hidden rounded-full"><WarrenLogo size={size} /></span>
         <span className="num text-[13px] font-semibold text-muted-foreground">{fmtW(sum)}</span>
       </span>
     );
@@ -194,7 +194,7 @@ export function WarrenTipButton({ to, name, postId, variant = "icon", className 
       sp.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.2)`, opacity: 0 }], { duration: 600, delay: 60, easing: "cubic-bezier(.15,.75,.3,1)" });
     });
   };
-  const sheet = open && <WarrenTipSheet to={to} name={name} postId={postId} onSent={celebrate} onClose={() => setOpen(false)} />;
+  const sheet = open && <WarrenTipSheet to={to} name={name} postId={postId} replyId={replyId} onSent={celebrate} onClose={() => setOpen(false)} />;
   if (variant === "pill") return (
     <>
       <button onClick={go} className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-bold text-foreground transition-colors hover:bg-muted ${className}`}>
@@ -207,7 +207,7 @@ export function WarrenTipButton({ to, name, postId, variant = "icon", className 
     <>
       <button onClick={go} aria-label={tr("Tip in $WARREN")} className={`wtip relative flex shrink-0 items-center ${className}`}>
         <span ref={box} className="relative inline-grid place-items-center">
-          <span data-coin className={`wtip-coin relative block overflow-hidden rounded-full ${tipped ? "ring-2 ring-[#f5c84c]" : ""}`}><WarrenLogo size={21} /><span className="wtip-glint" /></span>
+          <span data-coin className={`wtip-coin relative block overflow-hidden rounded-full ${tipped ? "ring-2 ring-[#f5c84c]" : ""}`}><WarrenLogo size={size} /><span className="wtip-glint" /></span>
           <TipBurstParts />
         </span>
         {sum > 0 && <span className={`num ml-1 text-[13px] font-semibold ${tipped ? "text-[#d4a72c]" : "text-muted-foreground"}`}>{fmtW(sum)}</span>}

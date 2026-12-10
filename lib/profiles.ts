@@ -10,6 +10,8 @@ import type { FrameId } from "@/lib/profile-cosmetics";
 export type PublicProfile = {
   /** Nom affiché : display_name, sinon username, sinon null */
   name: string | null;
+  /** Identifiant (@username), s'il y en a un */
+  username?: string | null;
   avatar_src: string | null;
   octo: number;
   /** Token recommandé (logo à côté du nom) */
@@ -38,6 +40,7 @@ export async function getProfiles(admin: any, addresses: string[]): Promise<Map<
   for (const w of (walletsRes.data ?? []) as { address: string; username: string | null; display_name: string | null; avatar_src: string | null }[]) {
     map.set(w.address, {
       name: w.display_name?.trim() || w.username?.trim() || null,
+      username: w.username?.trim() || null,
       avatar_src: avatarOr(w.avatar_src),
       octo: 0,
     });

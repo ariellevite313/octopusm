@@ -39,6 +39,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     liked = new Set(((l ?? []) as { reply_id: string }[]).map((x) => x.reply_id));
     following = new Set(((f ?? []) as { following: string }[]).map((x) => x.following));
   }
+  // $WARREN reçus par commentaire (colonne reply_id : migration 20270123 ; sans elle, rien)
+  const warren = new Map<string, number>();
+  const warrenMine = new Set<string>();
+  if (rows.length) {
+    const { data: wt, error: we } = await admin.from("warren_tips").select("reply_id, sender, amount").in("reply_id", rows.map((r) => r.id));
+    if (!we) for (const t of (wt ?? []) as { reply_id: string; sender: string; amount: number }[]) {
+      warren.set(t.reply_id, (warren.get(t.reply_id) ?? 0) + Number(t.amount || 0));
+      if (viewerRaw && t.sender === viewerRaw) warrenMine.add(t.reply_id);
+    }
+  }
   const byId = new Map(rows.map((r) => [r.id, r]));
   return NextResponse.json({
     replies: rows.map((r) => {
@@ -49,11 +59,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         reply_count: r.reply_count ?? 0,
         images: r.images ?? [],
         liked_by_me: liked.has(r.id),
+        warren_total: warren.get(r.id) ?? 0,
+        warren_by_me: warrenMine.has(r.id),
         following_author: following.has(r.author),
         mine: !!viewerRaw && norm(viewerRaw) === norm(r.author),
         parent_author: parent?.author ?? null,
         parent_author_name: parent ? profiles.get(parent.author)?.name ?? null : null,
         author_name: profiles.get(r.author)?.name ?? null,
+        author_username: profiles.get(r.author)?.username ?? null,
         author_avatar: profiles.get(r.author)?.avatar_src ?? null,
         author_token: profiles.get(r.author)?.token ?? null,
         author_octo: profiles.get(r.author)?.octo ?? 0,

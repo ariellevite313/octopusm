@@ -17,6 +17,7 @@ import type { FeedPost } from "@/lib/social/posts";
 import type { FeaturedToken } from "@/lib/social/featured-token";
 import { OctoBadge } from "@/components/leaderboard/octo-tier-badge";
 import { BurstHeart } from "@/components/motion/moments";
+import { WarrenTipButton } from "@/components/warren/warren";
 import { buildThreads } from "@/lib/social/reply-threads";
 import { useContentTranslation } from "./translate-toggle";
 import { TokenPill } from "./token-pill";
@@ -27,6 +28,7 @@ type Reply = {
   id: string; author: string; author_name: string | null; author_avatar: string | null; author_token?: FeaturedToken | null; author_octo?: number;
   body: string; created_at: string; parent_id?: string | null; parent_author?: string | null; parent_author_name?: string | null;
   like_count?: number; reply_count?: number; liked_by_me?: boolean; images?: string[]; following_author?: boolean; mine?: boolean;
+  author_username?: string | null; warren_total?: number; warren_by_me?: boolean;
 };
 type Target = { id: string | null; name: string; avatar: string | null; body: string; image: string | null; created_at: string };
 export type Gif = { id: string; url: string; preview: string; w: number; h: number };
@@ -74,6 +76,13 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
     return () => window.removeEventListener("thread-reply-focus", on);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post.id]);
+
+  // Ma photo à gauche de la barre de réponse, comme X
+  const [myAvatar, setMyAvatar] = useState<string | null>(null);
+  useEffect(() => {
+    if (!walletAddress) { setMyAvatar(null); return; }
+    fetch(`/api/users/card?wallet=${walletAddress}`).then((r) => (r.ok ? r.json() : null)).then((j) => setMyAvatar(j?.avatar ?? null)).catch(() => {});
+  }, [walletAddress]);
 
   const needAuth = () => { if (!isAuthenticated) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return true; } return false; };
   const name = (r: Reply) => r.author_name ?? shortAddress(r.author);
@@ -161,7 +170,9 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
               <OctoBadge totalOcto={r.author_octo ?? 0} size={14} />
             </Link>
             <TokenPill token={r.author_token} size={14} />
-            <span className="shrink-0 text-[15px] text-muted-foreground">{shortAgo(r.created_at, tr)}</span>
+            {/* Comme X : @identifiant · temps */}
+            <span className="min-w-0 truncate text-[15px] text-muted-foreground">@{r.author_username ?? shortAddress(r.author)}</span>
+            <span className="shrink-0 text-[15px] text-muted-foreground">· {shortAgo(r.created_at, tr)}</span>
             <span className="ml-auto" />
             <ReplyMenu postId={post.id} reply={r} onRemoved={() => void load()} />
           </div>
@@ -177,27 +188,28 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
               ))}
             </div>
           )}
-          <div className="mt-2 flex items-center gap-5 text-foreground">
-            <span className="flex items-center gap-1">
+          {/* Actions réparties sur la ligne, comme X : répondre, j'aime, tip $WARREN, partager */}
+          <div className="mt-2 flex max-w-[360px] items-center justify-between text-muted-foreground">
+            <button onClick={() => replyTo(r)} aria-label={tr("Reply")} className="flex items-center gap-1.5 hover:text-foreground">
+              <MessageCircle className="size-[18px] -scale-x-100" strokeWidth={1.7} />
+              <span className="num min-w-[1ch] text-[13px]">{(r.reply_count ?? 0) > 0 ? r.reply_count : ""}</span>
+            </button>
+            <span className="flex items-center gap-1.5">
               <button onClick={() => toggleLike(r)} aria-label={tr("Like")} aria-pressed={!!r.liked_by_me} className="flex items-center">
-                <BurstHeart liked={!!r.liked_by_me} size={20} className="text-foreground" />
+                <BurstHeart liked={!!r.liked_by_me} size={18} className={r.liked_by_me ? "text-foreground" : "text-muted-foreground"} />
               </button>
-              {(r.like_count ?? 0) > 0 && <span className="num text-[14px]">{r.like_count}</span>}
+              <span className="num min-w-[1ch] text-[13px]">{(r.like_count ?? 0) > 0 ? r.like_count : ""}</span>
             </span>
-            <button onClick={() => replyTo(r)} aria-label={tr("Reply")} className="flex items-center gap-1">
-              <MessageCircle className="size-[19px] -scale-x-100" strokeWidth={1.7} />
-              {(r.reply_count ?? 0) > 0 && <span className="num text-[14px]">{r.reply_count}</span>}
-            </button>
-            <button onClick={() => { void navigator.clipboard?.writeText(`${location.origin}/post/${post.id}`); toast.success(tr("Link copied")); }} aria-label={tr("Share")}>
-              <Send className="size-[18px]" strokeWidth={1.7} />
-            </button>
+            <span className="flex min-w-[18px] items-center"><WarrenTipButton to={r.author} name={name(r)} postId={post.id} replyId={r.id} size={18} total={r.warren_total ?? 0} tippedByMe={!!r.warren_by_me} /></span>
+            <button onClick={() => { void navigator.clipboard?.writeText(`${location.origin}/post/${post.id}`); toast.success(tr("Link copied")); }} aria-label={tr("Share")} className="hover:text-foreground">
+              <Send className="size-[17px]" strokeWidth={1.7} />            </button>
           </div>
         </div>
       </div>
     );
   };
 
-  const placeholder = tr("Reply to {name}", { name: target.name });
+  const placeholder = target.id ? tr("Reply to {name}", { name: target.name }) : tr("Post your reply");
 
   return (
     <div>
@@ -239,7 +251,9 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
             <MediaPreviews previews={previews} gif={gif} onRemove={(i) => setFiles((l) => l.filter((_, j) => j !== i))} onRemoveGif={() => setGif(null)} small />
           </div>
         )}
-        <div className="flex items-center gap-2 rounded-full border border-border bg-card py-1.5 pl-4 pr-1.5">
+        <div className="flex items-center gap-2.5">
+        {walletAddress && <Pic src={myAvatar} size={36} />}
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-card py-1.5 pl-4 pr-1.5">
           <input
             ref={inputRef}
             value={text}
@@ -261,6 +275,7 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
               {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-5" strokeWidth={2.6} />}
             </button>
           )}
+        </div>
         </div>
       </div>
 

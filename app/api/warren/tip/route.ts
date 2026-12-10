@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   { const lim = await limited(req, "warren-tip", 30, 60_000); if (lim) return lim; }
   const s = await requireWallet();
   if ("error" in s) return s.error;
-  const j = (await req.json().catch(() => ({}))) as { sig?: string; to?: string; amount?: number; postId?: string };
+  const j = (await req.json().catch(() => ({}))) as { sig?: string; to?: string; amount?: number; postId?: string; replyId?: string };
   const sig = String(j.sig ?? ""), to = String(j.to ?? ""), amount = Number(j.amount);
   if (!/^[1-9A-HJ-NP-Za-km-z]{60,100}$/.test(sig) || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(to) || !(amount > 0)) return NextResponse.json({ error: "Invalid tip" }, { status: 400 });
   if (to === s.wallet) return NextResponse.json({ error: "Invalid tip" }, { status: 400 });
@@ -30,6 +30,12 @@ export async function POST(req: Request) {
   if (j.postId && UUID_RE.test(j.postId)) {
     const { data: p } = await db.from("posts").select("author").eq("id", j.postId).maybeSingle();
     if (p?.author === to) postId = j.postId;
+  }
+  // Tip sur un commentaire : le commentaire doit être du destinataire (et du post indiqué)
+  let replyId: string | null = null;
+  if (j.replyId && UUID_RE.test(j.replyId)) {
+    const { data: r } = await db.from("post_replies").select("author, post_id").eq("id", j.replyId).maybeSingle();
+    if (r?.author === to) { replyId = j.replyId; postId = r.post_id ?? postId; }
   }
 
   // Une seule lecture par appel : le client réessaie (202) le temps que la transaction soit visible
@@ -46,7 +52,10 @@ export async function POST(req: Request) {
   const real = delta(to);
   if (!(real > 0) || real < amount * 0.999 || delta(s.wallet) > -real * 0.999) return NextResponse.json({ error: "This transaction is not this tip" }, { status: 400 });
 
-  const { error } = await db.from("warren_tips").insert({ sig, sender: s.wallet, recipient: to, amount: real, post_id: postId });
+  const row = { sig, sender: s.wallet, recipient: to, amount: real, post_id: replyId ? null : postId };
+  let { error } = await db.from("warren_tips").insert(replyId ? { ...row, reply_id: replyId } : row);
+  // Colonne reply_id pas encore créée (migration 20270123) : le tip est gardé sans le commentaire
+  if (error && replyId && /reply_id/i.test(error.message)) ({ error } = await db.from("warren_tips").insert(row));
   if (error && !/duplicate|unique/i.test(error.message)) return NextResponse.json({ error: "Tips are not available yet" }, { status: 503 });
   if (!error) await db.from("notifications").insert({ wallet: to, kind: "warren", actor: s.wallet, post_id: postId, ref: sig, data: { amount: real, sig } }).then(() => {}, () => {});
   return NextResponse.json({ ok: true });
