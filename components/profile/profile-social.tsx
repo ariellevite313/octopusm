@@ -11,6 +11,7 @@ import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
 import { FollowListSheet, type FollowKind } from "@/components/profile/follow-list";
 import { BannerCropper, type CropRect } from "@/components/profile/banner-cropper";
+import { VIDEO_GIF_MAX_S, videoPoster, videoToGif } from "@/lib/video-gif";
 
 type FollowInfo = { followers: number; following: number; is_following: boolean };
 
@@ -99,6 +100,8 @@ export function BannerCamera({ wallet }: { wallet: string }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [crop, setCrop] = useState<File | null>(null);
+  // Vidéo de 6 s au plus : on recadre sa première image, puis elle devient un GIF animé
+  const [video, setVideo] = useState<File | null>(null);
   useEffect(() => {
     const pick = () => ref.current?.click();
     window.addEventListener("open-banner-picker", pick);
@@ -110,8 +113,27 @@ export function BannerCamera({ wallet }: { wallet: string }) {
     const f = e.target.files?.[0];
     if (ref.current) ref.current.value = "";
     if (!f) return;
-    // Un GIF animé perdrait son animation en passant par le recadrage : il part tel quel
+    if (f.type.startsWith("video/")) {
+      if (f.size > 60 * 1024 * 1024) { toast.error(tr("The video is too heavy. Try a shorter one.")); return; }
+      try {
+        const { poster, duration } = await videoPoster(f);
+        if (duration > VIDEO_GIF_MAX_S + 0.5) toast(tr("Only the first {n} seconds are kept", { n: VIDEO_GIF_MAX_S }));
+        setVideo(f); setCrop(poster);
+      } catch (err) { toast.error(tr((err as Error).message)); }
+      return;
+    }
+    setVideo(null);
     setCrop(f);
+  }
+
+  async function fromVideo(v: File, rect: CropRect) {
+    setBusy(true);
+    const t = toast.loading(tr("Turning the video into a GIF..."));
+    try {
+      const gif = await videoToGif(v, { width: 900, height: 300, rect, maxBytes: 3.8 * 1024 * 1024 });
+      toast.dismiss(t);
+      await upload(new File([gif], "banner.gif", { type: "image/gif" }));
+    } catch (err) { toast.dismiss(t); toast.error(tr((err as Error).message)); setBusy(false); }
   }
 
   async function upload(f: Blob, rect?: CropRect) {
@@ -128,8 +150,8 @@ export function BannerCamera({ wallet }: { wallet: string }) {
 
   return (
     <>
-      <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={onFile} />
-      {crop && <BannerCropper file={crop} onCancel={() => setCrop(null)} onDone={(b, rect) => { setCrop(null); void upload(b, rect); }} />}
+      <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" className="hidden" onChange={onFile} />
+      {crop && <BannerCropper file={crop} rectOnly={!!video} onCancel={() => { setCrop(null); setVideo(null); }} onDone={(b, rect) => { setCrop(null); if (video && rect) { const v = video; setVideo(null); void fromVideo(v, rect); } else void upload(b, rect); }} />}
       {busy && <span className="absolute bottom-3 right-3 z-20 flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md"><Mirage className="size-4" /></span>}
     </>
   );

@@ -3393,5 +3393,9 @@ const p: Record<string, string> = {
   "Report a problem": "Сообщить о проблеме",
   "Remove banner": "Удалить баннер",
   "Banner removed": "Баннер удалён",
+  "Turning the video into a GIF...": "Превращаем видео в GIF...",
+  "Only the first {n} seconds are kept": "Сохраняются только первые {n} секунд",
+  "The video is too heavy. Try a shorter one.": "Видео слишком тяжёлое. Попробуйте короче.",
+  "This video cannot be read": "Это видео не удаётся прочитать",
 };
 export default p;

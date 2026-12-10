@@ -3395,5 +3395,9 @@ const p: Record<string, string> = {
   "Report a problem": "报告问题",
   "Remove banner": "移除横幅",
   "Banner removed": "横幅已移除",
+  "Turning the video into a GIF...": "正在将视频转换为 GIF...",
+  "Only the first {n} seconds are kept": "只保留前 {n} 秒",
+  "The video is too heavy. Try a shorter one.": "视频太大，请换一个更短的。",
+  "This video cannot be read": "无法读取此视频",
 };
 export default p;

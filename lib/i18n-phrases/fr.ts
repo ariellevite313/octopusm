@@ -3565,5 +3565,9 @@ const p: Record<string, string> = {
   "Report a problem": "Signaler un problème",
   "Remove banner": "Retirer la bannière",
   "Banner removed": "Bannière retirée",
+  "Turning the video into a GIF...": "Transformation de la vidéo en GIF...",
+  "Only the first {n} seconds are kept": "Seules les {n} premières secondes sont gardées",
+  "The video is too heavy. Try a shorter one.": "La vidéo est trop lourde. Essaie une plus courte.",
+  "This video cannot be read": "Cette vidéo ne peut pas être lue",
 };
 export default p;

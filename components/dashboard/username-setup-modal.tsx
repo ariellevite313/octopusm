@@ -1,5 +1,6 @@
 "use client";
 
+import { avatarFromFile } from "@/lib/video-gif";
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -63,9 +64,15 @@ export function UsernameSetupModal({ onSetupComplete }: { onSetupComplete?: () =
 
   // ── Wallet address (needed for avatar upload path) ────────────────────────
 
-  function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = e.target.files?.[0];
+    if (!picked) return;
+    let file = picked;
+    // Vidéo de 6 s au plus : transformée en GIF animé
+    if (picked.type.startsWith("video/")) {
+      const t = toast.loading(tr("Turning the video into a GIF..."));
+      try { file = await avatarFromFile(picked); toast.dismiss(t); } catch (err) { toast.dismiss(t); toast.error(tr((err as Error).message)); return; }
+    }
     setAvatarFile(file);
     setAvatarPreview(URL.createObjectURL(file));
   }
@@ -199,7 +206,7 @@ export function UsernameSetupModal({ onSetupComplete }: { onSetupComplete?: () =
                 <Camera className="size-4" />
               </span>
             </button>
-            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+            <input ref={fileRef} type="file" accept="image/*,video/mp4,video/quicktime,video/webm" className="hidden" onChange={handleAvatarChange} />
 
             <h2 className="mt-5 text-[26px] font-bold tracking-tight text-foreground">{tr("Create your profile")}</h2>
             <p className="mt-1 text-center text-[15px] text-muted-foreground">{tr("This is how traders will see you on OMdot.")}</p>

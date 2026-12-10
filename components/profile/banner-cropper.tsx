@@ -13,7 +13,7 @@ const OUT_W = 1500, OUT_H = 500, MAX_ZOOM = 4;
 
 export type CropRect = { x: number; y: number; w: number; h: number };
 /** GIF animé : pas de redessin ici (l'animation serait perdue), on renvoie le fichier et la zone choisie, découpée par le serveur. */
-export function BannerCropper({ file, onCancel, onDone }: { file: File; onCancel: () => void; onDone: (blob: Blob, rect?: CropRect) => void }) {
+export function BannerCropper({ file, onCancel, onDone, rectOnly = false }: { file: File; onCancel: () => void; onDone: (blob: Blob, rect?: CropRect) => void; rectOnly?: boolean }) {
   const { tr } = useT();
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => { const u = URL.createObjectURL(file); setUrl(u); return () => URL.revokeObjectURL(u); }, [file]);
@@ -101,7 +101,7 @@ export function BannerCropper({ file, onCancel, onDone }: { file: File; onCancel
 
   const apply = () => {
     if (!nat || !img.current) return;
-    if (file.type === "image/gif") {
+    if (file.type === "image/gif" || rectOnly) {
       const r = (n: number) => Math.max(0, Math.round(n));
       onDone(file, { x: r(-pos.x / scale), y: r(-pos.y / scale), w: Math.min(nat.w, r(fw / scale)), h: Math.min(nat.h, r(fh / scale)) });
       return;

@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { referralUrl } from "@/lib/referral-link";
+import { avatarFromFile } from "@/lib/video-gif";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -60,7 +61,12 @@ export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; op
     e.target.value = "";
     if (!f) return;
     setUploading(true);
-    const r = await uploadAvatar(f, wallet);
+    let file = f;
+    if (f.type.startsWith("video/")) {
+      const t = toast.loading(tr("Turning the video into a GIF..."));
+      try { file = await avatarFromFile(f); toast.dismiss(t); } catch (err) { toast.dismiss(t); setUploading(false); toast.error(tr((err as Error).message)); return; }
+    }
+    const r = await uploadAvatar(file, wallet);
     setUploading(false);
     if ("error" in r) { toast.error(tr(r.error)); return; }
     setAvatar(r.url);
@@ -107,7 +113,7 @@ export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; op
                 {uploading && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40"><Mirage className="size-5 text-white" /></span>}
               </button>
               <button type="button" onClick={() => file.current?.click()} disabled={uploading} className="mt-2 text-[14px] font-bold text-foreground">{tr("Change photo")}</button>
-              <input ref={file} type="file" accept="image/*" className="hidden" onChange={pickPhoto} />
+              <input ref={file} type="file" accept="image/*,video/mp4,video/quicktime,video/webm" className="hidden" onChange={pickPhoto} />
             </div>
 
             {/* Bordures d'avatar gagnées en tradant sur OM */}
