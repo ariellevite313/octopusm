@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Coins, Copy, Link2, MoreHorizontal, Share2 } from "lucide-react";
+import { Camera, Coins, Copy, Link2, MoreHorizontal, Share2, Trash2 } from "lucide-react";
 import { ProfileShareSheet } from "@/components/profile/profile-share";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -136,8 +136,9 @@ export function BannerCamera({ wallet }: { wallet: string }) {
 }
 
 /** Bouton « … » rond en haut à droite de la bannière : copier l'adresse ou le lien du profil. */
-export function ProfileMenu({ wallet, hasFeatured = false, name }: { wallet: string; hasFeatured?: boolean; name?: string }) {
+export function ProfileMenu({ wallet, hasFeatured = false, name, hasBanner = false }: { wallet: string; hasFeatured?: boolean; name?: string; hasBanner?: boolean }) {
   const { tr } = useT();
+  const router = useRouter();
   const mine = useIsMine(wallet);
   const [open, setOpen] = useState(false);
   const [share, setShare] = useState(false);
@@ -173,6 +174,17 @@ export function ProfileMenu({ wallet, hasFeatured = false, name }: { wallet: str
             {mine && (
               <button onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent("open-banner-picker")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-muted">
                 <Camera className="size-4 text-muted-foreground" />{tr("Change banner")}
+              </button>
+            )}
+            {mine && hasBanner && (
+              <button onClick={async () => {
+                setOpen(false);
+                const r = await fetch("/api/profile/banner", { method: "DELETE" }).catch(() => null);
+                if (!r?.ok) { toast.error(tr("Something went wrong")); return; }
+                toast.success(tr("Banner removed"));
+                router.refresh();
+              }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-down hover:bg-muted">
+                <Trash2 className="size-4" />{tr("Remove banner")}
               </button>
             )}
             {mine && (

@@ -3393,5 +3393,7 @@ const p: Record<string, string> = {
   "Listed on": "تاريخ النشر",
   "Project website": "موقع المشروع",
   "Report a problem": "الإبلاغ عن مشكلة",
+  "Remove banner": "إزالة الغلاف",
+  "Banner removed": "تمت إزالة الغلاف",
 };
 export default p;

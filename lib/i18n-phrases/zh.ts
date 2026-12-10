@@ -3393,5 +3393,7 @@ const p: Record<string, string> = {
   "Listed on": "上架日期",
   "Project website": "项目网站",
   "Report a problem": "报告问题",
+  "Remove banner": "移除横幅",
+  "Banner removed": "横幅已移除",
 };
 export default p;

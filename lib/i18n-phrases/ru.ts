@@ -3391,5 +3391,7 @@ const p: Record<string, string> = {
   "Listed on": "Опубликовано",
   "Project website": "Сайт проекта",
   "Report a problem": "Сообщить о проблеме",
+  "Remove banner": "Удалить баннер",
+  "Banner removed": "Баннер удалён",
 };
 export default p;

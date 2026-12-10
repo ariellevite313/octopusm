@@ -244,7 +244,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
           style={bannerSrc ? { backgroundImage: `url(${bannerSrc})` } : undefined}
         >
           <ProfileTopBar />
-          <ProfileMenu wallet={wallet} hasFeatured={!!featured} name={displayName} />
+          <ProfileMenu wallet={wallet} hasFeatured={!!featured} name={displayName} hasBanner={!!bannerSrc} />
           <BannerCamera wallet={wallet} />
         </div>
         <ProfileWatermark />

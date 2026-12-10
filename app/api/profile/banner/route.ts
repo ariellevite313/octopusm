@@ -32,3 +32,17 @@ export async function POST(req: Request) {
   revalidatePath(`/profile/${s.wallet}`);
   return NextResponse.json({ url });
 }
+
+/** DELETE /api/profile/banner : retire la bannière (le profil revient au fond par défaut). */
+export async function DELETE(req: Request) {
+  { const lim = await limited(req, "banner", 10, 600_000); if (lim) return lim; }
+  const s = await requireWallet();
+  if ("error" in s) return s.error;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const admin = createAdminClient() as any;
+  const { error } = await admin.from("wallets").update({ banner_src: null }).eq("address", s.wallet);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  await admin.storage.from("avatars").remove(["jpg", "png", "webp", "gif"].map((e) => `${s.wallet}/banner.${e}`)).catch(() => {});
+  revalidatePath(`/profile/${s.wallet}`);
+  return NextResponse.json({ ok: true });
+}
