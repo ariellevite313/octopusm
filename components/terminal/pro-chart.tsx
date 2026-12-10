@@ -249,6 +249,9 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
     return () => window.removeEventListener("keydown", k);
   }, []);
 
+  // Données pas encore là (GeckoTerminal occupé) : nouveaux essais espacés avant d'afficher « indisponible »
+  const [retry, setRetry] = useState(0);
+  useEffect(() => { setRetry(0); }, [pool, tf, network]);
   useEffect(() => {
     if (!pool || !box.current) { setState("empty"); return; }
     let dead = false;
@@ -260,7 +263,10 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
       try {
         const [bars, lw] = await Promise.all([loadBars(pool, tf, network, mint).catch(() => []), import("lightweight-charts")]);
         if (dead || !box.current) return;
-        if (bars.length < 2) { setState("empty"); return; }
+        if (bars.length < 2) {
+          if (retry < 4) { const t = setTimeout(() => { if (!dead) setRetry((r) => r + 1); }, 2500 * (retry + 1)); timer = t as unknown as ReturnType<typeof setInterval>; return; }
+          setState("empty"); return;
+        }
         const dark = document.documentElement.classList.contains("dark");
         const text = dark ? "#8b8b94" : "#71717a", grid = dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)";
         const fmt = (p: number) => (k ? fmtAxisMc(p * k) : fmtP(p));
@@ -352,7 +358,7 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
     });
     ro.observe(box.current);
     return () => { dead = true; if (timer) clearInterval(timer); ro.disconnect(); api.current = null; try { chart?.remove(); } catch { /* déjà retiré */ } };
-  }, [pool, tf, network, redraw, mint, overlay, sub, k]);
+  }, [pool, tf, network, redraw, mint, overlay, sub, k, retry]);
 
   // Conversions temps/prix <-> écran (le temps est interpolé entre les bougies : les tracés suivent tous les intervalles)
   const xOf = (t: number): number | null => {

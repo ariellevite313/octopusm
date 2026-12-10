@@ -11,6 +11,24 @@ export const dynamic = "force-dynamic";
 
 const cache = new Map<string, { at: number; body: string; status: number }>();
 const TTL: Record<string, number> = { minute: 20_000, hour: 60_000, day: 300_000 };
+const inflight = new Map<string, Promise<{ ok: boolean; status: number; body: string }>>();
+// GeckoTerminal limite à environ 30 appels par minute par adresse : on espace un peu les appels et on réessaie après un refus
+let lastCall = 0;
+async function fetchGecko(url: string): Promise<{ ok: boolean; status: number; body: string }> {
+  for (let i = 0; i < 3; i++) {
+    const wait = Math.max(0, lastCall + 250 - Date.now());
+    lastCall = Date.now() + wait;
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try {
+      const r = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
+      const body = await r.text();
+      if (r.ok) return { ok: true, status: 200, body };
+      if (r.status !== 429 && r.status < 500) return { ok: false, status: r.status, body };
+    } catch { /* réseau : nouvel essai */ }
+    await new Promise((r) => setTimeout(r, 900 * (i + 1)));
+  }
+  return { ok: false, status: 429, body: "" };
+}
 
 export async function GET(req: Request, { params }: { params: Promise<{ net: string; pool: string; tf: string }> }) {
   const { net, pool, tf } = await params;
@@ -32,20 +50,19 @@ export async function GET(req: Request, { params }: { params: Promise<{ net: str
   }
   { const lim2 = await limited(req, "gt-ohlcv", 120, 60_000); if (lim2) return lim2; }
 
-  try {
-    const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/${tf}?${q}`, {
-      headers: { accept: "application/json" }, signal: AbortSignal.timeout(10_000),
-    });
-    const body = await r.text();
-    // Une réponse vide ou une limite atteinte : on sert l'ancienne version si on l'a
-    if (!r.ok && hit) return new NextResponse(hit.body, { status: hit.status, headers: { "Content-Type": "application/json" } });
-    if (r.ok) {
-      cache.set(key, { at: Date.now(), body, status: 200 });
-      if (cache.size > 3000) cache.clear();
-    }
-    return new NextResponse(body, { status: r.status, headers: { "Content-Type": "application/json", "Cache-Control": r.ok ? "public, max-age=15" : "no-store" } });
-  } catch {
-    if (hit) return new NextResponse(hit.body, { status: hit.status, headers: { "Content-Type": "application/json" } });
-    return NextResponse.json({ data: { attributes: { ohlcv_list: [] } } }, { status: 502 });
+  // Une seule demande à GeckoTerminal par graphique à la fois, même si beaucoup de gens l'ouvrent ensemble
+  let job = inflight.get(key);
+  if (!job) {
+    job = fetchGecko(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/${tf}?${q}`).finally(() => inflight.delete(key));
+    inflight.set(key, job);
   }
+  const res = await job;
+  if (res.ok) {
+    cache.set(key, { at: Date.now(), body: res.body, status: 200 });
+    if (cache.size > 3000) cache.delete(cache.keys().next().value as string);
+    return new NextResponse(res.body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=15" } });
+  }
+  // GeckoTerminal occupé (trop d'appels) : dernière version connue, même ancienne, sinon une liste vide que le navigateur sait relire
+  if (hit) return new NextResponse(hit.body, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Stale": "1" } });
+  return NextResponse.json({ data: { attributes: { ohlcv_list: [] } }, busy: true }, { status: res.status === 429 ? 503 : 502, headers: { "Cache-Control": "no-store" } });
 }

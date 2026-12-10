@@ -48,9 +48,19 @@ export async function fetchOhlcv(net: string, pool: string, unit: string, agg: n
   let p = inflight.get(key);
   if (!p) {
     p = (async () => {
-      const r = await fetch(`/api/gt/networks/${net}/pools/${pool}/ohlcv/${unit}?aggregate=${agg}&limit=${limit}&currency=usd`);
-      if (!r.ok) return m?.list ?? [];
-      const list = parse(await r.json());
+      const qs = `aggregate=${agg}&limit=${limit}&currency=usd`;
+      let list: Ohlc[] = [];
+      try {
+        const r = await fetch(`/api/gt/networks/${net}/pools/${pool}/ohlcv/${unit}?${qs}`);
+        if (r.ok) list = parse(await r.json());
+      } catch { /* relais indisponible */ }
+      // Plan B : le navigateur demande directement à GeckoTerminal (sa propre limite d'appels)
+      if (!list.length) {
+        try {
+          const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/${unit}?${qs}`, { headers: { accept: "application/json" } });
+          if (r.ok) list = parse(await r.json());
+        } catch { /* bloqué ou hors ligne */ }
+      }
       if (list.length) {
         const v = { at: Date.now(), list };
         mem.set(key, v);

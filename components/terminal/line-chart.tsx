@@ -55,6 +55,9 @@ export function TerminalLineChart({ onHover, pool, range, onChange, heightClass 
   const { tr } = useT();
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"load" | "ok" | "empty">("load");
+  // Données pas encore là (GeckoTerminal occupé) : nouveaux essais espacés avant d'afficher « indisponible »
+  const [retry, setRetry] = useState(0);
+  useEffect(() => { setRetry(0); }, [pool, range, network]);
   const [dot, setDot] = useState<{ x: number; y: number; color: string } | null>(null);
   const cb = useRef(onChange);
   cb.current = onChange;
@@ -76,6 +79,8 @@ export function TerminalLineChart({ onHover, pool, range, onChange, heightClass 
     (async () => { try {
       const [first, lw] = await Promise.all([pool ? loadPoints(pool, range, network).catch(() => []) : Promise.resolve([] as Pt[]), import("lightweight-charts")]);
       let pts = first;
+      // Rien reçu (source occupée) : on réessaie la même période avant de passer à l'historique complet
+      if (pts.length < 2 && pool && retry < 3) { const t = setTimeout(() => { if (!dead) setRetry((r) => r + 1); }, 2000 * (retry + 1)); timer = t as unknown as ReturnType<typeof setInterval>; return; }
       // Pas de volume sur cette periode : on essaie l'historique complet, puis une ligne plate au prix connu
       if (pts.length < 2 && pool && range !== "ALL") pts = await loadPoints(pool, "ALL", network).catch(() => []);
       if (pts.length < 2 && fallbackPrice && fallbackPrice > 0) {
@@ -83,7 +88,9 @@ export function TerminalLineChart({ onHover, pool, range, onChange, heightClass 
         pts = [{ time: now - 3600, value: p, open: p, high: p, low: p }, { time: now, value: p, open: p, high: p, low: p }];
       }
       if (dead || !box.current) return;
-      if (pts.length < 2) { setState("empty"); return; }
+      if (pts.length < 2) {
+        setState("empty"); return;
+      }
       const up = pts[pts.length - 1].value >= pts[0].value;
       const color = up ? "#22c55e" : "#ef4444";
       chart = lw.createChart(box.current, {
@@ -140,7 +147,7 @@ export function TerminalLineChart({ onHover, pool, range, onChange, heightClass 
     const ro = new ResizeObserver(() => { if (chart && box.current) { chart.applyOptions({ width: box.current.clientWidth, height: box.current.clientHeight }); setTimeout(() => { try { chart.timeScale().fitContent(); } catch { /* retiré */ } }, 0); } });
     ro.observe(box.current);
     return () => { dead = true; live.current = null; hv.current?.(null); ro.disconnect(); if (timer) clearInterval(timer); try { chart?.remove(); } catch { /* déjà retiré */ } };
-  }, [pool, range, network, mode, fallbackPrice, marks]);
+  }, [pool, range, network, mode, fallbackPrice, marks, retry]);
 
   return (
     <div className={`relative w-full ${heightClass}`}>
