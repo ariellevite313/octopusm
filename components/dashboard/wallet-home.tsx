@@ -19,7 +19,6 @@ import { useT } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";
 import { OctoBadge } from "@/components/leaderboard/octo-tier-badge";
 import { ProfileShareSheet } from "@/components/profile/profile-share";
-import { ProfileEditSheet } from "@/components/dashboard/profile-edit-sheet";
 import { WithdrawModal } from "@/components/dashboard/withdraw-modal";
 import { WaveTexture } from "@/components/dashboard/creator-fees-dashboard";
 import { fetchCached, readCached } from "@/lib/wallet-cache";
@@ -106,7 +105,6 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
   const [withdraw, setWithdraw] = useState<"usdc" | "clawdtrust" | null>(null);
   // Affichage de l'accueil sur téléphone : cartes empilées (par défaut) ou classique. Gardé sur l'appareil.
   const [view, setView] = useState<"cards" | "classic">("cards");
-  const [edit, setEdit] = useState(false);
   // Mode cartes (téléphone) : le détail sous les cartes ne s'ouvre qu'en touchant son bouton
   const [more, setMore] = useState(false);
   const [rk, setRk] = useState(0);
@@ -186,8 +184,8 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
       </div>
       {/* Identité */}
       <div className="relative flex items-center gap-3.5">
-        {/* On touche la photo ou le nom : modification du profil (photo, noms, niveau, Omero Map) */}
-        <button type="button" onClick={() => setEdit(true)} aria-label={tr("Edit profile")} className="shrink-0 rounded-full">
+        {/* On touche la photo ou le nom : on va sur son profil, où il se modifie */}
+        <button type="button" onClick={() => router.push(`/profile/${wallet}`)} aria-label={tr("My profile")} className="shrink-0 rounded-full">
           {avatar
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={avatar} alt="" className="size-14 rounded-full object-cover" />
@@ -195,7 +193,7 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
             : <img src="/omdot-icon.png" alt="" className="size-14 rounded-full bg-muted object-cover p-1.5" />}
         </button>
         <div className="min-w-0 flex-1">
-          <button type="button" onClick={() => setEdit(true)} className="flex min-w-0 max-w-full items-center gap-1.5 text-left text-[19px] font-semibold text-foreground"><span className="truncate">{name}</span><OctoBadge totalOcto={octo} size={18} /></button>
+          <button type="button" onClick={() => router.push(`/profile/${wallet}`)} className="flex min-w-0 max-w-full items-center gap-1.5 text-left text-[19px] font-semibold text-foreground"><span className="truncate">{name}</span><OctoBadge totalOcto={octo} size={18} /></button>
           <span className="flex flex-wrap items-center gap-x-3">
             <button onClick={copy} className="num flex items-center gap-1.5 whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">
               {short(wallet)} {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -301,7 +299,6 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
         <WithdrawModal token={withdraw} balance={withdraw === "usdc" ? usdc : clt} onClose={() => { setWithdraw(null); void load(); }} />
       )}
       <ProfileShareSheet wallet={wallet} name={name} open={share} onClose={() => setShare(false)} />
-      <ProfileEditSheet wallet={wallet} open={edit} onClose={() => setEdit(false)} />
     </div>
   );
 }

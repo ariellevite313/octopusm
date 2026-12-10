@@ -12,7 +12,7 @@ import { OctoBadge } from "@/components/leaderboard/octo-tier-badge";
 import { fmt, shortAddress } from "@/lib/format";
 import { Tr } from "@/lib/i18n";
 import { MemberSince } from "@/components/profile/member-since";
-import { FollowButton, FollowCounts, BannerCamera, ProfileMenu } from "@/components/profile/profile-social";
+import { FollowButton, FollowCounts, BannerCamera, ProfileMenu, EditProfileButton } from "@/components/profile/profile-social";
 import { ProfileTopBar, ProfileWatermark } from "@/components/profile/profile-top-bar";
 import { WarrenCardButton, WarrenTipButton } from "@/components/warren/warren";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -350,6 +350,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
           <div className="mt-4 flex gap-2 [&>button]:flex-1">
             <MessageButton wallet={wallet} />
             <FollowButton wallet={wallet} />
+            <EditProfileButton wallet={wallet} banner={bannerSrc} />
             <WarrenTipButton to={wallet} name={displayName} variant="pill" className="!flex-none" />
           </div>
 

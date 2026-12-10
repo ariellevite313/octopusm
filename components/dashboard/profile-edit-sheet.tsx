@@ -11,7 +11,7 @@ import { avatarFromFile } from "@/lib/video-gif";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, X } from "lucide-react";
+import { Camera, ChevronRight, X } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
@@ -23,7 +23,8 @@ import { getDrawerStats, getWalletProfile, updateWalletProfile, uploadAvatar } f
 
 const field = "h-12 w-full rounded-2xl bg-muted/60 px-4 text-[15px] outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-foreground/15";
 
-export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; open: boolean; onClose: () => void }) {
+/** `banner` donné (page profil) : la bannière se change ici aussi, indépendamment de la photo. */
+export function ProfileEditSheet({ wallet, open, onClose, banner: bannerIn }: { wallet: string; open: boolean; onClose: () => void; banner?: string | null }) {
   const { tr } = useT();
   const router = useRouter();
   const { isAdmin } = useAuth();
@@ -39,6 +40,21 @@ export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; op
   const [ref, setRef] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [borders, setBorders] = useState(false);
+  const withBanner = bannerIn !== undefined;
+  const [banner, setBanner] = useState<string | null>(bannerIn ?? null);
+  useEffect(() => { setBanner(bannerIn ?? null); }, [bannerIn]);
+  useEffect(() => {
+    const on = (e: Event) => setBanner((e as CustomEvent<string | null>).detail ?? null);
+    window.addEventListener("banner-updated", on);
+    return () => window.removeEventListener("banner-updated", on);
+  }, []);
+  async function removeBanner() {
+    const r = await fetch("/api/profile/banner", { method: "DELETE" }).catch(() => null);
+    if (!r?.ok) { toast.error(tr("Something went wrong")); return; }
+    setBanner(null);
+    toast.success(tr("Banner removed"));
+    router.refresh();
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -102,7 +118,27 @@ export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; op
 
         {!loaded ? <div className="flex justify-center py-12"><Mirage className="size-5 text-muted-foreground" /></div> : (
           <>
-            {/* Photo : on la touche pour la changer */}
+            {/* Bannière et photo, chacune avec son bouton (comme sur X) */}
+            {withBanner && (
+              <div className="relative -mx-4 mb-14">
+                <div className="profile-banner relative aspect-[3/1] w-full bg-muted bg-cover bg-center" style={banner ? { backgroundImage: `url(${banner})` } : undefined}>
+                  <div className="absolute inset-0 flex items-center justify-center gap-3 bg-black/25">
+                    <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("open-banner-picker"))} aria-label={tr("Change banner")} className="flex size-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md hover:bg-black/70"><Camera className="size-5" /></button>
+                    {banner && <button type="button" onClick={removeBanner} aria-label={tr("Remove banner")} className="flex size-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md hover:bg-black/70"><X className="size-5" /></button>}
+                  </div>
+                </div>
+                <button type="button" onClick={() => file.current?.click()} disabled={uploading} aria-label={tr("Change photo")} className="absolute -bottom-11 left-4 rounded-full ring-4 ring-background disabled:opacity-60">
+                  {avatar
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={avatar} alt="" className="size-[84px] rounded-full object-cover" />
+                    // eslint-disable-next-line @next/next/no-img-element
+                    : <img src="/omdot-icon.png" alt="" className="size-[84px] rounded-full bg-muted object-cover p-3" />}
+                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/35 text-white">{uploading ? <Mirage className="size-5" /> : <Camera className="size-5" />}</span>
+                </button>
+                <input ref={file} type="file" accept="image/*,video/mp4,video/quicktime,video/webm" className="hidden" onChange={pickPhoto} />
+              </div>
+            )}
+            {!withBanner && (
             <div className="flex flex-col items-center">
               <button type="button" onClick={() => file.current?.click()} disabled={uploading} aria-label={tr("Change photo")} className="relative rounded-full disabled:opacity-60">
                 {avatar
@@ -115,6 +151,8 @@ export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; op
               <button type="button" onClick={() => file.current?.click()} disabled={uploading} className="mt-2 text-[14px] font-bold text-foreground">{tr("Change photo")}</button>
               <input ref={file} type="file" accept="image/*,video/mp4,video/quicktime,video/webm" className="hidden" onChange={pickPhoto} />
             </div>
+
+            )}
 
             {/* Bordures d'avatar gagnées en tradant sur OM */}
             <button onClick={() => setBorders(true)} className="mt-5 flex w-full items-center gap-3.5 rounded-2xl bg-muted/60 p-3.5 text-left">

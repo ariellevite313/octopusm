@@ -11,6 +11,7 @@ import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
 import { FollowListSheet, type FollowKind } from "@/components/profile/follow-list";
 import { BannerCropper, type CropRect } from "@/components/profile/banner-cropper";
+import { ProfileEditSheet } from "@/components/dashboard/profile-edit-sheet";
 import { VIDEO_GIF_MAX_S, videoPoster, videoToGif } from "@/lib/video-gif";
 
 type FollowInfo = { followers: number; following: number; is_following: boolean };
@@ -145,6 +146,7 @@ export function BannerCamera({ wallet }: { wallet: string }) {
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) { toast.error(tr(j.error ?? "Something went wrong")); return; }
+    window.dispatchEvent(new CustomEvent("banner-updated", { detail: j.url ?? null }));
     router.refresh();
   }
 
@@ -204,6 +206,7 @@ export function ProfileMenu({ wallet, hasFeatured = false, name, hasBanner = fal
                 const r = await fetch("/api/profile/banner", { method: "DELETE" }).catch(() => null);
                 if (!r?.ok) { toast.error(tr("Something went wrong")); return; }
                 toast.success(tr("Banner removed"));
+                window.dispatchEvent(new CustomEvent("banner-updated", { detail: null }));
                 router.refresh();
               }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-down hover:bg-muted">
                 <Trash2 className="size-4" />{tr("Remove banner")}
@@ -218,5 +221,19 @@ export function ProfileMenu({ wallet, hasFeatured = false, name, hasBanner = fal
         </>
       )}
     </div>
+  );
+}
+
+/** Son propre profil : bouton « Modifier le profil » (bannière, photo, noms), à la place de Suivre */
+export function EditProfileButton({ wallet, banner }: { wallet: string; banner: string | null }) {
+  const { tr } = useT();
+  const mine = useIsMine(wallet);
+  const [open, setOpen] = useState(false);
+  if (!mine) return null;
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className="flex h-10 items-center justify-center rounded-full border border-border px-5 text-[14px] font-bold text-foreground transition-colors hover:bg-muted">{tr("Edit profile")}</button>
+      <ProfileEditSheet wallet={wallet} banner={banner} open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }
