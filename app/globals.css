@@ -1011,3 +1011,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 /* Défilement fluide : les animations en boucle s'arrêtent hors de l'écran et pendant le défilement */
 .oma.oma-off * { animation-play-state: paused !important; }
 html[data-scrolling] :is(.logo-bounce, .logo-ring, .oma *, .wtip-glint, .tok-fold-liq-fill) { animation-play-state: paused !important; }
+
+/* Messagerie : motif Omero en fond (traits pris dans un masque, couleur du texte très atténuée) */
+.chat-doodles {
+  background-color: color-mix(in oklab, var(--foreground) 9%, transparent);
+  -webkit-mask: url("/chat-pattern.png") 0 0 / 320px 320px repeat;
+  mask: url("/chat-pattern.png") 0 0 / 320px 320px repeat;
+}

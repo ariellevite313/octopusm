@@ -62,7 +62,9 @@ export function Conversation({ wallet }: { wallet: string }) {
 
   const name = peer?.name ?? shortAddress(wallet);
   return (
-    <div className="flex min-h-[calc(100dvh-10rem)] flex-col">
+    <div className="relative isolate flex min-h-[calc(100dvh-10rem)] flex-col">
+      {/* Fond à motifs : Omero et petits dessins d'OM, en traits discrets (suit le thème clair / sombre) */}
+      <div aria-hidden className="chat-doodles pointer-events-none absolute inset-y-0 -inset-x-4 -z-10" />
       <div className="sticky top-0 z-10 -mx-4 flex items-center gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur">
         <Link href="/messages" aria-label={tr("Back")} className="flex size-10 items-center justify-center rounded-full hover:bg-muted"><ArrowLeft className="size-5" /></Link>
         <Link href={`/profile/${encodeURIComponent(wallet)}`} className="flex min-w-0 items-center gap-3">
