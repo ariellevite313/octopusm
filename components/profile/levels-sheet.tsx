@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { Lock, X } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
+import { ViewStatsButton, type ProfileStats } from "@/components/profile/profile-actions";
 import { Mirage } from "@/components/shared/mirage";
 import { FRAMES, canUseFrame, levelIndex, type FrameId } from "@/lib/profile-cosmetics";
 import { LevelMap } from "@/components/profile/level-map";
@@ -185,7 +186,7 @@ export function LevelsPanel({ wallet, avatar }: { wallet: string; avatar: string
   );
 }
 
-export function LevelsButton({ wallet, avatar }: { wallet: string; avatar: string | null }) {
+export function LevelsButton({ wallet, avatar, stats }: { wallet: string; avatar: string | null; stats?: ProfileStats }) {
   const { tr } = useT();
   const [open, setOpen] = useState(false);
   return (
@@ -201,6 +202,7 @@ export function LevelsButton({ wallet, avatar }: { wallet: string; avatar: strin
               <button onClick={() => setOpen(false)} aria-label={tr("Close")} className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
             </div>
 
+            {stats && <ViewStatsButton stats={stats} variant="row" />}
             <LevelsPanel wallet={wallet} avatar={avatar} />
           </div>
         </div>,

@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 export interface PublicProfileWallet {
   address: string;
   display_name: string | null;
+  username: string | null;
   avatar_src: string | null;
   twitter_handle: string | null;
   created_at: string | null;
@@ -154,7 +155,7 @@ async function _getPublicProfile(walletAddress: string): Promise<PublicProfileDa
     // Wallet info
     admin
       .from("wallets")
-      .select("address, display_name, avatar_src, twitter_handle, created_at")
+      .select("address, display_name, username, avatar_src, twitter_handle, created_at")
       .eq("address", walletAddress)
       .maybeSingle(),
 
@@ -235,6 +236,7 @@ async function _getPublicProfile(walletAddress: string): Promise<PublicProfileDa
     ? {
         address:        walletRes.data.address,
         display_name:   walletRes.data.display_name ?? null,
+        username:       walletRes.data.username ?? null,
         avatar_src:     walletRes.data.avatar_src ?? null,
         twitter_handle: walletRes.data.twitter_handle ?? null,
         created_at:     walletRes.data.created_at ?? null,

@@ -2,17 +2,31 @@
  * Envoi d'un token SPL depuis le wallet connecté (navigateur) : crée le compte du destinataire si besoin,
  * puis transfère. Signé par le wallet de la personne, OM ne touche jamais aux fonds. Renvoie la signature.
  */
-import { getProviderByType } from "@/lib/wallet/adapters";
+import { getProviderByType, type WalletType } from "@/lib/wallet/adapters";
 
-const RPC = process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
+// Passe par le proxy du site : le RPC public refuse souvent les appels du navigateur (403, CORS)
+function rpcUrl() {
+  if (typeof window !== "undefined") return `${window.location.origin}/api/solana/rpc`;
+  return process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
+}
+
+// Le type de wallet de la session peut se perdre : on essaie alors les wallets Solana injectés
+function findProvider(walletType: string) {
+  const first = getProviderByType(walletType as WalletType);
+  if (first) return first;
+  for (const t of ["phantom", "solflare", "backpack", "trustwallet"] as WalletType[]) {
+    const p = getProviderByType(t);
+    if (p) return p;
+  }
+  return null;
+}
 
 export async function sendSplToken({ walletType, from, to, mint, amount }: { walletType: string; from: string; to: string; mint: string; amount: number }): Promise<string> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const provider = getProviderByType(walletType as any);
+  const provider = findProvider(walletType);
   if (!provider) throw new Error("Wallet not found. Please disconnect and reconnect your wallet, then try again.");
   const web3 = await import("@solana/web3.js");
   const spl = await import("@solana/spl-token");
-  const conn = new web3.Connection(RPC, "confirmed");
+  const conn = new web3.Connection(rpcUrl(), "confirmed");
   const me = new web3.PublicKey(from), dest = new web3.PublicKey(to), m = new web3.PublicKey(mint);
   const acc = await conn.getAccountInfo(m);
   if (!acc) throw new Error("Unknown token");

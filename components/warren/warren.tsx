@@ -72,7 +72,11 @@ export function WarrenTipSheet({ to, name, postId, initial, onClose }: { to: str
       setTimeout(onClose, 2600);
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
-      toast.error(/reject|cancel|denied/i.test(m) ? tr("Cancelled") : tr("Tip failed, try again"));
+      console.error("[warren-tip]", e);
+      toast.error(/reject|cancel|denied/i.test(m) ? tr("Cancelled")
+        : /insufficient|0x1\b|lamports/i.test(m) ? tr("Not enough SOL for network fees")
+        : /wallet not found|reconnect/i.test(m) ? tr("Reconnect your wallet, then try again")
+        : tr("Tip failed, try again"));
     } finally { setBusy(false); }
   }
 
@@ -200,7 +204,7 @@ export function WarrenCard({ wallet, reveal = false }: { wallet: string; reveal?
 }
 
 /** Petit bouton « Warren » (logo et quantité) sur le profil : la carte Warren s'ouvre dans une fenêtre. */
-export function WarrenCardButton({ wallet }: { wallet: string }) {
+export function WarrenCardButton({ wallet, size = "sm" }: { wallet: string; size?: "sm" | "lg" }) {
   const { tr } = useT();
   const { h } = useWarrenHolding(wallet);
   const [open, setOpen] = useState(false);
@@ -208,8 +212,10 @@ export function WarrenCardButton({ wallet }: { wallet: string }) {
   if (!isSol(wallet)) return null;
   return (
     <>
-      <button onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 rounded-full bg-muted py-1 pl-1 pr-3 text-[13px] font-bold text-foreground">
-        <WarrenLogo size={22} /><span className="num">{h ? fmtW(h.amount) : "0"}</span>
+      <button onClick={() => setOpen(true)} aria-label="$WARREN" className={size === "lg"
+        ? "inline-flex h-11 items-center gap-2 rounded-full border border-border pl-1.5 pr-4 text-[14px] font-bold text-foreground transition-colors hover:bg-muted"
+        : "inline-flex items-center gap-1.5 rounded-full bg-muted py-1 pl-1 pr-3 text-[13px] font-bold text-foreground"}>
+        <WarrenLogo size={size === "lg" ? 30 : 22} /><span className="num">{h ? fmtW(h.amount) : "0"}</span>
       </button>
       {open && createPortal(
         <div role="dialog" aria-modal="true" aria-label={tr("Warren card")} onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}

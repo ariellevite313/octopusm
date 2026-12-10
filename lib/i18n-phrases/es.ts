@@ -3325,5 +3325,7 @@ const p: Record<string, string> = {
   "Only 21,000,000 $WARREN will ever exist.": "Solo existirán 21.000.000 $WARREN.",
   "No $WARREN yet. Only 21,000,000 will ever exist.": "Aún no tienes $WARREN. Solo existirán 21.000.000.",
   "Get $WARREN": "Conseguir $WARREN",
+  "Not enough SOL for network fees": "No hay suficiente SOL para las comisiones de red",
+  "Reconnect your wallet, then try again": "Vuelve a conectar tu wallet y reintenta",
 };
 export default p;

@@ -2,6 +2,7 @@
 
 /** Profil : bouton « View stats » (feuille des chiffres et des gains) et bouton « Message » (messagerie privée). */
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { BarChart3, X } from "lucide-react";
 import { fmt } from "@/lib/format";
@@ -14,7 +15,7 @@ export type ProfileStats = {
   earnedUsd: number; predictionUsd: number; launchpadUsd: number; marketFeesUsd: number; openCount: number; openStakeUsd: number;
 };
 
-export function ViewStatsButton({ stats }: { stats: ProfileStats }) {
+export function ViewStatsButton({ stats, variant = "pill" }: { stats: ProfileStats; variant?: "pill" | "row" }) {
   const { tr } = useT();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -31,11 +32,13 @@ export function ViewStatsButton({ stats }: { stats: ProfileStats }) {
   );
   return (
     <>
-      <button onClick={() => setOpen(true)} className="flex h-11 items-center gap-2 rounded-full border border-border px-4 text-[14px] font-bold text-foreground transition-colors hover:bg-muted">
+      <button onClick={() => setOpen(true)} className={variant === "row"
+        ? "mb-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-muted text-[15px] font-bold text-foreground transition-colors hover:bg-muted/70"
+        : "flex h-11 items-center gap-2 rounded-full border border-border px-4 text-[14px] font-bold text-foreground transition-colors hover:bg-muted"}>
         <BarChart3 className="size-4" />{tr("View stats")}
       </button>
-      {open && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 sm:items-center" onClick={() => setOpen(false)}>
+      {open && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/60 sm:items-center" onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-t-[28px] border border-border bg-card p-5 pb-8 sm:rounded-[28px]">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-[20px] font-extrabold">{tr("Stats")}</h2>
@@ -57,7 +60,8 @@ export function ViewStatsButton({ stats }: { stats: ProfileStats }) {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
