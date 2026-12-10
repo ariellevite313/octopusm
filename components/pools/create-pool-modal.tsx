@@ -133,7 +133,7 @@ export function CreatePoolModal({ onClose, onCreated, initial }: Props) {
     setClosesAt(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`);
   }
   const [category,       setCategory]       = useState<Category>((initial?.category as Category) ?? "mentions");
-  const [betToken,       setBetToken]       = useState<"usdc" | "clawdtrust">(initial?.betToken ?? "usdc");
+  const [betToken,       setBetToken]       = useState<"usdc" | "clawdtrust">("usdc");
   const [feeToken,       setFeeToken]       = useState<"usdc" | "clawdtrust">("usdc");
   const [step,           setStep]           = useState<CreateStep>("idle");
   const [errorMsg,       setErrorMsg]       = useState<string | null>(null);
@@ -409,7 +409,7 @@ export function CreatePoolModal({ onClose, onCreated, initial }: Props) {
               {tr("Prediction token")}
             </label>
             <div className="flex gap-2">
-              {((walletType === "metamask" ? ["usdc"] : ["usdc", "clawdtrust"]) as ("usdc" | "clawdtrust")[]).map(token => (
+              {(["usdc"] as ("usdc" | "clawdtrust")[]).map(token => (
                 <button
                   key={token}
                   type="button"
@@ -436,7 +436,7 @@ export function CreatePoolModal({ onClose, onCreated, initial }: Props) {
               {tr("Pay creation fee with")}
             </label>
             <div className="flex gap-2">
-              {((walletType === "metamask" ? ["usdc"] : ["usdc", "clawdtrust"]) as ("usdc" | "clawdtrust")[]).map(token => (
+              {(["usdc"] as ("usdc" | "clawdtrust")[]).map(token => (
                 <button
                   key={token}
                   type="button"

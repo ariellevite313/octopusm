@@ -536,14 +536,8 @@ export function PredictionDetail({
                   </div>
                 ) : <>
                 <div className="mb-4 flex items-center justify-between">
-                  <div className="flex gap-1 rounded-full bg-muted p-1">
-                    {((walletType === "metamask" ? ["usdc"] : ["usdc", "clawdtrust"]) as BetToken[]).map((t) => (
-                      <button key={t} type="button" onClick={() => { setToken(t); setRawAmount(""); }}
-                        className={`rounded-full px-3.5 py-1.5 text-[13px] font-bold transition-colors ${token === t ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-                        {t === "usdc" ? "USDC" : "ClawdTrust"}
-                      </button>
-                    ))}
-                  </div>
+                  {/* Prédictions en USDC uniquement */}
+                  <span className="rounded-full bg-muted px-3.5 py-1.5 text-[13px] font-bold text-foreground">USDC</span>
                   <button type="button" onClick={() => setBetOpen(false)} aria-label={tr("Close")}
                     className="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground">
                     <X className="size-4" />

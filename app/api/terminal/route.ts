@@ -8,6 +8,7 @@ import { stocksList } from "@/lib/terminal-stocks";
 import { NextResponse } from "next/server";
 import { arcList, dsolList, pairList, solToken, OMERO_SOON, CHAINS, isSkipped, mergeLists, searchAll, terminalList, type TerminalChain, type TerminalToken } from "@/lib/terminal";
 import { jupVerified } from "@/lib/bags";
+import { WARREN_MINT } from "@/lib/warren";
 import { cryptoFromCoinGecko } from "@/lib/terminal-crypto";
 import { arcMarket, dexList, dexSearch, enrichDex } from "@/lib/dexscreener";
 import { isMajorEvm, isMajorSolana } from "@/lib/swap/majors";
@@ -17,16 +18,15 @@ import { attachTrack } from "@/lib/wallet-track";
 export const dynamic = "force-dynamic";
 const READY = CHAINS.filter((c) => c.ready).map((c) => c.id);
 
-/** Tête des listes Solana (Tendances, Crypto, Volume) : ClawdTrust, SOL, puis PEPE et DOGE (cache 60 s).
+/** Tête des listes Solana (Tendances, Crypto, Volume) : $WARREN, SOL, puis PEPE et DOGE (cache 60 s).
  *  Omero, pas encore lancé, est ajouté en 3e position après les filtres. */
 let pinnedCache: { at: number; v: TerminalToken[] } | null = null;
 async function pinnedPairs(): Promise<TerminalToken[]> {
   if (pinnedCache && Date.now() - pinnedCache.at < 60_000) return pinnedCache.v;
   const out: TerminalToken[] = [];
-  const clt = PAIR_QUOTES.clt.mint;
-  const c = (await dexSearch(clt, ["solana"]).catch(() => [] as TerminalToken[])).find((x) => x.mint === clt);
-  out.push(c ? { ...c, verified: true, logo: PAIR_QUOTES.clt.logo }
-    : { mint: clt, symbol: "CLT", name: "ClawdTrust", logo: PAIR_QUOTES.clt.logo, price: null, change24h: null, volume24h: null, mcap: null, liquidity: null, pool: "", createdAt: null, chain: "solana", verified: true });
+  const w = (await dexSearch(WARREN_MINT, ["solana"]).catch(() => [] as TerminalToken[])).find((x) => x.mint === WARREN_MINT);
+  out.push(w ? { ...w, verified: true, logo: "/warren.png" }
+    : { mint: WARREN_MINT, symbol: "WARREN", name: "Warren", logo: "/warren.png", price: null, change24h: null, volume24h: null, mcap: null, liquidity: null, pool: "", createdAt: null, chain: "solana", verified: true });
   const sol = await solToken().catch(() => null);
   if (sol) out.push(sol);
   for (const k of ["pepe", "doge"] as const) {
