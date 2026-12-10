@@ -9,8 +9,7 @@ import { SearchButton } from "@/components/social/search-overlay";
 import Link from "next/link";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { usePathname } from "next/navigation";
-import { Copy, X, User as UserIcon } from "lucide-react";
-import { toast } from "sonner";
+import { X, User as UserIcon } from "lucide-react";
 import { WalletButton } from "./wallet-button";
 import { MenuFooter, MenuSettingsPanel } from "@/components/layout/menu-settings";
 import { useAuth } from "@/providers/auth-provider";
@@ -192,19 +191,12 @@ export function Header() {
             {/* Wallet — only reachable from this menu on mobile */}
             <div className="px-3 pt-3">
               {isAuthenticated && walletAddress ? (
-                // Une seule ligne : « Mon wallet » ouvre le wallet ; à droite l'adresse courte, copiable (le nom et la photo sont déjà au-dessus)
-                <div className="flex w-full items-center gap-2 rounded-2xl bg-muted pl-4 pr-2">
-                  <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent("open-wallet-profile")); }} className="flex flex-1 items-center gap-2.5 py-3.5 text-left">
-                    <span className="size-2 rounded-full bg-up" />
-                    <span className="text-[15px] font-semibold text-foreground">{tr("My wallet")}</span>
-                    <span className="ml-auto font-mono text-[13px] text-muted-foreground">{walletAddress.slice(0, 4)}…{walletAddress.slice(-4)}</span>
-                  </button>
-                  <button type="button" aria-label={tr("Copy address")}
-                    onClick={() => { void navigator.clipboard?.writeText(walletAddress).then(() => toast.success(tr("Address copied")), () => {}); }}
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground">
-                    <Copy className="size-4" />
-                  </button>
-                </div>
+                // « Mon wallet » seul : la photo, le nom et l'adresse sont déjà ailleurs
+                <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent("open-wallet-profile")); }}
+                  className="flex w-full items-center gap-2.5 rounded-2xl bg-muted px-4 py-3.5 text-left transition-colors hover:bg-muted/70">
+                  <span className="size-2 rounded-full bg-up" />
+                  <span className="text-[15px] font-semibold text-foreground">{tr("My wallet")}</span>
+                </button>
               ) : (
                 <button
                   type="button"
