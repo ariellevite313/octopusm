@@ -12,6 +12,7 @@ import { TREASURY_ADDRESS, USDC_MINT, CLT_MINT } from "@/lib/market/betting";
 import { POOL_CREATION_FEE_USDC, POOL_CREATION_FEE_CLT } from "@/lib/market/pool-fee";
 import { createPoolMarket } from "@/lib/market/create-pool";
 import { sniffImage, moderateImage } from "@/lib/moderation";
+import { imageComplete, INCOMPLETE_IMAGE } from "@/lib/image-check";
 import { fetchImage, ImageUrlError } from "@/lib/mcp/fetch-image";
 import { rateHit } from "@/lib/rate-limit";
 import { createUnderMandate } from "@/lib/mcp/mandate";
@@ -117,6 +118,7 @@ async function storeImage(wallet: string, link: string | undefined, b64: string 
   if (buf.length === 0 || buf.length > 2 * 1024 * 1024) throw new PoolError("Each image must be 1 byte to 2 MB");
   const mime = sniffImage(buf);
   if (!mime) throw new PoolError("Images must be PNG, JPEG, WebP or GIF");
+  if (!(await imageComplete(buf))) throw new PoolError(INCOMPLETE_IMAGE);
   if ((await moderateImage(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, mime)) === "blocked") throw new PoolError("This image is not allowed");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any;

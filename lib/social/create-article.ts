@@ -6,6 +6,7 @@ import { moderateImage, moderateText, sniffImage } from "@/lib/moderation";
 import { rateHit } from "@/lib/rate-limit";
 import { MAX_IMAGE_BYTES } from "@/lib/social/posts";
 import { ARTICLES_PER_DAY, articlePlainText, makeExcerpt, readMinutes, validateArticle } from "@/lib/social/article";
+import { imageComplete, INCOMPLETE_IMAGE } from "@/lib/image-check";
 
 export type Res = { status: number; data: Record<string, unknown> };
 
@@ -15,6 +16,7 @@ export async function uploadArticleImage(wallet: string, bytes: ArrayBuffer): Pr
   if (bytes.byteLength > MAX_IMAGE_BYTES) return { status: 400, data: { error: "Image too large (max 5 MB)" } };
   const real = sniffImage(new Uint8Array(bytes));
   if (!real) return { status: 400, data: { error: "This file is not a valid image (JPG, PNG, WEBP, GIF)" } };
+  if (!(await imageComplete(bytes))) return { status: 400, data: { error: INCOMPLETE_IMAGE } };
   if ((await moderateImage(bytes, real)) === "blocked") return { status: 400, data: { error: "This image goes against our rules" } };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any;

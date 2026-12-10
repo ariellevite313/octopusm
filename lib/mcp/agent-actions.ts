@@ -15,6 +15,7 @@ import { POST as repostRoute } from "@/app/api/posts/[id]/repost/route";
 import { createAdminClient } from "@/lib/supabase/server";
 import { runAsAgent } from "@/lib/social/session";
 import { sniffImage, moderateImage } from "@/lib/moderation";
+import { imageComplete, INCOMPLETE_IMAGE } from "@/lib/image-check";
 import { fetchImage, ImageUrlError } from "@/lib/mcp/fetch-image";
 import { setProgram, getProgram, endProgram, MandateError } from "@/lib/mcp/mandate";
 import { poolFeePrepare, poolFeeSubmit, createPoolAction, requestPoolMarket, PoolError } from "@/lib/mcp/pool-create";
@@ -64,6 +65,7 @@ async function uploadAgentImage(wallet: string, p: P, key: "avatar" | "banner"):
   if (buf.length === 0 || buf.length > max) throw new ActionError(`${key} must be 1 byte to ${max / 1024 / 1024} MB`);
   const mime = sniffImage(buf);
   if (!mime) throw new ActionError(`${key} must be a PNG, JPEG, WebP or GIF image`);
+  if (!(await imageComplete(buf))) throw new ActionError(INCOMPLETE_IMAGE);
   if ((await moderateImage(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, mime)) === "blocked") throw new ActionError("This image is not allowed");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any;

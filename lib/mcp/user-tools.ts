@@ -56,7 +56,7 @@ const SCHEMAS: Record<string, McpTool["inputSchema"]> = {
     category: { type: "string", description: "Category slug (sports, politics, crypto, tech, economy, elections, ...). Default mentions" },
     options: { type: "array", minItems: 2, maxItems: 8, items: { type: "object", properties: { label: { type: "string", maxLength: 80 }, image_url: { type: "string", description: "Public https link to the option image" }, image_base64: { type: "string", description: "Or the option image in base64 (max 2 MB)" } }, required: ["label"] } },
     cover_image_url: { type: "string", description: "Public https link to the market cover image" },
-    cover_image_base64: { type: "string", description: "Or the cover image in base64 (max 2 MB)" },
+    cover_image_base64: { type: "string", description: "Or the cover image in base64 (max 2 MB). Must be the complete file" },
     betting_closes_at: { type: "string", description: "ISO date, at least 1 hour from now" },
     bet_token: { type: "string", enum: ["usdc", "clawdtrust"] },
     match_key: { type: "string", description: "Football: key of a match from list_upcoming_matches. Title, options (home / draw / away), competition logo and team crests are filled automatically; then title, options and betting_closes_at are not needed" },
@@ -101,7 +101,7 @@ export const USER_TOOLS: McpTool[] = [
   },
   {
     name: "create_post",
-    description: "Publish a post on the OMdotfun feed as the connected user: text up to 2000 characters and up to 2 images (JPG/PNG/WEBP/GIF, 5 MB max, base64). Mention $TICKER of a platform token to attach its chart, #tag for hashtags, @username to mention someone. Images can be given as base64 (images) or as public https links (image_urls). Set quote_of to a post uuid to quote that post.",
+    description: "Publish a post on the OMdotfun feed as the connected user: text up to 2000 characters and up to 2 images (JPG/PNG/WEBP/GIF, 5 MB max, base64). Mention $TICKER of a platform token to attach its chart, #tag for hashtags, @username to mention someone. Images can be given as public https links (image_urls, preferred) or as base64 (images). Base64 must be the complete file: a cut or partial image is refused. Set quote_of to a post uuid to quote that post.",
     readOnly: false,
     inputSchema: S({
       body: { type: "string", maxLength: 2000 },
@@ -143,7 +143,7 @@ export const USER_TOOLS: McpTool[] = [
       title: { type: "string", minLength: 3, maxLength: 120 },
       body: { type: "string", minLength: 50, maxLength: 20000, description: "Markdown" },
       cover_url: { type: "string", description: "Public https link to the cover image (optional)" },
-      cover_base64: { type: "string", description: "Or the cover image in base64 (max 5 MB)" },
+      cover_base64: { type: "string", description: "Or the cover image in base64 (max 5 MB). Must be the complete file; prefer cover_url when you have a link" },
     }, ["title", "body"]),
     run: async (a, ctx) => {
       if (!ctx.user) throw new ToolError("Not connected");

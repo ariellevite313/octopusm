@@ -2,14 +2,20 @@
 
 /** Carte d'un article dans le fil : couverture, titre, début du texte. Un clic ouvre l'article complet. */
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { BookOpen } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import type { FeedPost } from "@/lib/social/posts";
 
 export function ArticleCover({ src, className = "" }: { src: string | null; className?: string }) {
-  return src ? (
+  // Image cassée (fichier incomplet) : on montre la couverture par défaut
+  const [broken, setBroken] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
+  // L'erreur peut arriver avant que React soit prêt : on revérifie au montage
+  useEffect(() => { const i = ref.current; if (i && i.complete && i.naturalWidth === 0) setBroken(true); }, [src]);
+  return src && !broken ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className={`w-full bg-muted object-cover ${className}`} />
+    <img ref={ref} src={src} alt="" onError={() => setBroken(true)} className={`w-full bg-muted object-cover ${className}`} />
   ) : (
     <div className={`flex w-full items-center justify-center bg-[radial-gradient(120%_140%_at_85%_30%,#3b2a12_0%,#15110c_45%,#08070b_100%)] ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}

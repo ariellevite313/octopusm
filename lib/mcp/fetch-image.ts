@@ -8,6 +8,7 @@ import { lookup as lookupCb, type LookupAddress } from "node:dns";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 import { sniffImage } from "@/lib/moderation";
+import { imageComplete } from "@/lib/image-check";
 
 export class ImageUrlError extends Error {}
 
@@ -134,5 +135,6 @@ export async function fetchImage(url: string, maxBytes: number): Promise<{ buf: 
   const buf = res.body;
   const mime = sniffImage(buf);
   if (!mime) throw new ImageUrlError("the link is not a PNG, JPEG, WebP or GIF image");
+  if (!(await imageComplete(buf))) throw new ImageUrlError("the image at this link is incomplete or damaged");
   return { buf, mime };
 }

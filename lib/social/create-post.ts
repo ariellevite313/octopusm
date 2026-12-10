@@ -5,6 +5,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { notify } from "@/lib/social/notify";
 import { moderateImage, moderateText, sniffImage } from "@/lib/moderation";
+import { imageComplete, INCOMPLETE_IMAGE } from "@/lib/image-check";
 import { extractMarketRef, extractMentions, extractTags } from "@/lib/social/rich";
 import { enrichPosts, POST_COLUMNS, MAX_BODY, MAX_IMAGES, MAX_IMAGE_BYTES, IMAGE_TYPES, TICKER_RE, GIPHY_RE } from "@/lib/social/posts";
 
@@ -111,6 +112,7 @@ export async function createPost(wallet: string, bodyIn: string, files: PostFile
     const bytes = await f.bytes();
     const real = sniffImage(new Uint8Array(bytes));
     if (!real) return err(400, "This file is not a valid image (JPG, PNG, WEBP, GIF)");
+    if (!(await imageComplete(bytes))) return err(400, INCOMPLETE_IMAGE);
     const verdict = await moderateImage(bytes, real);
     if (verdict === "blocked") return err(400, "This image goes against our rules");
     if (verdict !== "ok") allChecked = false;
