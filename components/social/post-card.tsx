@@ -374,7 +374,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
             onPosted={(p) => { setPost((x) => ({ ...x, repost_count: x.repost_count + 1 })); window.dispatchEvent(new CustomEvent("feed-post-created", { detail: p })); toast.success(tr("Posted to the feed")); }}
           />
         )}
-        <ShareSheet open={sharing} onClose={() => setSharing(false)} images={[`/post/${post.id}/opengraph-image`]} url={`/article/${post.id}`}
+        <ShareSheet open={sharing} onClose={() => setSharing(false)} images={[`/api/og/post/${post.id}`]} portrait withRef fileName="omdot-post.png" url={`/article/${post.id}`}
           text={post.article?.title ?? post.body.slice(0, 120)} perks={POST_PERKS} feed={false} />
       </div>
     );
@@ -518,7 +518,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
       <ShareSheet
         open={sharing}
         onClose={() => setSharing(false)}
-        images={[`/post/${post.id}/opengraph-image`]}
+        images={[`/api/og/post/${post.id}`]} portrait withRef fileName="omdot-post.png"
         url={post.article ? `/article/${post.id}` : `/post/${post.id}`}
         text={(post.body || "").replace(/\s+/g, " ").trim().slice(0, 120) || tr("Post on OMdotfun")}
         perks={POST_PERKS}

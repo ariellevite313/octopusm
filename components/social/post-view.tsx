@@ -54,7 +54,7 @@ export function PostView({ id }: { id: string }) {
           <PostCard post={post} detail onRemoved={() => setState("missing")} />
           <ThreadReplies post={post} onCount={() => {}} onActivity={() => setActivity(true)} />
           {activity && <SupportersSheet postId={post.id} initialTab="likes" onClose={() => setActivity(false)} />}
-          <ShareSheet open={sharing} onClose={() => setSharing(false)} images={[`/post/${post.id}/opengraph-image`]} url={`/post/${post.id}`}
+          <ShareSheet open={sharing} onClose={() => setSharing(false)} images={[`/api/og/post/${post.id}`]} portrait withRef fileName="omdot-post.png" url={`/post/${post.id}`}
             text={(post.body || "").replace(/\s+/g, " ").trim().slice(0, 120) || tr("Post on OMdotfun")} perks={POST_PERKS} feed={false} />
         </>
       )}

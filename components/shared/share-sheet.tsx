@@ -62,7 +62,7 @@ const FbIcon = () => (
 );
 
 export function ShareSheet({
-  open, onClose, images, text, perks = MARKET_PERKS, url, feed = true, portrait = false, fileName = "omdot-share.png",
+  open, onClose, images, text, perks = MARKET_PERKS, url, feed = true, portrait = false, fileName = "omdot-share.png", withRef = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -77,6 +77,8 @@ export function ShareSheet({
   feed?: boolean;
   /** Cartes verticales (carte de gains 1080×1240) au lieu des aperçus 1200×630. */
   portrait?: boolean;
+  /** Ajoute ?ref=CODE de la personne qui partage aux images (carte avec son code de parrainage). */
+  withRef?: boolean;
   /** Nom du fichier image enregistré ou partagé. */
   fileName?: string;
 }) {
@@ -89,6 +91,7 @@ export function ShareSheet({
   // Aperçu du lien : l'image de la page, ou l'animation d'OMdotfun (lien omdot.fun/a/…)
   const [anim, setAnim] = useState(false);
   const { isAuthenticated } = useAuth();
+  const imgs = withRef && refCode ? images.map((u) => `${u}${u.includes("?") ? "&" : "?"}ref=${encodeURIComponent(refCode)}`) : images;
 
   useEffect(() => {
     if (!open) return;
@@ -133,7 +136,7 @@ export function ShareSheet({
   const shareDiscord = () => navigator.clipboard.writeText(`${text} ${link}`).then(() => toast.success(tr("Link copied — paste it in Discord")));
   const shareWa = () => window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`, "_blank", "noopener,noreferrer");
   const shareFb = () => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, "_blank", "noopener,noreferrer");
-  const imageBlob = () => fetch(abs(images[idx] ?? images[0])).then(r => { if (!r.ok) throw new Error("img"); return r.blob(); });
+  const imageBlob = () => fetch(abs(imgs[idx] ?? imgs[0])).then(r => { if (!r.ok) throw new Error("img"); return r.blob(); });
   const saveBlob = (b: Blob) => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b); a.download = fileName;
@@ -157,7 +160,7 @@ export function ShareSheet({
 
   async function copyImage() {
     setBusy(true);
-    const src = abs(images[idx] ?? images[0]);
+    const src = abs(imgs[idx] ?? imgs[0]);
     const getBlob = fetch(src).then(r => { if (!r.ok) throw new Error("img"); return r.blob(); });
     try {
       // Le Promise directement dans ClipboardItem : requis par Safari / iPhone
@@ -189,11 +192,11 @@ export function ShareSheet({
         </button>
 
         {/* ── Carrousel de cartes ─────────────────────────────────────── */}
-        <div className={`${images.length ? "" : "hidden"} ${portrait ? "bg-[linear-gradient(180deg,rgba(0,0,0,0.06),rgba(0,0,0,0.01))]" : "bg-[linear-gradient(180deg,rgba(255,122,26,0.12),rgba(255,122,26,0.03))]"} py-5`}>
+        <div className={`${imgs.length ? "" : "hidden"} ${portrait ? "bg-[linear-gradient(180deg,rgba(0,0,0,0.06),rgba(0,0,0,0.01))]" : "bg-[linear-gradient(180deg,rgba(255,122,26,0.12),rgba(255,122,26,0.03))]"} py-5`}>
           <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none]"
             onScroll={(e) => { const el = e.currentTarget; setIdx(Math.round(el.scrollLeft / (el.clientWidth * 0.9))); }}>
-            {images.map((src) => (
-              <div key={src} className={`relative ${portrait ? "mx-auto aspect-[1080/1240] w-[68%] max-w-[320px] rounded-[22px] bg-[#0b0b0f] shadow-[0_18px_44px_-18px_rgba(0,0,0,0.6)]" : `aspect-[1200/630] ${images.length > 1 ? "w-[90%]" : "w-full"} rounded-2xl bg-white shadow-[0_14px_40px_-16px_rgba(255,122,26,0.6)] ring-1 ring-black/5`} shrink-0 snap-center overflow-hidden`}>
+            {imgs.map((src) => (
+              <div key={src} className={`relative ${portrait ? "mx-auto aspect-[1080/1240] w-[68%] max-w-[320px] rounded-[22px] bg-[#0b0b0f] shadow-[0_18px_44px_-18px_rgba(0,0,0,0.6)]" : `aspect-[1200/630] ${imgs.length > 1 ? "w-[90%]" : "w-full"} rounded-2xl bg-white shadow-[0_14px_40px_-16px_rgba(255,122,26,0.6)] ring-1 ring-black/5`} shrink-0 snap-center overflow-hidden`}>
                 {!loaded[src] && <div className="absolute inset-0 flex items-center justify-center"><Mirage className="size-6 text-[#ff7a1a]" /></div>}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src} alt="" onLoad={() => setLoaded(l => ({ ...l, [src]: true }))} onError={() => setLoaded(l => ({ ...l, [src]: true }))}
@@ -201,9 +204,9 @@ export function ShareSheet({
               </div>
             ))}
           </div>
-          {images.length > 1 && (
+          {imgs.length > 1 && (
             <div className="mt-3 flex justify-center gap-2">
-              {images.map((s, i) => <span key={s} className={`size-2 rounded-full ${i === idx ? "bg-black" : "bg-black/20"}`} />)}
+              {imgs.map((s, i) => <span key={s} className={`size-2 rounded-full ${i === idx ? "bg-black" : "bg-black/20"}`} />)}
             </div>
           )}
         </div>
@@ -243,9 +246,9 @@ export function ShareSheet({
           <button onClick={shareWa} className={circle} aria-label="WhatsApp"><WaIcon /></button>
           <button onClick={shareFb} className={circle} aria-label="Facebook"><FbIcon /></button>
           <button onClick={shareDiscord} className={circle} aria-label="Discord"><DiscordIcon /></button>
-          {images.length > 0 && <button onClick={shareImage} disabled={busy} className={circle} aria-label={tr("Share image")} title={tr("Share image")}><Share className="size-6" /></button>}
-          {images.length > 0 && <button onClick={downloadImage} className={circle} aria-label={tr("Download image")} title={tr("Download image")}><Download className="size-6" /></button>}
-          {images.length > 0 && <button onClick={copyImage} disabled={busy} className={circle} aria-label={tr("Copy image")}>
+          {imgs.length > 0 && <button onClick={shareImage} disabled={busy} className={circle} aria-label={tr("Share image")} title={tr("Share image")}><Share className="size-6" /></button>}
+          {imgs.length > 0 && <button onClick={downloadImage} className={circle} aria-label={tr("Download image")} title={tr("Download image")}><Download className="size-6" /></button>}
+          {imgs.length > 0 && <button onClick={copyImage} disabled={busy} className={circle} aria-label={tr("Copy image")}>
             {busy ? <Mirage className="size-6" /> : <Copy className="size-6" />}
           </button>}
         </div>
