@@ -12,7 +12,7 @@ import { T } from "@/lib/i18n-mark";
 
 /**
  * Menu du bas, identique dans les deux sections (mêmes places) :
- *   1. Feed (accueil) · 2. accueil de la section · 3. classement · 4. autre section · 5. profil
+ *   1. Feed · 2. Terminal · 3. Leaderboard · 4. Marchés · 5. profil (ordre fixe)
  */
 type Section = "launchpad" | "predict";
 type Item = { label: string; href: string; icon: typeof BarChart2; active: (p: string) => boolean };
@@ -36,10 +36,10 @@ const TOKENS: Item = { label: T("Terminal"), href: "/terminal", icon: TerminalIc
 const MARKETS: Item = { label: T("Markets"), href: "/prediction", icon: BarChart2, active: (p) => p === "/prediction" };
 const FEED: Item = { label: T("Feed"), href: "/", icon: MessageSquare, active: (p) => p === "/" || p === "/feed" || p.startsWith("/post/") };
 
-const NAV: Record<Section, Item[]> = {
-  predict: [FEED, MARKETS, { label: T("Leaderboard"), href: "/leaderboard/predictions", icon: Trophy, active: (p) => p === "/leaderboard/predictions" }, TOKENS],
-  launchpad: [FEED, TOKENS, { label: T("Leaderboard"), href: "/leaderboard/launchpad", icon: Trophy, active: (p) => p === "/leaderboard/launchpad" }, MARKETS],
-};
+// Ordre fixe, quelle que soit la section : les boutons ne bougent plus quand on passe du Terminal aux marchés
+const BOARD: Item = { label: T("Leaderboard"), href: "/leaderboard", icon: Trophy, active: (p) => p.startsWith("/leaderboard") || p === "/squads" };
+const ORDER: Item[] = [FEED, TOKENS, BOARD, MARKETS];
+const NAV: Record<Section, Item[]> = { predict: ORDER, launchpad: ORDER };
 
 const KEY = "om_nav_section";
 
