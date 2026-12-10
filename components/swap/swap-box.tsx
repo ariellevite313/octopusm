@@ -10,16 +10,16 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
-import { SOL_MINT, USDC_MINT, USDT_MINT } from "@/lib/swap/core";
+import { SOL_MINT, USDC_MINT, USDT_MINT, WARREN_BASE_MINT } from "@/lib/swap/core";
 import { executeSwap, fromRaw, toRaw } from "@/lib/swap/client";
 import { SlideToBuy } from "@/components/nft/nft-ui";
 import { Mirage } from "@/components/shared/mirage";
 
 type Token = { mint: string; decimals: number; symbol: string; name: string; logo: string | null; price: number | null; om_id: string | null; fee_bps: number };
-type Balances = { token: string; sol: string; usdc: string; usdt?: string } | null;
+type Balances = { token: string; sol: string; usdc: string; usdt?: string; warren?: string } | null;
 type Quote = { inAmount: string; outAmount: string; minOut: string; feeBps: number; feeMint: string | null; priceImpactPct: number | null; route: string[]; refBps?: number; ref?: string | null };
 
-const BASES = { SOL: { mint: SOL_MINT, decimals: 9, logo: "/solana.png" }, USDC: { mint: USDC_MINT, decimals: 6, logo: "/usdc-coin.png" }, USDT: { mint: USDT_MINT, decimals: 6, logo: "/usdt-coin.png" } } as const;
+const BASES = { SOL: { mint: SOL_MINT, decimals: 9, logo: "/solana.png" }, USDC: { mint: USDC_MINT, decimals: 6, logo: "/usdc-coin.png" }, USDT: { mint: USDT_MINT, decimals: 6, logo: "/usdt-coin.png" }, WARREN: { mint: WARREN_BASE_MINT, decimals: 6, logo: "/warren.png" } } as const;
 type Base = keyof typeof BASES;
 const SLIPS = [50, 100, 300];
 const SOL_RESERVE = 10_000_000n; // 0,01 SOL gardé pour les frais réseau
@@ -44,6 +44,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
   const [balFailed, setBalFailed] = useState(false);
   const [side, setSide] = useState<"buy" | "sell">(initialSide);
   const [base, setBase] = useState<Base>("SOL");
+  useEffect(() => { if (BASES[base].mint === mint) setBase("SOL"); }, [base, mint]);
   const [amount, setAmount] = useState("");
   const [slip, setSlip] = useState(100);
   const [showSlip, setShowSlip] = useState(false);
@@ -104,7 +105,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
   const inDec = side === "buy" ? b.decimals : token?.decimals ?? 6;
   const outDec = side === "buy" ? token?.decimals ?? 6 : b.decimals;
   const raw = token ? toRaw(amount, inDec) : null;
-  const inBal: bigint | null = side === "buy" && base === "SOL" && solRaw != null ? solRaw : !bal ? null : side === "sell" ? BigInt(bal.token) : base === "SOL" ? BigInt(bal.sol) : base === "USDT" ? BigInt(bal.usdt ?? "0") : BigInt(bal.usdc);
+  const inBal: bigint | null = side === "buy" && base === "SOL" && solRaw != null ? solRaw : !bal ? null : side === "sell" ? BigInt(bal.token) : base === "SOL" ? BigInt(bal.sol) : base === "USDT" ? BigInt(bal.usdt ?? "0") : base === "WARREN" ? BigInt(bal.warren ?? "0") : BigInt(bal.usdc);
   const spendable = inBal == null ? null : side === "buy" && base === "SOL" ? (inBal > SOL_RESERVE ? inBal - SOL_RESERVE : 0n) : inBal;
   const tooMuch = raw != null && spendable != null && BigInt(raw) > spendable;
 
@@ -160,7 +161,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
   const outUi = quote ? fromRaw(quote.outAmount, outDec) : 0;
   const minUi = quote ? fromRaw(quote.minOut, outDec) : 0;
   const feeUi = quote && quote.feeBps > 0 ? fromRaw(quote.feeMint === inMint ? quote.inAmount : quote.outAmount, quote.feeMint === inMint ? inDec : outDec) * (quote.feeBps / 10_000) : 0;
-  const feeSym = quote?.feeMint === SOL_MINT ? "SOL" : quote?.feeMint === USDC_MINT ? "USDC" : quote?.feeMint === USDT_MINT ? "USDT" : "";
+  const feeSym = quote?.feeMint === SOL_MINT ? "SOL" : quote?.feeMint === USDC_MINT ? "USDC" : quote?.feeMint === USDT_MINT ? "USDT" : quote?.feeMint === WARREN_BASE_MINT ? "WARREN" : "";
   const inSym = side === "buy" ? base : token.symbol;
   const outSym = side === "buy" ? token.symbol : base;
   const impactHigh = (quote?.priceImpactPct ?? 0) > 5;
@@ -219,7 +220,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
         <div className="mt-2 flex items-center gap-2">
           <input value={amount} onChange={(e) => setAmount(e.target.value.replace(",", ".").replace(/[^\d.]/g, ""))} inputMode="decimal" placeholder="0"
             className="num min-w-0 flex-1 bg-transparent text-[28px] font-bold text-foreground outline-none placeholder:text-muted-foreground/50" />
-          {side === "buy" ? <BasePick base={base} setBase={setBase} /> : <span className="flex items-center gap-1.5 rounded-xl bg-background px-2.5 py-1.5 text-sm font-bold"><Logo src={token.logo} sym={token.symbol} />{token.symbol}</span>}
+          {side === "buy" ? <BasePick base={base} setBase={setBase} skip={mint} /> : <span className="flex items-center gap-1.5 rounded-xl bg-background px-2.5 py-1.5 text-sm font-bold"><Logo src={token.logo} sym={token.symbol} />{token.symbol}</span>}
         </div>
       </div>
 
@@ -230,7 +231,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
           <span className={`num min-w-0 flex-1 truncate text-[28px] font-bold ${quote ? "text-foreground" : "text-muted-foreground/50"}`}>
             {quoting ? <Mirage className="size-6 text-muted-foreground" /> : quote ? fmt(outUi) : "0"}
           </span>
-          {side === "sell" ? <BasePick base={base} setBase={setBase} /> : <span className="flex items-center gap-1.5 rounded-xl bg-background px-2.5 py-1.5 text-sm font-bold"><Logo src={token.logo} sym={token.symbol} />{token.symbol}</span>}
+          {side === "sell" ? <BasePick base={base} setBase={setBase} skip={mint} /> : <span className="flex items-center gap-1.5 rounded-xl bg-background px-2.5 py-1.5 text-sm font-bold"><Logo src={token.logo} sym={token.symbol} />{token.symbol}</span>}
         </div>
       </div>
 
@@ -263,10 +264,10 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
   );
 }
 
-const BASE_NAME: Record<Base, string> = { SOL: "Solana", USDC: "USD Coin", USDT: "Tether USD" };
+const BASE_NAME: Record<Base, string> = { SOL: "Solana", USDC: "USD Coin", USDT: "Tether USD", WARREN: "Warren Currency" };
 
 /** Choix de la crypto de paiement : un bouton, puis une petite fenêtre avec la liste (fermée par la croix ou en touchant ailleurs) */
-function BasePick({ base, setBase }: { base: Base; setBase: (b: Base) => void }) {
+function BasePick({ base, setBase, skip }: { base: Base; setBase: (b: Base) => void; skip?: string }) {
   const { tr } = useT();
   const [pos, setPos] = useState<{ x: number; top: number; up: boolean } | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -294,7 +295,7 @@ function BasePick({ base, setBase }: { base: Base; setBase: (b: Base) => void })
             <p className="text-[12px] font-semibold text-muted-foreground">{tr("Choose a crypto")}</p>
             <button type="button" onClick={() => setPos(null)} aria-label={tr("Close")} className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><X className="size-4" /></button>
           </div>
-          {(Object.keys(BASES) as Base[]).map((k) => (
+          {(Object.keys(BASES) as Base[]).filter((k) => BASES[k].mint !== skip).map((k) => (
             <button key={k} type="button" onClick={() => { setBase(k); setPos(null); }}
               className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left ${base === k ? "bg-muted" : "hover:bg-muted/60"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}

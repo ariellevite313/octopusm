@@ -25,7 +25,7 @@ describe("checkSwapInput", () => {
   });
   it.each([
     [{ inputMint: BONK, outputMint: BONK, amount: "1" }, /different/],
-    [{ inputMint: BONK, outputMint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB264", amount: "1" }, /SOL or USDC|Invalid token/],
+    [{ inputMint: BONK, outputMint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB264", amount: "1" }, /SOL, USDC|Invalid token/],
     [{ inputMint: SOL_MINT, outputMint: BONK, amount: "0" }, /amount/],
     [{ inputMint: SOL_MINT, outputMint: BONK, amount: "1.5" }, /amount/],
     [{ inputMint: SOL_MINT, outputMint: BONK, amount: "-3" }, /amount/],
