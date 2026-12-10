@@ -6,6 +6,8 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
+import { X } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
@@ -15,7 +17,7 @@ import { WARREN_MINT, WARREN_SUPPLY, WARREN_TIP_AMOUNTS } from "@/lib/warren";
 
 const isSol = (w: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w);
 const fmtW = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M` : n >= 10_000 ? `${(n / 1000).toFixed(n >= 100_000 ? 0 : 1)}K` : Math.floor(n).toLocaleString("en-US");
-const fmtUsd = (n: number) => `$${n >= 1 ? n.toFixed(2) : n.toFixed(4)}`;
+const fmtUsd = (n: number) => `$${n >= 1 || n === 0 ? n.toFixed(2) : n.toFixed(4)}`;
 
 /** Logo $WARREN (fixe) */
 export function WarrenLogo({ size = 20, className = "" }: { size?: number; className?: string }) {
@@ -163,10 +165,11 @@ export function WarrenCard({ wallet, reveal = false }: { wallet: string; reveal?
   }, [reload]);
   if (!isSol(wallet) || !h) return null;
   const pct = (h.amount / WARREN_SUPPLY) * 100;
+  const live = reveal && h.amount > 0; // pas de $WARREN : carte immobile, sans éclat
   return (
-    <div className={reveal ? "wcard-stage mt-3" : "mt-3"}>
-    <div className={`wc-card wc-warren wc-static !relative ${reveal ? "wcard-in" : ""}`}>
-      {reveal && <><span aria-hidden className="wcard-shine absolute" />{[0, 1, 2, 3, 4, 5].map((k) => <span key={k} aria-hidden className={`wcard-spark absolute wcard-spark${k}`} />)}</>}
+    <div className={reveal ? "wcard-stage" : "mt-3"}>
+    <div className={`wc-card wc-warren wc-static !relative ${live ? "wcard-in wcard-float" : ""} ${reveal && !live ? "wcard-empty" : ""}`}>
+      {live && <><span aria-hidden className="wcard-shine absolute" />{[0, 1, 2, 3, 4, 5].map((k) => <span key={k} aria-hidden className={`wcard-spark absolute wcard-spark${k}`} />)}</>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="wc-deco" src="/warren.png" alt="" style={{ right: -46, bottom: -54, width: 210, height: 210, opacity: .22, transform: "rotate(-12deg)" }} />
       <svg className="wc-deco" width="42" height="32" viewBox="0 0 42 32" style={{ left: 18, top: 96 }} aria-hidden>
@@ -209,11 +212,20 @@ export function WarrenCardButton({ wallet }: { wallet: string }) {
         <WarrenLogo size={22} /><span className="num">{h ? fmtW(h.amount) : "0"}</span>
       </button>
       {open && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-[2px] md:items-center" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <div role="dialog" aria-modal="true" aria-label={tr("Warren card")} className="w-full max-w-lg rounded-t-[28px] border-t border-border bg-card px-5 pb-8 pt-2 md:rounded-[28px] md:border">
-            <button onClick={() => setOpen(false)} aria-label={tr("Close")} className="mx-auto mb-1 flex h-6 w-full items-center justify-center"><span className="h-1.5 w-11 rounded-full bg-muted-foreground/30" /></button>
+        <div role="dialog" aria-modal="true" aria-label={tr("Warren card")} onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
+          className="wcard-modal fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/35 px-6 backdrop-blur-xl">
+          <div className="w-full max-w-[380px]" onClick={(e) => e.stopPropagation()}>
             <WarrenCard wallet={wallet} reveal />
+            {h && h.amount > 0 ? (
+              <p className="wcard-cap mt-7 text-center text-[15px] font-semibold text-white/85">{tr("Only 21,000,000 $WARREN will ever exist.")}</p>
+            ) : (
+              <div className="mt-7 text-center">
+                <p className="text-[15px] font-semibold text-white/85">{tr("No $WARREN yet. Only 21,000,000 will ever exist.")}</p>
+                <Link href={`/terminal?mint=${WARREN_MINT}`} onClick={() => setOpen(false)} className="mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-bold text-black"><WarrenLogo size={22} />{tr("Get $WARREN")}</Link>
+              </div>
+            )}
           </div>
+          <button onClick={() => setOpen(false)} aria-label={tr("Close")} className="absolute right-5 top-[max(20px,env(safe-area-inset-top))] flex size-10 items-center justify-center rounded-full bg-white/15 text-white"><X className="size-5" /></button>
         </div>,
         document.body,
       )}

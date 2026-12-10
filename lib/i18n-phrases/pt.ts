@@ -3322,5 +3322,8 @@ const p: Record<string, string> = {
   "Your wallet session expired on this browser. Reconnect to continue.": "A sessão da sua carteira expirou neste navegador. Reconecte para continuar.",
   "Reconnect wallet": "Reconectar carteira",
   "Warren card": "Cartão Warren",
+  "Only 21,000,000 $WARREN will ever exist.": "Só vão existir 21.000.000 $WARREN.",
+  "No $WARREN yet. Only 21,000,000 will ever exist.": "Ainda sem $WARREN. Só vão existir 21.000.000.",
+  "Get $WARREN": "Obter $WARREN",
 };
 export default p;

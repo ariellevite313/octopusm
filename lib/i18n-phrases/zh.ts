@@ -3324,5 +3324,8 @@ const p: Record<string, string> = {
   "Your wallet session expired on this browser. Reconnect to continue.": "你的钱包会话在此浏览器中已过期。请重新连接以继续。",
   "Reconnect wallet": "重新连接钱包",
   "Warren card": "Warren 卡",
+  "Only 21,000,000 $WARREN will ever exist.": "$WARREN 永远只有 21,000,000 枚。",
+  "No $WARREN yet. Only 21,000,000 will ever exist.": "还没有 $WARREN。永远只有 21,000,000 枚。",
+  "Get $WARREN": "获取 $WARREN",
 };
 export default p;
