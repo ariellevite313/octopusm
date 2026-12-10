@@ -3420,5 +3420,6 @@ const p: Record<string, string> = {
   "No results": "Nenhum resultado",
   "{n} posts": "{n} posts",
   "New posts": "Novos posts",
+  "Join the {name} squad on OMdotfun": "Entre na squad {name} no OMdotfun",
 };
 export default p;

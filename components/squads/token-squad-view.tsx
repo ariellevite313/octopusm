@@ -13,10 +13,11 @@ import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
 import { Mirage } from "@/components/shared/mirage";
 import { ChillBagsTab } from "@/components/terminal/chill-bags-tab";
+import { ShareSheet, POST_PERKS } from "@/components/shared/share-sheet";
 import type { TokenSquad, TokenSquadMember } from "@/lib/squads";
 
 type Data = { squad: TokenSquad; members: TokenSquadMember[]; me: { wallet: string | null; member: boolean; pinned: boolean } };
-const compact = (n: number) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)}K` : n.toFixed(n < 10 ? 2 : 0));
+const compact = (n: number) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)}K` : String(Math.round(n)));
 
 export function TokenSquadView({ id }: { id: string }) {
   const { tr } = useT();
@@ -44,7 +45,9 @@ export function TokenSquadView({ id }: { id: string }) {
     else if (action === "unpin") toast.success(tr("Squad removed from your profile"));
     load();
   };
-  const share = () => { const url = `${window.location.origin}/squads/${id}`; if (navigator.share) void navigator.share({ url }).catch(() => {}); else void navigator.clipboard.writeText(url).then(() => toast.success(tr("Link copied"))); };
+  // Partage : carte image propre à la squad (bannière, carte SQUAD, membres) avec le code de parrainage
+  const [sharing, setSharing] = useState(false);
+  const share = () => setSharing(true);
 
   if (d === null) return <div className="flex justify-center py-20"><Mirage className="size-6 text-muted-foreground" /></div>;
   if (d === "none") return <p className="py-20 text-center text-muted-foreground">{tr("Squad not found")}</p>;
@@ -103,6 +106,8 @@ export function TokenSquadView({ id }: { id: string }) {
           </div>
         )}
       </div>
+      <ShareSheet open={sharing} onClose={() => setSharing(false)} images={[`/api/og/squad/${s.id}`]} portrait withRef fileName="omdot-squad.png"
+        url={`/squads/${s.id}`} text={tr("Join the {name} squad on OMdotfun", { name: s.name })} perks={POST_PERKS} feed={false} />
       {edit && <SquadEditSheet squad={s} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); load(); }} />}
 
       <div className="flex items-center border-b border-border px-2 pt-2">

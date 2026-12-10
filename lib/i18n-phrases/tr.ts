@@ -3422,5 +3422,6 @@ const p: Record<string, string> = {
   "No results": "Sonuç yok",
   "{n} posts": "{n} gönderi",
   "New posts": "Yeni gönderiler",
+  "Join the {name} squad on OMdotfun": "OMdotfun'da {name} squad'ına katıl",
 };
 export default p;

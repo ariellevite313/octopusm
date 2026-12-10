@@ -3424,5 +3424,6 @@ const p: Record<string, string> = {
   "No results": "没有结果",
   "{n} posts": "{n} 条帖子",
   "New posts": "新帖子",
+  "Join the {name} squad on OMdotfun": "在 OMdotfun 加入 {name} 小队",
 };
 export default p;
