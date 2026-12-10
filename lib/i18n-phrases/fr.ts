@@ -3578,5 +3578,11 @@ const p: Record<string, string> = {
   "7d": "7j",
   "30d": "30j",
   "Image unavailable": "Image indisponible",
+  "Edit squad": "Modifier la squad",
+  "Squad updated": "Squad mise à jour",
+  "Only the squad creator can edit it": "Seul le créateur de la squad peut la modifier",
+  "Name: 3 to 24 letters, numbers, spaces": "Nom : 3 à 24 lettres, chiffres, espaces",
+  "Banner not available yet": "Bannière pas encore disponible",
+  "Upload failed": "Échec de l'envoi",
 };
 export default p;

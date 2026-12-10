@@ -4,9 +4,10 @@
  * Page d'une squad autour d'un token : même présentation que les squads du hackathon (bannière, carte SQUAD,
  * valeur détenue par les membres). On la rejoint en détenant au moins 1 $ du token.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Share2, UserPlus } from "lucide-react";
+import { ArrowLeft, Camera, Check, Pencil, Share2, UserPlus, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
@@ -24,6 +25,7 @@ export function TokenSquadView({ id }: { id: string }) {
   const [tab, setTab] = useState<"members" | "chill" | "about">("members");
   const [busy, setBusy] = useState<string | null>(null);
   const [needToken, setNeedToken] = useState(false);
+  const [edit, setEdit] = useState(false);
 
   const load = useCallback(() => {
     fetch(`/api/squads/${id}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => setD(j?.squad ? j : "none")).catch(() => setD("none"));
@@ -50,56 +52,60 @@ export function TokenSquadView({ id }: { id: string }) {
   const followers = members.reduce((n, m) => n + m.followers, 0);
   const buy = `/terminal?mint=${s.mint}`;
 
+  const mine = !!me.wallet && me.wallet === s.creator;
   return (
-    <div className="-mx-4 -mt-6 pb-28 sm:mx-auto sm:mt-0 sm:max-w-xl">
-      <div className="relative h-[200px] overflow-hidden bg-muted sm:rounded-t-[28px]">
-        {s.logo && <img src={s.logo} alt="" className="size-full scale-110 object-cover" />}
-        <span className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/40" />
-        <Link href="/squads" aria-label={tr("Back")} className="absolute left-4 top-4 flex size-11 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur"><ArrowLeft className="size-5" /></Link>
-        <button onClick={share} aria-label={tr("Share")} className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur"><Share2 className="size-5" /></button>
+    <div className="pb-28 sm:mx-auto sm:max-w-xl">
+      {/* Bannière (celle de la squad, sinon le logo flouté), retour et partage posés dessus */}
+      <div className="relative h-[calc(150px+env(safe-area-inset-top))] overflow-hidden bg-muted">
+        {s.banner ? <img src={s.banner} alt="" className="size-full object-cover" />
+          : s.logo ? <img src={s.logo} alt="" className="size-full scale-125 object-cover blur-[2px]" /> : null}
+        <span className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/30" />
+        <Link href="/leaderboard" aria-label={tr("Back")} className="absolute left-3 top-[calc(env(safe-area-inset-top)+10px)] flex size-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur"><ArrowLeft className="size-5" /></Link>
+        <button onClick={share} aria-label={tr("Share")} className="absolute right-3 top-[calc(env(safe-area-inset-top)+10px)] flex size-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur"><Share2 className="size-5" /></button>
       </div>
 
-      <div className="relative -mt-6 rounded-t-[28px] bg-background px-4 pb-2 pt-4">
+      <div className="relative -mt-5 rounded-t-[24px] bg-background px-4 pb-2 pt-3">
         <div className="flex items-end justify-between gap-3">
-          <div className="-mt-16 flex w-[112px] shrink-0 flex-col items-center rounded-[14px] bg-[#f6f1e3] p-1.5 pb-0.5 shadow-lg">
-            {s.logo ? <img src={s.logo} alt="" className="aspect-square w-full rounded-[10px] object-cover" />
-              : <span className="flex aspect-square w-full items-center justify-center rounded-[10px] bg-black/10 text-2xl font-black text-black">{s.name.slice(0, 2).toUpperCase()}</span>}
-            <span className="font-squad py-0.5 text-[13px] text-black">SQUAD</span>
+          <div className="-mt-12 flex w-[86px] shrink-0 flex-col items-center rounded-[12px] bg-[#f6f1e3] p-1 pb-0 shadow-lg">
+            {s.logo ? <img src={s.logo} alt="" className="aspect-square w-full rounded-[9px] object-cover" />
+              : <span className="flex aspect-square w-full items-center justify-center rounded-[9px] bg-black/10 text-xl font-black text-black">{s.name.slice(0, 2).toUpperCase()}</span>}
+            <span className="font-squad py-0.5 text-[10.5px] text-black">SQUAD</span>
           </div>
           <div className="min-w-0 text-right">
-            <p className="num truncate text-[28px] font-extrabold leading-none">${s.valueUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-            <p className="mt-2 text-[13px] text-muted-foreground">{tr("Held by the members")}</p>
+            <p className="num truncate text-[24px] font-extrabold leading-none">${s.valueUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+            <p className="mt-1.5 text-[12.5px] text-muted-foreground">{tr("Held by the members")}</p>
           </div>
         </div>
 
-        <h1 className="font-squad mt-4 text-[24px] leading-tight">{s.name.toUpperCase()}</h1>
-        {s.description && <p className="mt-1 text-[15px] leading-snug text-muted-foreground">{s.description}</p>}
-        <p className="num mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+        <h1 className="font-squad mt-3 text-[20px] leading-tight">{s.name.toUpperCase()}</h1>
+        {s.description && <p className="mt-1 text-[14px] leading-snug text-muted-foreground">{s.description}</p>}
+        <p className="num mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
           <span>{members.length} <span className="text-muted-foreground">{tr("Members")}</span></span>
           <span>{compact(followers)} <span className="text-muted-foreground">{tr("Followers")}</span></span>
           {s.symbol && <Link href={buy} className="font-semibold">${s.symbol}</Link>}
         </p>
 
         {!me.member ? (
-          <div className="mt-4 flex gap-2">
-            <button onClick={() => act("join")} disabled={!!busy} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-foreground text-[15px] font-bold text-background disabled:opacity-60">
+          <div className="mt-3.5 flex gap-2">
+            <button onClick={() => act("join")} disabled={!!busy} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-foreground text-[15px] font-bold text-background disabled:opacity-60">
               {busy === "join" && <Mirage className="size-4" />}{tr("Join the squad")}
             </button>
-            {(needToken || !isAuthenticated) && <Link href={buy} className="flex h-12 flex-1 items-center justify-center rounded-2xl bg-muted text-[15px] font-bold">{tr("Buy {symbol}", { symbol: s.symbol ? `$${s.symbol}` : tr("the token") })}</Link>}
+            {(needToken || !isAuthenticated) && <Link href={buy} className="flex h-11 flex-1 items-center justify-center rounded-full bg-muted text-[15px] font-bold">{tr("Buy {symbol}", { symbol: s.symbol ? `$${s.symbol}` : tr("the token") })}</Link>}
           </div>
         ) : (
-          <div className="mt-4 flex gap-2">
-            <button onClick={() => act(me.pinned ? "unpin" : "pin")} disabled={!!busy} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-muted text-[15px] font-bold disabled:opacity-60">
+          <div className="mt-3.5 flex gap-2">
+            {mine && <button onClick={() => setEdit(true)} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-border text-[15px] font-bold"><Pencil className="size-4" />{tr("Edit squad")}</button>}
+            <button onClick={() => act(me.pinned ? "unpin" : "pin")} disabled={!!busy} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-muted text-[15px] font-bold disabled:opacity-60">
               {busy === "pin" || busy === "unpin" ? <Mirage className="size-4" /> : me.pinned ? <Check className="size-4" /> : null}
               {me.pinned ? tr("On my profile") : tr("Show on my profile")}
             </button>
-            {me.wallet !== s.creator && <button onClick={() => act("leave")} disabled={!!busy} className="h-12 rounded-2xl border border-border px-5 text-[15px] font-bold disabled:opacity-60">{tr("Leave")}</button>}
+            {!mine && <button onClick={() => act("leave")} disabled={!!busy} className="h-11 rounded-full border border-border px-5 text-[15px] font-bold disabled:opacity-60">{tr("Leave")}</button>}
           </div>
         )}
-        <p className="mt-2 text-center text-[12px] text-muted-foreground">{tr("Sell all your tokens and you leave the squad. If the creator sells everything, control goes to the biggest holder.")}</p>
       </div>
+      {edit && <SquadEditSheet squad={s} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); load(); }} />}
 
-      <div className="flex items-center border-b border-border px-2">
+      <div className="flex items-center border-b border-border px-2 pt-2">
         {([["members", tr("Members")], ["chill", "Chill bags"], ["about", tr("About")]] as const).map(([k, label]) => (
           <button key={k} onClick={() => setTab(k)} className={`border-b-2 px-3 py-3 text-[16px] font-bold ${tab === k ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}>{label}</button>
         ))}
@@ -159,5 +165,72 @@ function FollowDot({ wallet }: { wallet: string }) {
     <button onClick={toggle} aria-label="Follow" className={`flex size-10 shrink-0 items-center justify-center rounded-full ${on ? "bg-foreground text-background" : "bg-muted text-foreground"}`}>
       {on ? <Check className="size-4" /> : <UserPlus className="size-4" />}
     </button>
+  );
+}
+
+/** Modification de la squad par son créateur : bannière, logo, nom et description */
+function SquadEditSheet({ squad, onClose, onSaved }: { squad: TokenSquad; onClose: () => void; onSaved: () => void }) {
+  const { tr } = useT();
+  const [name, setName] = useState(squad.name);
+  const [desc, setDesc] = useState(squad.description ?? "");
+  const [logo, setLogo] = useState<File | null>(null);
+  const [banner, setBanner] = useState<File | "remove" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const logoPrev = useMemo(() => (logo ? URL.createObjectURL(logo) : null), [logo]);
+  const bannerPrev = useMemo(() => (banner && banner !== "remove" ? URL.createObjectURL(banner) : null), [banner]);
+  const logoUrl = logoPrev ?? squad.logo;
+  const bannerUrl = banner === "remove" ? null : bannerPrev ?? squad.banner ?? null;
+  const pick = (set: (f: File) => void) => (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) set(f); };
+
+  async function save() {
+    setBusy(true);
+    const fd = new FormData();
+    if (name.trim() !== squad.name) fd.append("name", name.trim());
+    if (desc !== (squad.description ?? "")) fd.append("description", desc);
+    if (logo) fd.append("logo", logo);
+    if (banner) fd.append("banner", banner);
+    const r = await fetch(`/api/squads/${squad.id}`, { method: "PATCH", body: fd }).then((x) => x.json()).catch(() => ({ error: "Could not update right now" }));
+    setBusy(false);
+    if (r.error) { toast.error(tr(r.error)); return; }
+    toast.success(tr("Squad updated"));
+    onSaved();
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[26px] bg-background pb-[calc(env(safe-area-inset-bottom)+16px)] sm:rounded-[26px]">
+        <div className="flex items-center justify-between px-4 py-3">
+          <button onClick={onClose} aria-label={tr("Close")} className="flex size-9 items-center justify-center rounded-full hover:bg-muted"><X className="size-5" /></button>
+          <p className="text-[16px] font-bold">{tr("Edit squad")}</p>
+          <button onClick={save} disabled={busy || !name.trim()} className="flex h-9 items-center gap-1.5 rounded-full bg-foreground px-4 text-[14px] font-bold text-background disabled:opacity-50">{busy && <Mirage className="size-3.5" />}{tr("Save")}</button>
+        </div>
+        <div className="relative mb-12">
+          <label className="relative block aspect-[3/1] w-full cursor-pointer overflow-hidden bg-muted">
+            {bannerUrl && <img src={bannerUrl} alt="" className="size-full object-cover" />}
+            <span className="absolute inset-0 flex items-center justify-center gap-3 bg-black/25">
+              <span className="flex size-11 items-center justify-center rounded-full bg-black/55 text-white"><Camera className="size-5" /></span>
+            </span>
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={pick((f) => setBanner(f))} />
+          </label>
+          {bannerUrl && <button onClick={() => setBanner("remove")} aria-label={tr("Remove banner")} className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-black/55 text-white"><X className="size-4" /></button>}
+          <label className="absolute -bottom-10 left-4 block size-20 cursor-pointer overflow-hidden rounded-[14px] bg-[#f6f1e3] p-1 ring-4 ring-background">
+            {logoUrl ? <img src={logoUrl} alt="" className="size-full rounded-[10px] object-cover" /> : <span className="block size-full rounded-[10px] bg-black/10" />}
+            <span className="absolute inset-0 flex items-center justify-center bg-black/30 text-white"><Camera className="size-5" /></span>
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={pick((f) => setLogo(f))} />
+          </label>
+        </div>
+        <div className="space-y-3 px-4">
+          <label className="block">
+            <span className="text-[13px] font-semibold text-muted-foreground">{tr("Name")}</span>
+            <input value={name} onChange={(e) => setName(e.target.value.slice(0, 24))} className="mt-1 h-11 w-full rounded-xl bg-muted px-3.5 text-[16px] outline-none" />
+          </label>
+          <label className="block">
+            <span className="text-[13px] font-semibold text-muted-foreground">{tr("Description")}</span>
+            <textarea value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 200))} rows={3} className="mt-1 w-full resize-none rounded-xl bg-muted px-3.5 py-2.5 text-[16px] outline-none" />
+          </label>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }

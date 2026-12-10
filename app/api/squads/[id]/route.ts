@@ -1,6 +1,7 @@
 /**
  * GET  /api/squads/:id : la squad, ses membres et ma place.
  * POST /api/squads/:id { action: join | leave | pin | unpin | follow_all }
+ * PATCH /api/squads/:id (formulaire) : le créateur change le logo, la bannière, le nom ou la description.
  *   join : il faut détenir au moins 1 $ du token de la squad.
  */
 import { NextResponse } from "next/server";
@@ -9,7 +10,9 @@ import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { requireWallet } from "@/lib/social/session";
 import { limited } from "@/lib/limit";
 import { UUID_RE } from "@/lib/social/posts";
-import { SQUAD_MIN_USD, heldUsd, loadTokenSquad } from "@/lib/squads";
+import { SQUAD_MIN_USD, heldUsd, loadTokenSquad, validName } from "@/lib/squads";
+import { sniffImage } from "@/lib/moderation";
+import { isAdminCaller } from "@/lib/auth/is-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -70,4 +73,46 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ ok: true, followed: rows.length });
   }
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+}
+
+const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  { const lim = await limited(req, "squad-edit", 12, 600_000); if (lim) return lim; }
+  const { id } = await params;
+  if (!UUID_RE.test(id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+  const s = await requireWallet();
+  if ("error" in s) return s.error;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = createAdminClient() as any;
+  const { data: sq } = await db.from("squads").select("id, creator, hidden").eq("id", id).maybeSingle();
+  if (!sq || sq.hidden) return NextResponse.json({ error: "Squad not found" }, { status: 404 });
+  if (sq.creator !== s.wallet && !(await isAdminCaller().catch(() => false))) return NextResponse.json({ error: "Only the squad creator can edit it" }, { status: 403 });
+
+  const form = await req.formData().catch(() => null);
+  if (!form) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  const patch: Record<string, string | null> = {};
+  const name = form.get("name"), description = form.get("description");
+  if (typeof name === "string" && name.trim()) {
+    if (!validName(name)) return NextResponse.json({ error: "Name: 3 to 24 letters, numbers, spaces" }, { status: 400 });
+    patch.name = name.trim();
+  }
+  if (typeof description === "string") patch.description = description.trim().slice(0, 200);
+  for (const [field, col, max] of [["logo", "logo_url", 4], ["banner", "banner_url", 6]] as const) {
+    const f = form.get(field);
+    if (f === "remove" && field === "banner") { patch[col] = null; continue; }
+    if (!(f instanceof File) || f.size === 0) continue;
+    if (f.size > max * 1024 * 1024) return NextResponse.json({ error: `Image too heavy (max ${max} MB)` }, { status: 400 });
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    const type = sniffImage(bytes);
+    if (!type) return NextResponse.json({ error: "Invalid image file" }, { status: 400 });
+    const path = `squads/${id}/${field}-${Date.now()}.${EXT[type]}`;
+    const up = await db.storage.from("avatars").upload(path, bytes, { contentType: type, upsert: true });
+    if (up.error) return NextResponse.json({ error: "Upload failed" }, { status: 500 });
+    patch[col] = db.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+  }
+  if (!Object.keys(patch).length) return NextResponse.json({ ok: true });
+  const { error } = await db.from("squads").update(patch).eq("id", id);
+  if (error) return NextResponse.json({ error: error.message.includes("banner_url") ? "Banner not available yet" : "Could not update right now" }, { status: 500 });
+  return NextResponse.json({ ok: true, ...patch });
 }

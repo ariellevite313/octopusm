@@ -3408,5 +3408,11 @@ const p: Record<string, string> = {
   "7d": "7天",
   "30d": "30天",
   "Image unavailable": "图片不可用",
+  "Edit squad": "编辑小队",
+  "Squad updated": "小队已更新",
+  "Only the squad creator can edit it": "只有小队创建者可以编辑",
+  "Name: 3 to 24 letters, numbers, spaces": "名称：3 到 24 个字母、数字、空格",
+  "Banner not available yet": "横幅暂不可用",
+  "Upload failed": "上传失败",
 };
 export default p;

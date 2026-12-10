@@ -3406,5 +3406,11 @@ const p: Record<string, string> = {
   "7d": "7g",
   "30d": "30g",
   "Image unavailable": "Görsel kullanılamıyor",
+  "Edit squad": "Squad'ı düzenle",
+  "Squad updated": "Squad güncellendi",
+  "Only the squad creator can edit it": "Squad'ı yalnızca yaratıcısı düzenleyebilir",
+  "Name: 3 to 24 letters, numbers, spaces": "Ad: 3-24 harf, rakam, boşluk",
+  "Banner not available yet": "Kapak henüz kullanılamıyor",
+  "Upload failed": "Yükleme başarısız",
 };
 export default p;

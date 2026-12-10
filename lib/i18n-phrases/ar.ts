@@ -3408,5 +3408,11 @@ const p: Record<string, string> = {
   "7d": "7 أيام",
   "30d": "30 يومًا",
   "Image unavailable": "الصورة غير متاحة",
+  "Edit squad": "تعديل الفريق",
+  "Squad updated": "تم تحديث الفريق",
+  "Only the squad creator can edit it": "يمكن لمنشئ الفريق فقط تعديله",
+  "Name: 3 to 24 letters, numbers, spaces": "الاسم: من 3 إلى 24 حرفًا أو رقمًا أو مسافة",
+  "Banner not available yet": "الغلاف غير متاح بعد",
+  "Upload failed": "فشل الرفع",
 };
 export default p;

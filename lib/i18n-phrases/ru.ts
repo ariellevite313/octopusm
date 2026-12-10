@@ -3406,5 +3406,11 @@ const p: Record<string, string> = {
   "7d": "7д",
   "30d": "30д",
   "Image unavailable": "Изображение недоступно",
+  "Edit squad": "Изменить сквад",
+  "Squad updated": "Сквад обновлён",
+  "Only the squad creator can edit it": "Изменять сквад может только его создатель",
+  "Name: 3 to 24 letters, numbers, spaces": "Имя: от 3 до 24 букв, цифр, пробелов",
+  "Banner not available yet": "Баннер пока недоступен",
+  "Upload failed": "Ошибка загрузки",
 };
 export default p;

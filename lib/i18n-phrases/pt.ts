@@ -3404,5 +3404,11 @@ const p: Record<string, string> = {
   "No trades on OM in this period yet.": "Ainda não há trades no OM neste período.",
   "Realized gains on trades made on OM. Sales of tokens not bought on OM are not counted.": "Ganhos realizados em trades feitos no OM. Vendas de tokens não comprados no OM não contam.",
   "Image unavailable": "Imagem indisponível",
+  "Edit squad": "Editar squad",
+  "Squad updated": "Squad atualizada",
+  "Only the squad creator can edit it": "Só o criador da squad pode editá-la",
+  "Name: 3 to 24 letters, numbers, spaces": "Nome: 3 a 24 letras, números, espaços",
+  "Banner not available yet": "Banner ainda não disponível",
+  "Upload failed": "Falha no envio",
 };
 export default p;

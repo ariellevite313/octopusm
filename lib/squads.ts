@@ -21,7 +21,7 @@ const RECHECK_MS = 30 * 60_000;
 
 export type TokenSquad = {
   id: string; name: string; description: string; mint: string; symbol: string | null; logo: string | null; creator: string | null; official: boolean; created_at: string;
-  members: number; valueUsd: number;
+  members: number; valueUsd: number; banner?: string | null;
 };
 export type TokenSquadMember = { wallet: string; name: string; avatar: string; heldUsd: number; followers: number; creator: boolean };
 
@@ -86,7 +86,9 @@ export async function loadTokenSquad(db: Db, id: string): Promise<{ squad: Token
     .then(({ data: q }: { data: { mint: string; creator: string | null; official: boolean } | null }) => q && recheckMembers(db, id, q.mint, q.creator, !!q.official))
     .catch(() => {});
   // Relu après la vérification (le créateur a pu changer)
-  const { data: s } = await db.from("squads").select("id, name, description, mint, symbol, logo_url, creator, official, created_at, hidden").eq("id", id).maybeSingle();
+  // banner_url peut ne pas encore exister (migration 20270121) : lecture sans elle dans ce cas
+  let { data: s, error: se } = await db.from("squads").select("id, name, description, mint, symbol, logo_url, banner_url, creator, official, created_at, hidden").eq("id", id).maybeSingle();
+  if (se) ({ data: s } = await db.from("squads").select("id, name, description, mint, symbol, logo_url, creator, official, created_at, hidden").eq("id", id).maybeSingle());
   if (!s || s.hidden) return null;
   const { data: m } = await db.from("squad_members").select("wallet, held_usd").eq("squad_id", id).order("held_usd", { ascending: false }).limit(500);
   const rows = (m ?? []) as { wallet: string; held_usd: number }[];
@@ -102,7 +104,7 @@ export async function loadTokenSquad(db: Db, id: string): Promise<{ squad: Token
     return { wallet: r.wallet, name: p?.name ?? `${r.wallet.slice(0, 4)}…${r.wallet.slice(-4)}`, avatar: avatarOr(p?.avatar_src ?? null), heldUsd: Number(r.held_usd) || 0, followers: followers.get(r.wallet) ?? 0, creator: r.wallet === s.creator };
   }).sort((a, b) => Number(b.creator) - Number(a.creator) || b.heldUsd - a.heldUsd);
   return {
-    squad: { id: s.id, name: s.name, description: s.description, mint: s.mint, symbol: s.symbol, logo: s.logo_url, creator: s.creator, official: !!s.official, created_at: s.created_at, members: members.length, valueUsd: members.reduce((n, x) => n + x.heldUsd, 0) },
+    squad: { id: s.id, name: s.name, description: s.description, mint: s.mint, symbol: s.symbol, logo: s.logo_url, banner: s.banner_url ?? null, creator: s.creator, official: !!s.official, created_at: s.created_at, members: members.length, valueUsd: members.reduce((n, x) => n + x.heldUsd, 0) },
     members,
   };
 }
