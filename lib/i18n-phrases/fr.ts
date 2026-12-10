@@ -3569,5 +3569,13 @@ const p: Record<string, string> = {
   "Only the first {n} seconds are kept": "Seules les {n} premières secondes sont gardées",
   "The video is too heavy. Try a shorter one.": "La vidéo est trop lourde. Essaie une plus courte.",
   "This video cannot be read": "Cette vidéo ne peut pas être lue",
+  "Your rank": "Votre rang",
+  "I am #{n} on the OMdotfun leaderboard": "Je suis #{n} au classement OMdotfun",
+  "OMdotfun trader leaderboard": "Classement des traders OMdotfun",
+  "None of the people you follow traded in this period.": "Aucune personne que tu suis n'a tradé sur cette période.",
+  "No trades on OM in this period yet.": "Aucun trade sur OM sur cette période pour l'instant.",
+  "Realized gains on trades made on OM. Sales of tokens not bought on OM are not counted.": "Gains réalisés sur les trades faits sur OM. Les ventes de tokens non achetés sur OM ne comptent pas.",
+  "7d": "7j",
+  "30d": "30j",
 };
 export default p;

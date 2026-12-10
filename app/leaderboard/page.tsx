@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { CreatorLeaderboard } from "@/components/leaderboard/creator-leaderboard";
+import { TraderBoard } from "@/components/leaderboard/trader-board";
 
 export const metadata: Metadata = {
   title: "Leaderboard",
-  description: "Top token creators ranked by fees earned on OMdotfun.",
+  description: "Top traders and squads on OMdotfun, ranked by realized gains.",
 };
 
 export default function LeaderboardPage() {
-  return <CreatorLeaderboard />;
+  return <TraderBoard />;
 }

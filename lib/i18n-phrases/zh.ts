@@ -3399,5 +3399,13 @@ const p: Record<string, string> = {
   "Only the first {n} seconds are kept": "只保留前 {n} 秒",
   "The video is too heavy. Try a shorter one.": "视频太大，请换一个更短的。",
   "This video cannot be read": "无法读取此视频",
+  "Your rank": "你的排名",
+  "I am #{n} on the OMdotfun leaderboard": "我在 OMdotfun 排行榜第 {n} 名",
+  "OMdotfun trader leaderboard": "OMdotfun 交易者排行榜",
+  "None of the people you follow traded in this period.": "你关注的人在此期间没有交易。",
+  "No trades on OM in this period yet.": "此期间 OM 上还没有交易。",
+  "Realized gains on trades made on OM. Sales of tokens not bought on OM are not counted.": "在 OM 上交易的已实现收益。未在 OM 买入的代币的卖出不计入。",
+  "7d": "7天",
+  "30d": "30天",
 };
 export default p;
