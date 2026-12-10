@@ -14,7 +14,9 @@ import "../src/DirectV4Router.sol";
  *   forge script script/DeployDirectV4.s.sol \
  *     --rpc-url https://rpc.mainnet.arc.io --private-key $DEPLOYER_PK --broadcast --legacy
  *
- * Variables d'env : DEPLOYER_PK, TREASURY_ADDR
+ * Ou, avec la clé gardée chiffrée par Foundry (cast wallet import deployer --interactive) :
+ *   forge script script/DeployDirectV4.s.sol --rpc-url https://rpc.mainnet.arc.io --account deployer --broadcast --legacy
+ * Variables d'env : TREASURY_ADDR (obligatoire), DEPLOYER_PK (facultative)
  * Ensuite dans .env : NEXT_PUBLIC_ARC_FACTORY_DIRECT=<factory> et NEXT_PUBLIC_ARC_DIRECT_ROUTER=<router>
  */
 contract DeployDirectV4 is Script {
@@ -24,8 +26,10 @@ contract DeployDirectV4 is Script {
 
     function run() external {
         address treasury = vm.envAddress("TREASURY_ADDR");
-        uint256 pk = vm.envUint("DEPLOYER_PK");
-        vm.startBroadcast(pk);
+        // Clé dans DEPLOYER_PK, sinon le compte passé à forge (--account <nom> du keystore, ou --private-key)
+        uint256 pk = vm.envOr("DEPLOYER_PK", uint256(0));
+        if (pk != 0) vm.startBroadcast(pk);
+        else vm.startBroadcast();
         DirectV4Vault impl = new DirectV4Vault();
         LaunchpadFactoryArcV4Direct factory = new LaunchpadFactoryArcV4Direct(address(impl), treasury, POOL_MANAGER, POSITION_MANAGER, PERMIT2);
         DirectV4Router router = new DirectV4Router(IPoolManager(POOL_MANAGER));
