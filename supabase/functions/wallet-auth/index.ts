@@ -138,6 +138,19 @@ serve(async (req: Request) => {
       if (ban) return fail("This account has been suspended.");
     }
 
+    // Création de comptes en série (script) : au plus 5 nouveaux wallets par IP et par heure
+    {
+      const ip = (req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",").at(-1) ?? "").trim() || "unknown";
+      const { data: exists } = await admin.from("wallets").select("address").eq("address", walletAddress).maybeSingle();
+      if (!exists) {
+        const { data: ok } = await admin.rpc("rl_hit", { p_key: `signup-ip:${ip}`, p_max: 5, p_window_ms: 3_600_000 });
+        if (ok === false) {
+          await admin.from("security_events").insert({ kind: "signup_flood", wallet: walletAddress, ip }).then(() => {}, () => {});
+          return fail("Too many new accounts from this network. Try again later.");
+        }
+      }
+    }
+
     // Nonce à usage unique : un message signé ne peut ouvrir qu'une session
     const { error: nonceErr } = await admin.from("wallet_auth_nonces").insert({ nonce: msgNonce, wallet_address: walletAddress });
     if (nonceErr) {

@@ -26,7 +26,14 @@ function crossSiteWrite(request: NextRequest): boolean {
   return !mine.has(host);
 }
 
+/** Adresses IP bloquées (BLOCKED_IPS sur le serveur, séparées par des virgules) : le site ne leur répond plus. */
+const BLOCKED_IPS = new Set((process.env.BLOCKED_IPS ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+function clientIp(request: NextRequest): string {
+  return (request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",").at(-1) ?? "").trim();
+}
+
 export async function middleware(request: NextRequest) {
+  if (BLOCKED_IPS.size && BLOCKED_IPS.has(clientIp(request))) return new NextResponse("Forbidden", { status: 403 });
   if (crossSiteWrite(request)) return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
   // Chemin et méthode transmis aux routes (journal des actions admin)
   const fwd = new Headers(request.headers);
