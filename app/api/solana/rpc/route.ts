@@ -24,6 +24,9 @@ function getRpcUrls(): string[] {
   return envUrl ? [envUrl, ...fallbacks] : fallbacks;
 }
 
+// Dans les journaux, seulement l'hôte : l'adresse complète contient souvent la clé API
+const hostOf = (u: string) => { try { return new URL(u).host; } catch { return "rpc"; } };
+
 export async function POST(req: Request) {
   // Origine, taille, méthodes autorisées et limite par IP (voir lib/rpc-guard.ts)
   const g = await guardRpc(req, { name: "solana", methods: SOLANA_METHODS, perMinute: 240 });
@@ -45,7 +48,7 @@ export async function POST(req: Request) {
 
       if (!res.ok) {
         const text = await res.text().catch(() => res.statusText);
-        errors.push(`${url} → HTTP ${res.status}: ${text.slice(0, 200)}`);
+        errors.push(`${hostOf(url)} → HTTP ${res.status}: ${text.slice(0, 200)}`);
         continue;
       }
 
@@ -57,7 +60,7 @@ export async function POST(req: Request) {
       return NextResponse.json(data);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      errors.push(`${url} → ${msg}`);
+      errors.push(`${hostOf(url)} → ${msg.replaceAll(url, hostOf(url))}`);
     }
   }
 

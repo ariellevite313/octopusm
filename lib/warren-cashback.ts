@@ -31,7 +31,7 @@ export async function cashbackOf(db: Db, wallet: string) {
   const rows = (data ?? []) as { status: string; volume_usd: number; cashback_usd: number; warren_amount: number | null }[];
   let pendingUsd = 0, pendingVolume = 0, paidWarren = 0;
   for (const r of rows) {
-    if (r.status === "pending") { pendingUsd += Number(r.cashback_usd); pendingVolume += Number(r.volume_usd); }
+    if (r.status === "pending" || r.status === "sending") { pendingUsd += Number(r.cashback_usd); pendingVolume += Number(r.volume_usd); }
     else paidWarren += Number(r.warren_amount ?? 0);
   }
   return { pendingUsd, pendingVolume, paidWarren };

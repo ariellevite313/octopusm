@@ -12,6 +12,7 @@ import { Keypair, PublicKey, Transaction, VersionedTransaction } from "@solana/w
 import { createAssociatedTokenAccountIdempotentInstruction, createTransferCheckedInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { createAdminClient } from "@/lib/supabase/server";
 import { cronDenied } from "@/lib/auth/cron";
+import { rateHit } from "@/lib/rate-limit";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { jupTokens } from "@/lib/bags";
 import { swapTransaction } from "@/lib/swap/jupiter";
@@ -25,6 +26,8 @@ export const maxDuration = 120;
 const MAX_WALLETS = 40;         // par passage
 const PER_TX = 6;               // transferts par transaction
 const SOL_RESERVE = 0.02;       // SOL gardé pour les frais réseau et l'ouverture des comptes
+const MAX_RUN_USD = Number(process.env.CASHBACK_MAX_RUN_USD ?? 200); // plafond par passage (limite les dégâts en cas de bug)
+const MAX_PRICE_GAP = 0.02;     // écart max entre le prix du rachat et le prix de référence
 
 type Row = { id: string; wallet: string; volume_usd: number; cashback_usd: number };
 
@@ -39,6 +42,31 @@ export async function GET(req: Request) {
   const conn = solanaConnection();
   const payer = Keypair.fromSecretKey(bs58.decode(secret));
   const mint = new PublicKey(WARREN_MINT);
+
+  // Un seul passage à la fois (verrou partagé entre serveurs, ~2 min)
+  if (!(await rateHit("cron:warren-cashback", 1, 115_000))) return NextResponse.json({ ok: true, skipped: "already running" });
+
+  // 0. Envois restés « sending » (confirmation perdue, coupure) : on relit la chaîne avant tout nouvel envoi
+  {
+    const { data: sending } = await db.from("warren_cashback").select("id, payout_sig, claimed_at").eq("status", "sending").limit(5000);
+    const rows = (sending ?? []) as { id: string; payout_sig: string | null; claimed_at: string | null }[];
+    const sigs = [...new Set(rows.map((r) => r.payout_sig).filter(Boolean))] as string[];
+    for (let k = 0; k < sigs.length; k += 200) {
+      const part = sigs.slice(k, k + 200);
+      const st = await conn.getSignatureStatuses(part, { searchTransactionHistory: true }).catch(() => null);
+      if (!st) continue;
+      for (let i = 0; i < part.length; i++) {
+        const v = st.value[i];
+        const ids = rows.filter((r) => r.payout_sig === part[i]);
+        if (v && !v.err && (v.confirmationStatus === "confirmed" || v.confirmationStatus === "finalized")) {
+          await db.from("warren_cashback").update({ status: "paid", paid_at: new Date().toISOString() }).in("id", ids.map((r) => r.id)).eq("status", "sending");
+        } else if (v?.err || (!v && ids.every((r) => r.claimed_at && Date.now() - Date.parse(r.claimed_at) > 10 * 60_000))) {
+          // Échec on-chain, ou introuvable 10 min après (blockhash expiré) : rien n'est parti, on remet en attente
+          await db.from("warren_cashback").update({ status: "pending", payout_sig: null, claimed_at: null }).in("id", ids.map((r) => r.id)).eq("status", "sending");
+        }
+      }
+    }
+  }
 
   // 1. Qui est prêt à être payé
   const { data } = await db.from("warren_cashback").select("id, wallet, volume_usd, cashback_usd").eq("status", "pending").limit(20000);
@@ -59,6 +87,7 @@ export async function GET(req: Request) {
   ready = ready.filter(([, w], k) => infos[k] || w.usd >= CASHBACK_MIN_NEW_ACCOUNT_USD).sort((a, b) => b[1].usd - a[1].usd).slice(0, MAX_WALLETS);
   if (!ready.length) return NextResponse.json({ ok: true, paid: 0 });
   const totalUsd = ready.reduce((n, [, w]) => n + w.usd, 0);
+  if (totalUsd > MAX_RUN_USD) return NextResponse.json({ error: "Run above CASHBACK_MAX_RUN_USD, check before paying", totalUsd }, { status: 409 });
 
   // 2. Rachat des $WARREN avec le SOL du wallet cashback
   const prices = await jupTokens([SOL_MINT, WARREN_MINT]);
@@ -74,7 +103,7 @@ export async function GET(req: Request) {
     const lamports = Math.floor((totalUsd / solPrice) * 1e9);
     const bal = await conn.getBalance(payer.publicKey);
     if (bal < lamports + SOL_RESERVE * 1e9) return NextResponse.json({ error: "Cashback wallet needs more SOL", needSol: (lamports / 1e9 + SOL_RESERVE).toFixed(4), haveSol: (bal / 1e9).toFixed(4) }, { status: 409 });
-    const swap = await swapTransaction({ inputMint: SOL_MINT, outputMint: WARREN_MINT, amount: String(lamports), slippageBps: 300 }, 0, payer.publicKey.toBase58());
+    const swap = await swapTransaction({ inputMint: SOL_MINT, outputMint: WARREN_MINT, amount: String(lamports), slippageBps: 100 }, 0, payer.publicKey.toBase58());
     const vtx = VersionedTransaction.deserialize(Buffer.from(swap.tx, "base64"));
     vtx.sign([payer]);
     swapSig = await conn.sendRawTransaction(vtx.serialize(), { maxRetries: 3 });
@@ -82,6 +111,10 @@ export async function GET(req: Request) {
     const after = BigInt((await conn.getTokenAccountBalance(srcAta)).value.amount);
     bought = after - before;
     if (bought <= 0n) return NextResponse.json({ error: "Buyback returned nothing", swapSig }, { status: 500 });
+    // Prix obtenu trop loin du prix de référence (rachat pris en sandwich) : on garde les $WARREN et on n'envoie pas
+    const paid = (lamports / 1e9) * solPrice, got = (Number(bought) / 10 ** decimals) * prices.get(WARREN_MINT)!.usdPrice!;
+    if (got < paid * (1 - MAX_PRICE_GAP)) console.warn("[warren-cashback] buyback below reference price", { paid, got, swapSig });
+    bought = after < needed ? after : needed; // on n'envoie jamais plus que ce qui est dû
   }
 
   // 3. Envoi, par petits groupes ; chacun reçoit sa part du rachat
@@ -100,14 +133,24 @@ export async function GET(req: Request) {
     try {
       const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
       tx.feePayer = payer.publicKey; tx.recentBlockhash = blockhash; tx.sign(payer);
-      const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3 });
+      const sig = bs58.encode(tx.signature!);
+      // On réserve les lignes AVANT d'envoyer : si une seule n'est plus « pending », ce groupe n'est pas envoyé
+      const ids = parts.flatMap((x) => x.w.ids);
+      const { data: claimed } = await db.from("warren_cashback").update({ status: "sending", payout_sig: sig, claimed_at: new Date().toISOString() }).in("id", ids).eq("status", "pending").select("id");
+      if ((claimed ?? []).length !== ids.length) {
+        // Un autre passage les a prises : on rend celles qu'on a réservées
+        await db.from("warren_cashback").update({ status: "pending", payout_sig: null, claimed_at: null }).in("id", ((claimed ?? []) as { id: string }[]).map((r) => r.id)).eq("payout_sig", sig);
+        continue;
+      }
+      await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3 });
+      // En cas d'erreur ici, les lignes restent « sending » : le passage suivant relit la signature (étape 0)
       await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
       const now = new Date().toISOString();
       for (const { wallet, w, raw } of parts) {
         const amount = Number(raw) / 10 ** decimals;
         // Chaque ligne garde sa part du montant envoyé
-        for (const id of w.ids) await db.from("warren_cashback").update({ status: "paid", payout_sig: sig, paid_at: now, warren_amount: amount / w.ids.length }).eq("id", id).eq("status", "pending");
-        await db.from("notifications").insert({ wallet, kind: "warren", actor: payer.publicKey.toBase58(), data: { amount, cashback: true } }).then(() => {}, () => {});
+        for (const id of w.ids) await db.from("warren_cashback").update({ status: "paid", paid_at: now, warren_amount: amount / w.ids.length }).eq("id", id).eq("status", "sending");
+        await db.from("notifications").insert({ wallet, kind: "warren", actor: payer.publicKey.toBase58(), data: { amount, cashback: true, sig } }).then(() => {}, () => {});
         results.push({ wallet, amount, sig });
       }
     } catch (e) {

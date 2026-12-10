@@ -41,7 +41,8 @@ const refuse = (status: number, code: number, message: string, id: unknown = nul
  */
 function sameSite(req: Request): boolean {
   const origin = req.headers.get("origin");
-  if (!origin) return true;
+  // Un navigateur envoie toujours « Origin » sur un POST, ou au moins « Sec-Fetch-Site ». Sans les deux : script externe, refusé
+  if (!origin) return req.headers.get("sec-fetch-site") === "same-origin";
   try {
     const o = new URL(origin).host.toLowerCase();
     const allowed = new Set<string>();
@@ -68,6 +69,17 @@ export async function guardRpc(req: Request, opts: { name: string; methods: Set<
   for (const m of msgs) {
     if (!m || typeof m !== "object" || typeof m.method !== "string") return refuse(400, -32600, "Invalid request");
     if (!opts.methods.has(m.method)) return refuse(403, -32601, "Method not allowed", m.id ?? null);
+    // Historique d'adresse : 50 résultats max par appel (coûteux sur le RPC payant)
+    if (m.method === "getSignaturesForAddress" && Array.isArray(m.params)) {
+      const o = m.params[1] && typeof m.params[1] === "object" ? (m.params[1] as { limit?: number }) : {};
+      const lim = Number(o.limit);
+      m.params[1] = { ...o, limit: lim > 0 ? Math.min(lim, 50) : 50 };
+    }
   }
+  // Chaque sous-requête compte dans la limite (un lot de 20 = 20 appels)
+  for (let i = 1; i < msgs.length; i++) if (!hit(`rpc:${opts.name}:${clientIp(req)}`, opts.perMinute, 60_000)) return refuse(429, -32005, "Too many requests, slow down");
+  // Envois et simulations : budget à part, plus serré (évite un relais gratuit pour les bots)
+  const sends = msgs.filter((m) => m.method === "sendTransaction" || m.method === "simulateTransaction" || m.method === "eth_sendRawTransaction").length;
+  for (let i = 0; i < sends; i++) if (!hit(`rpc-send:${opts.name}:${clientIp(req)}`, 20, 60_000)) return refuse(429, -32005, "Too many transactions, slow down");
   return { ok: true, body };
 }

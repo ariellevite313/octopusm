@@ -4,10 +4,12 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { getProfiles } from "@/lib/profiles";
 import { avatarOr } from "@/lib/default-avatar";
 import { TREASURY_ADDRESS } from "@/lib/market/betting";
+import { limited } from "@/lib/limit";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
+  { const lim = await limited(req, "warren-donations", 30, 60_000); if (lim) return lim; }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
   const { data } = await db.from("warren_tips").select("sender, amount, created_at").eq("recipient", TREASURY_ADDRESS).order("created_at", { ascending: false }).limit(2000);

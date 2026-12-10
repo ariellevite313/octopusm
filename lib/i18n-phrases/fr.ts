@@ -3499,5 +3499,7 @@ const p: Record<string, string> = {
   "Get $WARREN": "Obtenir des $WARREN",
   "Not enough SOL for network fees": "Pas assez de SOL pour les frais réseau",
   "Reconnect your wallet, then try again": "Reconnecte ton wallet puis réessaie",
+  "Sent on-chain, it will show up on OM in a moment": "Envoyé on-chain, ça s'affichera sur OM dans un instant",
+  "This address can't receive tips": "Cette adresse ne peut pas recevoir de tips",
 };
 export default p;

@@ -89,7 +89,7 @@ function Bridge() {
         const w = await wallet();
         const out = await live.current.signTransaction({ transaction: toBytes(tx), wallet: w, chain: "solana:mainnet" });
         const { Connection } = await import("@solana/web3.js");
-        const signature = await new Connection(RPC, "confirmed").sendRawTransaction(out.signedTransaction, { skipPreflight: options?.skipPreflight ?? false, maxRetries: options?.maxRetries ?? 3 });
+        const signature = await new Connection(typeof window !== "undefined" ? `${window.location.origin}/api/solana/rpc` : RPC, "confirmed").sendRawTransaction(out.signedTransaction, { skipPreflight: options?.skipPreflight ?? false, maxRetries: options?.maxRetries ?? 3 });
         return { signature };
       },
     };

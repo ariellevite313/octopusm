@@ -4,7 +4,7 @@
  * $WARREN sur OM : logo (fixe ou pièce qui tourne), fenêtre de pourboire, carte sur le profil,
  * et l'animation de pièces quand on reçoit des $WARREN.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { X } from "lucide-react";
@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
 import { Mirage } from "@/components/shared/mirage";
-import { sendSplToken } from "@/lib/solana/send-spl";
+import { PendingTipError, sendSplToken } from "@/lib/solana/send-spl";
 import { WARREN_MINT, WARREN_SUPPLY, WARREN_TIP_AMOUNTS } from "@/lib/warren";
 
 const isSol = (w: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w);
@@ -50,23 +50,41 @@ export function WarrenTipSheet({ to, name, postId, initial, onClose }: { to: str
 
   const value = custom ? Number(custom.replace(",", ".")) : amount;
   const bal = mine?.amount ?? null;
+  // Prix du $WARREN (lu avec le solde ; sinon via la fiche du destinataire)
+  const { h: them } = useWarrenHolding(mine?.price ? null : to);
+  const price = mine?.price ?? them?.price ?? null;
+  const usdVal = price && value > 0 ? value * price : null;
   const tooMuch = bal != null && value > bal;
   const ok = value > 0 && !tooMuch && !busy;
 
+  const inFlight = useRef(false);
+  // Enregistre le pourboire (relu on-chain côté serveur) ; le serveur répond 202 tant que la transaction n'est pas visible
+  async function record(sig: string): Promise<boolean> {
+    for (let i = 0; i < 8; i++) {
+      const r = await fetch("/api/warren/tip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sig, to, amount: value, postId }) }).catch(() => null);
+      if (r && r.status !== 202) return r.ok;
+      await new Promise((res) => setTimeout(res, 2500));
+    }
+    return false;
+  }
+
   async function send() {
-    if (!ok) return;
+    if (!ok || inFlight.current) return;
     if (!walletAddress || !walletType) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; }
     if (!isSol(walletAddress)) { toast.error(tr("Connect a Solana wallet to send $WARREN")); return; }
     if (walletAddress === to) { toast.error(tr("You can't tip yourself")); return; }
+    inFlight.current = true;
     setBusy(true);
     try {
-      const sig = await sendSplToken({ walletType, from: walletAddress, to, mint: WARREN_MINT, amount: value });
-      // Enregistre le pourboire (relu on-chain côté serveur) ; quelques essais le temps que la transaction soit visible
-      for (let i = 0; i < 4; i++) {
-        const r = await fetch("/api/warren/tip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sig, to, amount: value, postId }) });
-        if (r.status !== 202) break;
-        await new Promise((res) => setTimeout(res, 2500));
+      let sig: string;
+      try {
+        sig = await sendSplToken({ walletType, from: walletAddress, to, mint: WARREN_MINT, amount: custom || String(amount) });
+      } catch (e) {
+        // Envoyée mais confirmation lente : on tente quand même l'enregistrement
+        if (e instanceof PendingTipError) sig = e.sig; else throw e;
       }
+      const saved = await record(sig);
+      if (!saved) toast.message(tr("Sent on-chain, it will show up on OM in a moment"));
       setDone(true);
       window.dispatchEvent(new CustomEvent("warren-sent"));
       setTimeout(onClose, 2600);
@@ -76,21 +94,24 @@ export function WarrenTipSheet({ to, name, postId, initial, onClose }: { to: str
       toast.error(/reject|cancel|denied/i.test(m) ? tr("Cancelled")
         : /insufficient|0x1\b|lamports/i.test(m) ? tr("Not enough SOL for network fees")
         : /wallet not found|reconnect/i.test(m) ? tr("Reconnect your wallet, then try again")
+        : /invalid amount/i.test(m) ? tr("Invalid amount")
+        : /invalid recipient/i.test(m) ? tr("This address can't receive tips")
         : tr("Tip failed, try again"));
-    } finally { setBusy(false); }
+    } finally { setBusy(false); inFlight.current = false; }
   }
 
   if (!mounted) return null;
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-[2px]" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
       <div role="dialog" aria-modal="true" className="w-full max-w-lg rounded-t-[28px] border-t border-border bg-card px-5 pb-8 pt-2 text-foreground shadow-2xl">
-        <button onClick={onClose} aria-label={tr("Close")} className="mx-auto mb-3 flex h-6 w-full items-center justify-center">
+        <button onClick={() => { if (!busy) onClose(); }} aria-label={tr("Close")} className="mx-auto mb-3 flex h-6 w-full items-center justify-center">
           <span className="h-1.5 w-11 rounded-full bg-muted-foreground/30" />
         </button>
         {done ? (
           <div className="flex flex-col items-center py-6 text-center">
             <WarrenLogo size={120} className="warren-pop" />
             <p className="mt-4 text-xl font-extrabold">{fmtW(value)} $WARREN</p>
+            {usdVal != null && <p className="num mt-0.5 text-[15px] font-semibold text-muted-foreground">≈ {fmtUsd(usdVal)}</p>}
             <p className="mt-1 text-sm text-muted-foreground">{tr("sent to {name}", { name })}</p>
           </div>
         ) : (
@@ -112,6 +133,10 @@ export function WarrenTipSheet({ to, name, postId, initial, onClose }: { to: str
             </div>
             <input value={custom} onChange={(e) => setCustom(e.target.value.replace(/[^0-9.,]/g, ""))} inputMode="decimal" placeholder={tr("Other amount")}
               className="num mt-2 h-12 w-full rounded-2xl border border-border bg-transparent px-4 text-[15px] font-semibold outline-none focus:border-foreground" />
+            <div className="mt-3 flex items-center justify-between rounded-2xl bg-muted/60 px-4 py-3">
+              <span className="text-[13px] font-semibold text-muted-foreground">{tr("Value")}</span>
+              <span className="num text-[20px] font-extrabold text-foreground">{usdVal != null ? `≈ ${fmtUsd(usdVal)}` : price ? "$0.00" : "…"}</span>
+            </div>
             <div className="mt-3 flex items-center justify-between text-[13px] text-muted-foreground">
               <span className="flex items-center gap-1.5"><WarrenLogo size={16} />{tr("Your balance")}</span>
               <span className={`num font-semibold ${tooMuch ? "text-down" : "text-foreground"}`}>{bal == null ? "…" : fmtW(bal)}</span>
