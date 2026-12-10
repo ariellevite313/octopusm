@@ -5,7 +5,8 @@
  * minimum reçu garanti par le slippage. Le portefeuille de l'utilisateur est le seul à signer.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, Settings2 } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, Settings2, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
@@ -262,16 +263,48 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
   );
 }
 
+const BASE_NAME: Record<Base, string> = { SOL: "Solana", USDC: "USD Coin", USDT: "Tether USD" };
+
+/** Choix de la crypto de paiement : un bouton, puis une petite fenêtre avec la liste (fermée par la croix ou en touchant ailleurs) */
 function BasePick({ base, setBase }: { base: Base; setBase: (b: Base) => void }) {
+  const { tr } = useT();
+  const [pos, setPos] = useState<{ x: number; top: number; up: boolean } | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!pos) return;
+    const off = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setPos(null); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setPos(null); };
+    const t = setTimeout(() => document.addEventListener("pointerdown", off), 0);
+    document.addEventListener("keydown", esc);
+    return () => { clearTimeout(t); document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", esc); };
+  }, [pos]);
+  const w = 240;
   return (
-    <div className="flex shrink-0 rounded-xl bg-background p-0.5">
-      {(Object.keys(BASES) as Base[]).map((k) => (
-        <button key={k} onClick={() => setBase(k)} className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold ${base === k ? "bg-muted text-foreground" : "text-muted-foreground"}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={BASES[k].logo} alt="" className="size-4 rounded-full" />{k}
-        </button>
-      ))}
-    </div>
+    <>
+      <button type="button" aria-haspopup="dialog" aria-expanded={!!pos}
+        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const up = r.bottom + 220 > window.innerHeight; setPos({ x: Math.max(12, Math.min(window.innerWidth - w - 12, r.right - w)), top: up ? r.top - 8 : r.bottom + 8, up }); }}
+        className="flex shrink-0 items-center gap-1.5 rounded-full bg-background py-1.5 pl-1.5 pr-2.5 text-[15px] font-bold text-foreground">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={BASES[base].logo} alt="" className="size-6 rounded-full" />{base}<ChevronDown className="size-4 text-muted-foreground" />
+      </button>
+      {pos && createPortal(
+        <div ref={box} role="dialog" aria-label={tr("Choose a crypto")} style={{ left: pos.x, width: w, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}
+          className="fixed z-[140] rounded-2xl border border-border bg-background p-1.5 shadow-xl">
+          <div className="flex items-center justify-between px-2 pb-1 pt-0.5">
+            <p className="text-[12px] font-semibold text-muted-foreground">{tr("Choose a crypto")}</p>
+            <button type="button" onClick={() => setPos(null)} aria-label={tr("Close")} className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><X className="size-4" /></button>
+          </div>
+          {(Object.keys(BASES) as Base[]).map((k) => (
+            <button key={k} type="button" onClick={() => { setBase(k); setPos(null); }}
+              className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left ${base === k ? "bg-muted" : "hover:bg-muted/60"}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={BASES[k].logo} alt="" className="size-8 rounded-full" />
+              <span className="min-w-0 flex-1"><span className="block text-[14px] font-bold text-foreground">{k}</span><span className="block text-[12px] text-muted-foreground">{BASE_NAME[k]}</span></span>
+              {base === k && <Check className="size-4 text-foreground" />}
+            </button>
+          ))}
+        </div>, document.body)}
+    </>
   );
 }
 

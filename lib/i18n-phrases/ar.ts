@@ -3385,5 +3385,6 @@ const p: Record<string, string> = {
   "RSI of the RSI: more sensitive, so it gives earlier but more frequent signals. Above 80 overbought, below 20 oversold.": "مؤشر RSI لمؤشر RSI: أكثر حساسية، يعطي إشارات أبكر لكن أكثر تكرارًا. فوق 80 تشبع شرائي، وتحت 20 تشبع بيعي.",
   "How far the price is from its moving average, in percent. A large gap tends to close: price often comes back toward the average.": "ابتعاد السعر عن متوسطه المتحرك بالنسبة المئوية. الفجوة الكبيرة تميل إلى الانغلاق: غالبًا ما يعود السعر نحو المتوسط.",
   "KOL and Fomo traders on the chart": "متداولو KOL وFomo على الرسم البياني",
+  "Choose a crypto": "اختر عملة مشفرة",
 };
 export default p;

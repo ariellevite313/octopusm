@@ -3383,5 +3383,6 @@ const p: Record<string, string> = {
   "RSI of the RSI: more sensitive, so it gives earlier but more frequent signals. Above 80 overbought, below 20 oversold.": "O RSI do RSI: mais sensível, dá sinais mais cedo porém mais frequentes. Acima de 80 sobrecomprado, abaixo de 20 sobrevendido.",
   "How far the price is from its moving average, in percent. A large gap tends to close: price often comes back toward the average.": "Distância em porcentagem entre o preço e sua média móvel. Uma grande distância tende a fechar: o preço costuma voltar para a média.",
   "KOL and Fomo traders on the chart": "Traders KOL e Fomo no gráfico",
+  "Choose a crypto": "Escolha uma cripto",
 };
 export default p;
