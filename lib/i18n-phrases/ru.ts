@@ -3382,5 +3382,6 @@ const p: Record<string, string> = {
   "Stochastic RSI": "Стохастический RSI",
   "RSI of the RSI: more sensitive, so it gives earlier but more frequent signals. Above 80 overbought, below 20 oversold.": "RSI от RSI: чувствительнее, даёт сигналы раньше, но чаще. Выше 80 перекупленность, ниже 20 перепроданность.",
   "How far the price is from its moving average, in percent. A large gap tends to close: price often comes back toward the average.": "Отклонение цены от скользящей средней в процентах. Большое отклонение обычно сокращается: цена часто возвращается к средней.",
+  "KOL and Fomo traders on the chart": "Трейдеры KOL и Fomo на графике",
 };
 export default p;

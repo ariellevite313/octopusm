@@ -9,6 +9,7 @@ import type { LiveTrade } from "@/app/api/terminal/live-trades/route";
 import { onTokenTrade, solUsd } from "@/lib/pumpportal";
 import { TOKEN_TRADE } from "./chart-shake";
 import { Segmented } from "@/components/motion/moments";
+import { loadKols, type KolInfo } from "@/lib/kols-client";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const usd = (n: number) => (n > 0 && n < 0.01 ? "<$0.01" : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(n < 10 ? 2 : 0)}`);
@@ -24,12 +25,13 @@ export function LiveTrades({ chain, pool, mint }: { chain: TerminalChain; pool: 
   const [rows, setRows] = useState<LiveTrade[] | null>(null);
   const [side, setSide] = useState<"all" | "buy" | "sell">("all");
   // Filtres : tout le monde ou seulement les wallets que je suis ; robots (snipers, rythmes de machine) masqués ou non
-  const [who, setWho] = useState<"all" | "kol" | "following">("all");
-  const [kols, setKols] = useState<Map<string, string | null> | null>(null);
+  const [who, setWho] = useState<"all" | "kol" | "fomo" | "following">("all");
+  // KOLs (nom et photo) : chargés tout de suite sur Solana pour les montrer dans la liste
+  const [kols, setKols] = useState<Map<string, KolInfo> | null>(null);
   useEffect(() => {
-    if (who !== "kol" || kols) return;
-    fetch("/api/terminal/kols").then((r) => (r.ok ? r.json() : { wallets: [] })).then((j: { wallets?: { address: string; name: string | null }[] }) => setKols(new Map((j.wallets ?? []).map((w) => [w.address, w.name])))).catch(() => setKols(new Map()));
-  }, [who, kols]);
+    if (chain !== "solana" || kols) return;
+    loadKols().then(setKols);
+  }, [chain, kols]);
   const [noBots, setNoBots] = useState(false);
   const [following, setFollowing] = useState<Set<string> | null>(null);
   const [bots, setBots] = useState<Set<string>>(new Set());
@@ -102,7 +104,7 @@ export function LiveTrades({ chain, pool, mint }: { chain: TerminalChain; pool: 
 
   const base = chain === "solana" ? "https://solscan.io" : isEvmChain(chain) ? EVM_CHAINS[chain].explorer : EXTRA_EXPLORERS[chain] ?? null;
   const list = rows.filter((r) => (side === "all" || r.side === side)
-    && (who === "all" || (who === "kol" ? !!kols?.has(r.wallet) : !!following?.has(r.wallet)))
+    && (who === "all" || (who === "kol" ? !!kols?.has(r.wallet) : who === "fomo" ? r.via === "fomo" : !!following?.has(r.wallet)))
     && (!noBots || !bots.has(r.wallet)));
   const buys = rows.filter((r) => r.side === "buy").reduce((s, r) => s + r.usd, 0);
   const sells = rows.filter((r) => r.side === "sell").reduce((s, r) => s + r.usd, 0);
@@ -113,14 +115,14 @@ export function LiveTrades({ chain, pool, mint }: { chain: TerminalChain; pool: 
         <Segmented size="sm" value={side} onChange={setSide} options={[{ value: "all", label: tr("All") }, { value: "buy", label: tr("Buys") }, { value: "sell", label: tr("Sells") }]} />
         <p className="num text-[12px] text-muted-foreground"><span className="text-up">{usd(buys)}</span> / <span className="text-down">{usd(sells)}</span></p>
       </div>
-      <div className="flex items-center gap-2 pb-2">
-        {(chain === "solana" ? (["all", "kol", "following"] as const) : (["all", "following"] as const)).map((k) => (
-          <button key={k} onClick={() => setWho(k)} className={`h-8 rounded-full px-3.5 text-[12px] font-bold ${who === k ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`}>
-            {k === "all" ? tr("Everyone") : k === "kol" ? "KOL" : tr("Following")}
+      <div className="scrollbar-none flex items-center gap-2 overflow-x-auto pb-2">
+        {(chain === "solana" ? (["all", "kol", "fomo", "following"] as const) : (["all", "following"] as const)).map((k) => (
+          <button key={k} onClick={() => setWho(k)} className={`h-8 shrink-0 rounded-full px-3 text-[12px] font-bold ${who === k ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`}>
+            {k === "all" ? tr("Everyone") : k === "kol" ? "KOL" : k === "fomo" ? "Fomo" : tr("Following")}
           </button>
         ))}
         {chain === "solana" && (
-          <label className="ml-auto flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground">
+          <label className="ml-auto flex shrink-0 items-center gap-1.5 text-[12px] font-semibold text-muted-foreground">
             <input type="checkbox" checked={noBots} onChange={(e) => setNoBots(e.target.checked)} className="size-4 accent-foreground" />{tr("Filter bots")}
           </label>
         )}
@@ -135,7 +137,12 @@ export function LiveTrades({ chain, pool, mint }: { chain: TerminalChain; pool: 
           <span className="num text-muted-foreground">{ago(r.t)}</span>
           <span className={`num font-semibold ${r.side === "buy" ? "text-up" : "text-down"}`}>{r.side === "buy" ? "+" : "-"}{usd(r.usd)}</span>
           <span className="num text-right text-foreground">{qty(r.amount)}</span>
-          {base ? <a href={`${base}/${chain === "solana" ? "account" : "address"}/${r.wallet}`} target="_blank" rel="noopener noreferrer" className="num truncate text-right text-foreground/80 hover:text-foreground">{kols?.get(r.wallet) || short(r.wallet)}</a>
+          {base ? <a href={`${base}/${chain === "solana" ? "account" : "address"}/${r.wallet}`} target="_blank" rel="noopener noreferrer" className="num flex min-w-0 items-center justify-end gap-1.5 text-right text-foreground/80 hover:text-foreground">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {kols?.get(r.wallet)?.image && <img src={kols.get(r.wallet)!.image!} alt="" loading="lazy" className="size-4 shrink-0 rounded-full object-cover" />}
+              <span className="truncate">{kols?.get(r.wallet)?.name || short(r.wallet)}</span>
+              {r.via === "fomo" && <span className="shrink-0 rounded bg-muted px-1 text-[9px] font-bold text-muted-foreground">FOMO</span>}
+            </a>
             : <span className="num truncate text-right text-foreground/80">{short(r.wallet)}</span>}
           {base ? <a href={`${base}/tx/${r.tx}`} target="_blank" rel="noopener noreferrer" aria-label={tr("Explorer")} className="text-muted-foreground hover:text-foreground"><ExternalLink className="size-3.5" /></a> : <span />}
         </div>

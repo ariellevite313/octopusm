@@ -3384,5 +3384,6 @@ const p: Record<string, string> = {
   "Stochastic RSI": "随机 RSI",
   "RSI of the RSI: more sensitive, so it gives earlier but more frequent signals. Above 80 overbought, below 20 oversold.": "RSI 的 RSI：更灵敏，信号更早但更频繁。高于 80 为超买，低于 20 为超卖。",
   "How far the price is from its moving average, in percent. A large gap tends to close: price often comes back toward the average.": "价格与其移动平均线的百分比偏离。偏离过大往往会收敛：价格常会回到均线附近。",
+  "KOL and Fomo traders on the chart": "图表上的 KOL 和 Fomo 交易者",
 };
 export default p;

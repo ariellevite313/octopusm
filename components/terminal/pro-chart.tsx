@@ -13,6 +13,7 @@ import { ArrowUpRight, Brush, Eye, EyeOff, Highlighter, Maximize2, Minimize2, Mo
 import { useT } from "@/lib/i18n";
 import { LiveTrades } from "./live-trades";
 import { fetchOhlcv } from "@/lib/ohlcv-client";
+import { loadKols } from "@/lib/kols-client";
 import type { TerminalChain } from "@/lib/terminal";
 import { Mirage } from "@/components/shared/mirage";
 import dynamic from "next/dynamic";
@@ -187,6 +188,38 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
     const every = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30_000);
     return () => { off = true; clearInterval(every); };
   }, [mint]);
+  // KOLs (kolscan, pump.fun) et traders passés par l'app Fomo : bulles avec leur photo sur les bougies
+  const [kolTrades, setKolTrades] = useState<OmTrade[]>([]);
+  const [showKol, setShowKol] = useState(true);
+  const kolSet = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    setKolTrades([]);
+    if (network !== "solana") return;
+    let off = false;
+    const load = async () => {
+      try {
+        const [kols, r] = await Promise.all([loadKols(), fetch(`/api/terminal/live-trades?network=solana&pool=${encodeURIComponent(pool)}&mint=${encodeURIComponent(mint)}`)]);
+        if (!r.ok) return;
+        const j = (await r.json()) as { trades?: { tx: string; wallet: string; side: "buy" | "sell"; usd: number; t: number; via?: "fomo" }[] };
+        const list: OmTrade[] = [];
+        for (const t of j.trades ?? []) {
+          const k = kols.get(t.wallet);
+          if (!k && t.via !== "fomo") continue;
+          if (k) kolSet.current.add(t.wallet);
+          const name = k?.name || (t.via === "fomo" ? `Fomo ${t.wallet.slice(0, 4)}` : t.wallet.slice(0, 4));
+          list.push({ wallet: t.wallet, name, username: null, avatar: k?.image ?? null, side: t.side, usd: t.usd || null, time: Math.floor(t.t / 1000), tx: t.tx });
+        }
+        if (!off) setKolTrades((old) => {
+          const m = new Map(old.map((x) => [x.tx + x.side, x]));
+          for (const x of list) m.set(x.tx + x.side, x);
+          return [...m.values()].sort((a, b) => b.time - a.time).slice(0, 300);
+        });
+      } catch { /* réseau */ }
+    };
+    load();
+    const every = setInterval(() => { if (document.visibilityState === "visible") load(); }, 20_000);
+    return () => { off = true; clearInterval(every); };
+  }, [mint, pool, network]);
   // Achats et ventes du dev du token (Solana), lus sur la blockchain : bulle « DEV » et liste de son activité
   const [dev, setDev] = useState<DevData | null>(null);
   const [showDev, setShowDev] = useState(true);
@@ -529,6 +562,10 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
             <button onClick={() => setShowDev((v) => !v)} aria-pressed={showDev} title={tr("Dev activity")}
               className={`rounded-md px-2 py-1 text-[11px] font-bold ${showDev ? "bg-muted text-foreground" : "text-muted-foreground"}`}>DEV</button>
           )}
+          {kolTrades.length > 0 && (
+            <button onClick={() => setShowKol((v) => !v)} aria-pressed={showKol} title={tr("KOL and Fomo traders on the chart")}
+              className={`rounded-md px-2 py-1 text-[11px] font-bold ${showKol ? "bg-muted text-foreground" : "text-muted-foreground"}`}>KOL</button>
+          )}
           {omTrades.length > 0 && (
             <button onClick={() => setShowOm((v) => !v)} aria-pressed={showOm} title={tr("OM traders on the chart")}
               className={`rounded-md px-2 py-1 text-[11px] font-bold ${showOm ? "bg-muted text-foreground" : "text-muted-foreground"}`}>OM</button>
@@ -561,6 +598,7 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
         <div className="relative min-w-0 flex-1">
           <div ref={box} className="absolute inset-0" />
           {state === "ok" && <CandlePulse g={pulse} />}
+          {state === "ok" && showKol && kolTrades.length > 0 && <OmBubbles trades={kolTrades} api={api} xOf={xOf} yOf={yOf} onPick={(w) => window.open(kolSet.current.has(w) ? `https://kolscan.io/account/${w}` : `https://solscan.io/account/${w}`, "_blank", "noopener")} />}
           {state === "ok" && showOm && omTrades.length > 0 && <OmBubbles trades={omTrades} api={api} xOf={xOf} yOf={yOf} onPick={setReplayOf} />}
           {state === "ok" && showDev && dev && dev.trades.length > 0 && <DevBubbles trades={dev.trades} api={api} xOf={xOf} yOf={yOf} onPick={() => setDevSheet(true)} />}
           {devSheet && dev && <DevSheet dev={dev} bars={(api.current?.bars ?? []) as Bar[]} mcapPerPrice={mcapPerPrice} onClose={() => setDevSheet(false)} />}
