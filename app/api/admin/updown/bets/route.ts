@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requireAdmin } from "@/services/admin-service";
+import { requireAdminApi } from "@/lib/auth/require-admin";
 import { awardOcto } from "@/lib/octo";
 
 const OCTO_PER_BET = 5;
@@ -11,8 +11,8 @@ const OCTO_PER_BET = 5;
  */
 
 export async function GET() {
-  const isAdmin = await requireAdmin();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const denied = await requireAdminApi();
+  if (denied) return denied;
 
   const admin = createAdminClient() as any;
   const { data, error } = await admin
@@ -26,8 +26,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const isAdmin = await requireAdmin();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const denied = await requireAdminApi();
+  if (denied) return denied;
 
   let _body: { bet_id: string; action: "approve" | "reject" };
   try { _body = await req.json(); }

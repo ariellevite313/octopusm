@@ -64,8 +64,8 @@ export async function POST(req: Request) {
       if (!opt?.label || typeof opt.label !== "string" || !opt.label.trim())
         return NextResponse.json({ error: "All options must have a non-empty label" }, { status: 400 });
       const mult = Number(opt.oddsMultiplier);
-      if (!Number.isFinite(mult) || mult < 1)
-        return NextResponse.json({ error: "oddsMultiplier must be ≥ 1" }, { status: 400 });
+      if (!Number.isFinite(mult) || mult < 1 || mult > 20)
+        return NextResponse.json({ error: "oddsMultiplier must be between 1 and 20" }, { status: 400 });
     }
 
     // B-01 — price_target: reject NaN/Infinity/negative
@@ -126,6 +126,11 @@ export async function POST(req: Request) {
 
     const now = new Date().toISOString();
     const admin = (await import("@/lib/supabase/server")).createAdminClient() as any;
+    // Le résultat doit être une des options du marché
+    const { data: mk } = await admin.from("prediction_markets").select("options").eq("id", marketId).maybeSingle();
+    const opts = (Array.isArray(mk?.options) ? mk.options : []) as { id: string }[];
+    if (mk && !opts.some((o) => String(o.id) === String(outcomeId)))
+      return NextResponse.json({ error: "outcomeId is not an option of this market" }, { status: 400 });
 
     // B-04 — Anti-double-resolve: only update if not already resolved
     const { data: updated, error: marketErr } = await admin

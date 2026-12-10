@@ -5,6 +5,7 @@
  * Rien n'est lu dans le corps de la requete a part le jeton : l'identite vient uniquement de Privy.
  */
 import { NextResponse } from "next/server";
+import { isBanned } from "@/lib/moderation";
 import { createClient as createSb } from "@supabase/supabase-js";
 import { PrivyClient } from "@privy-io/server-auth";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -40,6 +41,8 @@ export async function POST(req: Request) {
     const address = w?.address;
     if (!address || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) return NextResponse.json({ error: "Wallet not ready, try again" }, { status: 409 });
 
+    // Compte banni : pas de session
+    if (await isBanned(address, true)) return NextResponse.json({ error: "This account has been suspended" }, { status: 403 });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const admin = createAdminClient() as any;
     // Un compte X ne peut pas ouvrir un wallet different de celui deja lie

@@ -1,3 +1,4 @@
+import { guardAdminPage } from "@/lib/auth/guard-admin-page";
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { WithdrawalRow } from "@/lib/supabase/types";
@@ -7,6 +8,7 @@ export const metadata: Metadata = { title: "Withdrawals — Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminWithdrawalsPage() {
+  await guardAdminPage(); // chaque page vérifie l'admin elle-même (la mise en page seule ne suffit pas)
   const admin = createAdminClient() as any;
   const { data } = await admin
     .from("withdrawal_requests")

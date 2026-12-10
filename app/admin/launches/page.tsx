@@ -1,3 +1,4 @@
+import { guardAdminPage } from "@/lib/auth/guard-admin-page";
 import type { Metadata } from "next";
 import { getAllLaunches } from "@/services/admin-service";
 import { AdminLaunchesClient } from "@/components/admin/admin-launches-client";
@@ -6,6 +7,7 @@ export const metadata: Metadata = { title: "Launches — Admin" };
 export const revalidate = 0;
 
 export default async function AdminLaunchesPage() {
+  await guardAdminPage(); // chaque page vérifie l'admin elle-même (la mise en page seule ne suffit pas)
   const launches = await getAllLaunches();
   return (
     <div className="space-y-6">

@@ -23,11 +23,20 @@ export async function localImage(file: string) {
 export async function remoteImage(url: string | null, origin: string) {
   if (!url) return null;
   try {
-    const r = await fetch(url.startsWith("http") ? url : origin + url, { signal: AbortSignal.timeout(5000) });
-    if (!r.ok) return null;
-    const type = (r.headers.get("content-type") ?? "image/png").split(";")[0].trim();
-    if (!/^image\//.test(type)) return null;
-    const buf = Buffer.from(await r.arrayBuffer());
+    let buf: Buffer, type: string;
+    if (/^https?:\/\//i.test(url)) {
+      // Adresse extérieure : https seulement, pas d'adresse interne, pas de redirection (protection SSRF)
+      const { fetchImage } = await import("@/lib/mcp/fetch-image");
+      const img = await fetchImage(url, 3 * 1024 * 1024);
+      buf = img.buf; type = img.mime;
+    } else {
+      if (!url.startsWith("/") || url.startsWith("//")) return null;
+      const r = await fetch(origin + url, { signal: AbortSignal.timeout(5000) });
+      if (!r.ok) return null;
+      type = (r.headers.get("content-type") ?? "image/png").split(";")[0].trim();
+      if (!/^image\//.test(type)) return null;
+      buf = Buffer.from(await r.arrayBuffer());
+    }
     // L'image OG (satori) ne lit que PNG et JPEG : un logo WebP, AVIF, SVG… faisait planter toute l'image.
     // On le convertit en PNG 128 px ; s'il est illisible, on ne met pas de logo.
     if (/^image\/(png|jpe?g)$/.test(type)) return `data:${type};base64,${buf.toString("base64")}`;

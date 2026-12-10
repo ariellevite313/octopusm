@@ -107,7 +107,8 @@ BEGIN
     'DELETE FROM public.market_comments WHERE pg_temp.k(wallet_address) IN (SELECT wallet FROM intruders)',
     'DELETE FROM public.community_members WHERE pg_temp.k(wallet) IN (SELECT wallet FROM intruders)',
     'UPDATE public.launchpad_tokens SET status = ''hidden'' WHERE pg_temp.k(creator_wallet) IN (SELECT wallet FROM intruders)',
-    'DELETE FROM public.prediction_markets WHERE created_at >= ''2026-12-08 18:10+00'' AND created_at < ''2026-12-08 18:30+00''',
+    -- Marchés créés par l'attaquant : le journal admin ne montre que ses créations entre 18:14:30 et 18:24 (UTC)
+    'DELETE FROM public.prediction_markets WHERE created_at >= ''2026-12-08 18:14:30+00'' AND created_at < ''2026-12-08 18:24:00+00''',
     'DELETE FROM public.referral_codes WHERE pg_temp.k(wallet_address) IN (SELECT wallet FROM intruders)'
   ] LOOP
     BEGIN EXECUTE q; EXCEPTION WHEN others THEN RAISE NOTICE 'skipped: % (%)', left(q, 70), SQLERRM; END;

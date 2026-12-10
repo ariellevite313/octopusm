@@ -16,6 +16,8 @@ const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 async function mine(ctx: ToolCtx): Promise<AgentWallet> {
   if (!ctx.user?.clientId) throw new ToolError("Not connected");
+  // Les fonds du wallet IA ne bougent qu'avec la permission « wallet » donnée à cette app (pas avec « read » seul)
+  if (!ctx.user.scopes?.includes("wallet")) throw new ToolError("This connection does not allow it (missing permission: wallet). Reconnect OMdotfun and allow your AI wallet.");
   const w = await walletForConnection(ctx.user.wallet, ctx.user.clientId);
   if (!w) throw new ToolError("You have no wallet yet. Ask your human to create one for you in OMdotfun > Connected apps, then to fund it.");
   return w;

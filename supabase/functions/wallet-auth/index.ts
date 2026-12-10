@@ -131,6 +131,13 @@ serve(async (req: Request) => {
       walletAddress = known?.address ?? walletAddress.toLowerCase();
     }
 
+    // Compte banni : aucune session (adresse EVM comparée en minuscules)
+    {
+      const banKey = isEvm ? walletAddress.toLowerCase() : walletAddress;
+      const { data: ban } = await admin.from("banned_wallets").select("wallet").eq("wallet", banKey).maybeSingle();
+      if (ban) return fail("This account has been suspended.");
+    }
+
     // Nonce à usage unique : un message signé ne peut ouvrir qu'une session
     const { error: nonceErr } = await admin.from("wallet_auth_nonces").insert({ nonce: msgNonce, wallet_address: walletAddress });
     if (nonceErr) {

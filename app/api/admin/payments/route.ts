@@ -73,13 +73,16 @@ export async function POST(req: Request) {
   if (fetchErr || !payment)
     return NextResponse.json({ error: "Payment not found" }, { status: 404 });
 
-  // Update payment status
-  const { error } = await admin
+  // Update payment status : seulement depuis « en attente » (pas de 2e approbation ni de retour d'un refus)
+  const { data: changed, error } = await admin
     .from("payments")
     .update({ status, reviewed_at: new Date().toISOString(), reviewed_by_wallet: adminWallet })
-    .eq("id", String(paymentId));
+    .eq("id", String(paymentId))
+    .eq("status", "pending")
+    .select("id");
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (!changed?.length) return NextResponse.json({ error: "Payment already reviewed" }, { status: 409 });
 
   // If approving a prediction payment, create prediction_history row
   if (status === "approved" && payment.flow === "prediction" && payment.market_id && payment.selection_id) {

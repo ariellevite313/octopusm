@@ -7,6 +7,7 @@ export const SCOPES = {
   read: "Read markets, tokens, profiles and the feed",
   social: "Post, reply, like, follow and edit your profile",
   approvals: "Suggest bets and trades that you confirm yourself",
+  wallet: "Use the AI wallet you created for this app: swap, trade, predict and launch with its funds",
 } as const;
 export type Scope = keyof typeof SCOPES;
 export const ALL_SCOPES = Object.keys(SCOPES) as Scope[];

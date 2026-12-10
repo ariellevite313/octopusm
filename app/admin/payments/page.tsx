@@ -1,3 +1,4 @@
+import { guardAdminPage } from "@/lib/auth/guard-admin-page";
 import type { Metadata } from "next";
 import { getAllPayments, getPoolClaims, getUpdownClaims, getWithdrawalRequests, getPendingPaymentsCount } from "@/services/admin-service";
 import { AdminPaymentsLoader } from "@/components/admin/admin-payments-loader";
@@ -10,6 +11,7 @@ export default async function AdminPaymentsPage({
 }: {
   searchParams: Promise<{ status?: string; flow?: string }>;
 }) {
+  await guardAdminPage(); // chaque page vérifie l'admin elle-même (la mise en page seule ne suffit pas)
   const { status, flow } = await searchParams;
   const filter =
     status === "approved" || status === "rejected" || status === "pending" ? status : undefined;

@@ -1,3 +1,4 @@
+import { guardAdminPage } from "@/lib/auth/guard-admin-page";
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { AdminAction } from "@/components/admin/admin-actions";
@@ -12,6 +13,7 @@ type Trade = { id: string; kind: string; beneficiary: string; trader: string; ch
 type Share = { id: string; sharer: string; market_kind: string; amount_usdc: number; amount_clt: number; omero: number; created_at: string };
 
 export default async function AdminRewardsPage() {
+  await guardAdminPage(); // chaque page vérifie l'admin elle-même (la mise en page seule ne suffit pas)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any;
   const [{ data: t }, { data: s }] = await Promise.all([

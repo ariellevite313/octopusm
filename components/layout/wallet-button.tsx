@@ -570,7 +570,7 @@ function WalletButtonInner() {
         toast.success(tr("Wallet connected"));
         // Redirect to the page the user was trying to access
         const returnTo = searchParams.get("returnTo");
-        if (returnTo && returnTo.startsWith("/")) {
+        if (returnTo && /^\/(?![\/\\])/.test(returnTo)) {
           router.push(returnTo);
         }
       } else {
@@ -587,7 +587,7 @@ function WalletButtonInner() {
     setWalletType("privy");
     toast.success(tr("Wallet connected"));
     const returnTo = searchParams.get("returnTo");
-    if (returnTo && returnTo.startsWith("/")) router.push(returnTo);
+    if (returnTo && /^\/(?![\/\\])/.test(returnTo)) router.push(returnTo);
   }
 
   async function handleDisconnect() {

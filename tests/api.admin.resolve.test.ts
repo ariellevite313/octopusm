@@ -77,7 +77,7 @@ function setupPoolResolve(
 
 function setupPredictionResolve(
   userMockBuilder: SupaMockBuilder,
-  resolvedRows: unknown[] = [{ id: "pred-001" }],
+  resolvedRows: unknown[] = [{ id: "pred-001", options: PREDICTION_MARKET.options }],
 ) {
   const adminMock = new SupaMockBuilder()
     .returnFor("prediction_markets", { data: resolvedRows, error: null })
@@ -270,6 +270,12 @@ describe("POST /api/admin/markets — action: resolve", () => {
   });
 
   // ── Success ───────────────────────────────────────────────────────────────
+
+  it("returns 400 when outcomeId is not an option of the market", async () => {
+    setupPredictionResolve(adminAuthedMock(ADMIN_WALLET));
+    const res = await postMarkets(makeRequest({ action: "resolve", marketId: "pred-001", outcomeId: "outcome-fake" }));
+    expect(res.status).toBe(400);
+  });
 
   it("returns 200 and ok:true on successful resolution", async () => {
     setupPredictionResolve(adminAuthedMock(ADMIN_WALLET));

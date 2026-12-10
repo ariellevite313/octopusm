@@ -1,3 +1,4 @@
+import { guardAdminPage } from "@/lib/auth/guard-admin-page";
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { AdminAction, BanForm } from "@/components/admin/admin-actions";
@@ -8,6 +9,7 @@ export const revalidate = 0;
 const short = (w: string) => `${w.slice(0, 6)}…${w.slice(-4)}`;
 
 export default async function AdminModerationPage() {
+  await guardAdminPage(); // chaque page vérifie l'admin elle-même (la mise en page seule ne suffit pas)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any;
   const [{ data: banned }, { data: imgs }] = await Promise.all([

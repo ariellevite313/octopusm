@@ -1,3 +1,4 @@
+import { guardAdminPage } from "@/lib/auth/guard-admin-page";
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { WeeklyBoxPay } from "@/components/admin/admin-weekly-box-pay";
@@ -12,6 +13,7 @@ type Week = { week_start: string; winner: string | null; winner_points: number |
 type Result = { week_start: string; wallet: string; rank: number; points: number; omero: number };
 
 export default async function AdminWeeklyBoxPage() {
+  await guardAdminPage(); // chaque page vérifie l'admin elle-même (la mise en page seule ne suffit pas)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any;
   const [{ data: w }, { data: r }, live] = await Promise.all([

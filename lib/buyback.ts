@@ -11,7 +11,9 @@ import { SOL_MINT, ataOf } from "@/lib/swap/core";
 import { swapTransaction } from "@/lib/swap/jupiter";
 
 /** Plafond par rachat : 5 SOL (sécurité contre une faute de frappe) */
-export const BUYBACK_MAX_SOL = 5;
+export const BUYBACK_MAX_SOL = 1;
+/** Budget total des rachats sur 24 h glissantes (réglable sur le serveur). */
+export const BUYBACK_DAY_MAX_SOL = Number(process.env.BUYBACK_DAY_MAX_SOL ?? 2);
 
 async function confirmed(sig: string) {
   const conn = solanaConnection();
@@ -37,7 +39,7 @@ export async function buybackAndBurn(mintStr: string, lamports: bigint): Promise
   const program = info.owner; // Token ou Token-2022
 
   // 1. Achat
-  const built = await swapTransaction({ inputMint: SOL_MINT, outputMint: mintStr, amount: lamports.toString(), slippageBps: 300, priority: "fast" }, 0, owner.toBase58(), null);
+  const built = await swapTransaction({ inputMint: SOL_MINT, outputMint: mintStr, amount: lamports.toString(), slippageBps: 100, priority: "fast" }, 0, owner.toBase58(), null);
   const vtx = VersionedTransaction.deserialize(Buffer.from(built.tx, "base64"));
   vtx.sign([kp]);
   const swapSig = await conn.sendRawTransaction(vtx.serialize(), { skipPreflight: false, maxRetries: 3 });

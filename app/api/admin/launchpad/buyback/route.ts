@@ -6,7 +6,8 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/server";
-import { buybackAndBurn, BUYBACK_MAX_SOL } from "@/lib/buyback";
+import { buybackAndBurn, BUYBACK_DAY_MAX_SOL, BUYBACK_MAX_SOL } from "@/lib/buyback";
+import { rateHit } from "@/lib/rate-limit";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,12 @@ export async function POST(req: Request) {
   if (!b.tokenId || !(amount > 0) || amount > BUYBACK_MAX_SOL) return NextResponse.json({ error: `Amount must be between 0 and ${BUYBACK_MAX_SOL} SOL` }, { status: 400 });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
+  // Un rachat à la fois, et un budget total par 24 h (un compte admin volé ne peut pas vider le wallet)
+  if (!(await rateHit("admin-buyback-lock", 1, 20_000))) return NextResponse.json({ error: "Another buyback is running, wait a few seconds" }, { status: 429 });
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const { data: spent } = await db.from("token_buybacks").select("sol_spent").gte("created_at", since);
+  const used = ((spent ?? []) as { sol_spent: number }[]).reduce((n, r) => n + Number(r.sol_spent || 0), 0);
+  if (used + amount > BUYBACK_DAY_MAX_SOL) return NextResponse.json({ error: `Daily buyback budget reached (${BUYBACK_DAY_MAX_SOL} SOL per 24 h, ${used.toFixed(3)} used)` }, { status: 429 });
   const { data: t } = await db.from("launchpad_tokens").select("id, mint_address, chain, status").eq("id", b.tokenId).maybeSingle();
   if (!t?.mint_address || (t.chain && t.chain !== "solana")) return NextResponse.json({ error: "Solana OM token only" }, { status: 400 });
   try {
