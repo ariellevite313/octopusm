@@ -3407,5 +3407,6 @@ const p: Record<string, string> = {
   "Realized gains on trades made on OM. Sales of tokens not bought on OM are not counted.": "الأرباح المحققة من الصفقات على OM. لا تُحسب مبيعات الرموز غير المشتراة على OM.",
   "7d": "7 أيام",
   "30d": "30 يومًا",
+  "Image unavailable": "الصورة غير متاحة",
 };
 export default p;

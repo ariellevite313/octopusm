@@ -61,6 +61,21 @@ const FbIcon = () => (
   </svg>
 );
 
+/** Image d'une carte de partage, redemandée tant que le serveur la dit incomplète (logo ou graphique pas encore reçus). */
+async function fetchReady(src: string, tries = 5): Promise<Blob | null> {
+  let last: Blob | null = null;
+  for (let i = 0; i < tries; i++) {
+    const u = i ? `${src}${src.includes("?") ? "&" : "?"}_r=${Date.now()}` : src;
+    const r = await fetch(u, { cache: i ? "no-store" : "default" }).catch(() => null);
+    if (r?.ok) {
+      last = await r.blob();
+      if (r.headers.get("x-card-ready") !== "0") return last;
+    }
+    await new Promise((x) => setTimeout(x, 1500 * (i + 1)));
+  }
+  return last;
+}
+
 export function ShareSheet({
   open, onClose, images, text, perks = MARKET_PERKS, url, feed = true, portrait = false, fileName = "omdot-share.png", withRef = false,
 }: {
@@ -107,6 +122,20 @@ export function ShareSheet({
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
   }, [open, onClose]);
 
+  // Images chargées en entier avant d'être montrées ; une carte pas encore complète (X-Card-Ready: 0) est redemandée
+  const [ready, setReady] = useState<Record<string, { blob: Blob; url: string }>>({});
+  const imgKey = imgs.join("|");
+  useEffect(() => {
+    if (!open) return;
+    let off = false;
+    for (const src of imgKey ? imgKey.split("|") : []) {
+      if (ready[src]) continue;
+      fetchReady(src).then((blob) => { if (!off && blob) setReady((m) => (m[src] ? m : { ...m, [src]: { blob, url: URL.createObjectURL(blob) } })); setLoaded((l) => ({ ...l, [src]: true })); }).catch(() => setLoaded((l) => ({ ...l, [src]: true })));
+    }
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, imgKey]);
+
   if (typeof document === "undefined") return null;
   if (!open) {
     return compose !== null
@@ -136,7 +165,7 @@ export function ShareSheet({
   const shareDiscord = () => navigator.clipboard.writeText(`${text} ${link}`).then(() => toast.success(tr("Link copied, paste it in Discord")));
   const shareWa = () => window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`, "_blank", "noopener,noreferrer");
   const shareFb = () => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, "_blank", "noopener,noreferrer");
-  const imageBlob = () => fetch(abs(imgs[idx] ?? imgs[0])).then(r => { if (!r.ok) throw new Error("img"); return r.blob(); });
+  const imageBlob = async () => { const src = imgs[idx] ?? imgs[0]; const b = ready[src]?.blob ?? await fetchReady(abs(src)); if (!b) throw new Error("img"); return b; };
   const saveBlob = (b: Blob) => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b); a.download = fileName;
@@ -161,7 +190,8 @@ export function ShareSheet({
   async function copyImage() {
     setBusy(true);
     const src = abs(imgs[idx] ?? imgs[0]);
-    const getBlob = fetch(src).then(r => { if (!r.ok) throw new Error("img"); return r.blob(); });
+    const have = ready[imgs[idx] ?? imgs[0]]?.blob;
+    const getBlob = have ? Promise.resolve(have) : fetchReady(src).then((b) => { if (!b) throw new Error("img"); return b; });
     try {
       // Le Promise directement dans ClipboardItem : requis par Safari / iPhone
       await navigator.clipboard.write([new ClipboardItem({ "image/png": getBlob })]);
@@ -197,10 +227,10 @@ export function ShareSheet({
             onScroll={(e) => { const el = e.currentTarget; setIdx(Math.round(el.scrollLeft / (el.clientWidth * 0.9))); }}>
             {imgs.map((src) => (
               <div key={src} className={`relative ${portrait ? "mx-auto aspect-[1080/1240] w-[68%] max-w-[320px] rounded-[22px] bg-[#0b0b0f] shadow-[0_18px_44px_-18px_rgba(0,0,0,0.6)]" : `aspect-[1200/630] ${imgs.length > 1 ? "w-[90%]" : "w-full"} rounded-2xl bg-white shadow-[0_14px_40px_-16px_rgba(255,122,26,0.6)] ring-1 ring-black/5`} shrink-0 snap-center overflow-hidden`}>
-                {!loaded[src] && <div className="absolute inset-0 flex items-center justify-center"><Mirage className="size-6 text-[#ff7a1a]" /></div>}
+                {!ready[src] && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2"><Mirage className="size-6 text-[#ff7a1a]" />{loaded[src] && <span className="text-[12px] text-neutral-500">{tr("Image unavailable")}</span>}</div>}
+                {/* Montrée seulement une fois complète (logo et graphique compris) */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt="" onLoad={() => setLoaded(l => ({ ...l, [src]: true }))} onError={() => setLoaded(l => ({ ...l, [src]: true }))}
-                  className={`size-full object-cover transition-opacity ${loaded[src] ? "opacity-100" : "opacity-0"}`} />
+                {ready[src] && <img src={ready[src].url} alt="" className="size-full object-cover animate-in fade-in" />}
               </div>
             ))}
           </div>

@@ -20,7 +20,15 @@ export async function localImage(file: string) {
 }
 
 /** Image distante en data URI (une image injoignable ne casse pas la carte). */
-export async function remoteImage(url: string | null, origin: string) {
+export async function remoteImage(url: string | null, origin: string): Promise<string | null> {
+  const first = await remoteImageOnce(url, origin);
+  if (first || !url) return first;
+  // Un raté passager (réseau lent) : un second essai avant de dessiner la carte sans l'image
+  await new Promise((r) => setTimeout(r, 600));
+  return remoteImageOnce(url, origin);
+}
+
+async function remoteImageOnce(url: string | null, origin: string) {
   if (!url) return null;
   try {
     let buf: Buffer, type: string;
@@ -82,10 +90,12 @@ export type PnlCardProps = {
   box: { logo?: string | null; title: string; verified?: boolean; amount: number; pct: number | null; details?: { label: string; value: string }[] };
 };
 
-export async function pnlCardResponse(p: PnlCardProps, opts: { wide?: boolean; cache?: string } = {}) {
+export async function pnlCardResponse(p: PnlCardProps, opts: { wide?: boolean; cache?: string; ready?: boolean } = {}) {
   const [logo, fonts] = await Promise.all([localImage("omdot-icon.png"), ogFonts()]);
   const card = <PnlCard {...p} logo={logo} />;
-  const headers = { "Cache-Control": opts.cache ?? "public, max-age=120, s-maxage=120" };
+  // Carte incomplète (logo ou graphique pas encore reçus) : jamais gardée en cache, et signalée au navigateur qui redemande
+  const ready = opts.ready !== false;
+  const headers = { "Cache-Control": ready ? opts.cache ?? "public, max-age=120, s-maxage=120" : "no-store", "X-Card-Ready": ready ? "1" : "0" };
   if (!opts.wide) return new ImageResponse(card, { width: CARD_W, height: CARD_H, fonts, headers });
   // Aperçu de lien : la carte (rendue en PNG) réduite au centre d'un fond sombre, sinon X la recadre et coupe le haut et le bas
   const png = Buffer.from(await new ImageResponse(card, { width: CARD_W, height: CARD_H, fonts }).arrayBuffer()).toString("base64");

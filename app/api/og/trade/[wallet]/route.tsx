@@ -13,10 +13,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ wallet: 
   const { wallet } = await params;
   const url = new URL(req.url);
   const mint = (url.searchParams.get("mint") ?? "").trim();
-  const card = mint ? await getTradeCard(decodeURIComponent(wallet), mint).catch(() => null) : null;
+  const load = () => (mint ? getTradeCard(decodeURIComponent(wallet), mint).catch(() => null) : Promise.resolve(null));
+  let card = await load();
+  if (mint && (!card || card.series.length < 2)) { await new Promise((r) => setTimeout(r, 1500)); card = (await load()) ?? card; }
   const [avatar, tokenLogo, chainLogo] = await Promise.all([
     remoteImage(card?.avatar ?? null, url.origin), remoteImage(card?.logo ?? null, url.origin), localImage(`chains/${card?.chain ?? "solana"}.png`),
   ]);
+  const ready = !!card && card.series.length >= 2 && (!card.logo || !!tokenLogo) && (!card.avatar || !!avatar);
   return pnlCardResponse({
     name: card?.name ?? "Trader",
     avatar,
@@ -38,5 +41,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ wallet: 
         })() : []),
       ] : undefined,
     },
-  }, { wide: url.searchParams.get("wide") === "1" });
+  }, { wide: url.searchParams.get("wide") === "1", ready });
 }

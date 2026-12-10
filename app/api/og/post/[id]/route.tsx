@@ -35,6 +35,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const ref = (url.searchParams.get("ref") ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24);
 
   let name = "OMdotfun", text = "", avatarUrl: string | null = null, dateMs = Date.now(), box: Box | null = null, image: string | null = null;
+  let wantBox = false;
   try {
     if (UUID_RE.test(id)) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -48,6 +49,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         name = w?.username ?? w?.display_name ?? `${String(p.author).slice(0, 4)}…${String(p.author).slice(-4)}`;
         avatarUrl = w?.avatar_src ?? null;
         const mint = mintOf(p);
+        wantBox = !!mint;
         if (mint) {
           const trade = await getTradeCard(p.author, mint).catch(() => null);
           if (trade && trade.bought > 0) {
@@ -78,6 +80,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     ogFonts(), localImage("omdot-icon.png"), remoteImage(avatarUrl, url.origin), remoteImage(box?.logo ?? null, url.origin),
     box ? Promise.resolve(null) : remoteImage(image, url.origin),
   ]);
+  // Carte incomplète (cadre du token, photo ou image pas encore reçus) : pas de cache, le navigateur redemande
+  const ready = (!wantBox || (!!box && (!box.logo || !!tokenLogo))) && (!avatarUrl || !!avatar) && (!image || !!box || !!pic);
   const date = new Date(dateMs).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   const long = text.length > 170;
 
@@ -162,6 +166,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         </div>
       </div>
     ),
-    { width: W, height: H, fonts, headers: { "Cache-Control": "public, max-age=120, s-maxage=120" } },
+    { width: W, height: H, fonts, headers: { "Cache-Control": ready ? "public, max-age=120, s-maxage=120" : "no-store", "X-Card-Ready": ready ? "1" : "0" } },
   );
 }

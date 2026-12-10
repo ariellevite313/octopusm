@@ -12,8 +12,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ mint: st
   { const lim = await limited(req, "og-token", 30); if (lim) return lim; }
   const mint = decodeURIComponent((await params).mint).trim();
   const url = new URL(req.url);
-  const card = await getTokenCard(mint, url.searchParams.get("chain"), url.searchParams.get("pool")).catch(() => null);
+  const load = () => getTokenCard(mint, url.searchParams.get("chain"), url.searchParams.get("pool")).catch(() => null);
+  let card = await load();
+  // Données pas encore là (sources occupées) : un second essai avant de dessiner
+  if (!card || card.candles.length < 2) { await new Promise((r) => setTimeout(r, 1500)); card = (await load()) ?? card; }
   const [logo, chainLogo] = await Promise.all([remoteImage(card?.logo ?? null, url.origin), localImage(`chains/${card?.chain ?? "solana"}.png`)]);
+  const ready = !!card && (card.candles.length >= 2 || card.series.length >= 2) && (!card.logo || !!logo);
   return pnlCardResponse({
     name: card ? (card.name || card.symbol).slice(0, 22) : "Token",
     avatar: logo,
@@ -24,5 +28,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ mint: st
     candles: card?.candles,
     marks: card?.marks ?? [],
     box: { logo, title: card?.symbol ?? "TOKEN", verified: card?.verified, amount: card?.change ?? 0, pct: card?.pct ?? null },
-  }, { wide: url.searchParams.get("wide") === "1", cache: "public, max-age=300, s-maxage=300" });
+  }, { wide: url.searchParams.get("wide") === "1", cache: "public, max-age=300, s-maxage=300", ready });
 }

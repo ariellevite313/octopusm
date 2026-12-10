@@ -3407,5 +3407,6 @@ const p: Record<string, string> = {
   "Realized gains on trades made on OM. Sales of tokens not bought on OM are not counted.": "在 OM 上交易的已实现收益。未在 OM 买入的代币的卖出不计入。",
   "7d": "7天",
   "30d": "30天",
+  "Image unavailable": "图片不可用",
 };
 export default p;

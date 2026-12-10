@@ -3403,5 +3403,6 @@ const p: Record<string, string> = {
   "None of the people you follow traded in this period.": "Nadie a quien sigues operó en este periodo.",
   "No trades on OM in this period yet.": "Aún no hay operaciones en OM en este periodo.",
   "Realized gains on trades made on OM. Sales of tokens not bought on OM are not counted.": "Ganancias realizadas en operaciones hechas en OM. No cuentan las ventas de tokens no comprados en OM.",
+  "Image unavailable": "Imagen no disponible",
 };
 export default p;

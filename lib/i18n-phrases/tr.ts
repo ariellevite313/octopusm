@@ -3405,5 +3405,6 @@ const p: Record<string, string> = {
   "Realized gains on trades made on OM. Sales of tokens not bought on OM are not counted.": "OM'de yapılan işlemlerdeki gerçekleşen kazançlar. OM'de alınmamış tokenlerin satışları sayılmaz.",
   "7d": "7g",
   "30d": "30g",
+  "Image unavailable": "Görsel kullanılamıyor",
 };
 export default p;
