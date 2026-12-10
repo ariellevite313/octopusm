@@ -29,7 +29,6 @@ export function MiniTokenCard({ href, logo, name, symbol, price, change, points,
           {live && <span className="relative flex size-1.5"><span className="absolute inline-flex size-full animate-ping rounded-full bg-up opacity-60" /><span className="relative inline-flex size-1.5 rounded-full bg-up" /></span>}
           <span className="text-muted-foreground">{symbol}</span>
           {price != null && <span className="font-semibold text-foreground">{fmt(price)}</span>}
-          {change != null && <span className={`font-semibold ${up ? "text-up" : "text-down"}`}>{up ? "+" : ""}{change.toFixed(2)}%</span>}
         </span>
       </span>
       {d && (
