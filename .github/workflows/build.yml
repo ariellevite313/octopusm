@@ -83,5 +83,11 @@ jobs:
         run: |
           # Release recréée à chaque build : son tag pointe toujours sur le dernier commit de main
           # (l'ancien tag gardait en vie un vieil historique qui contenait une clé, effacée depuis)
-          gh release delete build-latest --cleanup-tag -y >/dev/null 2>&1 || true
-          gh release create build-latest next-build.tgz --target "${GITHUB_SHA}" --title "Latest build" --notes "Build de ${GITHUB_SHA} (utilisé par scripts/deploy-prebuilt.sh)" --prerelease
+          # GitHub met parfois quelques secondes à oublier l'ancienne release : plusieurs essais espacés
+          for i in 1 2 3 4 5 6; do
+            gh release delete build-latest --cleanup-tag -y >/dev/null 2>&1 || true
+            sleep $((i * 4))
+            if gh release create build-latest next-build.tgz --target "${GITHUB_SHA}" --title "Latest build" --notes "Build de ${GITHUB_SHA} (utilisé par scripts/deploy-prebuilt.sh)" --prerelease; then exit 0; fi
+            echo "Essai $i raté, nouvel essai"
+          done
+          exit 1
