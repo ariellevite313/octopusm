@@ -3346,5 +3346,6 @@ const p: Record<string, string> = {
   "Connect Phantom on": "Conectar Phantom en",
   "Predictions, trading, launches": "Predicciones, trading, lanzamientos",
   "Arc markets with your Phantom EVM address": "Mercados de Arc con tu dirección EVM de Phantom",
+  "$WARREN received": "$WARREN recibidos",
 };
 export default p;

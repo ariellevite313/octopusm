@@ -3348,5 +3348,6 @@ const p: Record<string, string> = {
   "Connect Phantom on": "ربط Phantom على",
   "Predictions, trading, launches": "التوقعات والتداول والإطلاقات",
   "Arc markets with your Phantom EVM address": "أسواق Arc بعنوان Phantom EVM الخاص بك",
+  "$WARREN received": "$WARREN المستلمة",
 };
 export default p;

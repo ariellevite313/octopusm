@@ -37,7 +37,7 @@ function useWarrenHolding(wallet: string | null) {
 }
 
 /** Fenêtre de pourboire en $WARREN (envoi direct de wallet à wallet, OM ne prend rien). */
-export function WarrenTipSheet({ to, name, postId, initial, onClose, onSent }: { to: string; name: string; postId?: string; initial?: number; onClose: () => void; onSent?: () => void }) {
+export function WarrenTipSheet({ to, name, postId, initial, onClose, onSent }: { to: string; name: string; postId?: string; initial?: number; onClose: () => void; onSent?: (amount: number) => void }) {
   const { tr } = useT();
   const { walletAddress, walletType } = useAuth();
   const { h: mine } = useWarrenHolding(walletAddress);
@@ -86,7 +86,7 @@ export function WarrenTipSheet({ to, name, postId, initial, onClose, onSent }: {
       const saved = await record(sig);
       if (!saved) toast.message(tr("Sent on-chain, it will show up on OM in a moment"));
       setDone(true);
-      onSent?.();
+      onSent?.(value);
       window.dispatchEvent(new CustomEvent("warren-sent"));
       setTimeout(onClose, 2600);
     } catch (e) {
@@ -155,21 +155,36 @@ export function WarrenTipSheet({ to, name, postId, initial, onClose, onSent }: {
 }
 
 /** Bouton « pièce Warren » : ouvre la fenêtre de pourboire. */
-export function WarrenTipButton({ to, name, postId, variant = "icon", className = "" }: { to: string; name: string; postId?: string; variant?: "icon" | "pill"; className?: string }) {
+export function WarrenTipButton({ to, name, postId, variant = "icon", className = "", total, tippedByMe = false }: { to: string; name: string; postId?: string; variant?: "icon" | "pill"; className?: string; total?: number; tippedByMe?: boolean }) {
   const { tr } = useT();
   const { isAuthenticated, walletAddress } = useAuth();
   const [open, setOpen] = useState(false);
-  const [tipped, setTipped] = useState(false);
+  const [tipped, setTipped] = useState(tippedByMe);
+  // Quantité de $WARREN reçue sur le post (s'ajoute tout de suite après mon tip)
+  const [sum, setSum] = useState(total ?? 0);
+  useEffect(() => { setSum(total ?? 0); }, [total]);
   const box = useRef<HTMLSpanElement>(null);
-  if (!isSol(to) || (walletAddress && walletAddress === to)) return null;
+  const own = !!walletAddress && walletAddress === to;
+  if (!isSol(to)) return null;
+  // Sur son propre post : seulement le total reçu (pas de bouton), et rien si personne n'a encore tippé
+  if (own) {
+    if (variant === "pill" || !(sum > 0)) return null;
+    return (
+      <span className={`flex shrink-0 items-center gap-1 ${className}`} aria-label={tr("$WARREN received")}>
+        <span className="block overflow-hidden rounded-full"><WarrenLogo size={21} /></span>
+        <span className="num text-[13px] font-semibold text-muted-foreground">{fmtW(sum)}</span>
+      </span>
+    );
+  }
   const go = (e: React.MouseEvent) => {
     e.stopPropagation(); e.preventDefault();
     if (!isAuthenticated) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; }
     setOpen(true);
   };
   // Comme le like : la pièce s'écrase puis rebondit, un anneau doré s'ouvre et des éclats partent en cercle
-  const celebrate = () => {
+  const celebrate = (amount?: number) => {
     setTipped(true);
+    if (amount && amount > 0) setSum((n) => n + amount);
     const el = box.current;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     el.querySelector<HTMLElement>("[data-coin]")?.animate([{ scale: "1" }, { scale: ".7" }, { scale: "1.3", rotate: "-12deg" }, { scale: ".95", rotate: "6deg" }, { scale: "1", rotate: "0deg" }], { duration: 560, easing: "ease-out" });
@@ -195,6 +210,7 @@ export function WarrenTipButton({ to, name, postId, variant = "icon", className 
           <span data-coin className={`wtip-coin relative block overflow-hidden rounded-full ${tipped ? "ring-2 ring-[#f5c84c]" : ""}`}><WarrenLogo size={21} /><span className="wtip-glint" /></span>
           <TipBurstParts />
         </span>
+        {sum > 0 && <span className={`num ml-1 text-[13px] font-semibold ${tipped ? "text-[#d4a72c]" : "text-muted-foreground"}`}>{fmtW(sum)}</span>}
       </button>
       {sheet}
     </>

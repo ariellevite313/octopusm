@@ -3348,5 +3348,6 @@ const p: Record<string, string> = {
   "Connect Phantom on": "将 Phantom 连接到",
   "Predictions, trading, launches": "预测、交易、发行",
   "Arc markets with your Phantom EVM address": "用你的 Phantom EVM 地址参与 Arc 市场",
+  "$WARREN received": "收到的 $WARREN",
 };
 export default p;

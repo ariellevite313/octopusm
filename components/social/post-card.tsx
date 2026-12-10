@@ -311,7 +311,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
         </button>
         {count(post.tip_total ?? 0, () => setSupporters("tips"))}
       </span>
-      {!post.mine && <WarrenTipButton to={post.author} name={name} postId={post.id} />}
+      <WarrenTipButton to={post.author} name={name} postId={post.id} total={post.warren_total ?? 0} tippedByMe={post.warren_by_me} />
       <span className="flex shrink-0 items-center gap-1 text-foreground">
         <button onClick={like} aria-label={tr("Like")} className="flex items-center">
           <BurstHeart liked={!!post.liked_by_me} size={22} className="text-foreground" />

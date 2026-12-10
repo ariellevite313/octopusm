@@ -40,6 +40,10 @@ export type FeedPost = {
   tipped_by_me: boolean;
   /** Photos des 3 plus gros tippeurs */
   tipper_avatars: string[];
+  /** Total de $WARREN reçus en tips sur ce post */
+  warren_total?: number;
+  /** Le viewer a déjà envoyé des $WARREN sur ce post */
+  warren_by_me?: boolean;
   /** Présent quand le post est un article long (le texte complet est sur /article/:id) */
   article: { title: string; cover_url: string | null; read_minutes: number } | null;
   /** « Chill ton sac » : token montré par l'auteur (achat / vente depuis le post) */
@@ -158,7 +162,7 @@ export async function enrichPosts(admin: any, rowsIn: Row[], viewer: string | nu
     if (arr.length < 3) arr.push(l.wallet);
     byPost.set(l.post_id, arr);
   }
-  const [tips, articles, bags] = await Promise.all([loadTipStats(admin, ids, viewer), loadArticles(admin, ids), loadBags(admin, ids)]);
+  const [tips, articles, bags, warren] = await Promise.all([loadTipStats(admin, ids, viewer), loadArticles(admin, ids), loadBags(admin, ids), loadWarrenTips(admin, ids, viewer)]);
   const [likerProfiles, markets] = await Promise.all([
     getProfiles(admin, [...byPost.values()].flat()),
     loadMarkets(admin, rows),
@@ -197,6 +201,8 @@ export async function enrichPosts(admin: any, rowsIn: Row[], viewer: string | nu
       liker_avatars: (byPost.get(r.id) ?? []).map((w) => likerProfiles.get(w)?.avatar_src ?? "").filter(Boolean),
       tip_total: tips.total.get(r.id) ?? 0,
       tipped_by_me: tips.mine.has(r.id),
+      warren_total: warren.total.get(r.id) ?? 0,
+      warren_by_me: warren.mine.has(r.id),
       tipper_avatars: (tips.top.get(r.id) ?? []).map((w) => tipperProfiles.get(w)?.avatar_src ?? "/omdot-icon.png"),
       article: articles.get(r.id) ?? null,
       bag: bags.get(r.id) ?? null,
@@ -240,6 +246,19 @@ async function loadBags(admin: any, ids: string[]) {
 
 /** Totaux de tips, 3 plus gros tippeurs, et posts déjà tippés par le viewer. Jamais bloquant pour le fil. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+/** $WARREN reçus en tips par post (table de la migration 20270113 ; vide tant qu'elle n'existe pas). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function loadWarrenTips(admin: any, ids: string[], viewer: string | null) {
+  const total = new Map<string, number>(), mine = new Set<string>();
+  const { data, error } = await admin.from("warren_tips").select("post_id, sender, amount").in("post_id", ids).limit(5000);
+  if (error) return { total, mine };
+  for (const t of (data ?? []) as { post_id: string; sender: string; amount: number }[]) {
+    total.set(t.post_id, (total.get(t.post_id) ?? 0) + Number(t.amount || 0));
+    if (viewer && t.sender === viewer) mine.add(t.post_id);
+  }
+  return { total, mine };
+}
+
 async function loadTipStats(admin: any, ids: string[], viewer: string | null) {
   const total = new Map<string, number>();
   const top = new Map<string, string[]>();
