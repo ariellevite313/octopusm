@@ -112,14 +112,66 @@ export function FeedClient() {
     return () => io.disconnect();
   }, [next, loading]);
 
+  // Glisser à gauche ou à droite sur le fil : onglet suivant ou précédent (comme sur X). Sur « Pour toi », glisser vers la droite ouvre le menu.
+  const tabKeys = ["foryou", "following", ...squads.map((q) => `${q.kind === "token" ? "tsquad" : "squad"}:${q.id}`)];
+  const tabBar = useRef<HTMLDivElement>(null);
+  const sw = useRef<{ x: number; y: number; dir: 0 | 1 | -1 } | null>(null);
+  const [dx, setDxState] = useState(0);
+  const dxRef = useRef(0);
+  const setDx = (v: number) => { dxRef.current = v; setDxState(v); };
+  const [slide, setSlide] = useState<"" | "out-l" | "out-r" | "in-l" | "in-r">("");
+  const go = useCallback((k: Tab, dir: 1 | -1) => {
+    setSlide(dir > 0 ? "out-l" : "out-r");
+    setTimeout(() => {
+      setTab(k); setDx(0); window.scrollTo({ top: 0 });
+      setSlide(dir > 0 ? "in-r" : "in-l");
+      requestAnimationFrame(() => requestAnimationFrame(() => setSlide("")));
+    }, 140);
+  }, []);
+  useEffect(() => {
+    // L'onglet actif reste visible dans la barre
+    tabBar.current?.querySelector<HTMLElement>(`[data-tab="${CSS.escape(tab)}"]`)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  }, [tab]);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.target as HTMLElement;
+    // Les zones qui défilent déjà de côté (stories, carrousels, graphiques) gardent leur geste
+    if (t.closest(".overflow-x-auto, [data-hscroll], canvas, input, textarea, video")) { sw.current = null; return; }
+    sw.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, dir: 0 };
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    const g = sw.current; if (!g) return;
+    const mx = e.touches[0].clientX - g.x, my = e.touches[0].clientY - g.y;
+    if (g.dir === 0) {
+      if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { sw.current = null; return; }
+      if (Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.4) g.dir = mx < 0 ? 1 : -1;
+      else return;
+    }
+    const i = tabKeys.indexOf(tab);
+    const edge = (g.dir === 1 && i === tabKeys.length - 1) || (g.dir === -1 && i === 0);
+    setDx(edge ? mx * 0.25 : mx);
+  };
+  const onTouchEnd = () => {
+    const g = sw.current; sw.current = null;
+    if (!g || g.dir === 0) { setDx(0); return; }
+    const i = tabKeys.indexOf(tab);
+    const d = dxRef.current;
+    const far = Math.abs(d) > Math.min(110, window.innerWidth * 0.25);
+    if (far && g.dir === 1 && i < tabKeys.length - 1) { go(tabKeys[i + 1], 1); return; }
+    if (far && g.dir === -1 && i > 0) { go(tabKeys[i - 1], -1); return; }
+    if (g.dir === -1 && i === 0 && d > 70) window.dispatchEvent(new CustomEvent("open-main-menu"));
+    setDx(0);
+  };
+  const shift = slide === "out-l" ? "-100%" : slide === "out-r" ? "100%" : slide === "in-r" ? "40%" : slide === "in-l" ? "-40%" : `${dx}px`;
+
   return (
-    <div className="mx-auto max-w-xl pb-40">
+    <div className="mx-auto max-w-xl overflow-x-clip pb-40">
       {/* Onglets façon Threads : deux moitiés, le trait sous l'onglet actif sur toute sa moitié */}
       <div className="sticky top-16 z-10 border-b border-border bg-background/95 backdrop-blur lg:top-0">
-        <div className="flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div ref={tabBar} className="flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {[["foryou", tr("For you"), null] as const, ["following", tr("Following"), null] as const, ...squads.map((q) => [`${q.kind === "token" ? "tsquad" : "squad"}:${q.id}`, q.name, q] as const)].map(([k, label, q]) => (
           <button
             key={k}
+            data-tab={k}
             onClick={() => setTab(k)}
             className={`relative flex min-w-max flex-1 items-center justify-center gap-1.5 px-4 py-3.5 text-[16px] font-semibold transition-colors ${tab === k ? "text-foreground" : "text-muted-foreground"}`}
           >
@@ -155,6 +207,8 @@ export function FeedClient() {
         )}
       </div>
 
+      <div className="min-h-[70vh]" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}
+        style={{ transform: shift === "0px" ? undefined : `translateX(${shift})`, opacity: slide.startsWith("out") || slide.startsWith("in") ? 0 : 1, transition: dx && !slide ? "none" : "transform 160ms ease-out, opacity 160ms ease-out", touchAction: "pan-y" }}>
       {filtered && (
         <div className="flex items-center gap-2 px-4 pt-4">
           <span className="flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-bold text-primary">{tag ? <><Hash className="size-4" />{tag}</> : `$${cashtag}`}</span>
@@ -194,6 +248,8 @@ export function FeedClient() {
           {more && <Mirage className="size-5 text-muted-foreground" />}
         </div>
       )}
+
+      </div>
 
       <CreateMenu onPosted={(p) => tab === "foryou" && setPosts((l) => [p, ...l])} />
     </div>
