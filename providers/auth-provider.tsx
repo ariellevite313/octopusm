@@ -70,13 +70,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Type de wallet perdu (stockage vidé) : une adresse 0x ne peut venir que d'un wallet EVM
   useEffect(() => {
     if (walletAddress && !walletType && /^0x[0-9a-fA-F]{40}$/.test(walletAddress)) setWalletType("metamask");
-    // Adresse Solana sans type : on retrouve le wallet du navigateur s'il est là (Phantom, Solflare, Backpack)
-    if (walletAddress && !walletType && !walletAddress.startsWith("0x") && typeof window !== "undefined") {
+  }, [walletAddress, walletType, setWalletType]);
+
+  // Adresse Solana : le serveur dit si c'est le wallet d'une connexion X, GitHub ou Twitch (Privy).
+  // Sur ordinateur, l'extension Phantom était prise à tort pour ce wallet : tips, envois et trades échouaient.
+  useEffect(() => {
+    if (!walletAddress || walletAddress.startsWith("0x") || walletType === "privy" || typeof window === "undefined") return;
+    let off = false;
+    fetch("/api/auth/wallet-kind", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j: { social?: boolean; wallet?: string | null } | null) => {
+      if (off) return;
+      if (j?.social && (!j.wallet || j.wallet === walletAddress)) { setWalletType("privy"); return; }
+      if (walletType) return;
+      // Sinon, type perdu : le wallet du navigateur s'il est là (Phantom, Solflare, Backpack)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const w = window as any;
       const found: WalletType | null = w.phantom?.solana?.isPhantom ? "phantom" : w.solflare?.isSolflare ? "solflare" : w.backpack ? "backpack" : null;
       if (found) setWalletType(found);
-    }
+    }).catch(() => {});
+    return () => { off = true; };
   }, [walletAddress, walletType, setWalletType]);
 
   const checkAdmin = useCallback(async () => {
