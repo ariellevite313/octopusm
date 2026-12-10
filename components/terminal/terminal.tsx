@@ -905,12 +905,14 @@ function QuickBuy({ mint, symbol, feeBps, walletType, onDone }: { mint: string; 
   const [cfg, setCfg] = useState<QuickCfg>(QUICK_DEFAULT);
   const [edit, setEdit] = useState(false);
   useEffect(() => { setCfg(readQuick()); }, []);
+  const { walletAddress } = useAuth();
   // Solde SOL du wallet connecté (lu par le serveur : marche aussi pour les wallets créés avec X, GitHub ou Twitch)
   const [solBal, setSolBal] = useState<number | null>(null);
   const loadBal = useCallback(() => {
-    fetch(`/api/swap/token?mint=${mint}&only=balances`, { cache: "no-store" }).then((r) => r.json())
-      .then((j) => { if (j?.balances?.sol != null) setSolBal(Number(j.balances.sol) / 1e9); }).catch(() => {});
-  }, [mint]);
+    if (!walletAddress || walletAddress.startsWith("0x")) return;
+    fetch(`/api/solana/balance?wallet=${walletAddress}`, { cache: "no-store" }).then((r) => r.json())
+      .then((j) => { if (typeof j?.lamports === "number") setSolBal(j.lamports / 1e9); }).catch(() => {});
+  }, [walletAddress]);
   useEffect(() => { loadBal(); const id = setInterval(loadBal, 20_000); return () => clearInterval(id); }, [loadBal]);
   const save = (v: QuickCfg) => { setCfg(v); try { localStorage.setItem(QUICK_KEY, JSON.stringify(v)); } catch { /* ignore */ } };
   async function buy(sol: string) {

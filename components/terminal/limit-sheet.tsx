@@ -6,6 +6,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import { getProviderByType, type WalletType } from "@/lib/wallet/adapters";
+import { useAuth } from "@/providers/auth-provider";
 import { currentPath, feePayerOf, signWithoutProvider } from "@/lib/wallet/sign-fallback";
 import { SOL_MINT, USDC_MINT } from "@/lib/swap/core";
 import { TwapPanel } from "./twap-sheet";
@@ -89,14 +90,20 @@ function LimitForm({ mint, symbol, mcap: mcap0, walletType, preset, activity = f
   const [bal, setBal] = useState<{ sol: number; token: number } | null>(null);
   const load = () => fetch(`/api/terminal/limit?mint=${mint}`).then((r) => r.json()).then((j) => setOrders(j.orders ?? [])).catch(() => setOrders([]));
   const loadBook = () => fetch(`/api/terminal/book?mint=${mint}`).then((r) => (r.ok ? r.json() : null)).then((j) => j && setBook(j)).catch(() => {});
-  const loadBal = () => fetch(`/api/swap/token?mint=${mint}`, { cache: "no-store" }).then((r) => r.json()).then((j) => {
-    if (j.balances) setBal({ sol: Number(j.balances.sol) / 1e9, token: Number(j.balances.token) / 10 ** (j.token?.decimals ?? 6) });
-  }).catch(() => {});
+  const { walletAddress } = useAuth();
+  const loadBal = () => Promise.all([
+    fetch(`/api/swap/token?mint=${mint}`, { cache: "no-store" }).then((r) => r.json()).catch(() => null),
+    solOf(walletAddress),
+  ]).then(([j, sol]) => {
+    const token = j?.balances ? Number(j.balances.token) / 10 ** (j.token?.decimals ?? 6) : 0;
+    const s = sol ?? (j?.balances ? Number(j.balances.sol) / 1e9 : null);
+    if (s != null) setBal({ sol: s, token });
+  });
   useEffect(() => {
     load(); loadBook(); loadBal();
     const id = setInterval(() => { if (document.visibilityState === "visible") loadBook(); }, 3_000);
     return () => clearInterval(id);
-  }, [mint]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mint, walletAddress]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mcap = book?.mcap ?? mcap0;
   // On trade au prix : la cible saisie est un prix en $, convertie en capitalisation pour Jupiter (capitalisation = prix × k)
@@ -242,15 +249,21 @@ function SolLimitForm({ walletType, activity = false, preset }: { walletType: Wa
     const p = j.filter((x) => x.baseToken?.address === SOL_MINT).sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0))[0];
     if (p && Number(p.priceUsd) > 0) setPrice(Number(p.priceUsd));
   }).catch(() => {});
-  const loadBal = () => fetch(`/api/swap/token?mint=${USDC_MINT}`, { cache: "no-store" }).then((r) => r.json()).then((j) => {
-    if (j.balances) setBal({ sol: Number(j.balances.sol) / 1e9, usdc: Number(j.balances.token) / 1e6 });
-  }).catch(() => {});
+  const { walletAddress } = useAuth();
+  const loadBal = () => Promise.all([
+    fetch(`/api/swap/token?mint=${USDC_MINT}`, { cache: "no-store" }).then((r) => r.json()).catch(() => null),
+    solOf(walletAddress),
+  ]).then(([j, sol]) => {
+    const usdc = j?.balances ? Number(j.balances.token) / 1e6 : 0;
+    const s = sol ?? (j?.balances ? Number(j.balances.sol) / 1e9 : null);
+    if (s != null) setBal({ sol: s, usdc });
+  });
   useEffect(() => {
     load(); loadPrice(); loadBal(); loadBook();
     const id = setInterval(loadPrice, 10_000);
     const ib = setInterval(() => { if (document.visibilityState === "visible") loadBook(); }, 3_000);
     return () => { clearInterval(id); clearInterval(ib); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [walletAddress]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const t = Number(target.replace(/[\s,$]/g, "")), a = Number(amount.replace(",", "."));
   const avail = bal ? (side === "buy" ? bal.usdc : Math.max(0, bal.sol - SOL_RESERVE)) : null;
@@ -348,4 +361,10 @@ function SolLimitForm({ walletType, activity = false, preset }: { walletType: Wa
       {activity && <div className="mt-4 min-w-0"><ActivityList mint={SOL_MINT} compact bare /></div>}
     </div>
   );
+}
+
+/** Solde SOL du wallet qui signe (celui de l'appli, aussi pour les wallets créés avec X, GitHub ou Twitch). */
+function solOf(wallet: string | null): Promise<number | null> {
+  if (!wallet || wallet.startsWith("0x")) return Promise.resolve(null);
+  return fetch(`/api/solana/balance?wallet=${wallet}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => (j && typeof j.lamports === "number" ? j.lamports / 1e9 : null)).catch(() => null);
 }

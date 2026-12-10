@@ -86,13 +86,24 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
     return () => clearInterval(id);
   }, [solWallet, token, balFailed, loadBal]);
 
+  // Solde SOL lu pour le wallet de l'appli (celui qui signe, aussi pour les wallets créés avec X)
+  const [solRaw, setSolRaw] = useState<bigint | null>(null);
+  useEffect(() => {
+    if (!solWallet || !walletAddress) { setSolRaw(null); return; }
+    const get = () => fetch(`/api/solana/balance?wallet=${walletAddress}`, { cache: "no-store" }).then((r) => r.json())
+      .then((j) => { if (typeof j?.lamports === "number") setSolRaw(BigInt(j.lamports)); }).catch(() => {});
+    void get();
+    const id = setInterval(() => { if (document.visibilityState === "visible") void get(); }, 20_000);
+    return () => clearInterval(id);
+  }, [solWallet, walletAddress, bal]);
+
   const b = BASES[base];
   const inMint = side === "buy" ? b.mint : mint;
   const outMint = side === "buy" ? mint : b.mint;
   const inDec = side === "buy" ? b.decimals : token?.decimals ?? 6;
   const outDec = side === "buy" ? token?.decimals ?? 6 : b.decimals;
   const raw = token ? toRaw(amount, inDec) : null;
-  const inBal: bigint | null = !bal ? null : side === "sell" ? BigInt(bal.token) : base === "SOL" ? BigInt(bal.sol) : BigInt(bal.usdc);
+  const inBal: bigint | null = side === "buy" && base === "SOL" && solRaw != null ? solRaw : !bal ? null : side === "sell" ? BigInt(bal.token) : base === "SOL" ? BigInt(bal.sol) : BigInt(bal.usdc);
   const spendable = inBal == null ? null : side === "buy" && base === "SOL" ? (inBal > SOL_RESERVE ? inBal - SOL_RESERVE : 0n) : inBal;
   const tooMuch = raw != null && spendable != null && BigInt(raw) > spendable;
 
