@@ -3414,5 +3414,7 @@ const p: Record<string, string> = {
   "Name: 3 to 24 letters, numbers, spaces": "الاسم: من 3 إلى 24 حرفًا أو رقمًا أو مسافة",
   "Banner not available yet": "الغلاف غير متاح بعد",
   "Upload failed": "فشل الرفع",
+  "Total earned on the platform": "إجمالي الأرباح على المنصة",
+  "Show": "عرض",
 };
 export default p;

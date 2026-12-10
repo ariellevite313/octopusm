@@ -3412,5 +3412,7 @@ const p: Record<string, string> = {
   "Name: 3 to 24 letters, numbers, spaces": "Имя: от 3 до 24 букв, цифр, пробелов",
   "Banner not available yet": "Баннер пока недоступен",
   "Upload failed": "Ошибка загрузки",
+  "Total earned on the platform": "Всего заработано на платформе",
+  "Show": "Показать",
 };
 export default p;

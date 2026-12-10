@@ -3410,5 +3410,7 @@ const p: Record<string, string> = {
   "Name: 3 to 24 letters, numbers, spaces": "Nome: 3 a 24 letras, números, espaços",
   "Banner not available yet": "Banner ainda não disponível",
   "Upload failed": "Falha no envio",
+  "Total earned on the platform": "Total ganho na plataforma",
+  "Show": "Mostrar",
 };
 export default p;

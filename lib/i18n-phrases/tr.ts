@@ -3412,5 +3412,7 @@ const p: Record<string, string> = {
   "Name: 3 to 24 letters, numbers, spaces": "Ad: 3-24 harf, rakam, boşluk",
   "Banner not available yet": "Kapak henüz kullanılamıyor",
   "Upload failed": "Yükleme başarısız",
+  "Total earned on the platform": "Platformda kazanılan toplam",
+  "Show": "Göster",
 };
 export default p;

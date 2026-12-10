@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, type CSSProperties } from "react";
 import Link from "next/link";
-import { Trophy, ArrowLeft, Crown } from "lucide-react";
+import { Trophy, ArrowLeft, Crown, ChevronDown, X } from "lucide-react";
 import { DesktopBoard, CONFETTI, type BoardRow } from "@/components/leaderboard/desktop-board";
 import { PlatformStatsInline } from "@/components/launchpad/platform-stats";
 import type { LeaderboardEntry } from "@/app/api/leaderboard/route";
@@ -192,6 +192,7 @@ export function CreatorLeaderboard() {
 
   const top3 = entries.slice(0, 3);
   const rest  = entries.slice(3);
+  const picker = <MobilePicker board={board} setBoard={setBoard} period={period} setPeriod={setPeriod} />;
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-6 lg:max-w-[1180px] lg:py-10">
@@ -199,14 +200,15 @@ export function CreatorLeaderboard() {
       {/* Back */}
       <Link
         href="/launchpad"
-        className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        className="mb-6 hidden items-center gap-1.5 text-sm lg:inline-flex text-muted-foreground hover:text-foreground transition-colors"
       >
         <ArrowLeft className="size-4" />
         {tr("Launchpad")}
       </Link>
 
       {/* Ordinateur : titre, Créateurs / Chill ton sac et périodes sur la même ligne */}
-      <div className="lg:mb-6 lg:flex lg:flex-wrap lg:items-center lg:gap-x-8 lg:gap-y-3">
+      {/* Téléphone : ces réglages passent dans le bouton « v » au-dessus de la liste */}
+      <div className="hidden lg:mb-6 lg:flex lg:flex-wrap lg:items-center lg:gap-x-8 lg:gap-y-3">
       {/* Title */}
       <div className="mb-6 flex items-center justify-between gap-3 lg:mb-0">
         <div className="flex min-w-0 items-center gap-3">
@@ -218,7 +220,6 @@ export function CreatorLeaderboard() {
         </span>
       </div>
 
-      <div className="lg:hidden"><PlatformStatsInline /></div>
 
       {/* Créateurs | Chill ton sac */}
       <div className="mb-4 flex gap-2 lg:mb-0">
@@ -246,7 +247,7 @@ export function CreatorLeaderboard() {
       </div>
       </div>
 
-      {board === "chill" ? <ChillBoard period={period} /> : loading ? (
+      {board === "chill" ? <><div className="lg:hidden">{picker}</div><ChillBoard period={period} /></> : loading ? (
         <div className="space-y-2">
           {[...Array(5)].map((_, i) => (
             <div key={i} className="h-16 animate-pulse rounded-2xl bg-muted/60" />
@@ -339,6 +340,7 @@ export function CreatorLeaderboard() {
             </div>
           )}
 
+          {picker}
           {/* Ranking list, défilable à côté du podium sur ordinateur */}
           <div className="-mx-3 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:pr-1">
             {entries.map((entry, idx) => {
@@ -376,5 +378,45 @@ export function CreatorLeaderboard() {
 
       <div className="mt-10 hidden lg:block"><PlatformStatsInline /></div>
     </main>
+  );
+}
+
+/** Téléphone : un seul bouton « v » pour choisir le classement, la période et voir le total gagné sur la plateforme */
+function MobilePicker({ board, setBoard, period, setPeriod }: { board: "creators" | "chill"; setBoard: (b: "creators" | "chill") => void; period: Period; setPeriod: (p: Period) => void }) {
+  const { tr } = useT();
+  const [open, setOpen] = useState(false);
+  const label = board === "creators" ? tr("Fees earned") : tr("Chill your bag");
+  const per = tr(PERIODS.find((p) => p.key === period)?.label ?? "All");
+  return (
+    <div className="mb-1 flex justify-end lg:hidden">
+      <button onClick={() => setOpen(true)} className="flex h-9 items-center gap-1.5 rounded-full border border-border px-3.5 text-[13.5px] font-bold">
+        {label} · {per}<ChevronDown className="size-4 text-muted-foreground" />
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-[110] flex items-end bg-black/60" onClick={() => setOpen(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="max-h-[85dvh] w-full overflow-y-auto rounded-t-[26px] bg-background px-4 pb-[calc(env(safe-area-inset-bottom)+18px)] pt-3">
+            <div className="flex items-center justify-between">
+              <p className="text-[17px] font-bold">{tr("Creator Leaderboard")}</p>
+              <button onClick={() => setOpen(false)} aria-label={tr("Close")} className="flex size-9 items-center justify-center rounded-full hover:bg-muted"><X className="size-5" /></button>
+            </div>
+            <p className="mt-3 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{tr("Ranking")}</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {([["creators", tr("Fees earned")], ["chill", tr("Chill your bag")]] as const).map(([k, l]) => (
+                <button key={k} onClick={() => setBoard(k)} className={`h-11 rounded-2xl text-[14px] font-bold ${board === k ? "bg-foreground text-background" : "bg-muted text-foreground"}`}>{l}</button>
+              ))}
+            </div>
+            <p className="mt-4 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{tr("Period")}</p>
+            <div className="mt-2 flex gap-1.5">
+              {PERIODS.map((p) => (
+                <button key={p.key} onClick={() => setPeriod(p.key)} className={`h-10 flex-1 rounded-xl text-[13px] font-bold ${period === p.key ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`}>{tr(p.label)}</button>
+              ))}
+            </div>
+            <p className="mt-5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{tr("Total earned on the platform")}</p>
+            <div className="mt-2"><PlatformStatsInline /></div>
+            <button onClick={() => setOpen(false)} className="mt-5 h-12 w-full rounded-full bg-foreground text-[15px] font-bold text-background">{tr("Show")}</button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

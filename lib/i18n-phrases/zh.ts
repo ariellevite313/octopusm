@@ -3414,5 +3414,7 @@ const p: Record<string, string> = {
   "Name: 3 to 24 letters, numbers, spaces": "名称：3 到 24 个字母、数字、空格",
   "Banner not available yet": "横幅暂不可用",
   "Upload failed": "上传失败",
+  "Total earned on the platform": "平台累计收益",
+  "Show": "显示",
 };
 export default p;
