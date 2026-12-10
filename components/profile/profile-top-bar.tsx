@@ -1,12 +1,11 @@
 "use client";
 /**
  * Téléphone : sur un profil, la barre du haut du site disparaît (comme sur X). La bannière monte jusqu'en haut,
- * avec retour et recherche posés dessus, et un petit logo OM en bas à droite qui reste sur les captures d'écran.
+ * avec retour et recherche posés dessus.
  */
 import { ArrowLeft, Search } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useSafeBack } from "@/hooks/use-safe-back";
-import { BrandLogo } from "@/components/shared/brand-logo";
 
 const btn = "flex size-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/65 active:scale-95";
 
@@ -23,14 +22,5 @@ export function ProfileTopBar() {
         <Search className="size-5" />
       </button>
     </>
-  );
-}
-
-/** Petit logo OM fixe, discret : il apparaît sur les captures d'écran du profil */
-export function ProfileWatermark() {
-  return (
-    <div aria-hidden className="pointer-events-none fixed bottom-[calc(env(safe-area-inset-bottom)+104px)] right-4 z-30 opacity-80 lg:hidden">
-      <BrandLogo size={26} />
-    </div>
   );
 }
