@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { solToken, type TerminalToken } from "@/lib/terminal";
 import { tokenHref } from "@/lib/token-boost";
+import { GET as terminalGET } from "@/app/api/terminal/route";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,8 @@ async function build(origin: string): Promise<FeedToken[]> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
   const [terminal, sol, boosts, launches] = await Promise.all([
-    fetch(`${origin}/api/terminal?list=trending&chains=solana`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : { tokens: [] })).then((j: { tokens?: TerminalToken[] }) => j.tokens ?? []).catch(() => [] as TerminalToken[]),
+    // Appel direct de la route du Terminal (pas de requête réseau vers notre propre site, qui peut échouer derrière nginx)
+    terminalGET(new Request(`${origin}/api/terminal?list=trending&chains=solana`)).then((r) => (r.ok ? r.json() : { tokens: [] })).then((j: { tokens?: TerminalToken[] }) => j.tokens ?? []).catch(() => [] as TerminalToken[]),
     solToken().catch(() => null),
     db.from("token_boosts").select("chain, mint, symbol, name, logo, boosted_until").gt("boosted_until", new Date().toISOString()).order("updated_at", { ascending: false }).limit(10)
       .then((r: { data: unknown }) => (r.data ?? []) as { chain: string; mint: string; symbol: string; name: string; logo: string | null }[], () => []),
@@ -63,7 +65,8 @@ async function build(origin: string): Promise<FeedToken[]> {
   // 4. Top 10 des tokens en tendance du marché, classés par volume 24 h (pas les lancements du launchpad OM)
   const omMints = new Set(launches.map((t: Lp) => `${t.chain ?? "solana"}:${t.mint_address}`));
   const top = terminal
-    .filter((t: TerminalToken) => !t.soon && !t.href && (t.volume24h ?? 0) > 0 && !omMints.has(`${t.chain ?? "solana"}:${t.mint}`))
+    // Volume inconnu (tokens venus de DexScreener) : gardés, classés après ceux qui en ont un
+    .filter((t: TerminalToken) => !t.soon && !t.href && t.mint !== "So11111111111111111111111111111111111111112" && !omMints.has(`${t.chain ?? "solana"}:${t.mint}`))
     .sort((a: TerminalToken, b: TerminalToken) => (b.volume24h ?? 0) - (a.volume24h ?? 0));
   let n = 0;
   for (const t of top) { if (n >= 10) break; const before = out.length; add(fromTerminal(t, "trending")); if (out.length > before) n++; }
@@ -73,7 +76,8 @@ async function build(origin: string): Promise<FeedToken[]> {
 export async function GET(req: Request) {
   if (!cache || Date.now() - cache.at > 60_000) {
     const v = await build(new URL(req.url).origin).catch(() => null);
-    if (v?.length) cache = { at: Date.now(), v };
+    // Une liste réduite à SOL (marché indisponible) n'est gardée que 10 s
+    if (v?.length) cache = { at: v.length > 1 ? Date.now() : Date.now() - 50_000, v };
   }
   return NextResponse.json({ tokens: cache?.v ?? [] }, { headers: { "Cache-Control": "no-store" } });
 }
