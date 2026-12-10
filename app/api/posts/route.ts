@@ -2,7 +2,7 @@
  * GET  /api/posts?tab=foryou|following&author=<wallet>&squad=<projet hackathon>&before=<iso | o:offset>&limit=10
  *      « Pour toi » (sans author ni tag) : posts des 3 derniers jours classés (voir lib/social/rank.ts),
  *      pagination par décalage « o:N », puis le reste dans l'ordre chronologique.
- * POST /api/posts  (multipart: body, images[] ≤ 2 — JPG/PNG/WEBP/GIF ≤ 5 Mo, pas de vidéo)
+ * POST /api/posts  (multipart: body, images[] ≤ 2, JPG/PNG/WEBP/GIF ≤ 5 Mo, pas de vidéo)
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";

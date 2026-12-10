@@ -6,7 +6,7 @@ import { LOCALES } from "@/lib/i18n-mark";
 /** Date formatée dans la langue choisie (utilisable depuis un composant serveur). */
 export function LocalizedDate({ iso, variant = "day" }: { iso: string | null; variant?: "day" | "month" }) {
   const { lang } = useT();
-  if (!iso) return <>—</>;
+  if (!iso) return <>-</>;
   const opts: Intl.DateTimeFormatOptions =
     variant === "month"
       ? { month: "long", year: "numeric" }

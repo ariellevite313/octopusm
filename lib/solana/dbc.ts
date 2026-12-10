@@ -1,10 +1,10 @@
 /**
- * Meteora Dynamic Bonding Curve — transaction builder for OMdotfun launchpad.
+ * Meteora Dynamic Bonding Curve, transaction builder for OMdotfun launchpad.
  *
  * Required env vars:
- *   SOLANA_RPC_URL          — server-side RPC (never NEXT_PUBLIC_*)
- *   PLATFORM_WALLET_SECRET  — base58-encoded platform wallet private key
- *   DBC_CONFIG_KEY          — pre-created Meteora partner config key (public key)
+ *   SOLANA_RPC_URL         , server-side RPC (never NEXT_PUBLIC_*)
+ *   PLATFORM_WALLET_SECRET , base58-encoded platform wallet private key
+ *   DBC_CONFIG_KEY         , pre-created Meteora partner config key (public key)
  */
 
 import { PAIR_QUOTES, type PairQuote } from "@/lib/solana/quotes";
@@ -51,7 +51,7 @@ export type DbcPoolParams = {
   /**
    * xStock symbol for Stock-Paired tokens (e.g. "xNVDA").
    * When set, `buildStockPairedSplitTransactions` is used instead of the standard SOL path.
-   * A fresh DBC config is created on-the-fly per pool — no env var needed.
+   * A fresh DBC config is created on-the-fly per pool, no env var needed.
    */
   stockSymbol?: string | null;
 };
@@ -102,7 +102,7 @@ function getSolConfigKey(tier: SolFeeTier = "standard", quote: "sol" | PairQuote
 
 // ── Program IDs Blowfish recognises as safe ───────────────────────────────────
 // Instructions from these programs don't trigger "Request blocked".
-// The Meteora DBC program is NOT in this list — it goes in TX B.
+// The Meteora DBC program is NOT in this list, it goes in TX B.
 const BLOWFISH_SAFE_PROGRAMS = new Set([
   "11111111111111111111111111111111",                 // System Program
   "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",   // Token Program (SPL)
@@ -128,11 +128,11 @@ function stripComputeBudget<T extends { programId: PublicKey }>(ixs: T[]): T[] {
  * TX B (createConfig) alone can be ~600 bytes; merged with TX C (createPool) it
  * would exceed Solana's 1232-byte legacy tx limit. Three separate TXs are required.
  *
- *  TX A — platform fee (PLATFORM_FEE_SOL) — Blowfish-safe, no Phantom warning
- *  TX B — DBC createConfig (fresh keypair, quoteMint = xStock)
+ *  TX A, platform fee (PLATFORM_FEE_SOL), Blowfish-safe, no Phantom warning
+ *  TX B, DBC createConfig (fresh keypair, quoteMint = xStock)
  *          Pre-signed by platformWallet + configKeypair (server-side)
  *          feePayer = creator (user signs last)
- *  TX C — DBC createPool (creates meme mint + metadata + pool + vaults)
+ *  TX C, DBC createPool (creates meme mint + metadata + pool + vaults)
  *          Pre-signed by mintKeypair (server-side)
  *          feePayer = creator (user signs last)
  *
@@ -147,7 +147,7 @@ export async function buildStockPairedTransactions(
   txCBase64: string;
   mintAddress: string;
   configAddress: string;
-  configKeypairSecret: string;        // base64 — store in DB for retry
+  configKeypairSecret: string;        // base64, store in DB for retry
 }> {
   const xStockMintStr = getXStockMint(params.stockSymbol!);
   if (!xStockMintStr) throw new Error(`Unknown xStock symbol: ${params.stockSymbol}`);
@@ -191,7 +191,7 @@ export async function buildStockPairedTransactions(
 
   // ── Curve parameters ─────────────────────────────────────────────────────────
   // Both base (meme token) and quote (xStock) have 6 decimals.
-  // migrationMarketCap: 100 xStock tokens — e.g. xNVDA@$150 → $15K graduation.
+  // migrationMarketCap: 100 xStock tokens, e.g. xNVDA@$150 → $15K graduation.
   // initialMarketCap:   0.001 xStock tokens → near-zero starting price.
   const curveParams = buildCurveWithMarketCap({
     token: {
@@ -200,7 +200,7 @@ export async function buildStockPairedTransactions(
       tokenQuoteDecimal:    TokenDecimal.SIX,
       tokenAuthorityOption: TokenAuthorityOption.Immutable,
       totalTokenSupply:     params.totalSupply,
-      leftover:             Math.round(params.totalSupply * 0.1),  // 10% buffer — absorbs curve-vs-supply precision gap
+      leftover:             Math.round(params.totalSupply * 0.1),  // 10% buffer, absorbs curve-vs-supply precision gap
     },
     fee: {
       // Frais fixe, comme les configs Solana : 2 % (standard, comme DBC_CONFIG_KEY : créateur 57 % du reste après Meteora) ou 1,25 % (low, comme DBC_CONFIG_KEY_LOW : 50 %). Un frais fixe exige numberOfPeriod = 0 et totalDuration = 0 (règle du SDK).
@@ -222,19 +222,19 @@ export async function buildStockPairedTransactions(
     migration: {
       migrationOption:    MigrationOption.MET_DAMM_V2,
       migrationFeeOption: MigrationFeeOption.FixedBps25,
-      // 2% migration fee at graduation — compensates for burning LP (no IL, but no LP revenue either).
+      // 2% migration fee at graduation, compensates for burning LP (no IL, but no LP revenue either).
       // Revenue model: migration fee at graduation + DAMM V2 swap fees on permanently locked LP (claimable by feeClaimer = platformWallet).
       migrationFee: { feePercentage: 2, creatorFeePercentage: 0 },
     },
     liquidityDistribution: {
-      // All LP permanently locked at graduation — zero IL risk for everyone.
+      // All LP permanently locked at graduation, zero IL risk for everyone.
       // Same ratio as bonding curve (platform 67%, creator 33%):
       //   - Platform (feeClaimer = platformWallet) claims 67% of DAMM V2 swap fees
       //   - Creator claims 33% of DAMM V2 swap fees from their own locked LP
       // This preserves the creator's earning rate pre- and post-graduation.
       partnerPermanentLockedLiquidityPercentage: 67, // platform claims 67% of DAMM V2 fees
       partnerLiquidityPercentage:               0,
-      creatorPermanentLockedLiquidityPercentage: 33, // creator claims 33% — same as bonding curve
+      creatorPermanentLockedLiquidityPercentage: 33, // creator claims 33%, same as bonding curve
       creatorLiquidityPercentage:               0,
     },
     lockedVesting: {
@@ -245,7 +245,7 @@ export async function buildStockPairedTransactions(
       cliffDurationFromMigrationTime: 0,
     },
     activationType:     ActivationType.Slot,
-    initialMarketCap:   10,        // 10 xStock tokens (~$1 500 USD at xNVDA) — minimum viable starting price
+    initialMarketCap:   10,        // 10 xStock tokens (~$1 500 USD at xNVDA), minimum viable starting price
     migrationMarketCap: 10_000,    // 10 000 xStock tokens (~$1.5M USD) graduation threshold
   });
 
@@ -361,7 +361,7 @@ export async function buildStockPairedTransactions(
   }));
 
   // ── TX B: DBC config creation ─────────────────────────────────────────────────
-  // Strip ComputeBudget from SDK tx — replace with explicit budget for predictable size.
+  // Strip ComputeBudget from SDK tx, replace with explicit budget for predictable size.
   // Le créateur paie (feePayer et rent de la config) ; pré-signée par la clé de config (nouveau compte).
   const configIxs = stripComputeBudget(createConfigTx.instructions) as unknown as import("@solana/web3.js").TransactionInstruction[];
   const { blockhash: bhB } = await connection.getLatestBlockhash("confirmed");
@@ -402,14 +402,14 @@ export async function buildStockPairedTransactions(
  * Build split transactions.
  *
  * SOL meme token path (params.stockSymbol = null):
- *   TX A — platform fee (PLATFORM_FEE_SOL) — Blowfish-safe
- *   TX B — DBC create_virtual_pool (+ optional first buy) using pre-created DBC_CONFIG_KEY
+ *   TX A, platform fee (PLATFORM_FEE_SOL), Blowfish-safe
+ *   TX B, DBC create_virtual_pool (+ optional first buy) using pre-created DBC_CONFIG_KEY
  *   Returns { txABase64, txBBase64, mintAddress }
  *
  * xStock-paired path (params.stockSymbol set, e.g. "xNVDA"):
- *   TX A — platform fee (PLATFORM_FEE_SOL) — Blowfish-safe
- *   TX B — DBC createConfig (fresh keypair, quoteMint = xStock) — pre-signed server-side
- *   TX C — DBC createPool (creates meme mint + metadata + pool + vaults) — pre-signed server-side
+ *   TX A, platform fee (PLATFORM_FEE_SOL), Blowfish-safe
+ *   TX B, DBC createConfig (fresh keypair, quoteMint = xStock), pre-signed server-side
+ *   TX C, DBC createPool (creates meme mint + metadata + pool + vaults), pre-signed server-side
  *   Returns { txABase64, txBBase64, txCBase64, mintAddress, configAddress, configKeypairSecret }
  */
 export async function buildSplitPoolTransactions(params: DbcPoolParams): Promise<{
@@ -426,7 +426,7 @@ export async function buildSplitPoolTransactions(params: DbcPoolParams): Promise
   }
 
   // SOL meme token: use pre-created DBC_CONFIG_KEY config
-  // Dynamic import — keeps server bundle lean
+  // Dynamic import, keeps server bundle lean
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let DynamicBondingCurveClient: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -512,7 +512,7 @@ export async function buildSplitPoolTransactions(params: DbcPoolParams): Promise
   const txANeedsMint = txA.signatures.some(s => s.publicKey.toBase58() === mintStr);
   const txBNeedsMint = txB.signatures.some(s => s.publicKey.toBase58() === mintStr);
   console.log("[DBC split] txA needs mint sig:", txANeedsMint, "| txB needs mint sig:", txBNeedsMint);
-  // Always try to partialSign with mint keypair — some programs check for the signature
+  // Always try to partialSign with mint keypair, some programs check for the signature
   // even when it's not listed as a required signer in the outer tx message.
   try { txA.partialSign(params.mintKeypair); } catch { /* not needed */ }
   try { txB.partialSign(params.mintKeypair); } catch { /* not needed */ }
@@ -525,7 +525,7 @@ export async function buildSplitPoolTransactions(params: DbcPoolParams): Promise
 }
 
 /**
- * Build only TX B (DBC pool creation) — used when TX A (mint + fee) already
+ * Build only TX B (DBC pool creation), used when TX A (mint + fee) already
  * confirmed on a previous attempt. The mint exists on-chain; we just need the pool.
  *
  * NOT supported for xStock-paired tokens (those use buildStockPairedTransactions).
@@ -589,7 +589,7 @@ export async function buildPoolOnlyTransaction(params: DbcPoolParams): Promise<{
   const txB = new Transaction({ recentBlockhash: blockhash, feePayer: creator });
   for (const ix of ixB) txB.add(ix);
 
-  // compileMessage() must be called before checking tx.signatures —
+  // compileMessage() must be called before checking tx.signatures,
   // without it the array is always empty and partialSign is never called.
   txB.compileMessage();
   const mintStr = params.mintKeypair.publicKey.toBase58();
@@ -605,13 +605,13 @@ export async function buildPoolOnlyTransaction(params: DbcPoolParams): Promise<{
 
 /**
  * @deprecated Use buildSplitPoolTransactions instead.
- * Kept for reference — builds a single monolithic pool creation tx.
+ * Kept for reference, builds a single monolithic pool creation tx.
  */
 export async function buildCreatePoolTransaction(params: DbcPoolParams): Promise<{
   transactionBase64: string;
   mintAddress: string;
 }> {
-  // Dynamic import — keeps server bundle lean, avoids build failure if SDK missing
+  // Dynamic import, keeps server bundle lean, avoids build failure if SDK missing
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let DynamicBondingCurveClient: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -653,7 +653,7 @@ export async function buildCreatePoolTransaction(params: DbcPoolParams): Promise
 
   let poolTx;
   if (firstBuyLamports > 0) {
-    // With first buy — SDK v1.5.11 expects { createPoolParam, firstBuyParam }
+    // With first buy, SDK v1.5.11 expects { createPoolParam, firstBuyParam }
     try {
       poolTx = await client.creator.createPoolWithFirstBuy({
         createPoolParam,
@@ -694,7 +694,7 @@ export async function buildCreatePoolTransaction(params: DbcPoolParams): Promise
   );
 
   // ── Pre-sign: mint keypair only (platform wallet is not a signer) ───────────
-  // feePayer = creator — user pays tx fees and is recorded as creator on-chain.
+  // feePayer = creator, user pays tx fees and is recorded as creator on-chain.
   const { blockhash } = await connection.getLatestBlockhash("confirmed");
   poolTx.recentBlockhash = blockhash;
   poolTx.feePayer = creator;
@@ -731,7 +731,7 @@ export function buildMetadataJson(params: {
     properties: {
       files:    [{ uri: params.logoUrl, type: "image/png" }],
       category: "image",
-      // Metaplex-standard creators array — visible on Solscan, Jupiter, etc.
+      // Metaplex-standard creators array, visible on Solscan, Jupiter, etc.
       ...(params.creatorWallet
         ? { creators: [{ address: params.creatorWallet, share: 100 }] }
         : {}),

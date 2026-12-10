@@ -39,7 +39,7 @@ export async function GET(req: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Not found" }, { status: 404, headers: CORS_HEADERS });
     }
 
-    // Use our own image proxy so Phantom can always access the logo —
+    // Use our own image proxy so Phantom can always access the logo,
     // even when the Supabase storage bucket is not set to "public".
     //
     // Use x-forwarded-host / x-forwarded-proto so the URL is correct
@@ -66,7 +66,7 @@ export async function GET(req: Request, { params }: RouteParams) {
       image:        imageUrl,
       external_url: token.website ?? "",
       attributes:   [],
-      // Metaplex-standard creators — read by Solscan, Jupiter, Magic Eden, etc.
+      // Metaplex-standard creators, read by Solscan, Jupiter, Magic Eden, etc.
       ...(token.creator_wallet
         ? { creators: [{ address: token.creator_wallet, share: 100, verified: false }] }
         : {}),

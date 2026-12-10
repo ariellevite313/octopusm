@@ -45,7 +45,7 @@ export async function generateMetadata({
   const { wallet } = await params;
   const short = `${wallet.slice(0, 4)}…${wallet.slice(-4)}`;
   return {
-    title: `Profile — ${short}`,
+    title: `Profile · ${short}`,
     description: `Public profile of ${short} on OMdotfun`,
   };
 }
@@ -251,7 +251,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
 
         {/* Le contenu remonte sur la bannière en courbe */}
         <div className="relative -mt-7 flow-root rounded-t-[28px] bg-card px-5 pb-5">
-          {/* Avatar — large, overlapping the banner */}
+          {/* Avatar, large, overlapping the banner */}
           <div className="relative z-10 -mt-[48px] mb-3 flex items-end justify-between">
             <AvatarDeco anim={anim} royal={royal} frame={frame} crown={crown} border={border}>
             {avatarSrc ? (
@@ -335,7 +335,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
 
           <ProfileBio wallet={wallet} bio={bio} />
 
-          {/* Stats — inline, like followers / following */}
+          {/* Stats, inline, like followers / following */}
           <div className="num mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[15px]">
             <span><span className="font-bold text-foreground">{data.stats.total_rounds}</span> <span className="text-muted-foreground"><Tr>Rounds</Tr></span></span>
             <span><span className="font-bold text-up">{data.stats.win_rate}%</span> <span className="text-muted-foreground"><Tr>Win rate</Tr></span></span>

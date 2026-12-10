@@ -60,7 +60,7 @@ export async function GET(req: Request) {
     }
   } catch { /* fall through */ }
 
-  // Fallback: CoinGecko market_chart (~1-5 min delay — last resort only)
+  // Fallback: CoinGecko market_chart (~1-5 min delay, last resort only)
   const coinId = COINGECKO_IDS[symbol];
   try {
     const res = await fetch(

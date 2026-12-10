@@ -1,4 +1,4 @@
-/** GET /api/live-scores?scope=live|today — scores lus depuis notre base (aucun appel aux fournisseurs). */
+/** GET /api/live-scores?scope=live|today, scores lus depuis notre base (aucun appel aux fournisseurs). */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 

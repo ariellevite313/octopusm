@@ -14,7 +14,7 @@
 import { NextResponse } from "next/server";
 import { getMatchScore } from "@/lib/worldcup/client";
 
-// Pas de revalidation statique — les données live ne doivent pas être bakeées
+// Pas de revalidation statique, les données live ne doivent pas être bakeées
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -44,7 +44,7 @@ export async function GET(
       return NextResponse.json({ error: "Match not found or API unavailable" }, { status: 404 });
     }
 
-    // ── Réponse filtrée — aucun champ interne de l'API externe ───────────────
+    // ── Réponse filtrée, aucun champ interne de l'API externe ───────────────
     return NextResponse.json(score, {
       headers: {
         // CDN + navigateur peuvent cacher 60 s

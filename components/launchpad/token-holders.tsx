@@ -61,7 +61,7 @@ export function TokenHolders({ mint, chain = "solana", curve }: { mint: string; 
         </div>
         <div className="rounded-xl bg-muted/40 px-3 py-2">
           <p className="text-[12px] text-muted-foreground">{tr("Biggest holder")}</p>
-          <p className="num text-[16px] font-bold text-foreground">{conc.biggest ? `${conc.biggest.pct.toFixed(1)}%` : "—"}</p>
+          <p className="num text-[16px] font-bold text-foreground">{conc.biggest ? `${conc.biggest.pct.toFixed(1)}%` : "-"}</p>
         </div>
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">

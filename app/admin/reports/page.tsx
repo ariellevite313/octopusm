@@ -5,7 +5,7 @@ import { AdminReportsClient, type ReportedPost } from "@/components/admin/admin-
 import { AdminDiscoverReports, type ReportedApp } from "@/components/admin/admin-discover-reports";
 import { AdminNftReports } from "@/components/admin/admin-nft-reports";
 
-export const metadata: Metadata = { title: "Reports — Admin" };
+export const metadata: Metadata = { title: "Reports · Admin" };
 export const revalidate = 0;
 
 export default async function AdminReportsPage() {

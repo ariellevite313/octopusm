@@ -37,7 +37,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "walletAddress is required" }, { status: 400 });
     }
 
-    // Verify caller is the token creator — prevents open RPC proxy abuse
+    // Verify caller is the token creator, prevents open RPC proxy abuse
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const admin = createAdminClient() as any;
     const { data: token } = await admin

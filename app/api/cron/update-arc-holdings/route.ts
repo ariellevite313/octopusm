@@ -109,14 +109,14 @@ export async function GET(req: Request) {
             if (to   && to   !== ZERO_ADDR) affectedAddresses.add(to);
           }
         } catch {
-          // Chunk trop grand ou RPC error — on passe
+          // Chunk trop grand ou RPC error, on passe
         }
 
         chunkFrom = chunkTo + 1n;
       }
 
       if (affectedAddresses.size === 0) {
-        // Aucun transfer — juste mettre à jour le last_block
+        // Aucun transfer, juste mettre à jour le last_block
         await admin.from("arc_indexer_state").upsert({
           token_id:   token.id,
           last_block: currentBlock.toString(),

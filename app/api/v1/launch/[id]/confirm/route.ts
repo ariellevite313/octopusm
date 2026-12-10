@@ -17,7 +17,7 @@ export async function POST(req: Request, { params }: P) {
   if (!b.wallet || !BASE58_RE.test(b.wallet)) return lErr("wallet must be a valid Solana address", 400);
   if (!b.tx_signature) return lErr("tx_signature is required", 400);
   const r = await callJson(confirmRoute as never, id, { txSignature: b.tx_signature, walletAddress: b.wallet });
-  if (r.status === 202) return lErr("Not confirmed yet — retry in a few seconds", 202);
+  if (r.status === 202) return lErr("Not confirmed yet, retry in a few seconds", 202);
   if (r.status >= 400) return lErr(String(r.data.error ?? "Confirmation failed"), r.status);
   return lJson({ ok: true, status: r.data.status, pool_address: r.data.poolAddress ?? null, url: `https://omdot.fun/launchpad/${id}` });
 }

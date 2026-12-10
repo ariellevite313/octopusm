@@ -1,4 +1,4 @@
-/** GET /api/token-card?ticker=CLAWDTRUST&wallet=<auteur> — carte token d'une publication. */
+/** GET /api/token-card?ticker=CLAWDTRUST&wallet=<auteur>, carte token d'une publication. */
 import { limited } from "@/lib/limit";
 import { NextResponse } from "next/server";
 import { getTokenCard } from "@/lib/social/token-card";

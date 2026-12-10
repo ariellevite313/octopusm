@@ -24,7 +24,7 @@ export async function GET() {
   return NextResponse.json({ withdrawals: data ?? [] });
 }
 
-/** DELETE /api/withdraw — cancel own pending withdrawal */
+/** DELETE /api/withdraw, cancel own pending withdrawal */
 export async function DELETE(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await (supabase as any).auth.getUser();

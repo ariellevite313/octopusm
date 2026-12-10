@@ -1,5 +1,5 @@
 /**
- * Market utilities — no server imports (usable client-side and server-side).
+ * Market utilities, no server imports (usable client-side and server-side).
  */
 
 export type MarketOption = {

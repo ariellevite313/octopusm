@@ -13,7 +13,7 @@ export type TokenToVerify = "usdc" | "clawdtrust";
 function getRpcUrls(): string[] {
   // Accept both SOLANA_RPC_URL (server-only) and NEXT_PUBLIC_SOLANA_RPC_URL (also available server-side)
   const envUrl = process.env.SOLANA_RPC_URL ?? process.env.NEXT_PUBLIC_SOLANA_RPC_URL;
-  console.log("[verify-transfer] RPC env:", envUrl ? envUrl.slice(0, 50) + "..." : "NONE — using public fallbacks");
+  console.log("[verify-transfer] RPC env:", envUrl ? envUrl.slice(0, 50) + "..." : "NONE, using public fallbacks");
   const fallbacks = [
     "https://solana-rpc.publicnode.com",
     "https://api.mainnet-beta.solana.com",
@@ -69,7 +69,7 @@ export async function verifyTokenTransfer(
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const json = await res.json() as { result: any; error?: any };
 
-        // result is null when the tx isn't confirmed yet — retry
+        // result is null when the tx isn't confirmed yet, retry
         if (json.error || !json.result) {
           console.log(`[verify-transfer] attempt ${attempt + 1} rpc ${rpc.slice(0, 40)}: result null/error →`, json.error ?? "null result");
           continue;
@@ -158,7 +158,7 @@ export async function verifyTokenTransfer(
     // All RPCs returned null result → tx not yet confirmed, retry after delay
   }
 
-  return "Could not verify transaction — please try again in a few seconds";
+  return "Could not verify transaction, please try again in a few seconds";
 }
 
 /**

@@ -166,7 +166,7 @@ export function TokenCard({ token }: { token: LaunchpadToken }) {
             </span>
           </div>
         )}
-        {/* Chain badge — bottom-left corner */}
+        {/* Chain badge, bottom-left corner */}
         <div className="absolute bottom-2 left-2">
           {token.chain === "arc" ? <span className="flex size-6 items-center justify-center rounded-full bg-black ring-2 ring-black/40"><ArcMark className="size-3.5 text-white" /></span> : <span className="flex size-6 items-center justify-center rounded-full bg-black ring-2 ring-black/40"><SolanaMark className="size-3.5 text-white" /></span>}
         </div>
@@ -217,7 +217,7 @@ export function TokenCard({ token }: { token: LaunchpadToken }) {
 // ── TokenPulseRow (téléphone + ordinateur) ───────────────────────────────────
 
 function fmtK(n: number | null): string {
-  if (n === null || n === undefined) return "$—";
+  if (n === null || n === undefined) return "$-";
   if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(2)}B`;
   if (n >= 1_000_000)     return `$${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000)         return `$${(n / 1_000).toFixed(2)}K`;
@@ -275,7 +275,7 @@ function TokenPulseRow({ token }: { token: LaunchpadToken }) {
             {token.is_verified && <VerifiedTokenBadge className="size-4 shrink-0" />}
           </p>
           <p className="num flex shrink-0 items-baseline gap-2 whitespace-nowrap text-[13px] font-bold text-foreground sm:text-[15px]">
-            <span>{token.price_usd === null || token.price_usd === undefined ? "$—" : `$${token.price_usd < 0.01 ? token.price_usd.toPrecision(3) : token.price_usd.toFixed(4)}`}</span>
+            <span>{token.price_usd === null || token.price_usd === undefined ? "$-" : `$${token.price_usd < 0.01 ? token.price_usd.toPrecision(3) : token.price_usd.toFixed(4)}`}</span>
             <span><span className="mr-0.5 text-[10px] font-semibold text-muted-foreground sm:mr-1 sm:text-xs">V</span>{fmtK(token.volume_24h_usd)}</span>
           </p>
         </div>
@@ -394,7 +394,7 @@ function TokenDeskRow({ token }: { token: LaunchpadToken }) {
 // ── TokenTable (ordinateur) ──────────────────────────────────────────────────
 
 function fmtPrice(usd: number | null): string {
-  if (usd === null || usd === undefined) return "—";
+  if (usd === null || usd === undefined) return "-";
   if (usd >= 1) return `$${usd.toFixed(2)}`;
   if (usd >= 0.01) return `$${usd.toFixed(4)}`;
   return `$${usd.toPrecision(4)}`;
@@ -477,12 +477,12 @@ function TokenTable({ tokens, offset, sort, onSort }: {
                   </div>
                 </td>
                 <td className="num px-3 py-2.5 text-right text-[15px] font-semibold text-foreground">
-                  {token.market_cap_usd !== null ? fmtMcap(token.market_cap_usd) : "—"}
+                  {token.market_cap_usd !== null ? fmtMcap(token.market_cap_usd) : "-"}
                 </td>
                 <td className="num px-3 py-2.5 text-right text-sm text-foreground">{fmtPrice(token.price_usd)}</td>
                 <td className="num px-3 py-2.5 text-right text-sm text-muted-foreground">{timeAgo(token.created_at).toLowerCase()}</td>
                 <td className="num px-3 py-2.5 text-right text-sm text-foreground">
-                  {token.volume_24h_usd !== null ? fmtMcap(token.volume_24h_usd) : "—"}
+                  {token.volume_24h_usd !== null ? fmtMcap(token.volume_24h_usd) : "-"}
                 </td>
                 <td className={`px-3 py-2.5 text-right text-sm font-semibold ${st.cls}`}>{tr(st.label)}</td>
                 <td className="px-3 py-2.5 text-right text-sm text-muted-foreground">
@@ -771,7 +771,7 @@ export function LaunchpadClient({ initialTokens, initialTotal }: {
     }
   }, []);
 
-  // Watchlist tokens (full data — not just IDs)
+  // Watchlist tokens (full data, not just IDs)
   const [watchlistTokens, setWatchlistTokens] = useState<LaunchpadToken[]>([]);
 
   // Load watchlist
@@ -788,14 +788,14 @@ export function LaunchpadClient({ initialTokens, initialTotal }: {
       .finally(() => setWatchlistLoading(false));
   }, [tab, walletAddress]);
 
-  // Debounced search (400ms) — triggers server-side filtering
+  // Debounced search (400ms), triggers server-side filtering
   const [debouncedSearch, setDebouncedSearch] = useState("");
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search), 400);
     return () => clearTimeout(t);
   }, [search]);
 
-  // Fetch on tab/sort/page/search change (skip very first mount — use SSR data)
+  // Fetch on tab/sort/page/search change (skip very first mount, use SSR data)
   const isInitialRef = useRef(true);
   const prevSearchRef = useRef("");
   useEffect(() => {
@@ -854,7 +854,7 @@ export function LaunchpadClient({ initialTokens, initialTotal }: {
     <div className="space-y-4">
       {/* Top bar */}
       <div className="space-y-3">
-        {/* Ligne 1 : All · Solana · Arc · Graduated · Scheduled · Watchlist | Cards · Rows — sans icônes, défile sur téléphone */}
+        {/* Ligne 1 : All · Solana · Arc · Graduated · Scheduled · Watchlist | Cards · Rows, sans icônes, défile sur téléphone */}
         <div className="-mb-px flex items-end overflow-x-auto scrollbar-none border-b border-border">
           {FILTERS.map(f => {
             const on = f.chain ? (tab === "all" && chain === f.chain) : (tab === f.tab && (f.tab !== "all" || chain === "all"));

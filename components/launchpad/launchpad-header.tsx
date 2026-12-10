@@ -37,7 +37,7 @@ const MOBILE_EXTRA_LINKS: { href: string; label: string; icon: React.ComponentTy
 function isActive(href: string, pathname: string) {
   if (href === "/") return pathname === "/";
   if (href === "/launchpad") {
-    // active sur /launchpad exactement et sur /launchpad/[id] — pas sur /launchpad/create
+    // active sur /launchpad exactement et sur /launchpad/[id], pas sur /launchpad/create
     return pathname === "/launchpad" ||
       (pathname.startsWith("/launchpad/") &&
         !pathname.startsWith("/launchpad/create") &&
@@ -141,7 +141,7 @@ export function LaunchpadHeader() {
                 <X className="size-4" />
               </button>
             </div>
-            {/* Wallet — only reachable from this menu on mobile */}
+            {/* Wallet, only reachable from this menu on mobile */}
             <div className="px-3 pt-3">
               {isAuthenticated && walletAddress ? (
                 <button

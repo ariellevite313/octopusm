@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getAllLaunches } from "@/services/admin-service";
 import { AdminLaunchesClient } from "@/components/admin/admin-launches-client";
 
-export const metadata: Metadata = { title: "Launches — Admin" };
+export const metadata: Metadata = { title: "Launches · Admin" };
 export const revalidate = 0;
 
 export default async function AdminLaunchesPage() {

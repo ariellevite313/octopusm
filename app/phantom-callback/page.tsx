@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * /phantom-callback — retour de Phantom (liens profonds) après connect puis signMessage.
+ * /phantom-callback, retour de Phantom (liens profonds) après connect puis signMessage.
  * Connecte l'utilisateur depuis un navigateur mobile classique.
  */
 import { Suspense, useEffect, useRef, useState } from "react";

@@ -1,4 +1,4 @@
-/** GET /api/launchpad/fee-options — niveaux de frais Solana disponibles à la création. */
+/** GET /api/launchpad/fee-options, niveaux de frais Solana disponibles à la création. */
 import { NextResponse } from "next/server";
 import { lowFeeTierEnabled } from "@/lib/solana/dbc";
 

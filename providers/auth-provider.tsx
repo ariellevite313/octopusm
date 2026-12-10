@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  // selectedChain est toujours dérivé de walletType — pas de state séparé
+  // selectedChain est toujours dérivé de walletType, pas de state séparé
   const selectedChain: ChainId | null = detectChain(walletType);
 
   const supabase = createClient();
@@ -107,7 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   setWalletTypeState(decoded.wallet_type as WalletType);
                 }
               })
-              .catch(() => { /* ignore — getSession ci-dessous prendra le relais */ });
+              .catch(() => { /* ignore, getSession ci-dessous prendra le relais */ });
             // Nettoyer l'URL pour ne pas exposer les tokens dans l'historique
             if (typeof window !== "undefined") {
               history.replaceState(
@@ -117,7 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               );
             }
           }
-        } catch { /* JSON ou base64 invalide — on ignore */ }
+        } catch { /* JSON ou base64 invalide, on ignore */ }
       }
     }
     // ────────────────────────────────────────────────────────────────────────

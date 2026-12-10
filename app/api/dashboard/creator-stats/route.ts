@@ -24,7 +24,7 @@ export type CreatorStatsResponse = {
   totalClaimed: number;
   todayClaimed: number;
   tokens:       CreatorStatsToken[];
-  /** Chaque claim (date ISO + montant), du plus ancien au plus récent — pour la courbe de gains. */
+  /** Chaque claim (date ISO + montant), du plus ancien au plus récent, pour la courbe de gains. */
   history:      { t: string; amount: number }[];
   chain:        "solana" | "arc";
 };
@@ -50,7 +50,7 @@ export async function GET(req: Request) {
     todayUtc.setUTCHours(0, 0, 0, 0);
 
     // For Arc: wallet address is case-insensitive (EVM).
-    // Supabase .eq() is case-sensitive — do a case-insensitive filter for 0x wallets.
+    // Supabase .eq() is case-sensitive, do a case-insensitive filter for 0x wallets.
     const walletFilter = isArc ? wallet.toLowerCase() : wallet;
 
     const claimSelect = isArc

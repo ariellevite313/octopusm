@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * TokenChart — candlestick chart styled like a professional trading UI.
+ * TokenChart, candlestick chart styled like a professional trading UI.
  * Solana : DexScreener embed (primary) + GeckoTerminal OHLCV (fallback).
  * Arc    : on-chain trades via /api/launchpad/arc-trades → OHLCV buckets.
  */
@@ -24,7 +24,7 @@ type Timeframe = {
   label:       string;
   gecko?:      string;   // Solana / GeckoTerminal
   dexInterval?: number;  // Solana / DexScreener
-  bucketSec?:  number;   // Arc — bucket size in seconds
+  bucketSec?:  number;   // Arc, bucket size in seconds
 };
 
 const TIMEFRAMES: Timeframe[] = [
@@ -66,7 +66,7 @@ async function fetchArcBars(curveAddress: string, bucketSec: number, isV4 = fals
     const res = await fetch(`/api/launchpad/arc-trades?curveAddress=${encodeURIComponent(curveAddress)}&limit=1000${v4Param}`);
     if (!res.ok) return []; // API error → show "no trades yet" rather than an error state
     const data = await res.json() as { trades?: ArcTrade[]; error?: string };
-    if (data.error) return []; // Soft error — same treatment
+    if (data.error) return []; // Soft error, same treatment
     const trades = data.trades ?? [];
     if (!trades.length) return [];
     return buildOHLCV(trades, bucketSec);
@@ -159,7 +159,7 @@ function getChartTheme(isDark: boolean) {
 // ── Price formatting ──────────────────────────────────────────────────────────
 
 function fmtPrice(n: number, loc = "en-US"): string {
-  if (n === 0) return "—";
+  if (n === 0) return "-";
   if (n >= 1)      return n.toLocaleString(loc, { maximumFractionDigits: 4 });
   if (n >= 0.01)   return n.toFixed(6);
   // small numbers: show up to 8 significant digits
@@ -215,7 +215,7 @@ export function TokenChart({ mintAddress, arcCurveAddress, isV4 = false, name, t
   // ── Step 1: init chart source ─────────────────────────────────────────────
   useEffect(() => {
     if (isArc) {
-      // Arc path — no DexScreener/Gecko, fetch on-chain trades
+      // Arc path, no DexScreener/Gecko, fetch on-chain trades
       const clean = initArc();
       return clean;
     }
@@ -426,7 +426,7 @@ export function TokenChart({ mintAddress, arcCurveAddress, isV4 = false, name, t
       chartRef.current.applyOptions({ width: wrapperRef.current.clientWidth });
       chartRef.current.timeScale().fitContent();
     });
-    // ResizeObserver — keep chart width in sync with container
+    // ResizeObserver, keep chart width in sync with container
     const ro = new ResizeObserver(entries => {
       const w = entries[0]?.contentRect.width;
       if (w && chartRef.current) chartRef.current.applyOptions({ width: w });
@@ -536,7 +536,7 @@ export function TokenChart({ mintAddress, arcCurveAddress, isV4 = false, name, t
       </div>
       <div className="text-right">
         <p className="text-[18px] font-bold text-foreground leading-tight">
-          {currentPrice != null ? `$${fmtPrice(currentPrice, LOCALES[lang])}` : "—"}
+          {currentPrice != null ? `$${fmtPrice(currentPrice, LOCALES[lang])}` : "-"}
         </p>
         {priceChange != null && (
           <p className={`text-[12px] font-semibold leading-tight ${changeColor}`}>
@@ -669,7 +669,7 @@ export function TokenChart({ mintAddress, arcCurveAddress, isV4 = false, name, t
       {status === "nodata" && (
         <div className="flex items-center justify-center flex-col gap-2" style={{ height: 260 }}>
           <p className="text-sm text-muted-foreground">
-            {isArc ? tr("No trades yet — chart will appear after the first trade.") : tr("No price data yet.")}
+            {isArc ? tr("No trades yet, chart will appear after the first trade.") : tr("No price data yet.")}
           </p>
         </div>
       )}

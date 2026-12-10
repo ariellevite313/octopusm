@@ -4,10 +4,10 @@
  * Returns the graduation progress for a Meteora DBC pool.
  * Response: { solRaised, gradThresholdSol, progressPct, graduated }
  *
- * solRaised        — quote raised (in human-readable units: SOL or xStock)
- * gradThresholdSol — quote needed for graduation (human-readable)
- * progressPct      — 0-100
- * graduated        — true if the pool has already migrated
+ * solRaised       , quote raised (in human-readable units: SOL or xStock)
+ * gradThresholdSol, quote needed for graduation (human-readable)
+ * progressPct     , 0-100
+ * graduated       , true if the pool has already migrated
  *
  * quoteDecimals (optional, default 9):
  *   9 for SOL pools (default, backwards-compatible)
@@ -117,7 +117,7 @@ export async function GET(req: Request) {
     cache.set(cacheKey, { at: Date.now(), body });
     return NextResponse.json(body, {
       headers: {
-        // Cache for 30s — pool state changes slowly
+        // Cache for 30s, pool state changes slowly
         "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
       },
     });

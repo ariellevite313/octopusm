@@ -6,6 +6,7 @@
  * puis le niveau, l'Omero Map et les animations. Reprend aussi les liens de l'ancien panneau « Mon wallet ».
  */
 import { useEffect, useRef, useState } from "react";
+import { referralUrl } from "@/lib/referral-link";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -78,7 +79,7 @@ export function ProfileEditSheet({ wallet, open, onClose }: { wallet: string; op
 
   async function invite() {
     if (!ref) return;
-    await navigator.clipboard.writeText(`${window.location.origin}/?ref=${ref}`);
+    await navigator.clipboard.writeText(referralUrl(ref));
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }

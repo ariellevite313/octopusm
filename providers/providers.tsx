@@ -43,12 +43,12 @@ function GlobalModals() {
 
   if (!walletAddress || needsSetup === null) return null;
 
-  // Profile setup required — blocks everything else
+  // Profile setup required, blocks everything else
   if (needsSetup) {
     return <UsernameSetupModal onSetupComplete={() => setNeedsSetup(false)} />;
   }
 
-  // Profile complete — show onboarding if not yet seen
+  // Profile complete, show onboarding if not yet seen
   if (showOnboarding) {
     return <OnboardingModal walletAddress={walletAddress} onClose={closeOnboarding} />;
   }

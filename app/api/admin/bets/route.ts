@@ -79,7 +79,7 @@ export async function POST(req: Request) {
     const options: any[] = market?.options ?? [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const option = options.find((o: any) => o.id === payment.selection_id);
-    // Options are stored with "oddsMultiplier" (not "multiplier") — see admin/markets create action
+    // Options are stored with "oddsMultiplier" (not "multiplier"), see admin/markets create action
     const multiplier = option?.oddsMultiplier ?? option?.multiplier ?? 2;
     const { reserveFee, totalCharged, grossReward, netReward } = computeReward(amount, multiplier);
 
@@ -136,7 +136,7 @@ export async function POST(req: Request) {
     if (!validOption)
       return NextResponse.json({ error: "Invalid option" }, { status: 400 });
 
-    // Use payment.token — mutuel_markets has no bet_token column (only creation_fee_token)
+    // Use payment.token, mutuel_markets has no bet_token column (only creation_fee_token)
     const token: string = (payment.token ?? "usdc") as string;
     const amount = Number(payment.amount_usdc);
     const { data: otherBet } = await admin.from("mutuel_bets").select("token").eq("market_id", payment.market_id).eq("status", "approved").neq("token", token).limit(1).maybeSingle();

@@ -1,4 +1,4 @@
-/** POST /api/profile/banner — multipart "file" (JPG/PNG/WEBP/GIF ≤ 4 Mo). */
+/** POST /api/profile/banner, multipart "file" (JPG/PNG/WEBP/GIF ≤ 4 Mo). */
 import { sniffImage } from "@/lib/moderation";
 import { limited } from "@/lib/limit";
 import { NextResponse } from "next/server";

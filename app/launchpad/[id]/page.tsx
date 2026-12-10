@@ -150,13 +150,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName: "OMdotfun",
       type:     "website",
       url:      canonical,
-      // images intentionally omitted — opengraph-image.tsx generates the dynamic card
+      // images intentionally omitted, opengraph-image.tsx generates the dynamic card
     },
     twitter: {
       card:        "summary_large_image",
       title,
       description,
-      // images intentionally omitted — picked up from opengraph-image.tsx automatically
+      // images intentionally omitted, picked up from opengraph-image.tsx automatically
     },
   };
 }
@@ -197,7 +197,7 @@ function formatSupply(n: number): string {
 }
 
 function fmtMcap(n: number | null): string {
-  if (!n) return "—";
+  if (!n) return "-";
   if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(2)}B`;
   if (n >= 1_000_000)     return `$${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000)         return `$${(n / 1_000).toFixed(2)}K`;
@@ -254,8 +254,8 @@ export default async function TokenDetailPage({ params, searchParams }: Props) {
 
   const isArc        = token.chain === "arc";
   const isPending    = token.status === "pending";
-  const isOnCurve    = token.status === "active";      // bonding curve — Meteora DBC ou Arc
-  const isGraduating = token.status === "graduating";  // has DAMM pool — Jupiter routable
+  const isOnCurve    = token.status === "active";      // bonding curve, Meteora DBC ou Arc
+  const isGraduating = token.status === "graduating";  // has DAMM pool, Jupiter routable
   const isActive     = isOnCurve || isGraduating;      // generic "live" flag for chart/stats
   const isGraduated  = token.status === "graduated";
   const showChart    = !isArc && (isActive || isGraduated) && !!token.mint_address;
@@ -299,7 +299,7 @@ export default async function TokenDetailPage({ params, searchParams }: Props) {
         </div>
       </div>
 
-      {/* Banner — shown when set ; the creator can add or change it */}
+      {/* Banner, shown when set ; the creator can add or change it */}
       {token.banner_url ? (
         <div className="relative mx-4 mb-4 aspect-[3/1] overflow-hidden rounded-[22px] md:mx-6">
           <Image src={token.banner_url} alt="" fill className="object-cover" unoptimized priority role="presentation" />
@@ -394,7 +394,7 @@ export default async function TokenDetailPage({ params, searchParams }: Props) {
         </div>
       )}
 
-      {/* ── Chart — full width ──────────────────────────────────────────── */}
+      {/* ── Chart, full width ──────────────────────────────────────────── */}
       {showChart && (
         <div>
           <TokenChart
@@ -460,9 +460,9 @@ export default async function TokenDetailPage({ params, searchParams }: Props) {
               />
             )}
 
-            {/* Arc — claim creator fees (new contract only).
+            {/* Arc, claim creator fees (new contract only).
                 Le composant gère lui-même le check isCreator côté client
-                avec l'adresse EVM MetaMask — pas de guard serveur ici
+                avec l'adresse EVM MetaMask, pas de guard serveur ici
                 car creator_wallet peut être une adresse Solana (anciens tokens). */}
             {isArc && token.arc_launch_id?.startsWith("0x") && token.arc_launch_id.length === 42 && (
               <ClaimFeesArc
@@ -472,7 +472,7 @@ export default async function TokenDetailPage({ params, searchParams }: Props) {
               />
             )}
 
-            {/* Arc V4 — holder staking rewards (FeeDistributor).
+            {/* Arc V4, holder staking rewards (FeeDistributor).
                 Component self-hides when feeDistributor === address(0). */}
             {isArcV4 && token.mint_address && (
               <StakeArc
@@ -482,7 +482,7 @@ export default async function TokenDetailPage({ params, searchParams }: Props) {
               />
             )}
 
-            {/* Arc — link to ArcScan */}
+            {/* Arc, link to ArcScan */}
             {isArc && arcScanTokenUrl && (
               <a
                 href={arcScanTokenUrl}
@@ -512,7 +512,7 @@ export default async function TokenDetailPage({ params, searchParams }: Props) {
               <OmLimit mint={token.mint_address} ticker={token.ticker} mcap={token.market_cap_usd ?? null} />
             )}
 
-            {/* ── Solana active but pool_address missing — recovery prompt ── */}
+            {/* ── Solana active but pool_address missing, recovery prompt ── */}
             {!isArc && isOnCurve && token.is_tradeable && !token.pool_address && isCreator && (
               <PoolRecoveryPrompt tokenId={token.id} walletAddress={token.creator_wallet} />
             )}
@@ -523,14 +523,14 @@ export default async function TokenDetailPage({ params, searchParams }: Props) {
               </div>
             )}
 
-            {/* Graduated — Jupiter Terminal (DAMM pool, fully indexed) */}
+            {/* Graduated, Jupiter Terminal (DAMM pool, fully indexed) */}
             {!isArc && isGraduated && token.mint_address && (
               <TokenSwapJupiter
                 mintAddress={token.mint_address}
               />
             )}
 
-            {/* Graduated — also link to Birdeye */}
+            {/* Graduated, also link to Birdeye */}
             {!isArc && isGraduated && birdeyeTokenUrl && (
               <a
                 href={birdeyeTokenUrl}
@@ -544,9 +544,9 @@ export default async function TokenDetailPage({ params, searchParams }: Props) {
 
             <WatchlistButton tokenId={token.id} />
 
-            {/* Launch button — creator only */}
+            {/* Launch button, creator only */}
 
-            {/* Claim fees — creator only, Solana tokens only (Arc uses ClaimFeesArc above) */}
+            {/* Claim fees, creator only, Solana tokens only (Arc uses ClaimFeesArc above) */}
             {!isArc && isCreator && (isActive || isGraduated) && (
               <div className="pt-2 space-y-1.5">
                 <SectionLabel><Tr>Creator fees</Tr></SectionLabel>

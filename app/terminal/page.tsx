@@ -5,7 +5,7 @@ import { isRemovedToken } from "@/lib/removed-tokens";
 import { Terminal } from "@/components/terminal/terminal";
 
 export const metadata: Metadata = {
-  title: "Terminal | OMdotfun",
+  title: "Terminal · OMdotfun",
   description: "Find any Solana token, see its chart and trade it on OMdotfun.",
   alternates: { canonical: "https://omdot.fun/terminal" },
 };

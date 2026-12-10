@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 
-// POST /api/admin/launches  — update launch status
+// POST /api/admin/launches , update launch status
 export async function POST(req: Request) {
   const denied = await requireAdminApi();
   if (denied) return denied;

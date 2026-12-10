@@ -1,11 +1,11 @@
 /**
- * lib/chains.ts — source de vérité pour toutes les blockchains supportées.
+ * lib/chains.ts, source de vérité pour toutes les blockchains supportées.
  *
  * Pour ajouter une nouvelle chaîne :
  *   1. Ajouter une entrée dans CHAINS
  *   2. Lister ses walletTypes compatibles
  *   3. Déclarer ses features
- *   C'est tout — les guards, le swap, le wizard suivent automatiquement.
+ *   C'est tout, les guards, le swap, le wizard suivent automatiquement.
  */
 
 import type { WalletType } from "@/lib/wallet/adapters";
@@ -29,7 +29,7 @@ export type ChainDef = {
   name: string;
   icon: string;               // path sous /public
   nativeCurrency: string;
-  walletTypes: WalletType[];  // wallets compatibles — ordre = priorité détection
+  walletTypes: WalletType[];  // wallets compatibles, ordre = priorité détection
   features: ChainFeature[];
 };
 

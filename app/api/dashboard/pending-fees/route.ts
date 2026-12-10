@@ -83,7 +83,7 @@ export async function GET(req: Request) {
     .select("id, name, ticker, logo_url, pool_address, quote_asset")
     .eq("creator_wallet", wallet)
     .in("status", ["active", "graduating", "graduated"])
-    // Arc tokens earn USDC fees claimed via ClaimFeesArc — exclude them here
+    // Arc tokens earn USDC fees claimed via ClaimFeesArc, exclude them here
     .or("chain.eq.solana,chain.is.null");
 
   if (!tokenRows || tokenRows.length === 0) {

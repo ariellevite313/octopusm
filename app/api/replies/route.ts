@@ -1,4 +1,4 @@
-/** GET /api/replies?author=<wallet>&limit=20 — dernières réponses d'un compte, avec un extrait du post d'origine (onglet « Réponses » du profil). */
+/** GET /api/replies?author=<wallet>&limit=20, dernières réponses d'un compte, avec un extrait du post d'origine (onglet « Réponses » du profil). */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getProfiles } from "@/lib/profiles";

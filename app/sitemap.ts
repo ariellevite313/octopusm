@@ -56,7 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }),
   );
 
-  // Active launchpad tokens — indexed by mint address (canonical URL)
+  // Active launchpad tokens, indexed by mint address (canonical URL)
   const { data: tokens } = await admin
     .from("launchpad_tokens")
     .select("mint_address, updated_at")

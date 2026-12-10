@@ -19,7 +19,7 @@ import type { PredictionMarketRow } from "@/lib/supabase/types";
 import { CATEGORIES as ALL_CATEGORIES } from "@/lib/categories";
 
 function formatDate(d: string | null) {
-  if (!d) return "—";
+  if (!d) return "-";
   return new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 }
 
@@ -170,7 +170,7 @@ function CreateMarketDialog({
   const [form, setForm] = useState<CreateForm>(DEFAULT_FORM);
   const [loading, setLoading] = useState(false);
 
-  // F-04 — Reset form whenever the dialog opens
+  // F-04, Reset form whenever the dialog opens
   const prevOpen = useRef(false);
   useEffect(() => {
     if (open && !prevOpen.current) setForm(DEFAULT_FORM);
@@ -213,12 +213,12 @@ function CreateMarketDialog({
     if (!form.title.trim()) { toast.error("Title is required."); return; }
     if (form.options.length < 2) { toast.error("At least 2 options required."); return; }
     if (form.options.some((o) => !o.label.trim())) { toast.error("All options need a label."); return; }
-    // F-03 — oddsMultiplier must be ≥ 1
+    // F-03, oddsMultiplier must be ≥ 1
     if (form.options.some((o) => !Number.isFinite(Number(o.oddsMultiplier)) || Number(o.oddsMultiplier) < 1)) {
       toast.error("All options must have a multiplier ≥ 1."); return;
     }
 
-    // F-01 — Convert datetime-local to ISO string with UTC offset so the server
+    // F-01, Convert datetime-local to ISO string with UTC offset so the server
     // stores the correct moment regardless of the browser's timezone.
     const eventStartAt = form.event_start_at
       ? new Date(form.event_start_at).toISOString()
@@ -266,7 +266,7 @@ function CreateMarketDialog({
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Error");
-      // F-05 — onCreated already closes the dialog (setShowCreate(false)) — don't call onClose() too
+      // F-05, onCreated already closes the dialog (setShowCreate(false)), don't call onClose() too
       onCreated();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Error");
@@ -326,7 +326,7 @@ function CreateMarketDialog({
               value={form.subcategory}
               onChange={(e) => set("subcategory", e.target.value)}
             >
-              <option value="">— None —</option>
+              <option value="">- None -</option>
               {(SUBCATEGORIES[form.category_id] ?? []).map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
@@ -404,7 +404,7 @@ function CreateMarketDialog({
             />
           </div>
 
-          {/* Crypto chart — only relevant for crypto category */}
+          {/* Crypto chart, only relevant for crypto category */}
           {form.category_id === "crypto" && (
             <div className="rounded-xl border border-border bg-muted/30 p-4 flex flex-col gap-3">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
@@ -417,7 +417,7 @@ function CreateMarketDialog({
                   value={form.price_ticker}
                   onChange={(e) => set("price_ticker", e.target.value as CreateForm["price_ticker"])}
                 >
-                  <option value="">— No chart —</option>
+                  <option value="">- No chart -</option>
                   <option value="BTCUSDT">Bitcoin (BTC/USDT)</option>
                   <option value="ETHUSDT">Ethereum (ETH/USDT)</option>
                   <option value="SOLUSDT">Solana (SOL/USDT)</option>

@@ -80,7 +80,7 @@ export async function refreshArcStats(origin: string, onlyIds?: string[]): Promi
   const results = await Promise.allSettled(
     (tokens as TokenRow[]).map(async (t) => {
       const curveAddr = t.arc_launch_id as `0x${string}`;
-      // Pool Uniswap V4 : lancement direct, ou token gradué (la courbe ne bouge plus) — le prix vient du pool
+      // Pool Uniswap V4 : lancement direct, ou token gradué (la courbe ne bouge plus), le prix vient du pool
       const mint = t.mint_address && /^0x[0-9a-fA-F]{40}$/.test(t.mint_address) ? t.mint_address : null;
       const dFee = mint ? await directPoolFee(t.arc_launch_id.toLowerCase()) : null;
       const poolFee = dFee ?? (mint && t.status === "graduated" ? await resolveArcPoolFee(client, t.arc_launch_id, true) : null);

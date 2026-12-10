@@ -1,4 +1,4 @@
-/** POST /api/posts/:id/view — compte une vue unique par wallet (ou par IP si anonyme). */
+/** POST /api/posts/:id/view, compte une vue unique par wallet (ou par IP si anonyme). */
 import { getIp } from "@/lib/v1/helpers";
 import { limited } from "@/lib/limit";
 import { NextResponse } from "next/server";

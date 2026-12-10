@@ -1,7 +1,7 @@
 /**
  * GET /api/launchpad/[id]/image
  *
- * Image proxy for token logos — fetches from Supabase storage with the
+ * Image proxy for token logos, fetches from Supabase storage with the
  * service-role key (bypasses bucket RLS / public-access restrictions) and
  * streams the bytes back to the caller.
  *

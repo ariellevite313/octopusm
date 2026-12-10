@@ -57,7 +57,7 @@ export async function GET() {
       .limit(50),
 
     // Up/Down bets (wins + losses)
-    // Note: updown_bets has no "token" column — all updown bets are USDC only.
+    // Note: updown_bets has no "token" column, all updown bets are USDC only.
     admin
       .from("updown_bets")
       .select("id, direction, amount, payout, status, created_at, updown_markets(symbol)")
@@ -81,7 +81,7 @@ export async function GET() {
       .eq("wallet_address", wallet)
       .order("created_at", { ascending: false }),
 
-    // Pending prediction + pool payments — visible before admin approves
+    // Pending prediction + pool payments, visible before admin approves
     admin
       .from("payments")
       .select("id, title, amount_usdc, token, status, flow, created_at")
@@ -144,7 +144,7 @@ export async function GET() {
       amount: (b.amount as number) ?? 0, direction: "out" as const,
       created_at: b.created_at as string,
     })),
-    // Up/Down wins in USDC (all updown bets are USDC — no token column in table)
+    // Up/Down wins in USDC (all updown bets are USDC, no token column in table)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ...updownWins.map((b: any) => ({
       id: b.id as string, type: "win" as const,

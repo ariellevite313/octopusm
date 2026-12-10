@@ -84,7 +84,7 @@ export async function POST(req: Request) {
   }
 
   if (action === "approve") {
-    // BUG-08 fix: atomic optimistic lock — update only if still "pending" and check rows affected.
+    // BUG-08 fix: atomic optimistic lock, update only if still "pending" and check rows affected.
     // This prevents two admins approving the same bet simultaneously (double pool increment).
     const { data: atomicLock, error: lockErr } = await admin
       .from("mutuel_bets")

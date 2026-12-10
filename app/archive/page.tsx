@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: "All resolved prediction markets and pool predictions on OMdotfun.",
   alternates: { canonical: "https://omdot.fun/archive" },
   openGraph: {
-    title: "Archive | OMdotfun",
+    title: "Archive · OMdotfun",
     description: "All resolved prediction markets and pool predictions on OMdotfun.",
     url: "https://omdot.fun/archive",
     type: "website",
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Archive | OMdotfun",
+    title: "Archive · OMdotfun",
     description: "All resolved prediction markets and pool predictions on OMdotfun.",
     images: ["/og-omdot.png"],
   },
@@ -50,7 +50,7 @@ type ArchiveEntry =
 function PredictionCard({ market }: { market: PredictionMarketRow }) {
   const options = parseMarketOptions(market.options);
   const winner = options.find((o) => o.id === market.resolution_outcome_id);
-  const winningLabel = winner?.label ?? market.resolution_outcome_id ?? "—";
+  const winningLabel = winner?.label ?? market.resolution_outcome_id ?? "-";
   const isVs = market.visual_type === "vs";
   const href = `/markets/${market.slug ?? market.id}`;
 
@@ -107,7 +107,7 @@ function PredictionCard({ market }: { market: PredictionMarketRow }) {
 function PoolCard({ market }: { market: MutuelMarketRow }) {
   const options = (market.options ?? []) as MutuelOption[];
   const winner = options.find((o) => o.id === market.winning_option_id);
-  const winningLabel = winner?.label ?? "—";
+  const winningLabel = winner?.label ?? "-";
   const pool =
     market.bet_token === "usdc"
       ? `${market.total_pool_usdc.toFixed(2)} USDC`

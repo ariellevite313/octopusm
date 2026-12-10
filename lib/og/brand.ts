@@ -6,7 +6,7 @@ export const ORANGE   = "#f97316";
 
 let fontsP: Promise<{ name: string; data: Buffer; weight: 400 | 600 | 800; style: "normal" }[] | undefined> | null = null;
 
-/** Inter (OFL) loaded from assets/fonts — satori has no bold otherwise. */
+/** Inter (OFL) loaded from assets/fonts, satori has no bold otherwise. */
 export function ogFonts() {
   fontsP ??= (async () => {
     try {

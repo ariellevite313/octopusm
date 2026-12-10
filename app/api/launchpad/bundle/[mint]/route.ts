@@ -2,7 +2,7 @@
  * GET /api/launchpad/bundle/[mint]
  * Détecte les achats groupés au lancement : portefeuilles qui ont acheté dans les tout premiers blocs
  * (hors créateur) et part du supply qu'ils détiennent encore.
- * Réponse : { available, wallets, pct } — available=false si l'historique est trop long ou illisible.
+ * Réponse : { available, wallets, pct }, available=false si l'historique est trop long ou illisible.
  */
 import { selfUrl } from "@/lib/self-url";
 import { limited } from "@/lib/limit";

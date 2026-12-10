@@ -32,7 +32,7 @@ export async function POST(req: Request, { params }: P) {
   if (r.status >= 400 || !sig) return lErr(String(r.data.error ?? "Broadcast failed"), r.status >= 400 ? r.status : 502);
 
   const status = await waitConfirmed(sig);
-  if (status === "failed") return lErr("Transaction failed on-chain — call POST /api/v1/launch/{id} and retry", 422, { signature: sig });
+  if (status === "failed") return lErr("Transaction failed on-chain, call POST /api/v1/launch/{id} and retry", 422, { signature: sig });
   return lJson({ signature: sig, status });
 }
 

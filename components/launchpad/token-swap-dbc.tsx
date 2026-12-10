@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * TokenSwapDBC — on-platform swap widget for Meteora DBC bonding curve tokens.
+ * TokenSwapDBC, on-platform swap widget for Meteora DBC bonding curve tokens.
  * Supports both BUY (SOL → token) and SELL (token → SOL).
  */
 
@@ -150,7 +150,7 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
   const [activePct,    setActivePct]    = useState<number | null>(null);
 
   const [solBalance,    setSolBalance]   = useState<number | null>(null);  // lamports (always needed for TX fees)
-  const [quoteBalance,  setQuoteBalance] = useState<number | null>(null);  // raw units — xStock quote (when isXStock)
+  const [quoteBalance,  setQuoteBalance] = useState<number | null>(null);  // raw units, xStock quote (when isXStock)
   const [quoteDecimals, setQuoteDecimals] = useState(quoteDecimalsHint ?? 6);                   // xStock decimals (typically 6)
   const [tokBalance,   setTokBalance]   = useState<number | null>(null);  // raw units
   const [tokDecimals,  setTokDecimals]  = useState(6);                    // dynamic from balance API
@@ -192,7 +192,7 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
       setSolBalance(null); setTokBalance(null); setQuoteBalance(null); return;
     }
 
-    // SOL balance — always needed for TX fees (3 essais avant d'abandonner)
+    // SOL balance, always needed for TX fees (3 essais avant d'abandonner)
     getJsonRetry<{ lamports: number }>(`/api/solana/balance?wallet=${walletAddress}`)
       .then((d) => setSolBalance(d.lamports))
       .catch(() => setSolBalance(null));
@@ -245,7 +245,7 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
   }, [poolAddress]);
 
   // ── Quote ────────────────────────────────────────────────────────────────────
-  // Only fetches the estimated output — the actual tx is always built fresh at swap time.
+  // Only fetches the estimated output, the actual tx is always built fresh at swap time.
 
   const fetchQuote = useCallback(async (amt: string, slip: number, dir: Direction) => {
     const parsed = parseFloat(amt);
@@ -349,7 +349,7 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
     // Balance check
     if (isBuy) {
       if (isXStock) {
-        // Quote is xStock — check xStock balance (SOL is always available for TX fees separately)
+        // Quote is xStock, check xStock balance (SOL is always available for TX fees separately)
         const neededRaw = Math.round(parsed * Math.pow(10, quoteDecimals));
         if (quoteBalance !== null && neededRaw > quoteBalance) {
           setError(tr("Insufficient {symbol} balance", { symbol: stockSymbol ?? "" }));
@@ -375,7 +375,7 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
     setTxSig(null);
 
     try {
-      // Fresh transaction with a new blockhash — avoids expiry if user waited
+      // Fresh transaction with a new blockhash, avoids expiry if user waited
       const amountIn = isBuy
         ? isXStock
           ? Math.round(parsed * Math.pow(10, quoteDecimals))  // xStock quote units
@@ -469,7 +469,7 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
       setQuoteReady(false);
       setTimeout(() => fetchBalances(), 2000);
 
-      // Reward OMERO for buy swaps (fire-and-forget — errors don't affect UX)
+      // Reward OMERO for buy swaps (fire-and-forget, errors don't affect UX)
       // Achats ET ventes : le serveur relit la transaction (quelques essais, le temps qu'elle soit visible),
       // mémorise le trade (votes du hackathon) et verse les gains du parrain / du post sur les achats.
       void (async () => {
@@ -506,7 +506,7 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
               setTimeout(() => setOmeroEarned(null), 5000);
             }
           })
-          .catch(() => { /* ignore — reward is best-effort */ });
+          .catch(() => { /* ignore, reward is best-effort */ });
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : tr("Swap failed");
@@ -617,9 +617,9 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
   const quoteLabel = isXStock ? (stockSymbol ?? "xStock") : "SOL";
   const activeBalanceFmt = isBuy
     ? isXStock && !useSol
-      ? (quoteBalance !== null ? `${(quoteBalance / Math.pow(10, quoteDecimals)).toFixed(4)} ${quoteLabel}` : "—")
-      : (solBalance  !== null ? `${(solBalance  / 1e9).toFixed(4)} SOL` : "—")
-    : (tokBalance !== null ? `${fmtTokens(tokBalance, tokDecimals, loc)} ${ticker}` : "—");
+      ? (quoteBalance !== null ? `${(quoteBalance / Math.pow(10, quoteDecimals)).toFixed(4)} ${quoteLabel}` : "-")
+      : (solBalance  !== null ? `${(solBalance  / 1e9).toFixed(4)} SOL` : "-")
+    : (tokBalance !== null ? `${fmtTokens(tokBalance, tokDecimals, loc)} ${ticker}` : "-");
 
   const outFormatted = estimatedOut != null && estimatedOut > 0
     ? isBuy
@@ -852,7 +852,7 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
               className="flex items-center justify-center gap-1.5 text-[11px] text-up hover:underline"
             >
               <CheckCircle2 className="size-3.5" />
-              {tr("Swap confirmed — View on Solscan")}
+              {tr("Swap confirmed, View on Solscan")}
             </a>
             {omeroEarned != null && omeroEarned > 0 && (
               <div className="flex items-center justify-center gap-1.5 animate-pulse">

@@ -1,9 +1,9 @@
 /**
- * GET  /api/admin/launchpad   — list all launchpad tokens (max 500)
- * POST /api/admin/launchpad   — moderation actions
+ * GET  /api/admin/launchpad  , list all launchpad tokens (max 500)
+ * POST /api/admin/launchpad  , moderation actions
  *
  * Actions:
- *   { action: "cancel", tokenId }  — set status to "cancelled"
+ *   { action: "cancel", tokenId } , set status to "cancelled"
  */
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth/require-admin";

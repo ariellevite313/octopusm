@@ -8,7 +8,7 @@
  * Vercel cron.json example:
  *   { "path": "/api/cron/activate-scheduled-tokens", "schedule": "* /5 * * * *" }
  *
- * Secured by CRON_SECRET env var — pass it as the Authorization header:
+ * Secured by CRON_SECRET env var, pass it as the Authorization header:
  *   Authorization: Bearer <CRON_SECRET>
  */
 import { NextResponse } from "next/server";

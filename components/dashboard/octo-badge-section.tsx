@@ -7,7 +7,7 @@ type Props = { totalOcto: number; size?: number };
 
 /**
  * OctoBadge wrapper that hides on launchpad dashboard routes.
- * OCTO is a prediction-market concept — no cross-contamination in launchpad.
+ * OCTO is a prediction-market concept, no cross-contamination in launchpad.
  */
 export function OctoBadgeSection({ totalOcto, size }: Props) {
   const pathname = usePathname();

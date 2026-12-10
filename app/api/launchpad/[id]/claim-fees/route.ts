@@ -1,9 +1,9 @@
 /**
- * GET  /api/launchpad/[id]/claim-fees  — montant claimable
- * POST /api/launchpad/[id]/claim-fees  — calldata pour claim (signé côté client)
+ * GET  /api/launchpad/[id]/claim-fees , montant claimable
+ * POST /api/launchpad/[id]/claim-fees , calldata pour claim (signé côté client)
  *
  * Arc V2 tokens  : BondingCurveArcV2.creatorAccrued / claimCreatorFees(to)
- *                  Post-grad : GraduationVaultV4.collectFees() — 30% créateur
+ *                  Post-grad : GraduationVaultV4.collectFees(), 30% créateur
  * Solana tokens  : DBC SDK claimCreatorTradingFee
  *
  * USDC Arc = natif ETH 18 décimales (≠ USDC ERC-20 6 dec)
@@ -47,7 +47,7 @@ const BONDING_CURVE_V2_ABI = [
 // ── ABI minimal GraduationVaultV4 (post-graduation) ───────────────────────────
 const GRADUATION_VAULT_V4_ABI = [
   {
-    // collectFees() : 30% créateur + 70% treasury — callable by anyone
+    // collectFees() : 30% créateur + 70% treasury, callable by anyone
     name: "collectFees",
     type: "function",
     stateMutability: "nonpayable",
@@ -89,7 +89,7 @@ function getSolanaConnection(): Connection {
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GET — montant claimable
+// GET, montant claimable
 // ─────────────────────────────────────────────────────────────────────────────
 export async function GET(_req: Request, { params }: RouteParams) {
   const { id } = await params;
@@ -154,7 +154,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
 
     if (!poolAddress && !mintAddress) return NextResponse.json({ claimableSol: null });
 
-    // 1. DBC SDK — montant exact on-chain
+    // 1. DBC SDK, montant exact on-chain
     if (poolAddress) {
       try {
         const sdk = await import("@meteora-ag/dynamic-bonding-curve-sdk");
@@ -216,7 +216,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// POST — calldata pour claim (signé côté client)
+// POST, calldata pour claim (signé côté client)
 // ─────────────────────────────────────────────────────────────────────────────
 export async function POST(req: Request, { params }: RouteParams) {
   const { id } = await params;
@@ -243,7 +243,7 @@ export async function POST(req: Request, { params }: RouteParams) {
     // ── Arc EVM V2 ────────────────────────────────────────────────────────────
     if (token.chain === "arc") {
       if (!token.arc_launch_id) {
-        return NextResponse.json({ error: "Curve address not found — token not yet launched" }, { status: 409 });
+        return NextResponse.json({ error: "Curve address not found, token not yet launched" }, { status: 409 });
       }
 
       const curveAddress = token.arc_launch_id as `0x${string}`;
@@ -263,7 +263,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
         const vaultBal = await arcPublicClient.getBalance({ address: vaultAddress }).catch(() => 0n);
         if (vaultBal === 0n) {
-          return NextResponse.json({ error: "Nothing to collect — vault balance is zero" }, { status: 409 });
+          return NextResponse.json({ error: "Nothing to collect, vault balance is zero" }, { status: 409 });
         }
 
         const claimableUsdc = Number(vaultBal) / 1e18;
@@ -293,7 +293,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         }).catch(() => 0n);
 
         if (raw === 0n) {
-          return NextResponse.json({ error: "Nothing to claim — no fees accumulated yet" }, { status: 409 });
+          return NextResponse.json({ error: "Nothing to claim, no fees accumulated yet" }, { status: 409 });
         }
 
         const claimableUsdc = Number(raw) / 1e18; // 18 dec natif Arc
@@ -321,7 +321,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       if (found) token.pool_address = found;
     }
     if (!token.pool_address) {
-      return NextResponse.json({ error: "No pool address — token not yet launched" }, { status: 409 });
+      return NextResponse.json({ error: "No pool address, token not yet launched" }, { status: 409 });
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -348,7 +348,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       maxBaseAmount  = rawToBN(inner?.creatorBaseFee);
       maxQuoteAmount = rawToBN(inner?.creatorQuoteFee);
       if (maxBaseAmount.isZero() && maxQuoteAmount.isZero()) {
-        return NextResponse.json({ error: "Nothing to claim — no fees accumulated in this pool yet" }, { status: 409 });
+        return NextResponse.json({ error: "Nothing to claim, no fees accumulated in this pool yet" }, { status: 409 });
       }
       const pqc = pairQuoteByMint(token.quote_asset as string | null);
       claimableSol = Number(maxQuoteAmount.toString()) / (pqc ? 10 ** pqc.decimals : 1e9);

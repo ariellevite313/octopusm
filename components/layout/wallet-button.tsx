@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { referralUrl } from "@/lib/referral-link";
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -50,7 +51,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 
-// i18n — see lib/i18n.tsx for full translations
+// i18n, see lib/i18n.tsx for full translations
 
 function shortAddr(addr: string) {
   return addr.slice(0, 4) + "..." + addr.slice(-4);
@@ -160,10 +161,7 @@ export function ProfileDrawer({
   });
 
   const [copiedRef, setCopiedRef] = useState(false);
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const referralLink = drawerStats?.referral_code
-    ? `${origin}/?ref=${drawerStats.referral_code}`
-    : null;
+  const referralLink = drawerStats?.referral_code ? referralUrl(drawerStats.referral_code) : null;
 
   async function copyReferralLink() {
     if (!referralLink) return;
@@ -315,7 +313,7 @@ export function ProfileDrawer({
             </div>
           )}
 
-          {/* Actions — boutons en verre */}
+          {/* Actions, boutons en verre */}
           {!editing && (
             <div className="grid grid-cols-3 gap-2">
               {[
@@ -354,7 +352,7 @@ export function ProfileDrawer({
                   value={cltPrice > 0 ? money(cltUsd) : fmtClt(balances.clt)} note={tr("Available")} />
                 <BalanceRow logo={<Image src="/octo-coin.png" alt="OMERO" width={44} height={44} className="size-11 rounded-full object-cover" unoptimized />}
                   name="OMERO" sub={`${octoBalance.toLocaleString()} ${tr("points")}`}
-                  value={currentTier ? currentTier.label : "—"}
+                  value={currentTier ? currentTier.label : "-"}
                   note={isMaxTier ? tr("Max tier reached") : nextTierObj ? `${nextTierObj.label} · ${nextTierObj.min.toLocaleString()}` : tr("No tier yet")} />
               </div>
             </div>
@@ -470,7 +468,7 @@ export function ProfileDrawer({
           )}
         </div>
 
-        {/* ── Fixed bottom bar — always visible, never scrolled away ── */}
+        {/* ── Fixed bottom bar, always visible, never scrolled away ── */}
         <div className="shrink-0 border-t border-border px-5 pt-4 pb-4" style={{ paddingBottom: isPhantom ? '90px' : 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}>
           <div className="flex items-center gap-2">
             {/* Settings dropdown */}
@@ -520,7 +518,7 @@ export function ProfileDrawer({
   );
 }
 
-// Main button (inner — needs useSearchParams)
+// Main button (inner, needs useSearchParams)
 
 function WalletButtonInner() {
   const { tr } = useT();

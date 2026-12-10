@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * GainsShareSheet — carte partageable des gains créateur réalisés sur OMdot
+ * GainsShareSheet, carte partageable des gains créateur réalisés sur OMdot
  * (total des claims + courbe cumulée), avec cadre orange animé.
  * Actions : partager (image), copier le lien, copier l'image.
  */

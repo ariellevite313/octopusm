@@ -1,5 +1,5 @@
 /**
- * /mcp/connect — MCP du compte de l'utilisateur (connexion OAuth « en un clic » depuis Claude, ChatGPT…).
+ * /mcp/connect, MCP du compte de l'utilisateur (connexion OAuth « en un clic » depuis Claude, ChatGPT…).
  * Sans jeton valide : 401 + WWW-Authenticate, ce qui déclenche l'écran « Connecter » de l'assistant.
  */
 import { handleRpc } from "@/lib/mcp/server";

@@ -45,7 +45,7 @@ export async function GET() {
       .eq("wallet_address", wallet)
       .in("status", ["paid", "pending", "approved"]),
 
-    // adminDb bypasses RLS — octo_transactions is written by service key (REF-D fix)
+    // adminDb bypasses RLS, octo_transactions is written by service key (REF-D fix)
     admin
       .from("octo_transactions")
       .select("amount")

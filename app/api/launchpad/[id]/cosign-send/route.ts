@@ -71,7 +71,7 @@ export async function POST(req: Request, { params }: RouteParams) {
     if (!token) return NextResponse.json({ error: "Token not found" }, { status: 404 });
     if (token.creator_wallet !== body.walletAddress || body.walletAddress !== sess.wallet) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     if (token.status !== "pending") return NextResponse.json({ error: "Token is not pending" }, { status: 409 });
-    if (!token.vanity_secret_key) return NextResponse.json({ error: "Mint key missing — click Retry" }, { status: 409 });
+    if (!token.vanity_secret_key) return NextResponse.json({ error: "Mint key missing, click Retry" }, { status: 409 });
     // Pas de pool sans frais de création payés (vérifié sur la chaîne)
     if (!(await ensureLaunchFeePaid(admin, id))) return NextResponse.json({ error: "Launch fee not found on-chain yet. Wait a few seconds and retry." }, { status: 402 });
 
@@ -100,7 +100,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       if (prepB && sameInstructions(tx, prepB)) {
         // TX B (createConfig) : clé de config (la plateforme ne signe plus : le créateur paie)
         const cfgSecret = token.dbc_config_secret as string | null;
-        if (!cfgSecret) return NextResponse.json({ error: "Config key missing — click Retry" }, { status: 409 });
+        if (!cfgSecret) return NextResponse.json({ error: "Config key missing, click Retry" }, { status: 409 });
         const configKeypair = Keypair.fromSecretKey(Uint8Array.from(Buffer.from(cfgSecret, "base64")));
         const platform = getPlatformWallet();
         for (const kp of [platform, configKeypair]) {
@@ -110,7 +110,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         // TX C (createPool) : signature de la mint
         if (tx.signatures.some((sg) => sg.publicKey.equals(mintKeypair.publicKey))) tx.partialSign(mintKeypair);
       } else {
-        return NextResponse.json({ error: "Transaction does not match the prepared one — click Retry" }, { status: 400 });
+        return NextResponse.json({ error: "Transaction does not match the prepared one, click Retry" }, { status: 400 });
       }
     } else {
       // Token classique : la clé de la mint ne signe que la transaction B préparée par le serveur.
@@ -118,12 +118,12 @@ export async function POST(req: Request, { params }: RouteParams) {
       try { cached = JSON.parse((token.tx_base64 as string) ?? "{}"); } catch { /* ignore */ }
       const prepB = cached.b ? Transaction.from(Buffer.from(cached.b, "base64")) : null;
       if (!prepB || !sameInstructions(tx, prepB)) {
-        return NextResponse.json({ error: "Transaction does not match the prepared one — click Retry" }, { status: 400 });
+        return NextResponse.json({ error: "Transaction does not match the prepared one, click Retry" }, { status: 400 });
       }
       if (tx.signatures.some((s) => s.publicKey.equals(mintKeypair.publicKey))) tx.partialSign(mintKeypair);
     }
 
-    // 3. Broadcast — serialize() verifies every required signature is present & valid.
+    // 3. Broadcast, serialize() verifies every required signature is present & valid.
     const rpc = process.env.SOLANA_RPC_URL;
     if (!rpc) throw new Error("SOLANA_RPC_URL is not set");
     const connection = solanaConnection();

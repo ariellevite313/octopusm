@@ -215,13 +215,13 @@ export function WithdrawModal({ token, balance, onClose }: Props) {
               <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
                 <AlertCircle className="size-4 shrink-0" />
                 <p className="text-xs font-semibold">
-                  {existing.status === "approved" ? tr("Request approved — payment in progress") : tr("Pending request")}
+                  {existing.status === "approved" ? tr("Request approved, payment in progress") : tr("Pending request")}
                 </p>
               </div>
               <p className="text-xs text-muted-foreground [&_strong]:font-semibold [&_strong]:text-foreground">
                 <Rich>
                   {existing.status === "approved"
-                    ? tr("You have a <b>{amount}</b> withdrawal approved. The admin has approved it — payment will arrive soon.", { amount: fmtAmount(token, existing.amount, lang) })
+                    ? tr("You have a <b>{amount}</b> withdrawal approved. The admin has approved it, payment will arrive soon.", { amount: fmtAmount(token, existing.amount, lang) })
                     : tr("You have a <b>{amount}</b> withdrawal pending. Cancel it to submit a new request.", { amount: fmtAmount(token, existing.amount, lang) })}
                 </Rich>
               </p>
@@ -247,7 +247,7 @@ export function WithdrawModal({ token, balance, onClose }: Props) {
           </div>
         )}
 
-        {/* Normal form — no blocking request */}
+        {/* Normal form, no blocking request */}
         {phase === null && step === "idle" && !existing && (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {/* Amount input */}

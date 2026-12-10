@@ -165,7 +165,7 @@ export function UsernameSetupModal({ onSetupComplete }: { onSetupComplete?: () =
   const initials = (displayName || username || "").replace(/^@/, "").slice(0, 2).toUpperCase();
 
   return (
-    // Plein écran sur téléphone, fenêtre centrée sur ordinateur — non fermable
+    // Plein écran sur téléphone, fenêtre centrée sur ordinateur, non fermable
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-md sm:items-center sm:px-4">
       <div className="relative max-h-[100dvh] w-full overflow-y-auto rounded-t-[32px] bg-background shadow-2xl ring-1 ring-border sm:max-w-[420px] sm:rounded-[32px]">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(255,122,26,0.28),transparent_70%)]" />

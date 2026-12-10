@@ -235,7 +235,7 @@ export function OnboardingModal({ walletAddress, onClose }: Props) {
             onClick={handleClose}
             className="mt-5 flex h-14 w-full items-center justify-center rounded-full bg-foreground text-[16px] font-bold text-background transition-all hover:brightness-105"
           >
-            {doneCount === tasks.length && tasks.length > 0 ? tr("All done — let's go") : tr("Let's go")}
+            {doneCount === tasks.length && tasks.length > 0 ? tr("All done, let's go") : tr("Let's go")}
           </button>
           <p className="mt-3 text-center text-[13px] text-muted-foreground">{tr("You can find these tasks anytime in your dashboard.")}</p>
         </div>

@@ -38,11 +38,11 @@ export async function POST(req: Request) {
       price_target,
     } = body;
 
-    // B-02 — Required fields
+    // B-02, Required fields
     if (!title || typeof title !== "string" || !title.trim())
       return NextResponse.json({ error: "title required" }, { status: 400 });
 
-    // B-03 — Whitelists
+    // B-03, Whitelists
     const VALID_MARKET_TYPES = ["yes-no", "threshold", "three-way"];
     const VALID_CATEGORIES   = CATEGORY_SLUGS;
     const VALID_VISUAL_TYPES = ["simple", "vs"];
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
     if (!VALID_TICKERS.includes(price_ticker))
       return NextResponse.json({ error: "Invalid price_ticker" }, { status: 400 });
 
-    // B-02 — Options validation
+    // B-02, Options validation
     if (!Array.isArray(options) || options.length < 2)
       return NextResponse.json({ error: "At least 2 options required" }, { status: 400 });
     for (const opt of options) {
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "oddsMultiplier must be between 1 and 20" }, { status: 400 });
     }
 
-    // B-01 — price_target: reject NaN/Infinity/negative
+    // B-01, price_target: reject NaN/Infinity/negative
     let safeTarget: number | null = null;
     if (price_target != null && price_target !== "") {
       const parsed = Number(price_target);
@@ -132,12 +132,12 @@ export async function POST(req: Request) {
     if (mk && !opts.some((o) => String(o.id) === String(outcomeId)))
       return NextResponse.json({ error: "outcomeId is not an option of this market" }, { status: 400 });
 
-    // B-04 — Anti-double-resolve: only update if not already resolved
+    // B-04, Anti-double-resolve: only update if not already resolved
     const { data: updated, error: marketErr } = await admin
       .from("prediction_markets")
       .update({ is_resolved: true, resolution_outcome_id: outcomeId, resolved_at: now })
       .eq("id", marketId)
-      .eq("is_resolved", false)   // atomic guard — skip if already resolved
+      .eq("is_resolved", false)   // atomic guard, skip if already resolved
       .select("id");
     if (marketErr) return NextResponse.json({ error: marketErr.message }, { status: 500 });
     if (!updated || updated.length === 0)
@@ -153,7 +153,7 @@ export async function POST(req: Request) {
     if (histErr) console.error("[resolve] prediction_history update:", histErr.message);
 
     // 3. M5 fix: auto-reject any payments still "pending" for this market.
-    //    They were never approved before resolution — they cannot produce a valid payout.
+    //    They were never approved before resolution, they cannot produce a valid payout.
     const { error: pendingErr } = await admin
       .from("payments")
       .update({ status: "rejected", reviewed_at: now, reviewed_by_wallet: "system:auto-resolve" })
@@ -162,7 +162,7 @@ export async function POST(req: Request) {
       .eq("status", "pending");
     if (pendingErr) console.error("[resolve] auto-reject pending payments:", pendingErr.message);
 
-    // 4. Referral commissions — 5% of each loser's bet → their referrer
+    // 4. Referral commissions, 5% of each loser's bet → their referrer
     {
       // Fetch all losing prediction_history rows (selection_id ≠ outcomeId, not rejected)
       const { data: losingRows } = await admin

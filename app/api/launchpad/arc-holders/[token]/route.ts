@@ -1,7 +1,7 @@
 /**
  * GET /api/launchpad/arc-holders/[token]?curve=0x…
  * Top 100 holders d'un token ERC-20 sur Arc, avec le nombre exact de holders et le nom OMdotfun des holders qui ont un profil.
- * 1) notre base (table arc_holdings, tenue à jour par le cron update-arc-holdings) — liste et nombre exacts
+ * 1) notre base (table arc_holdings, tenue à jour par le cron update-arc-holdings), liste et nombre exacts
  * 2) repli : API ArcScan getTokenHolders, puis reconstruction depuis les events Transfer.
  */
 import { NextResponse } from "next/server";

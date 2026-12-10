@@ -107,7 +107,7 @@ export async function POST(req: Request) {
   }
 
   // 4. Insert bet (tx_signature unique prevents double-submit)
-  // BUG-UD-4 FIX: insérer en "pending" — l'admin approuve via /api/admin/updown/bets.
+  // BUG-UD-4 FIX: insérer en "pending", l'admin approuve via /api/admin/updown/bets.
   // Le pool est incrémenté à l'approbation (cohérent avec les autres marchés).
   // Une transaction ne paie qu'une seule chose, tous flux confondus
   if (!(await claimPayment(tx_signature, "updown", wallet_address))) {

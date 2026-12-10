@@ -275,7 +275,7 @@ export function CryptoPriceChart({ ticker, priceTarget, marketCloseAt }: Props) 
           <div className="h-8 w-36 animate-pulse rounded-lg bg-muted" />
         ) : (
           <span className="text-2xl font-bold tabular-nums text-foreground">
-            {currentPrice != null ? `$${formatPrice(currentPrice, LOCALES[lang])}` : "—"}
+            {currentPrice != null ? `$${formatPrice(currentPrice, LOCALES[lang])}` : "-"}
           </span>
         )}
         {!loading && pctFromTarget != null && (

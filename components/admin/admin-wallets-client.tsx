@@ -65,10 +65,10 @@ export function AdminWalletsClient({ wallets }: { wallets: ConnectedWalletRow[] 
                 <td className="px-4 py-3">
                   {w.display_name && <p className="font-medium text-foreground">{w.display_name}</p>}
                   {w.username && <p className="text-xs text-muted-foreground">@{w.username}</p>}
-                  {!w.display_name && !w.username && <span className="text-xs text-muted-foreground">—</span>}
+                  {!w.display_name && !w.username && <span className="text-xs text-muted-foreground">-</span>}
                 </td>
                 <td className="px-4 py-3 text-xs text-muted-foreground">
-                  {w.twitter_handle ? `@${w.twitter_handle.replace(/^@/, "")}` : "—"}
+                  {w.twitter_handle ? `@${w.twitter_handle.replace(/^@/, "")}` : "-"}
                 </td>
                 <td className="px-4 py-3">
                   {w.role === "admin" ? (

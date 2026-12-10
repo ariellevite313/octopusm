@@ -132,7 +132,7 @@ const STATUS_COLORS: Record<string, string> = {
   rejected:  "text-red-500 dark:text-red-400",
 };
 
-// Bug #8 fix: only two real steps — signing (wallet approval) then done
+// Bug #8 fix: only two real steps, signing (wallet approval) then done
 type PredictStep =
   | "idle"
   | "signing"   // wallet approval + broadcast (single async call)
@@ -221,7 +221,7 @@ function PredictForm({ market, options, pcts, onRequestConnect }: PredictFormPro
           </p>
         </div>
         <p className="mb-2 text-sm text-foreground">
-          {tr("Your transfer has been sent on-chain. An admin will validate your prediction shortly — it will then appear in the live odds.")}
+          {tr("Your transfer has been sent on-chain. An admin will validate your prediction shortly, it will then appear in the live odds.")}
         </p>
         {reference && (
           <p className="text-xs text-muted-foreground">
@@ -245,7 +245,7 @@ function PredictForm({ market, options, pcts, onRequestConnect }: PredictFormPro
         {tr("Market uses")}
         <TokenLogo token={token} className="size-4" />
         <span className="font-semibold text-foreground">{tokenLabel(token)}</span>
-        {tr("— winnings paid in {token}.", { token: tokenLabel(token) })}
+        {tr("- winnings paid in {token}.", { token: tokenLabel(token) })}
       </p>
 
       <div className="mb-5 flex flex-col divide-y divide-border">
@@ -389,7 +389,7 @@ export function PoolDetailClient({ market, initialBets, initialComments, isPrevi
         <div className="mb-6">
           <p className="text-sm font-semibold text-foreground">
             {isAdmin
-              ? market.status === "rejected" ? tr("Admin — Market rejected") : tr("Admin — Preview before approval")
+              ? market.status === "rejected" ? tr("Admin, Market rejected") : tr("Admin, Preview before approval")
               : market.status === "rejected" ? tr("Market rejected") : tr("Pending approval")}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -399,7 +399,7 @@ export function PoolDetailClient({ market, initialBets, initialComments, isPrevi
                 : tr("You are viewing this market as an admin. It is not yet visible to the public.")
               : market.status === "rejected"
                 ? tr("Your market has been rejected by an admin.") + (market.admin_notes ? " " + tr("Reason: {reason}", { reason: market.admin_notes }) : "")
-                : tr("Your market is under review. This page is only visible to you — share it once approved.")}
+                : tr("Your market is under review. This page is only visible to you, share it once approved.")}
           </p>
         </div>
       )}
@@ -427,7 +427,7 @@ export function PoolDetailClient({ market, initialBets, initialComments, isPrevi
           open={shareOpen}
           onClose={() => setShareOpen(false)}
           images={[`/api/og/market/${encodeURIComponent(market.slug)}`]}
-          text={tr("{title} — what's your prediction? Trade on OMdotfun", { title: market.title })}
+          text={tr("{title}, what's your prediction? Trade on OMdotfun", { title: market.title })}
         />
       </div>
       <h1 className="mb-3 text-[22px] font-bold leading-tight tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-[26px]">{market.title}</h1>
@@ -484,7 +484,7 @@ export function PoolDetailClient({ market, initialBets, initialComments, isPrevi
             </>
           ) : (
             <p className="text-base font-bold text-foreground">
-              {tr("Market resolved — payouts being processed.")}
+              {tr("Market resolved, payouts being processed.")}
             </p>
           )}
         </div>
@@ -598,7 +598,7 @@ export function PoolDetailClient({ market, initialBets, initialComments, isPrevi
       </div>
 
       {/* Comments */}
-      {/* Bug #5 fix: isAuthenticated based on walletAddress from auth context (already correct — 
+      {/* Bug #5 fix: isAuthenticated based on walletAddress from auth context (already correct, 
           walletAddress is null when disconnected, set on connect) */}
       <div>
         <CommentsSection

@@ -1,4 +1,4 @@
-/** POST /api/articles  { title, cover_url?, body } — publie un article long dans le fil. */
+/** POST /api/articles  { title, cover_url?, body }, publie un article long dans le fil. */
 import { NextResponse } from "next/server";
 import { requireWallet } from "@/lib/social/session";
 import { createArticle } from "@/lib/social/create-article";

@@ -217,7 +217,7 @@ export default function PrivacyPage() {
             <section id="security">
               <h2 className="text-xl font-semibold text-foreground mb-4">{tr("Security")}</h2>
               <p>
-                {tr("We implement industry-standard security measures including encrypted connections (HTTPS), access controls, and secure key management. However, no system is completely secure. We encourage you to protect your own wallet private keys and never share them with anyone — including us.")}
+                {tr("We implement industry-standard security measures including encrypted connections (HTTPS), access controls, and secure key management. However, no system is completely secure. We encourage you to protect your own wallet private keys and never share them with anyone, including us.")}
               </p>
               <p className="mt-4 font-medium text-foreground">
                 {tr("OMdotfun will never ask for your wallet seed phrase or private key.")}

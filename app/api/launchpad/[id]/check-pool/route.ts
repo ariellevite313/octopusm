@@ -2,7 +2,7 @@
  * POST /api/launchpad/[id]/check-pool
  *
  * Checks on-chain whether the Meteora DBC virtual pool for this token's
- * mint already exists — without requiring a transaction signature.
+ * mint already exists, without requiring a transaction signature.
  *
  * Called by the frontend after any TX B failure so we can recover from
  * the Phantom bug where it broadcasts successfully but fires an error
@@ -11,7 +11,7 @@
  * Strategy:
  *  1. Extract the DBC program ID from the cached TX B instructions
  *  2. Try known PDA seed combinations to derive the pool address
- *  3. getAccountInfo — if account exists, pool was created
+ *  3. getAccountInfo, if account exists, pool was created
  *  4. If found, mark token as active in DB
  */
 import { NextResponse } from "next/server";
@@ -45,7 +45,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
-    // Already active — nothing to do
+    // Already active, nothing to do
     if (token.status === "active" || token.status === "graduated") {
       return NextResponse.json({ found: true, alreadyActive: true });
     }

@@ -5,7 +5,7 @@ import { WeeklyBoxPay } from "@/components/admin/admin-weekly-box-pay";
 import { currentStandings } from "@/lib/weekly-box-server";
 import { TOP_N } from "@/lib/weekly-box";
 
-export const metadata: Metadata = { title: "Weekly box — Admin" };
+export const metadata: Metadata = { title: "Weekly box · Admin" };
 export const dynamic = "force-dynamic";
 
 const short = (w: string) => `${w.slice(0, 6)}…${w.slice(-4)}`;

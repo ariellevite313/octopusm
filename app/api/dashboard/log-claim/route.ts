@@ -17,7 +17,7 @@ type Body = {
   txSignature:  string;
   // Arc-specific (optional)
   chain?:       "solana" | "arc";
-  amountUsdc?:  number; // raw USDC amount (18-dec, as a JS number — may lose precision for display only)
+  amountUsdc?:  number; // raw USDC amount (18-dec, as a JS number, may lose precision for display only)
   claimType?:   "creator" | "dividend"; // defaults to "creator"
 };
 
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
 
     // Verify the token belongs to this wallet (security check).
     // Arc wallets are EVM (0x…); Solana wallets are base58.
-    // The DB stores creator_wallet — must match.
+    // The DB stores creator_wallet, must match.
     const { data: token } = await admin
       .from("launchpad_tokens")
       .select("creator_wallet")
@@ -58,10 +58,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Token not found" }, { status: 404 });
     }
 
-    // Dividend claims: the claimant is a holder, not necessarily the creator —
+    // Dividend claims: the claimant is a holder, not necessarily the creator,
     // skip the creator_wallet check (the on-chain tx is already broadcast).
     if (claimType !== "dividend") {
-      // EVM addresses are case-insensitive — normalise before comparing
+      // EVM addresses are case-insensitive, normalise before comparing
       const storedWallet  = (token.creator_wallet as string) ?? "";
       const isEvm         = walletAddress.startsWith("0x");
       const walletMatches = isEvm

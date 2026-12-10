@@ -20,7 +20,7 @@ export function octoForBet(amount: number, token: string): number {
  *  1. Inserts a row in `octo_transactions` (activity history)
  *  2. Upserts `leaderboard_octo` to reflect the new balance
  *
- * Never throws — errors are swallowed so they don't affect the caller's response.
+ * Never throws, errors are swallowed so they don't affect the caller's response.
  * Call with `.catch(() => {})` or fire-and-forget via void.
  */
 /** 100 OMERO per 0.01 SOL bought (buy direction only). Returns 0 if below threshold. */
@@ -40,7 +40,7 @@ export async function awardOcto(
 
   const admin = createAdminClient() as any;
 
-  // 1. Record the transaction (no `label` column — table uses `type` for display)
+  // 1. Record the transaction (no `label` column, table uses `type` for display)
   const row: Record<string, unknown> = {
     wallet_address: walletAddress,
     type,

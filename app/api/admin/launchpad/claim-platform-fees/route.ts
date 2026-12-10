@@ -2,11 +2,11 @@
  * POST /api/admin/launchpad/claim-platform-fees
  *
  * Claims the platform (partner) share of trading fees from DBC pools.
- * Entirely server-side — signed by PLATFORM_WALLET_SECRET.
+ * Entirely server-side, signed by PLATFORM_WALLET_SECRET.
  * No user wallet required.
  *
  * Body (optional):
- *   { tokenId?: string }   — omit to claim all pools with a pool_address
+ *   { tokenId?: string }  , omit to claim all pools with a pool_address
  *
  * Response:
  *   { results: Array<{ tokenId, name, status, signature?, error? }> }
@@ -63,7 +63,7 @@ async function claimForPool(
 ): Promise<ClaimResult> {
   const pool = new PublicKey(token.pool_address);
 
-  // Fetch pool state — REQUIRED before building tx.
+  // Fetch pool state, REQUIRED before building tx.
   // Per DBC SDK docs: poolState.poolState is the nested structure.
   // tokenA = base (project token), tokenB = quote (SOL).
   // Block if 0 fees in both buckets to prevent SDK drawing from payer.
@@ -113,7 +113,7 @@ async function claimForPool(
   // Per Meteora docs, claimPartnerTradingFeeToReceiver takes:
   //   { pool, feeClaimer, payer, maxBaseAmount, maxQuoteAmount, receiver }
   // maxBaseAmount / maxQuoteAmount = how much to claim per token; passing pool state
-  // values claims exactly what is accumulated — no risk of drawing from payer.
+  // values claims exactly what is accumulated, no risk of drawing from payer.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let claimTx: any;
   try {
@@ -175,7 +175,7 @@ export async function POST(req: Request) {
   try {
     body = await req.json();
   } catch {
-    // Empty body is fine — claim all
+    // Empty body is fine, claim all
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

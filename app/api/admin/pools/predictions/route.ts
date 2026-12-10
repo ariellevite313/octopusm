@@ -67,7 +67,7 @@ export async function POST(req: Request) {
   }
 
   if (action === "approve") {
-    // BUG-02 fix: atomic optimistic lock — mark payment as "approved" only if it is still "pending".
+    // BUG-02 fix: atomic optimistic lock, mark payment as "approved" only if it is still "pending".
     // This prevents two admins processing the same payment simultaneously.
     const { data: atomicLock, error: lockErr } = await admin
       .from("payments")

@@ -43,7 +43,7 @@ export function WalletSelectDialog({ wallets, onSelect, onClose, onX }: Props) {
       // Le wallet ouvre cette page dans son navigateur intégré (wallet injecté),
       // connecte + signe, puis redirige vers omdot.fun/#twa_session=<tokens>.
       // Android route ensuite ce lien : vers la TWA si installée (Digital Asset Links),
-      // sinon vers Chrome — dans les deux cas auth-provider.tsx restaure la session.
+      // sinon vers Chrome, dans les deux cas auth-provider.tsx restaure la session.
       const inApp = /OMdotApp/.test(navigator.userAgent);
       // Navigateur mobile classique (Chrome, Safari) : Phantom par liens profonds, sans ouvrir le site dans Phantom.
       if ((wallet.type === "phantom" || wallet.type === "solflare") && !inApp) {

@@ -7,7 +7,7 @@
  * Solana: earnings are in SOL (from Meteora DBC creatorQuoteFee).
  * Arc:    earnings are in USDC (from BondingCurveArcV2.creatorAccrued()).
  *
- * Amounts are decimal strings in whole units — never lamports or wei.
+ * Amounts are decimal strings in whole units, never lamports or wei.
  * Unknown address → 200 with zeros. Invalid → 400.
  */
 

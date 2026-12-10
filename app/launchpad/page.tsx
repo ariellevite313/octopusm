@@ -11,20 +11,20 @@ import { LaunchpadBoard } from "@/components/desktop/launchpad-board";
 export const revalidate = 30;
 
 export const metadata: Metadata = {
-  title: { absolute: "OMdotfun | Prediction markets & token launchpad" },
+  title: { absolute: "OMdotfun · Prediction markets & token launchpad" },
   description: "Trade real-world events and launch tokens in minutes. Prediction markets and a token launchpad on Solana and Arc.",
   alternates: { canonical: "https://omdot.fun/launchpad" },
   openGraph: {
-    title: "OMdotfun | Prediction markets & token launchpad",
+    title: "OMdotfun · Prediction markets & token launchpad",
     description: "Trade real-world events and launch tokens in minutes. Prediction markets and a token launchpad on Solana and Arc.",
     url: "https://omdot.fun",
     siteName: "OMdotfun",
     type: "website",
-    images: [{ url: "/og-omdot.png", width: 1200, height: 630, alt: "OMdotfun — prediction markets & token launchpad" }],
+    images: [{ url: "/og-omdot.png", width: 1200, height: 630, alt: "OMdotfun, prediction markets & token launchpad" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "OMdotfun | Prediction markets & token launchpad",
+    title: "OMdotfun · Prediction markets & token launchpad",
     description: "Trade real-world events and launch tokens in minutes. Prediction markets and a token launchpad on Solana and Arc.",
     images: ["/og-omdot.png"],
   },

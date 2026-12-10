@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 /**
  * GET /api/admin/pools/claims
  * Returns mutuel_bets where claimed_at IS NOT NULL and paid_at IS NULL.
- * These are the winnings the user has requested — admin needs to send tokens.
+ * These are the winnings the user has requested, admin needs to send tokens.
  */
 export async function GET() {
   const denied = await requireAdminApi();
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
 
   const admin = createAdminClient() as any;
 
-  // H-03 fix: atomic guard — only update if claimed_at IS NOT NULL and paid_at IS NULL.
+  // H-03 fix: atomic guard, only update if claimed_at IS NOT NULL and paid_at IS NULL.
   // Prevents two admins double-paying the same claim simultaneously.
   const { data: updated, error } = await admin
     .from("mutuel_bets")

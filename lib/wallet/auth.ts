@@ -132,7 +132,7 @@ export async function connectWalletAndAuth(
 
   const supabase = createClient();
 
-  // Capture the referral code — sessionStorage first (survives navigation), fallback to URL param
+  // Capture the referral code, sessionStorage first (survives navigation), fallback to URL param
   const refCode =
     typeof window !== "undefined"
       ? (sessionStorage.getItem("referral_code") ??
@@ -241,7 +241,7 @@ export async function disconnectWallet(walletType: WalletType | null): Promise<v
   clearPhantomDeeplink();
   try {
     await supabase.auth.signOut();
-    // MetaMask has no disconnect API — just sign out of Supabase
+    // MetaMask has no disconnect API, just sign out of Supabase
     if (walletType && walletType !== "metamask") {
       const provider = getProviderByType(walletType);
       if (provider?.isConnected && provider.disconnect) {

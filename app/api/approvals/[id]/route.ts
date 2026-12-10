@@ -1,4 +1,4 @@
-/** POST /api/approvals/:id { action: "open" | "reject" } — suivi d'une proposition d'agent (aucun argent). */
+/** POST /api/approvals/:id { action: "open" | "reject" }, suivi d'une proposition d'agent (aucun argent). */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { UUID_RE } from "@/lib/social/posts";

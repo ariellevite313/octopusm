@@ -1,4 +1,4 @@
-/** GET /api/drc20?sort=holders|new|progress&q=… — tokens DRC-20 indexés (Dogecoin). */
+/** GET /api/drc20?sort=holders|new|progress&q=…, tokens DRC-20 indexés (Dogecoin). */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { drcPct, type Drc20Token } from "@/lib/drc20";

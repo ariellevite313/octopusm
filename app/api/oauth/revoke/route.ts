@@ -1,4 +1,4 @@
-/** POST /api/oauth/revoke (RFC 7009) — révoque un jeton d'accès ou de rafraîchissement. */
+/** POST /api/oauth/revoke (RFC 7009), révoque un jeton d'accès ou de rafraîchissement. */
 import { createAdminClient } from "@/lib/supabase/server";
 import { sha256 } from "@/lib/oauth/core";
 

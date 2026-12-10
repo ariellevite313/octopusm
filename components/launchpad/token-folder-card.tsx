@@ -20,7 +20,7 @@ const W = 300, H = 306, Y1 = H * 0.42, Y2 = H * 0.52, TW = W * 0.56, SL = W * 0.
 const POCKET = `M0,${Y1 + R} Q0,${Y1} ${R},${Y1} L${TW - 14},${Y1} Q${TW},${Y1} ${TW + 9},${Y1 + 9} L${TW + SL - 7},${Y2 - 7} Q${TW + SL + 2},${Y2} ${TW + SL + 16},${Y2} L${W - R},${Y2} Q${W},${Y2} ${W},${Y2 + R} L${W},${H - R} Q${W},${H} ${W - R},${H} L${R},${H} Q0,${H} 0,${H - R} Z`;
 
 function fmtMc(n: number | null): string {
-  if (n == null) return "$—";
+  if (n == null) return "$-";
   if (n >= 1e9) return `$${(n / 1e9).toFixed(1)}B`;
   if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
   if (n >= 1e3) return `$${(n / 1e3).toFixed(1)}K`;

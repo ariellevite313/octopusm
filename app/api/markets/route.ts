@@ -5,7 +5,7 @@ import {
 } from "@/services/prediction-service";
 import type { MarketVolumes } from "@/lib/market/utils";
 
-// In-memory cache for volumes — shared across requests in the same process
+// In-memory cache for volumes, shared across requests in the same process
 // (works in dev and Node.js server; resets on cold start in serverless)
 let _volumesCache: { data: MarketVolumes; ts: number } | null = null;
 const VOLUMES_TTL = 5 * 60 * 1000; // 5 minutes

@@ -1,4 +1,4 @@
-/** POST /api/profile/featured-token { token_id: uuid | null } — choisir ou retirer son token recommandé. */
+/** POST /api/profile/featured-token { token_id: uuid | null }, choisir ou retirer son token recommandé. */
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";

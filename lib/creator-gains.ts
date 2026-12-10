@@ -1,5 +1,5 @@
 /**
- * Gains créateur d'un wallet (claims réels) — utilisé pour l'image partageable
+ * Gains créateur d'un wallet (claims réels), utilisé pour l'image partageable
  * et la page de partage. Même source que /api/dashboard/creator-stats.
  */
 import { createAdminClient } from "@/lib/supabase/server";

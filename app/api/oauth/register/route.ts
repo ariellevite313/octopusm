@@ -1,4 +1,4 @@
-/** Enregistrement dynamique d'un client OAuth (RFC 7591) — clients publics uniquement (PKCE). */
+/** Enregistrement dynamique d'un client OAuth (RFC 7591), clients publics uniquement (PKCE). */
 import { randomBytes } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/server";
 import { validRedirect } from "@/lib/oauth/core";

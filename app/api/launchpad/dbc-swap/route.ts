@@ -54,7 +54,7 @@ export async function POST(req: Request) {
       poolAddress?:      string;
       mintAddress?:      string;
       walletAddress?:    string;
-      amountIn?:         number;   // quote raw units (buy) OR raw base token units (sell) — must be integer ≥ 1
+      amountIn?:         number;   // quote raw units (buy) OR raw base token units (sell), must be integer ≥ 1
       slippageBps?:      number;
       swapBaseForQuote?: boolean;  // false = buy, true = sell
       ref?:              string;   // « Chill ton sac » : post du détenteur (+0,3 % : 0,12 % détenteur, 0,18 % OM)

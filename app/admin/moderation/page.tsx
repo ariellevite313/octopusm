@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { AdminAction, BanForm } from "@/components/admin/admin-actions";
 
-export const metadata: Metadata = { title: "Moderation — Admin" };
+export const metadata: Metadata = { title: "Moderation · Admin" };
 export const revalidate = 0;
 
 const short = (w: string) => `${w.slice(0, 6)}…${w.slice(-4)}`;

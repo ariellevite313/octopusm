@@ -62,7 +62,7 @@ export async function GET(req: Request) {
       withCount: true,
     });
 
-    // Tokens Arc sans valeur (nouveaux, ou cron en retard) : on calcule tout de suite pour ne pas afficher « $— »
+    // Tokens Arc sans valeur (nouveaux, ou cron en retard) : on calcule tout de suite pour ne pas afficher « $- »
     const blank = tokens.filter((t) => t.chain === "arc" && t.market_cap_usd == null).map((t) => t.id);
     if (blank.length > 0) {
       try {

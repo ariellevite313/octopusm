@@ -1,5 +1,5 @@
 /**
- * POST /api/oauth/authorize — décision de l'utilisateur connecté (wallet) sur la page /oauth/authorize.
+ * POST /api/oauth/authorize, décision de l'utilisateur connecté (wallet) sur la page /oauth/authorize.
  * Renvoie l'URL de redirection vers l'assistant (avec code, ou erreur access_denied).
  */
 import { NextResponse } from "next/server";
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
   return NextResponse.json({ redirect: back.toString() });
 }
 
-/** GET ?client_id=&redirect_uri= — nom de l'application pour la page d'autorisation. */
+/** GET ?client_id=&redirect_uri=, nom de l'application pour la page d'autorisation. */
 export async function GET(req: Request) {
   const u = new URL(req.url);
   const id = u.searchParams.get("client_id") ?? "";

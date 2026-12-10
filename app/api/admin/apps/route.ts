@@ -1,4 +1,4 @@
-/** POST /api/admin/apps { id } — coupe l'accès d'une application connectée (jeton OAuth). */
+/** POST /api/admin/apps { id }, coupe l'accès d'une application connectée (jeton OAuth). */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdminApi } from "@/lib/auth/require-admin";

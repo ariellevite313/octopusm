@@ -1,5 +1,5 @@
 /**
- * Pool prediction utilities — client-only.
+ * Pool prediction utilities, client-only.
  * Same pattern as betting.ts: on-chain transfer → payments INSERT (pending) → admin validates.
  */
 
@@ -220,7 +220,7 @@ export async function submitPoolBet(params: PoolBetParams): Promise<PoolBetResul
         uiToBaseUnits(amount, decimals), decimals
       ));
 
-      // Sign + broadcast via our proxy RPC (no server-side verification needed —
+      // Sign + broadcast via our proxy RPC (no server-side verification needed,
       // admin approves all bets manually).
       if (provider.signTransaction) {
         const signed = await provider.signTransaction(tx);

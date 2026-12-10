@@ -38,7 +38,7 @@ export async function resolvePool(sb: any, marketId: string, winning_option_id: 
     if (bErr) return out({ error: bErr.message }, { status: 500 });
 
     const bets = allBets ?? [];
-    // mutuel_markets has no bet_token column — derive token from the bets themselves.
+    // mutuel_markets has no bet_token column, derive token from the bets themselves.
     // All bets in a single market use the same token (enforced at bet placement).
     const token: string = (bets[0]?.token ?? "usdc") as string;
     // Sécurité : jamais de résolution d'un marché aux mises en monnaies mélangées (les montants ne s'additionnent pas)
@@ -133,7 +133,7 @@ export async function resolvePool(sb: any, marketId: string, winning_option_id: 
       });
     }
 
-    // ── Creator fee — insert a mutuel_bets row so it appears in the creator's balance ──
+    // ── Creator fee, insert a mutuel_bets row so it appears in the creator's balance ──
     // status "creator_fee" is excluded from volume + loss stats in dashboard-service.ts
     if (market.creator_wallet && creatorShare > 0) {
       const { error: creatorFeeErr } = await sb.from("mutuel_bets").insert({
@@ -146,7 +146,7 @@ export async function resolvePool(sb: any, marketId: string, winning_option_id: 
         status:         "creator_fee",
       });
       if (creatorFeeErr) {
-        // Log but don't block the response — market is already resolved
+        // Log but don't block the response, market is already resolved
         console.error("[pools/resolve] creator fee insert failed:", creatorFeeErr.message);
       }
     }
@@ -154,7 +154,7 @@ export async function resolvePool(sb: any, marketId: string, winning_option_id: 
     // ── Referral commissions ───────────────────────────────────────────────
     // Rule A: 1% of each loser's bet amount → referrer of that loser
     // Rule B: 1% of the creator's fee       → referrer of the creator
-    // One batch query then one batch insert — no N+1.
+    // One batch query then one batch insert, no N+1.
     {
       const isClt = token === "clawdtrust" || token === "clt";
 
@@ -183,7 +183,7 @@ export async function resolvePool(sb: any, marketId: string, winning_option_id: 
           amount_clt: number;
         }> = [];
 
-        // Rule A — loser commissions
+        // Rule A, loser commissions
         for (const bet of losingBets as any[]) {
           const referrer: string | undefined = referrerMap[bet.wallet_address];
           if (!referrer) continue;
@@ -197,7 +197,7 @@ export async function resolvePool(sb: any, marketId: string, winning_option_id: 
           });
         }
 
-        // Rule B — creator fee commission
+        // Rule B, creator fee commission
         if (market.creator_wallet && creatorShare > 0) {
           const creatorReferrer: string | undefined = referrerMap[market.creator_wallet];
           if (creatorReferrer) {

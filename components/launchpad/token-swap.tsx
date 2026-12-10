@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * TokenSwap — Jupiter v6 swap widget
+ * TokenSwap, Jupiter v6 swap widget
  * Design: Market / Limit / Orders tabs, Sell/Buy boxes, % shortcuts, slippage
  */
 
@@ -124,7 +124,7 @@ export function TokenSwap({ mintAddress, ticker }: { mintAddress: string; ticker
   const handleSwap = async () => {
     if (!quote || !walletAddress || !walletType) return;
     const provider = getProviderByType(walletType);
-    // Balance check — leave ~0.002 SOL for fees
+    // Balance check, leave ~0.002 SOL for fees
     const needed = parseFloat(solAmount) + 0.002;
     if (solBalance !== null && needed > solBalance) {
       setError(t.insufficientBalance(solBalance.toFixed(4)));
@@ -183,7 +183,7 @@ export function TokenSwap({ mintAddress, ticker }: { mintAddress: string; ticker
   const priceImpact  = quote ? parseFloat(quote.priceImpactPct) : null;
   const highImpact   = priceImpact !== null && priceImpact > 3;
   const outFormatted = quote ? fmtOut(quote.outAmount) : "";
-  const solBalanceFmt = solBalance !== null ? `${solBalance.toFixed(4)} SOL` : "—";
+  const solBalanceFmt = solBalance !== null ? `${solBalance.toFixed(4)} SOL` : "-";
 
   // ── Render ───────────────────────────────────────────────────────────────────
 
@@ -227,7 +227,7 @@ export function TokenSwap({ mintAddress, ticker }: { mintAddress: string; ticker
               <span className="text-[13px] font-semibold text-white">SOL</span>
             </div>
             <span className="text-[11px] text-white/30">
-              {walletAddress ? tr("Balance: {balance}", { balance: solBalanceFmt }) : "—"}
+              {walletAddress ? tr("Balance: {balance}", { balance: solBalanceFmt }) : "-"}
             </span>
           </div>
         </div>

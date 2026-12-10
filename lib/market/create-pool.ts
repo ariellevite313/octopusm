@@ -22,7 +22,7 @@ async function verifyCreationTx(txSig: string, wallet: string): Promise<boolean>
         commitment: "confirmed",
         maxSupportedTransactionVersion: 0,
       });
-      if (!tx) continue; // not confirmed yet — retry
+      if (!tx) continue; // not confirmed yet, retry
 
       const instructions = tx.transaction.message.instructions;
       for (const ix of instructions) {
@@ -42,10 +42,10 @@ async function verifyCreationTx(txSig: string, wallet: string): Promise<boolean>
           } catch { /* not utf8 */ }
         }
       }
-      // Tx found but no matching memo — don't retry
+      // Tx found but no matching memo, don't retry
       return false;
     } catch {
-      // RPC error — retry
+      // RPC error, retry
     }
   }
   return false;

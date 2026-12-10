@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { referralUrl } from "@/lib/referral-link";
 import { Copy, Check, UserPlus, TrendingUp, CircleDollarSign, MessageSquare, Users } from "lucide-react";
 import type { ReferralRow } from "@/services/dashboard-service";
 import { useT } from "@/lib/i18n";
@@ -36,9 +37,7 @@ export function ReferralSection({
   const { tr, lang } = useT();
   const [copied, setCopied] = useState(false);
 
-  const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://octopusmarket.io";
-  const referralLink = referralCode ? `${origin}/?ref=${referralCode}` : null;
+  const referralLink = referralCode ? referralUrl(referralCode) : null;
 
   async function handleCopy() {
     if (!referralLink) return;

@@ -19,7 +19,7 @@ export function CreatePageClient({
     setChain(selectedChain === "arc" ? "arc" : "solana");
   }, [selectedChain]);
 
-  // Guard client-side — ouvre le modal wallet si non connecté
+  // Guard client-side, ouvre le modal wallet si non connecté
   useEffect(() => {
     if (!isAuthenticated) {
       window.dispatchEvent(new CustomEvent("open-wallet-connect"));

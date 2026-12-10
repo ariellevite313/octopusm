@@ -1,8 +1,8 @@
 /**
  * Fournisseurs de scores (côté serveur uniquement, clés dans .env) :
- *  - api-football   : APISPORTS_KEY        — direct, offre gratuite 100 appels / jour
- *  - football-data  : FOOTBALL_DATA_TOKEN  — 12 grandes compétitions, offre gratuite en différé, 10 appels / min
- *  - worldcup       : WORLDCUP_API_TOKEN   — Coupe du monde 2026 (déjà utilisé par le site)
+ *  - api-football   : APISPORTS_KEY       , direct, offre gratuite 100 appels / jour
+ *  - football-data  : FOOTBALL_DATA_TOKEN , 12 grandes compétitions, offre gratuite en différé, 10 appels / min
+ *  - worldcup       : WORLDCUP_API_TOKEN  , Coupe du monde 2026 (déjà utilisé par le site)
  */
 import { matchKey, type LiveMatch, type MatchStatus } from "./types";
 import { getAllMatches, getTeams } from "@/lib/worldcup/client";

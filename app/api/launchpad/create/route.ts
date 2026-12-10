@@ -98,7 +98,7 @@ export async function POST(req: Request) {
     }
 
     // Stock-paired on Arc is disabled (xStocks not yet live on Arc testnet).
-    // On Solana, Meteora DBC now supports xStock quote tokens — allowed.
+    // On Solana, Meteora DBC now supports xStock quote tokens, allowed.
     if (payload.chain === "arc" && (payload.quote_asset || payload.stock_symbol)) {
       return NextResponse.json({ error: "Stock-paired tokens are not available on Arc yet" }, { status: 403 });
     }
@@ -213,7 +213,7 @@ export async function POST(req: Request) {
     }
 
 
-    // Validate social URLs server-side — reject javascript: and other non-http(s) schemes
+    // Validate social URLs server-side, reject javascript: and other non-http(s) schemes
     const socialFields = ["website", "twitter", "telegram", "discord", "other_social"] as const;
     for (const field of socialFields) {
       const val = (payload as Record<string, unknown>)[field] as string | undefined;
@@ -300,7 +300,7 @@ export async function POST(req: Request) {
         discord:          payload.discord  || null,
         other_social:     payload.other_social || null,
         supply:           payload.supply,
-        // Informational only — on-chain fees are governed by DBC_CONFIG_KEY (3% total: 1% creator + 2% platform).
+        // Informational only, on-chain fees are governed by DBC_CONFIG_KEY (3% total: 1% creator + 2% platform).
         // These fields do NOT affect the SDK call and are stored for audit purposes only.
         creator_fee_pct:  payload.creator_fee_pct,  // always 1
         platform_fee_pct: 2,
@@ -317,7 +317,7 @@ export async function POST(req: Request) {
         status:           payload.chain === "arc" ? "active" : "pending",
         is_tradeable:     payload.chain === "arc",
         chain:            payload.chain ?? "solana",
-        // Arc EVM — réutilise mint_address pour l'adresse ERC-20
+        // Arc EVM, réutilise mint_address pour l'adresse ERC-20
         ...(payload.chain === "arc" ? {
           mint_address:             payload.arc_token_address,
           arc_launch_id:            payload.arc_launch_id ?? null,

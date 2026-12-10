@@ -2,7 +2,7 @@
  * GET /api/launchpad/mine
  *
  * Returns all launchpad tokens created by the authenticated wallet.
- * Wallet is read from the Supabase session — never from query params.
+ * Wallet is read from the Supabase session, never from query params.
  */
 import { NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";

@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const symbol = (market.symbol ?? "Crypto").replace("USDT", "");
   const title = `${symbol} Up/Down Round | OMdotfun`;
-  const description = `Predict the ${symbol} price direction on OMdotfun. Strike: $${market.strike_price ?? "—"}.`;
+  const description = `Predict the ${symbol} price direction on OMdotfun. Strike: $${market.strike_price ?? "-"}.`;
 
   return {
     title,

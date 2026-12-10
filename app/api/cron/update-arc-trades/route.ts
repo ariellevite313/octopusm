@@ -1,5 +1,5 @@
 /**
- * GET /api/cron/update-arc-trades — à lancer chaque minute ou toutes les 2 minutes.
+ * GET /api/cron/update-arc-trades, à lancer chaque minute ou toutes les 2 minutes.
  * Met à jour les trades de tous les tokens Arc V2 (et rattrape l'historique des anciens, par tranches).
  * Sécurisé par CRON_SECRET (bearer, optionnel).
  */

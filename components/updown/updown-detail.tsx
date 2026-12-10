@@ -183,7 +183,7 @@ const LiveChart = memo(function LiveChart({ ticker, strikePrice, durationMin, op
     return () => {
       if (rafIdRef.current != null) { cancelAnimationFrame(rafIdRef.current); rafIdRef.current = null; }
     };
-  }, []); // mount once — reads latest values via refs
+  }, []); // mount once, reads latest values via refs
 
   // Countdown unique vers resolve_at (modèle Limitless : fenêtre unifiée)
   const liveCountdownChart = useCountdown(marketStatus === "open" ? resolveAt : null);
@@ -197,7 +197,7 @@ const LiveChart = memo(function LiveChart({ ticker, strikePrice, durationMin, op
     } catch { return opensAt; }
   })();
 
-  // Agrégateur de bougie 1s — accumule les trades et flush une fois par seconde
+  // Agrégateur de bougie 1s, accumule les trades et flush une fois par seconde
   const candleRef = useRef<{ time: number; open: number; high: number; low: number; close: number } | null>(null);
 
   const flushCandle = useCallback(() => {
@@ -218,13 +218,13 @@ const LiveChart = memo(function LiveChart({ ticker, strikePrice, durationMin, op
     });
   }, []);
 
-  // Tick 1s — flush la bougie en cours toutes les secondes
+  // Tick 1s, flush la bougie en cours toutes les secondes
   useEffect(() => {
     const id = setInterval(flushCandle, 1000);
     return () => clearInterval(id);
   }, [flushCandle]);
 
-  // Reçoit un prix brut — met à jour les refs d'interpolation + agrège la bougie
+  // Reçoit un prix brut, met à jour les refs d'interpolation + agrège la bougie
   const pushPrice = useCallback((price: number) => {
     targetPriceRef.current = price;
     setCurrentPrice(price);
@@ -277,7 +277,7 @@ const LiveChart = memo(function LiveChart({ ticker, strikePrice, durationMin, op
       klinesUrl = `https://api.binance.com/api/v3/klines?symbol=${ticker}&interval=1s&limit=60`;
     }
 
-    // Priorité 1 : price_history (notre DB) — historique complet même après navigation
+    // Priorité 1 : price_history (notre DB), historique complet même après navigation
     const histFrom = marketDone && resolveAt
       ? new Date(opensAt).getTime()
       : Date.now() - 65_000;
@@ -325,7 +325,7 @@ const LiveChart = memo(function LiveChart({ ticker, strikePrice, durationMin, op
   const isMarketOver = marketStatus === "resolved" || marketStatus === "cancelled" ||
     (resolveAt != null && Date.now() >= new Date(resolveAt).getTime());
 
-  // WebSocket Binance — actif seulement pendant la durée du round (jusqu'à resolve_at).
+  // WebSocket Binance, actif seulement pendant la durée du round (jusqu'à resolve_at).
   // Si le marché est déjà terminé au montage, on ne connecte rien.
   useEffect(() => {
     // Ne pas ouvrir le WS/poll si le marché est déjà fini
@@ -406,7 +406,7 @@ const LiveChart = memo(function LiveChart({ ticker, strikePrice, durationMin, op
       }
     };
 
-    // Arrêt automatique à resolve_at — coupe proprement le WS quand le round se termine
+    // Arrêt automatique à resolve_at, coupe proprement le WS quand le round se termine
     let resolveTimer: ReturnType<typeof setTimeout> | null = null;
     if (resolveAt) {
       const msUntilResolve = new Date(resolveAt).getTime() - Date.now();
@@ -500,7 +500,7 @@ const LiveChart = memo(function LiveChart({ ticker, strikePrice, durationMin, op
           </p>
           <p className={`num mt-1 truncate text-[19px] font-bold tracking-tight lg:text-[26px] ${currentPrice == null ? "text-foreground" : isAbove ? "text-up" : "text-down"}`}>
             {/* ref updated at 60fps via RAF without React re-render */}
-            <span ref={displayPriceRef}>{currentPrice != null ? `$${formatPrice(currentPrice, LOCALES[lang])}` : "—"}</span>
+            <span ref={displayPriceRef}>{currentPrice != null ? `$${formatPrice(currentPrice, LOCALES[lang])}` : "-"}</span>
           </p>
         </div>
         <div className="min-w-0 text-right lg:text-left">
@@ -591,7 +591,7 @@ const LiveChart = memo(function LiveChart({ ticker, strikePrice, durationMin, op
 
                 return (
                   <g>
-                    {/* Ligne de target — fade quand prix proche, invisible si hors vue */}
+                    {/* Ligne de target, fade quand prix proche, invisible si hors vue */}
                     {inView && (
                       <line
                         x1={m?.left ?? 0}
@@ -604,7 +604,7 @@ const LiveChart = memo(function LiveChart({ ticker, strikePrice, durationMin, op
                         style={{ opacity: strikeLineOpacity, transition: 'opacity 0.5s ease' }}
                       />
                     )}
-                    {/* Label target — toujours visible, se déplace avec transition */}
+                    {/* Label target, toujours visible, se déplace avec transition */}
                     <g style={{ transform: `translateY(${labelY}px)`, transition: 'transform 0.3s ease' }}>
                       <rect
                         x={yAxisX + 68 - labelW}
@@ -1141,12 +1141,12 @@ export function UpDownDetail({ marketId }: { marketId: string }) {
             {rulesOpen && (
               <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground [&_strong]:text-foreground">
                 <Rich>{tr("Resolves <b>Up</b> if {coin} closes above the price to beat (${price}) at the end of the round, otherwise <b>Down</b>.", { coin: meta.label, price: formatPrice(market.strike_price, LOCALES[lang]) })}</Rich>{" "}
-                {tr("The live price on the chart is indicative — resolution uses the Binance 1-minute close at the end of the round.")}
+                {tr("The live price on the chart is indicative, resolution uses the Binance 1-minute close at the end of the round.")}
               </p>
             )}
           </div>
 
-          {/* Commentaires — téléphone */}
+          {/* Commentaires, téléphone */}
           <div className="mt-8 lg:hidden">
             <CommentsSection
               marketId={marketId}
@@ -1178,7 +1178,7 @@ export function UpDownDetail({ marketId }: { marketId: string }) {
         </aside>
       </div>
 
-      {/* Fenêtre de mise — téléphone */}
+      {/* Fenêtre de mise, téléphone */}
       {sheetOpen && (
         <div className="fixed inset-0 z-[60] flex items-end lg:hidden" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-black/60" onClick={() => setSheetOpen(false)} aria-hidden />

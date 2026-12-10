@@ -1,4 +1,4 @@
-/** GET /api/users/search?q= — suggestions pour les mentions @ (nom d'utilisateur, nom affiché, photo). */
+/** GET /api/users/search?q=, suggestions pour les mentions @ (nom d'utilisateur, nom affiché, photo). */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 

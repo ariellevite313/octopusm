@@ -1,7 +1,7 @@
 /**
  * GET /api/launchpad/price-history?mint=...   (ou ?token=<id>)
  * Relevés de prix propres au token (secours quand les sources externes n'ont rien).
- * Réponse : { points: [{ t, p }] } — t en secondes, p en USD.
+ * Réponse : { points: [{ t, p }] }, t en secondes, p en USD.
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";

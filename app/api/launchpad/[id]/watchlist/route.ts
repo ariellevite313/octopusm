@@ -4,7 +4,7 @@ import { requireSessionWallet } from "@/lib/social/session";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
-// GET — check if a wallet is watching
+// GET, check if a wallet is watching
 export async function GET(req: Request, { params }: RouteParams) {
   try {
   const { id } = await params;
@@ -27,7 +27,7 @@ export async function GET(req: Request, { params }: RouteParams) {
   }
 }
 
-// POST — toggle watchlist
+// POST, toggle watchlist
 export async function POST(_req: Request, { params }: RouteParams) {
   try {
   const { id } = await params;

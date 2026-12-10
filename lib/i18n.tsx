@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Site-wide i18n — EN / FR
+ * Site-wide i18n, EN / FR
  *
  * Usage in any client component:
  *   import { useT } from "@/lib/i18n";
@@ -233,8 +233,8 @@ const en: Translations = {
   usdcClaimable: "USDC claimable",
   usdcAvailable: "USDC available",
   claimedViewExplorer: "Claimed · view on explorer",
-  collectedViewArcscan: "Collected — View on ArcScan",
-  claimedViewArcscan: "Claimed — View on ArcScan",
+  collectedViewArcscan: "Collected, View on ArcScan",
+  claimedViewArcscan: "Claimed, View on ArcScan",
   loadingDividends: "Loading dividends…",
   loadingPositions: "Loading positions…",
   myArcPositions: "My Arc positions",
@@ -246,16 +246,16 @@ const en: Translations = {
 
   // Swap
   noLiquidity: "No liquidity",
-  swapConfirmed: "Swap confirmed — View on Solscan",
-  swapConfirmedArc: "Confirmed — ArcScan",
+  swapConfirmed: "Swap confirmed, View on Solscan",
+  swapConfirmedArc: "Confirmed, ArcScan",
   transactionFailed: "Transaction failed",
   transactionCancelled: "Transaction cancelled",
   insufficientBalance: (sol) => `Insufficient balance (${sol} SOL available)`,
   walletNotAvailable: "Wallet not available",
   connectToSwap: "Connect your wallet to swap",
   curveUnknown: "Curve address unknown",
-  quoteExpired: "Quote expired — refreshing…",
-  highImpact: (pct) => `High impact (${pct}%) — try a smaller amount.`,
+  quoteExpired: "Quote expired, refreshing…",
+  highImpact: (pct) => `High impact (${pct}%), try a smaller amount.`,
   swapping: "Swapping…",
   enterAmount: "Enter an amount",
   buyAnyway: "Buy anyway",
@@ -271,7 +271,7 @@ const en: Translations = {
   claimUsdcFees: "Claim USDC fees",
   lpFeesInfo: "LP fees V4 : 30% creator · 70% treasury",
   tradeReversed: "1% of each trade is returned to you in native USDC",
-  metamaskNotFound: "MetaMask not found — install it to claim fees",
+  metamaskNotFound: "MetaMask not found, install it to claim fees",
   connectMetamaskFirst: "Connect MetaMask first",
 
   // Wallet button
@@ -314,11 +314,11 @@ const en: Translations = {
 
   // Toast notifications
   connectWalletFirst: "Connect your wallet first",
-  solanaWalletNotFound: "Solana wallet not found — connect Phantom, Solflare or Backpack",
-  wrongWalletCreator: (addr) => `Wrong wallet — use the creator wallet …${addr}`,
+  solanaWalletNotFound: "Solana wallet not found, connect Phantom, Solflare or Backpack",
+  wrongWalletCreator: (addr) => `Wrong wallet, use the creator wallet …${addr}`,
   failedToBuildTx: "Failed to build transaction",
   claimedFromToken: (amount, name) => `${amount} claimed from ${name}`,
-  claimingProgress: (i, total, name) => `Claiming ${i}/${total} — ${name}…`,
+  claimingProgress: (i, total, name) => `Claiming ${i}/${total}, ${name}…`,
   allFeesClaimed: (claimed, total) => `All fees claimed (${claimed}/${total} tokens)`,
   omeroEarned: (amount) => `+${amount} OMERO earned!`,
   bannerUpdated: "Banner updated",
@@ -334,7 +334,7 @@ const en: Translations = {
   invalidSolanaAddress: "The connected address is not a valid Solana address. Reconnect a Solana wallet.",
   tokenCreated: "Token created! Redirecting to your launch page…",
   arcRequiresMetamask: "Arc requires MetaMask. In Phantom, go to Settings → Default wallet → Always ask, then reload and use MetaMask.",
-  arcRequiresMetamaskInstall: "Arc requires MetaMask — please install it and set it as default EVM wallet.",
+  arcRequiresMetamaskInstall: "Arc requires MetaMask, please install it and set it as default EVM wallet.",
   deployingArcV2: "Deploying token on Arc V2…",
   txSent: (hash) => `Tx sent: ${hash}…`,
   waitingConfirmation: "Waiting for confirmation…",
@@ -342,9 +342,9 @@ const en: Translations = {
   tokenLaunched: "Token launched successfully!",
   tokenScheduled: "Scheduled!",
   tokenScheduledDate: "Scheduled! Token will be tradeable at launch date.",
-  txSentWaiting: (sig) => `Tx sent! ${sig}… — page will update shortly.`,
-  feeAlreadyPaid: "Fee already paid — approving pool creation only.",
-  walletNotFoundInstall: (name) => `${name} not found — please install it first`,
+  txSentWaiting: (sig) => `Tx sent! ${sig}…, page will update shortly.`,
+  feeAlreadyPaid: "Fee already paid, approving pool creation only.",
+  walletNotFoundInstall: (name) => `${name} not found, please install it first`,
   unlockWallet: "Please unlock your wallet and try again",
   wrongWalletEnding: (addr) => `Wrong wallet. Connect the creator wallet ending in …${addr}`,
   noSolanaWallet: "No Solana wallet found. Install Phantom, Solflare, or Backpack.",
@@ -384,8 +384,8 @@ const fr: Translations = {
   usdcClaimable: "USDC réclamable",
   usdcAvailable: "USDC disponibles",
   claimedViewExplorer: "Réclamé · voir sur l'explorateur",
-  collectedViewArcscan: "Collecté — Voir sur ArcScan",
-  claimedViewArcscan: "Réclamé — Voir sur ArcScan",
+  collectedViewArcscan: "Collecté, Voir sur ArcScan",
+  claimedViewArcscan: "Réclamé, Voir sur ArcScan",
   loadingDividends: "Chargement des dividendes…",
   loadingPositions: "Chargement des positions…",
   myArcPositions: "Mes positions Arc",
@@ -397,16 +397,16 @@ const fr: Translations = {
 
   // Swap
   noLiquidity: "Pas de liquidité",
-  swapConfirmed: "Swap confirmé — Voir sur Solscan",
-  swapConfirmedArc: "Confirmé — ArcScan",
+  swapConfirmed: "Swap confirmé, Voir sur Solscan",
+  swapConfirmedArc: "Confirmé, ArcScan",
   transactionFailed: "Échec de la transaction",
   transactionCancelled: "Transaction annulée",
   insufficientBalance: (sol) => `Solde insuffisant (${sol} SOL disponible)`,
   walletNotAvailable: "Wallet non disponible",
   connectToSwap: "Connecte ton wallet pour swapper",
   curveUnknown: "Adresse de la courbe inconnue",
-  quoteExpired: "Quote expirée — actualisation…",
-  highImpact: (pct) => `Impact élevé (${pct}%) — essaie un montant plus petit.`,
+  quoteExpired: "Quote expirée, actualisation…",
+  highImpact: (pct) => `Impact élevé (${pct}%), essaie un montant plus petit.`,
   swapping: "Swap en cours…",
   enterAmount: "Entrer un montant",
   buyAnyway: "Acheter quand même",
@@ -422,7 +422,7 @@ const fr: Translations = {
   claimUsdcFees: "Réclamer les frais USDC",
   lpFeesInfo: "Frais LP V4 : 30% créateur · 70% trésorerie",
   tradeReversed: "1% de chaque trade t'est reversé en USDC natif",
-  metamaskNotFound: "MetaMask introuvable — installe-le pour réclamer les frais",
+  metamaskNotFound: "MetaMask introuvable, installe-le pour réclamer les frais",
   connectMetamaskFirst: "Connecte MetaMask d'abord",
 
   // Wallet button
@@ -465,11 +465,11 @@ const fr: Translations = {
 
   // Toast notifications
   connectWalletFirst: "Connecte ton wallet d'abord",
-  solanaWalletNotFound: "Wallet Solana introuvable — connecte Phantom, Solflare ou Backpack",
-  wrongWalletCreator: (addr) => `Mauvais wallet — utilise le wallet créateur …${addr}`,
+  solanaWalletNotFound: "Wallet Solana introuvable, connecte Phantom, Solflare ou Backpack",
+  wrongWalletCreator: (addr) => `Mauvais wallet, utilise le wallet créateur …${addr}`,
   failedToBuildTx: "Échec de la construction de la transaction",
   claimedFromToken: (amount, name) => `${amount} réclamé depuis ${name}`,
-  claimingProgress: (i, total, name) => `Réclamation ${i}/${total} — ${name}…`,
+  claimingProgress: (i, total, name) => `Réclamation ${i}/${total}, ${name}…`,
   allFeesClaimed: (claimed, total) => `Tous les frais réclamés (${claimed}/${total} tokens)`,
   omeroEarned: (amount) => `+${amount} OMERO gagnés !`,
   bannerUpdated: "Bannière mise à jour",
@@ -485,7 +485,7 @@ const fr: Translations = {
   invalidSolanaAddress: "L'adresse connectée n'est pas une adresse Solana valide. Reconnecte un wallet Solana.",
   tokenCreated: "Token créé ! Redirection vers ta page de lancement…",
   arcRequiresMetamask: "Arc nécessite MetaMask. Dans Phantom, va dans Paramètres → Wallet par défaut → Toujours demander, puis recharge et utilise MetaMask.",
-  arcRequiresMetamaskInstall: "Arc nécessite MetaMask — installe-le et définis-le comme wallet EVM par défaut.",
+  arcRequiresMetamaskInstall: "Arc nécessite MetaMask, installe-le et définis-le comme wallet EVM par défaut.",
   deployingArcV2: "Déploiement du token sur Arc V2…",
   txSent: (hash) => `Tx envoyée : ${hash}…`,
   waitingConfirmation: "En attente de confirmation…",
@@ -493,9 +493,9 @@ const fr: Translations = {
   tokenLaunched: "Token lancé avec succès !",
   tokenScheduled: "Planifié !",
   tokenScheduledDate: "Planifié ! Le token sera échangeable à la date de lancement.",
-  txSentWaiting: (sig) => `Tx envoyée ! ${sig}… — la page se mettra à jour prochainement.`,
-  feeAlreadyPaid: "Frais déjà payés — approbation de la création du pool uniquement.",
-  walletNotFoundInstall: (name) => `${name} introuvable — installe-le d'abord`,
+  txSentWaiting: (sig) => `Tx envoyée ! ${sig}…, la page se mettra à jour prochainement.`,
+  feeAlreadyPaid: "Frais déjà payés, approbation de la création du pool uniquement.",
+  walletNotFoundInstall: (name) => `${name} introuvable, installe-le d'abord`,
   unlockWallet: "Déverrouille ton wallet et réessaie",
   wrongWalletEnding: (addr) => `Mauvais wallet. Connecte le wallet créateur se terminant par …${addr}`,
   noSolanaWallet: "Aucun wallet Solana trouvé. Installe Phantom, Solflare ou Backpack.",
@@ -621,7 +621,7 @@ function DocTitle() {
       const base = hasSuffix ? cur.slice(0, -SUFFIX.length) : cur;
       let out = tr(base);
       if (out === base) {
-        const m = base.match(/^(.+?) ([—|]) (.+)$/);
+        const m = base.match(/^(.+?) ([-|]) (.+)$/);
         if (m) out = `${tr(m[1])} ${m[2]} ${m[3]}`;
       }
       const next = hasSuffix ? out + SUFFIX : out;

@@ -32,7 +32,7 @@ type RouteParams = { params: Promise<{ id: string }> };
  *  1. Fetch the confirmed transaction
  *  2. Find accounts whose preBalance was 0 and postBalance > 0 (newly created)
  *  3. Exclude the base mint and creator wallet (both already known)
- *  4. Test each candidate via DBC SDK getPool() — the real pool will return a valid state
+ *  4. Test each candidate via DBC SDK getPool(), the real pool will return a valid state
  */
 async function extractPoolAddress(
   txSig: string,
@@ -84,7 +84,7 @@ async function extractPoolAddress(
         try {
           const poolState = await client.state.getPool(new PublicKey(addr));
           if (poolState) return addr;
-        } catch { /* not a pool account — try next */ }
+        } catch { /* not a pool account, try next */ }
       }
     } catch { /* DBC SDK unavailable */ }
 
@@ -122,7 +122,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Already confirmed" }, { status: 409 });
     }
 
-    // Verify the transaction on-chain — distinguish confirmed / pending / failed
+    // Verify the transaction on-chain, distinguish confirmed / pending / failed
     let result = await verifyTransaction(body.txSignature);
 
     // If pending, retry once after a short delay (network propagation lag)
@@ -131,7 +131,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       result = await verifyTransaction(body.txSignature);
     }
 
-    // Transaction landed but reverted — do NOT mark token active, let user retry
+    // Transaction landed but reverted, do NOT mark token active, let user retry
     if (result.state === "failed") {
       console.error(`tx ${body.txSignature} failed on-chain for token ${id}:`, result.reason);
       return NextResponse.json(
@@ -142,7 +142,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     const isConfirmed = result.state === "confirmed";
     if (!isConfirmed) {
-      // TX still pending on-chain after 8s — do NOT accept optimistically.
+      // TX still pending on-chain after 8s, do NOT accept optimistically.
       // Return a retriable error so the user can try again in a moment.
       // The token stays "pending" in DB; the blockhash is still valid ~52s.
       console.warn(`tx ${body.txSignature} not yet confirmed for token ${id} after retries`);
@@ -224,7 +224,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         tx_prepared_at: null,
         // Only clear secrets if tx is confirmed on-chain; keep them for retry otherwise
         ...(isConfirmed ? { vanity_secret_key: null } : {}),
-        // xStock: clear the ephemeral config keypair — no longer needed after pool creation
+        // xStock: clear the ephemeral config keypair, no longer needed after pool creation
         ...(isConfirmed && token.stock_symbol ? { dbc_config_secret: null } : {}),
         // Store pool_address if we could extract it from the tx
         ...(poolAddress ? { pool_address: poolAddress } : {}),
@@ -237,7 +237,7 @@ export async function POST(req: Request, { params }: RouteParams) {
     // La clé privée du token ne sert plus : on l'efface aussi de la réserve vanity
     try { await admin.rpc("clear_vanity_secret", { p_token_id: id }); } catch { /* non bloquant */ }
 
-    // Award 500 Omero to the creator — fire-and-forget, never blocks the response
+    // Award 500 Omero to the creator, fire-and-forget, never blocks the response
     awardOcto(body.walletAddress, OMERO_PER_LAUNCH, "launch").catch((e) =>
       console.warn("[confirm] awardOcto failed (non-fatal):", e),
     );

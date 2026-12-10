@@ -1,5 +1,5 @@
 /**
- * GET /api/cron/hackathon-stats — toutes les 5 minutes pendant le hackathon.
+ * GET /api/cron/hackathon-stats, toutes les 5 minutes pendant le hackathon.
  * Recalcule pour chaque projet : votes, volume net, et (par petits lots) holders, concentration, bundle.
  * Sécurisé par CRON_SECRET (bearer).
  */

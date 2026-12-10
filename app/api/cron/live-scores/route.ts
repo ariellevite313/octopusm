@@ -1,5 +1,5 @@
 /**
- * GET /api/cron/live-scores — à appeler chaque minute (cron du serveur).
+ * GET /api/cron/live-scores, à appeler chaque minute (cron du serveur).
  * Interroge les fournisseurs de scores selon leur rythme et leur quota, avec bascule automatique.
  * Variables d'env : CRON_SECRET (bearer, optionnel), APISPORTS_KEY, FOOTBALL_DATA_TOKEN, WORLDCUP_API_TOKEN.
  */

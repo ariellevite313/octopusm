@@ -7,8 +7,8 @@ import { T } from "@/lib/i18n-mark";
 
 const SECTIONS = [
   { id: "single-model",    label: T("Single model") },
-  { id: "prohibited-lp",  label: T("Launchpad — Prohibited") },
-  { id: "prohibited-pm",  label: T("Prediction markets — Prohibited") },
+  { id: "prohibited-lp",  label: T("Launchpad, Prohibited") },
+  { id: "prohibited-pm",  label: T("Prediction markets, Prohibited") },
   { id: "team",           label: T("Team, partners, creators") },
   { id: "removal",        label: T("Removal without notice") },
   { id: "what-removal",   label: T("What removal does not do") },

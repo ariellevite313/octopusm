@@ -16,7 +16,7 @@ export async function createClient() {
                       cookiesToSet.forEach(({ name, value, options }) =>
               cookieStore.set(name, value, options as any)
             );
-          } catch { /* cookie set failed in RSC — safe to ignore */ }
+          } catch { /* cookie set failed in RSC, safe to ignore */ }
         },
       },
       global: {
@@ -27,7 +27,7 @@ export async function createClient() {
   );
 }
 
-/** Admin client — bypasses RLS. Only use server-side after auth checks. */
+/** Admin client, bypasses RLS. Only use server-side after auth checks. */
 export function createAdminClient() {
   // Adresse interne de la base (ex. http://localhost:8000) : les écritures du serveur ne passent pas par l'adresse publique,
   // qui peut ainsi refuser toute écriture venant de l'extérieur. Sans variable, adresse publique comme avant.

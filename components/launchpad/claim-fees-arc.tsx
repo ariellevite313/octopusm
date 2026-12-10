@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * ClaimFeesArc — permet au créateur d'un token Arc V2 de réclamer ses USDC.
+ * ClaimFeesArc, permet au créateur d'un token Arc V2 de réclamer ses USDC.
  *
  * Pré-graduation :
  *   - Lit `creatorAccrued` sur BondingCurveArcV2
@@ -202,7 +202,7 @@ export function ClaimFeesArc({ curveAddress, creatorWallet, vaultAddress }: Prop
         {txHash && (
           <a href={`https://explorer.arc.io/tx/${txHash}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[11px] text-up hover:underline">
             <CheckCircle2 className="size-3.5" />
-            {tr("Collected — View on ArcScan")}
+            {tr("Collected, View on ArcScan")}
           </a>
         )}
         {error && <p className="text-[11px] text-red-400">{error}</p>}
@@ -260,7 +260,7 @@ export function ClaimFeesArc({ curveAddress, creatorWallet, vaultAddress }: Prop
           className="flex items-center gap-1.5 text-[11px] text-up hover:underline"
         >
           <CheckCircle2 className="size-3.5" />
-          {graduated ? tr("Collected — View on ArcScan") : tr("Claimed — View on ArcScan")}
+          {graduated ? tr("Collected, View on ArcScan") : tr("Claimed, View on ArcScan")}
         </a>
       )}
 

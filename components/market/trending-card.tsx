@@ -19,7 +19,7 @@ export function TrendingCard({ market }: { market: TrendingMarket }) {
       href={market.href}
       className="flex flex-col w-[264px] shrink-0 rounded-[22px] border border-border bg-card p-4 transition-colors hover:border-primary/40 snap-start cursor-pointer"
     >
-      {/* Header: Option A — image marché à gauche, catégorie + titre à droite */}
+      {/* Header: Option A, image marché à gauche, catégorie + titre à droite */}
       <div className="flex items-start gap-3 mb-4">
         {/* Image du marché (ou placeholder) */}
         {market.img ? (

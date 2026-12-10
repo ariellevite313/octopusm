@@ -154,7 +154,7 @@ export function Footer() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <p className="text-[11px] text-muted-foreground">
-              {tr("© {year} OMdotfun — All rights reserved", { year: new Date().getFullYear() })}
+              {tr("© {year} OMdotfun, All rights reserved", { year: new Date().getFullYear() })}
             </p>
             <Link
               href="/privacy"

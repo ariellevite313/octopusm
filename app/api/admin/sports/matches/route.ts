@@ -2,7 +2,7 @@
  * GET /api/admin/sports/matches
  *
  * Retourne tous les matchs de la Coupe du Monde 2026 avec les noms d'équipes.
- * Réservé aux admins — vérifie le rôle via Supabase RPC is_admin().
+ * Réservé aux admins, vérifie le rôle via Supabase RPC is_admin().
  *
  * Sécurité :
  *  - Auth vérifiée côté serveur via get_wallet_address() + is_admin()

@@ -33,7 +33,7 @@ function slugOf(t: TrendingToken) {
   return t.chain === "arc" ? (t.mint_address ?? t.arc_launch_id ?? t.id) : (t.mint_address ?? t.id);
 }
 
-/** Trending (ordinateur) — bandeau compact du Top 20 qui défile tout seul. */
+/** Trending (ordinateur), bandeau compact du Top 20 qui défile tout seul. */
 export function TrendingCards() {
   const { tr } = useT();
   const [tokens, setTokens] = useState<TrendingToken[]>([]);

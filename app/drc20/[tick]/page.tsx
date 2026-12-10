@@ -5,7 +5,7 @@ type Props = { params: Promise<{ tick: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tick = decodeURIComponent((await params).tick).toUpperCase();
-  return { title: `${tick} · DRC-20 | OMdotfun`, description: `${tick} on Dogecoin (DRC-20): holders, mint progress and activity on OMdotfun.` };
+  return { title: `${tick} · DRC-20 · OMdotfun`, description: `${tick} on Dogecoin (DRC-20): holders, mint progress and activity on OMdotfun.` };
 }
 
 export default async function Drc20TokenPage({ params }: Props) {

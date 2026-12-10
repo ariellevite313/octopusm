@@ -1,4 +1,4 @@
-/** POST /api/posts/:id/tip  { amount: number, currency?: "omero" } — envoie des OMERO à l'auteur du post. */
+/** POST /api/posts/:id/tip  { amount: number, currency?: "omero" }, envoie des OMERO à l'auteur du post. */
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";

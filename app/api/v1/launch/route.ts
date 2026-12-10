@@ -1,5 +1,5 @@
 /**
- * /api/v1/launch — launch a Solana token from code (AI agents, bots, scripts).
+ * /api/v1/launch, launch a Solana token from code (AI agents, bots, scripts).
  *
  *   GET  → machine-readable description of the flow
  *   POST → step 1: create the token + build the two transactions to sign
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
 
   const ip = getIp(req);
   if (!(await rateHit(`launch:w:${wallet}`, 3, 3_600_000)) || !(await rateHit(`launch:ip:${ip}`, 6, 3_600_000))) {
-    return lErr("Rate limit reached — try again later", 429);
+    return lErr("Rate limit reached, try again later", 429);
   }
 
   const firstBuy = b.first_buy_sol && b.first_buy_sol > 0 ? Number(b.first_buy_sol) : 0;

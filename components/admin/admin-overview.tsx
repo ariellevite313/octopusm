@@ -9,7 +9,7 @@ export async function AdminOverview() {
     {
       label: "Active markets",
       value: stats.activeMarkets,
-      sub: `${stats.totalMarkets} total — ${stats.resolvedMarkets} resolved`,
+      sub: `${stats.totalMarkets} total, ${stats.resolvedMarkets} resolved`,
       href: "/admin/markets",
       icon: BarChart3,
       color: "text-orange-500",

@@ -34,8 +34,8 @@ type Props = {
   walletAddress: string;
   poolAddress: string;
   chain?: string;           // "arc" | "solana" | undefined
-  arcCurveAddress?: string; // arc_launch_id — adresse BondingCurve sur Arc
-  /** true = token graduated to DAMM V2 — fees come from locked LP */
+  arcCurveAddress?: string; // arc_launch_id, adresse BondingCurve sur Arc
+  /** true = token graduated to DAMM V2, fees come from locked LP */
   graduated?: boolean;
 };
 
@@ -123,7 +123,7 @@ export function ClaimFeesButton({
 
       setPhase("done");
       const label = claimable !== null ? tr("{amount} USDC claimed!", { amount: claimable.toFixed(6) }) : tr("Fees claimed!");
-      toast.success(tr("{label} — Tx: {tx}…", { label, tx: txHash.slice(0, 10) }));
+      toast.success(tr("{label}, Tx: {tx}…", { label, tx: txHash.slice(0, 10) }));
 
       // Log non-bloquant
       fetch("/api/dashboard/log-claim", {
@@ -203,7 +203,7 @@ export function ClaimFeesButton({
 
       setPhase("done");
       const label = claimableSol !== null ? tr("{amount} {unit} claimed!", { amount: claimableSol.toFixed(6), unit: quoteSym }) : tr("Fees claimed!");
-      toast.success(tr("{label} — Sig: {sig}…", { label, sig: sig.slice(0, 8) }));
+      toast.success(tr("{label}, Sig: {sig}…", { label, sig: sig.slice(0, 8) }));
 
       if (claimableSol && claimableSol > 0) {
         fetch("/api/dashboard/log-claim", {
@@ -283,7 +283,7 @@ export function ClaimFeesButton({
             <span className="ml-1 text-xs font-normal text-muted-foreground">{tr("24h fees")}</span>
           </span>
         ) : (
-          <span className="text-xs text-muted-foreground">—</span>
+          <span className="text-xs text-muted-foreground">-</span>
         )}
       </div>
 

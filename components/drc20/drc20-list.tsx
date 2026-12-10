@@ -10,8 +10,8 @@ import { Mirage } from "@/components/shared/mirage";
 
 type MarketRow = { holders?: number | null; id: string; symbol: string; name: string; image: string | null; price: number | null; mcap: number | null; volume: number | null; change24h: number | null };
 
-const usd = (n: number | null) => n == null ? "—" : n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(0)}`;
-const px = (n: number | null) => n == null ? "—" : n >= 1 ? `$${n.toFixed(2)}` : n >= 0.0001 ? `$${n.toFixed(4)}` : n > 0 ? `$${n.toExponential(2)}` : "$0";
+const usd = (n: number | null) => n == null ? "-" : n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(0)}`;
+const px = (n: number | null) => n == null ? "-" : n >= 1 ? `$${n.toFixed(2)}` : n >= 0.0001 ? `$${n.toFixed(4)}` : n > 0 ? `$${n.toExponential(2)}` : "$0";
 
 export function Drc20List() {
   const { tr } = useT();

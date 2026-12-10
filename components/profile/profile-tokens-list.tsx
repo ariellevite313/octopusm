@@ -55,7 +55,7 @@ export function ProfileTokensList({ tokens }: { tokens: CreatedToken[] }) {
             <div className="w-20 shrink-0 text-right">
               <p className="text-[11px] text-muted-foreground">{tr("Market cap")}</p>
               <p className="num text-[14px] font-bold text-foreground">
-                {t.market_cap_usd != null ? `$${fmt(t.market_cap_usd, 0)}` : "—"}
+                {t.market_cap_usd != null ? `$${fmt(t.market_cap_usd, 0)}` : "-"}
               </p>
             </div>
           </Link>

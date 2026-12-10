@@ -91,7 +91,7 @@ export function AdminUpDownClient() {
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-8">
       <div>
-        <h1 className="text-xl font-bold text-foreground">Up/Down — Pending Claims</h1>
+        <h1 className="text-xl font-bold text-foreground">Up/Down, Pending Claims</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Transfer manually from the treasury wallet, then click Mark as paid.
         </p>
@@ -113,7 +113,7 @@ export function AdminUpDownClient() {
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-semibold text-foreground">
                         {bet.updown_markets.symbol.replace("USDT", "")} {bet.updown_markets.duration_min}m
-                        {" — "}{bet.direction === "up" ? "↑ UP" : "↓ DOWN"}
+                        {", "}{bet.direction === "up" ? "↑ UP" : "↓ DOWN"}
                       </p>
                       {isRefund && (
                         <span className="rounded-full bg-slate-200 dark:bg-slate-700 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">REFUND</span>
@@ -172,7 +172,7 @@ export function AdminUpDownClient() {
                         : <span className="text-emerald-600">${bet.payout.toFixed(4)}</span>
                       }
                     </td>
-                    <td className="px-3 py-2 text-muted-foreground">{bet.paid_at ? new Date(bet.paid_at).toLocaleString("en-US") : "—"}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{bet.paid_at ? new Date(bet.paid_at).toLocaleString("en-US") : "-"}</td>
                   </tr>
                 ))}
               </tbody>

@@ -1,5 +1,5 @@
 /**
- * XStockIcon — affiche le logo d'un xStock (image ou emoji fallback).
+ * XStockIcon, affiche le logo d'un xStock (image ou emoji fallback).
  * Utilisé partout où un sigle xStock est montré (badges, swap, wizard…).
  */
 import { XSTOCK_LOGOS, XSTOCK_CATALOG_SOLANA } from "@/lib/solana/xstocks";
@@ -46,7 +46,7 @@ export function XStockIcon({ symbol, size = 16, className = "" }: XStockIconProp
 }
 
 /**
- * XStockBadge — badge compact "logo + $SYMBOL" pour les listes et cards.
+ * XStockBadge, badge compact "logo + $SYMBOL" pour les listes et cards.
  */
 export function XStockBadge({ symbol, className = "" }: { symbol: string; className?: string }) {
   return (

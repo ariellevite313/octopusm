@@ -1,4 +1,4 @@
-/** POST /api/posts/:id/report — signale une publication (une fois par wallet, pas la sienne). */
+/** POST /api/posts/:id/report, signale une publication (une fois par wallet, pas la sienne). */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";

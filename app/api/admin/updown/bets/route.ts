@@ -6,8 +6,8 @@ import { awardOcto } from "@/lib/octo";
 const OCTO_PER_BET = 5;
 
 /**
- * GET  /api/admin/updown/bets  — list pending updown bets
- * POST /api/admin/updown/bets  — approve or reject a bet
+ * GET  /api/admin/updown/bets , list pending updown bets
+ * POST /api/admin/updown/bets , approve or reject a bet
  */
 
 export async function GET() {

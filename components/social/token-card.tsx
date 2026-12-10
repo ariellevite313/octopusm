@@ -83,7 +83,7 @@ export function TokenCardView({ ticker, author, postId }: { ticker: string; auth
         </Link>
         <div className="shrink-0 text-right">
           <p className="text-[11px] text-muted-foreground">{tr("Market cap")}</p>
-          <p className="num text-sm font-bold text-foreground">{t.market_cap_usd != null ? `$${fmt(t.market_cap_usd, 0)}` : "—"}</p>
+          <p className="num text-sm font-bold text-foreground">{t.market_cap_usd != null ? `$${fmt(t.market_cap_usd, 0)}` : "-"}</p>
         </div>
       </div>
 

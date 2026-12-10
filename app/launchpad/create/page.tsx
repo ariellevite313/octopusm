@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 type Props = { searchParams: Promise<{ from?: string }> };
 
 export default async function CreateTokenPage({ searchParams }: Props) {
-  // Guard — redirect to launchpad if not authenticated
+  // Guard, redirect to launchpad if not authenticated
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const supabase = await createClient() as any;
   const { data: { user } } = await supabase.auth.getUser();

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Launch page — shared constants & types
+// Launch page, shared constants & types
 // ---------------------------------------------------------------------------
 
 export type LaunchOption = "free" | "standard";
@@ -61,9 +61,9 @@ export const TOKENS_SEED: OctopusTokenBoardItem[] = [
     name: "ClawdTrust",
     ticker: "ClawdTrust",
     logoSrc: OFFICIAL_TOKEN_LOGO_SRC,
-    price: "—",
-    volume24h: "—",
-    marketCap: "—",
+    price: "-",
+    volume24h: "-",
+    marketCap: "-",
     holders: "28",
     status: "Tracked",
     contractAddress: OFFICIAL_TOKEN_ADDRESS,

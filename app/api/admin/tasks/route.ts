@@ -3,7 +3,7 @@ import { requireAdminApi } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 
 
-// POST /api/admin/tasks  — create or toggle a task
+// POST /api/admin/tasks , create or toggle a task
 export async function POST(req: Request) {
   const denied = await requireAdminApi();
   if (denied) return denied;

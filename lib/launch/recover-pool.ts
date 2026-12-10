@@ -117,7 +117,7 @@ export async function findPoolOnChain(
           isQuoteBigger ? quoteMint.toBuffer() : baseMint.toBuffer(),
           isQuoteBigger ? baseMint.toBuffer()  : quoteMint.toBuffer(),
         ]);
-      } catch { /* invalid key — fall through */ }
+      } catch { /* invalid key, fall through */ }
     }
   }
 

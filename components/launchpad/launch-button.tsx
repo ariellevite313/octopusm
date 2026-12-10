@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * LaunchButton — multi-transaction launch flow.
+ * LaunchButton, multi-transaction launch flow.
  *
  * SOL meme token (no stockSymbol):
  *   TX A  platform fee only                → no Phantom warning
@@ -37,7 +37,7 @@ type Phase =
   | "sending-a"
   | "signing-b"
   | "sending-b"
-  | "signing-c"      // xStock only — TX C (DBC createPool)
+  | "signing-c"      // xStock only, TX C (DBC createPool)
   | "sending-c"      // xStock only
   | "confirming"
   | "done"
@@ -118,7 +118,7 @@ async function broadcastTx(signedTx: Transaction): Promise<string> {
       );
     } catch { /* try next */ }
   }
-  throw new Error(T("All RPCs failed — please try again"));
+  throw new Error(T("All RPCs failed, please try again"));
 }
 
 async function signAndBroadcast(
@@ -142,7 +142,7 @@ async function signAndBroadcast(
  * on retire la pré-signature du serveur, le wallet signe EN PREMIER
  * (signTransaction, pas signAndSend), puis le serveur ajoute la signature
  * de la mint et diffuse. Phantom ne voit plus une transaction déjà signée
- * par un tiers — cause principale de son avertissement.
+ * par un tiers, cause principale de son avertissement.
  */
 async function walletFirstSignAndSend(
   wallet: SolanaWallet,
@@ -202,7 +202,7 @@ async function waitForConfirmation(sig: string): Promise<void> {
       }
     }
   }
-  // 30s timeout — proceed anyway
+  // 30s timeout, proceed anyway
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -313,7 +313,7 @@ export function LaunchButton({ tokenId, walletAddress, isScheduled, autoStart = 
       if (!found) {
         const isCancel = /rejected|cancel|annul|refus|abort|denied/i.test(raw);
         setError(isCancel
-          ? tr("Pool creation cancelled. Click Retry — your fee won't be charged again.")
+          ? tr("Pool creation cancelled. Click Retry, your fee won't be charged again.")
           : tr("TX C failed: {error}", { error: raw }));
         setPhase("error");
       }
@@ -334,7 +334,7 @@ export function LaunchButton({ tokenId, walletAddress, isScheduled, autoStart = 
         // directement sur la chaîne. On ne dit "lancé" que si le token est vraiment actif.
         const found = await checkPoolAndFinish();
         if (!found) {
-          setError(tr("Transaction pending — wait a few seconds then click Retry."));
+          setError(tr("Transaction pending, wait a few seconds then click Retry."));
           setPhase("error");
         }
         return;
@@ -342,7 +342,7 @@ export function LaunchButton({ tokenId, walletAddress, isScheduled, autoStart = 
     } catch {
       const found = await checkPoolAndFinish();
       if (!found) {
-        setError(tr("Transaction pending — wait a few seconds then click Retry."));
+        setError(tr("Transaction pending, wait a few seconds then click Retry."));
         setPhase("error");
       }
       return;
@@ -436,7 +436,7 @@ export function LaunchButton({ tokenId, walletAddress, isScheduled, autoStart = 
     setPhase("signing-b");
     let txBSig = "";
     try {
-      // Wallet d'abord, serveur ensuite — aussi pour les tokens xStock
+      // Wallet d'abord, serveur ensuite, aussi pour les tokens xStock
       txBSig = await walletFirstSignAndSend(wallet, txBBase64, tokenId, walletAddress, () => setPhase("sending-b"), tr);
     } catch (err) {
       const raw = err instanceof Error ? err.message : String(err);
@@ -446,7 +446,7 @@ export function LaunchButton({ tokenId, walletAddress, isScheduled, autoStart = 
       if (!found) {
         const isCancel = /rejected|cancel|annul|refus|abort|denied/i.test(raw);
         setError(isCancel
-          ? tr("Pool creation cancelled. Click Retry — your fee won't be charged again.")
+          ? tr("Pool creation cancelled. Click Retry, your fee won't be charged again.")
           : tr("TX B failed: {error}", { error: raw }));
         setPhase("error");
       }
@@ -486,12 +486,12 @@ export function LaunchButton({ tokenId, walletAddress, isScheduled, autoStart = 
       if (!res.ok || !body.ok) {
         // Le serveur n'a pas pu activer tout de suite : on cherche la pool directement sur la chaîne.
         const found = await checkPoolAndFinish();
-        if (!found) { setError(tr("Transaction pending — wait a few seconds then click Retry.")); setPhase("error"); }
+        if (!found) { setError(tr("Transaction pending, wait a few seconds then click Retry.")); setPhase("error"); }
         return;
       }
     } catch {
       const found = await checkPoolAndFinish();
-      if (!found) { setError(tr("Transaction pending — wait a few seconds then click Retry.")); setPhase("error"); }
+      if (!found) { setError(tr("Transaction pending, wait a few seconds then click Retry.")); setPhase("error"); }
       return;
     }
 
@@ -532,7 +532,7 @@ export function LaunchButton({ tokenId, walletAddress, isScheduled, autoStart = 
     setPhase("pick-wallet");
   }, [handleWalletSelected, walletType]);
 
-  // Lancement direct après la création (depuis l'assistant) — une seule fois
+  // Lancement direct après la création (depuis l'assistant), une seule fois
   const autoStartedRef = useRef(false);
   useEffect(() => {
     if (!autoStart || autoStartedRef.current) return;
@@ -641,13 +641,13 @@ export function LaunchButton({ tokenId, walletAddress, isScheduled, autoStart = 
   const labels: Record<Phase, string> = {
     ready:          isScheduled ? tr("Sign & Schedule Launch") : tr("Sign & Launch"),
     "pick-wallet":  tr("Choose wallet…"),
-    "signing-a":    tr("Step 1/{total} — Approve in wallet…", { total: totalSteps }),
+    "signing-a":    tr("Step 1/{total}, Approve in wallet…", { total: totalSteps }),
     "sending-a":    tr("Paying creation fee…"),
     "signing-b":    hasThreeTx
-                      ? tr("Step 2/{total} — Approve DBC config in wallet…", { total: totalSteps })
-                      : tr("Step 2/{total} — Approve pool in wallet…", { total: totalSteps }),
+                      ? tr("Step 2/{total}, Approve DBC config in wallet…", { total: totalSteps })
+                      : tr("Step 2/{total}, Approve pool in wallet…", { total: totalSteps }),
     "sending-b":    hasThreeTx ? tr("Creating DBC config…") : tr("Creating pool…"),
-    "signing-c":    tr("Step 3/{total} — Approve pool in wallet…", { total: totalSteps }),
+    "signing-c":    tr("Step 3/{total}, Approve pool in wallet…", { total: totalSteps }),
     "sending-c":    tr("Creating pool…"),
     confirming:     tr("Confirming…"),
     done:           tr("Done"),

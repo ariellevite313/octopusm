@@ -337,7 +337,7 @@ export const TOOLS: McpTool[] = [
     },
   },
 
-  // ── Publier un post (Solana) — non custodial : l'agent signe un message avec son wallet ──
+  // ── Publier un post (Solana), non custodial : l'agent signe un message avec son wallet ──
   {
     name: "create_post_prepare",
     description:
@@ -382,7 +382,7 @@ export const TOOLS: McpTool[] = [
     name: "agent_action_prepare",
     description:
       "Step 1/2 of any signed action as a Solana or Arc wallet. Returns the exact message to sign (ed25519 for Solana, personal_sign / EIP-191 for Arc) and a timestamp; nothing is executed. Available actions: " +
-      Object.entries(ACTIONS).map(([k, v]) => `${k} ${v.params} — ${v.description}`).join(" | "),
+      Object.entries(ACTIONS).map(([k, v]) => `${k} ${v.params}, ${v.description}`).join(" | "),
     readOnly: true,
     inputSchema: actionSchema(false),
     run: async (a) => {
@@ -453,12 +453,12 @@ export const TOOLS: McpTool[] = [
     },
   },
 
-  // ── Lancement de token (Solana) — non custodial : l'agent signe lui-même ──────
+  // ── Lancement de token (Solana), non custodial : l'agent signe lui-même ──────
   {
     name: "launch_token_prepare",
     description:
       "Step 1 of launching a Solana token. Creates the token and returns two unsigned transactions (tx_a, tx_b). " +
-      "The agent must sign each with its own wallet key (partialSign, keeping existing signatures) — OMdotfun never holds keys. " +
+      "The agent must sign each with its own wallet key (partialSign, keeping existing signatures), OMdotfun never holds keys. " +
       "Blockhashes expire in ~60s. Rate limited: 3 launches/wallet/hour.",
     readOnly: false,
     inputSchema: {

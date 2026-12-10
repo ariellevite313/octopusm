@@ -87,7 +87,7 @@ export async function POST(req: Request) {
   // If approving a prediction payment, create prediction_history row
   if (status === "approved" && payment.flow === "prediction" && payment.market_id && payment.selection_id) {
     const amount = Number(payment.amount_usdc) || 0;
-    // We need the multiplier — try to fetch it from prediction_markets options
+    // We need the multiplier, try to fetch it from prediction_markets options
     const { data: market } = await admin
       .from("prediction_markets")
       .select("options")
@@ -98,7 +98,7 @@ export async function POST(req: Request) {
     const options: any[] = market?.options ?? [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const option = options.find((o: any) => o.id === payment.selection_id);
-    // Options are stored with "oddsMultiplier" (not "multiplier") — see admin/markets create action
+    // Options are stored with "oddsMultiplier" (not "multiplier"), see admin/markets create action
     const multiplier = option?.oddsMultiplier ?? option?.multiplier ?? 2;
 
     const { reserveFee, totalCharged, grossReward, netReward } = computeReward(amount, multiplier);
@@ -136,7 +136,7 @@ export async function POST(req: Request) {
       if (histErr) {
         console.error("[payments] prediction_history insert:", histErr.message);
       } else {
-        // Award OCTO after admin approval (not at placement — anti-fraud)
+        // Award OCTO after admin approval (not at placement, anti-fraud)
         awardOcto(payment.user_wallet, octoForBet(amount, payment.token ?? "usdc"), "bet", "Prediction approved").catch(() => {});
         // Pari venu d'un post du fil : 200 OMERO à l'auteur du post
         await awardShareOmero(payment.market_id, payment.user_wallet);

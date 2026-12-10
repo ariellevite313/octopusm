@@ -15,14 +15,14 @@ const TABS = [
   { label: T("Referrals"),   href: "/dashboard/referrals",   icon: Users },
 ];
 
-// Note: 6 tabs — kept compact via text-sm. The container uses overflow-x-auto
+// Note: 6 tabs, kept compact via text-sm. The container uses overflow-x-auto
 // so tabs never wrap or clip on narrow desktop screens.
 
 export function DashboardTabs() {
   const pathname = usePathname();
   const { tr } = useT();
 
-  // Launchpad dashboard is a separate universe — no prediction tabs
+  // Launchpad dashboard is a separate universe, no prediction tabs
   if (pathname === "/dashboard/launchpad" || pathname.startsWith("/dashboard/launchpad/")) {
     return null;
   }

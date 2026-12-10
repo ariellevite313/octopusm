@@ -152,7 +152,7 @@ export default async function PoolDetailPage(
 ) {
   const { slug } = await params;
 
-  // Auth — get wallet for liked_by_me
+  // Auth, get wallet for liked_by_me
   const supabase = await createClient();
   const { data: { user } } = await (supabase as any).auth.getUser();
   const wallet: string | null = user?.app_metadata?.wallet_address ?? null;

@@ -1,12 +1,12 @@
 /**
- * xStocks Solana integration — catalogue and mint addresses.
+ * xStocks Solana integration, catalogue and mint addresses.
  *
- * Mint addresses are hardcoded — read from Terminal (pump.fun)'s production
+ * Mint addresses are hardcoded, read from Terminal (pump.fun)'s production
  * JS bundle on 9 September 2026. These are the real Token-2022 mints issued
  * by Backed Finance on Solana mainnet.
  *
  * DBC configs are created on-the-fly per pool via `createConfigAndPoolWithFirstBuy`
- * (see lib/solana/dbc.ts) — no pre-created env vars needed.
+ * (see lib/solana/dbc.ts), no pre-created env vars needed.
  */
 
 /**
@@ -15,7 +15,7 @@
  */
 export const XSTOCK_LAUNCH_ENABLED = process.env.NEXT_PUBLIC_XSTOCK_LAUNCH === "1";
 
-/** On-chain SPL (Token-2022) mint addresses — Solana mainnet */
+/** On-chain SPL (Token-2022) mint addresses, Solana mainnet */
 export const XSTOCK_MINTS: Record<string, string> = {
   xNVDA: "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
   xTSLA: "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",

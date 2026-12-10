@@ -1,4 +1,4 @@
-/** DELETE /api/posts/:id — suppression par l'auteur (ou un admin). */
+/** DELETE /api/posts/:id, suppression par l'auteur (ou un admin). */
 import { recountReposts } from "@/lib/social/create-post";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -36,7 +36,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   return NextResponse.json({ ok: true });
 }
 
-/** GET /api/posts/:id — un post (page de partage). */
+/** GET /api/posts/:id, un post (page de partage). */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID_RE.test(id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });

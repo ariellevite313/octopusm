@@ -23,7 +23,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "curveAddress required (0x…)" }, { status: 400 });
   }
   try {
-    // Lit les nouveaux blocs (borné), puis renvoie ce qui est en base — même si la lecture RPC échoue
+    // Lit les nouveaux blocs (borné), puis renvoie ce qui est en base, même si la lecture RPC échoue
     const key = curveAddress.toLowerCase();
     if (running.has(key)) await running.get(key);
     else if (Date.now() - (lastSync.get(key) ?? 0) > 20_000) {

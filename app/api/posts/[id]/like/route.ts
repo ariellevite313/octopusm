@@ -1,4 +1,4 @@
-/** POST /api/posts/:id/like — bascule le like. */
+/** POST /api/posts/:id/like, bascule le like. */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";

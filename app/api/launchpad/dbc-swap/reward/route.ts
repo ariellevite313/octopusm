@@ -2,7 +2,7 @@
  * POST /api/launchpad/dbc-swap/reward
  *
  * Awards OMERO to a wallet after a confirmed buy swap.
- * Verifies the tx on-chain before crediting — prevents fake claims.
+ * Verifies the tx on-chain before crediting, prevents fake claims.
  *
  * Body: { txSignature, walletAddress, poolAddress } (le montant est lu dans la transaction)
  * Response: { omeroAwarded } | { error }

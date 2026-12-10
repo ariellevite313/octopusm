@@ -1,4 +1,4 @@
-/** POST /api/social/trade-attribution { postId } — le trader (connecté) ouvre le bouton Trade d'un post. */
+/** POST /api/social/trade-attribution { postId }, le trader (connecté) ouvre le bouton Trade d'un post. */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";

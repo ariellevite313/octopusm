@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PoolRecoveryPrompt — shown to the creator when pool_address is null
+ * PoolRecoveryPrompt, shown to the creator when pool_address is null
  * but the token status is already "active".
  *
  * Calls /api/launchpad/[id]/check-pool which probes the chain.
@@ -37,13 +37,13 @@ export function PoolRecoveryPrompt({ tokenId, walletAddress }: Props) {
       });
       const data = await res.json() as { found?: boolean; alreadyActive?: boolean; poolAddress?: string };
       if (data.found) {
-        // Pool found on-chain — reload so page.tsx gets fresh data with pool_address
+        // Pool found on-chain, reload so page.tsx gets fresh data with pool_address
         router.refresh();
       } else {
         setNotFound(true);
       }
     } catch {
-      setError(tr("Network error — try again."));
+      setError(tr("Network error, try again."));
     } finally {
       setChecking(false);
     }

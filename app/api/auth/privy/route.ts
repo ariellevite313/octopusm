@@ -1,5 +1,5 @@
 /**
- * POST /api/auth/privy  { token }  — connexion avec X (Privy).
+ * POST /api/auth/privy  { token } , connexion avec X (Privy).
  * Verifie le jeton Privy cote serveur, lit le compte X lie et le wallet Solana embarque (cree par Privy),
  * puis ouvre une session Supabase pour ce wallet, comme la fonction wallet-auth.
  * Rien n'est lu dans le corps de la requete a part le jeton : l'identite vient uniquement de Privy.

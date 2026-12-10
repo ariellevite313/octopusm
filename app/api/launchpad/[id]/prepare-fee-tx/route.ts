@@ -67,7 +67,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     // If fee was already paid in the last 30 min, skip TX1 so the user
     // doesn't pay twice when retrying after rejecting TX2.
-    // (fee_paid_at column may not exist yet — handled gracefully)
+    // (fee_paid_at column may not exist yet, handled gracefully)
     try {
       const FEE_WINDOW_MS = 30 * 60 * 1000;
       const { data: feeRow } = await admin
@@ -82,7 +82,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         }
       }
     } catch {
-      // Column doesn't exist yet — skip the check, proceed normally
+      // Column doesn't exist yet, skip the check, proceed normally
     }
 
     const connection     = getConnection();

@@ -75,7 +75,7 @@ function fmtVol(usdc: number, clt: number, locale = "en-US") {
   const parts: string[] = [];
   if (usdc > 0) parts.push(`$${usdc.toLocaleString(locale, { maximumFractionDigits: 0 })} USDC`);
   if (clt > 0)  parts.push(`${(clt / 1_000_000).toFixed(1)}M CLT`);
-  return parts.join(" · ") || "—";
+  return parts.join(" · ") || "-";
 }
 
 // ─── Market status ───────────────────────────────────────────────────────────────
@@ -139,7 +139,7 @@ function ShareButton({ slug, title }: { slug: string; title: string }) {
         open={open}
         onClose={() => setOpen(false)}
         images={[`/api/og/market/${encodeURIComponent(slug)}`]}
-        text={tr("{title} — what's your prediction? Trade on OMdotfun", { title })}
+        text={tr("{title}, what's your prediction? Trade on OMdotfun", { title })}
       />
     </>
   );
@@ -407,7 +407,7 @@ export function PredictionDetail({
 
         <MarketVisual market={market} />
 
-        {/* Crypto price chart — shown only when ticker + target are set */}
+        {/* Crypto price chart, shown only when ticker + target are set */}
         {market.price_ticker && market.price_target != null && (
           <div className="mt-4">
             <CryptoPriceChart
@@ -420,7 +420,7 @@ export function PredictionDetail({
 
         {/* Volume + date row */}
         <div className="num mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4 text-[13px] text-muted-foreground">
-          {totalVol !== "—" && (
+          {totalVol !== "-" && (
             <span>
               <span className="font-semibold text-foreground">{tr("Vol:")}</span> {totalVol}
             </span>
@@ -437,7 +437,7 @@ export function PredictionDetail({
       ) : (
         <div className="space-y-5">
 
-          {/* 1 — Option selector with % */}
+          {/* 1, Option selector with % */}
           <section>
             <h2 className="mb-3 text-lg font-bold tracking-tight text-foreground">
               {tr("Your prediction")}
@@ -512,7 +512,7 @@ export function PredictionDetail({
             </div>
           </section>
 
-          {/* 2 → 5 — Fenêtre de mise (s'ouvre au choix d'une option) */}
+          {/* 2 → 5, Fenêtre de mise (s'ouvre au choix d'une option) */}
           {betOpen && selectedOpt && (
             <div className="fixed inset-0 z-[60] flex items-end justify-center md:items-center" role="dialog" aria-modal="true">
               <div className="absolute inset-0 bg-black/60" onClick={() => { if (phase === null) setBetOpen(false); }} aria-hidden />
@@ -644,7 +644,7 @@ export function PredictionDetail({
             </div>
           )}
 
-          {/* 7 — Resolution criteria */}
+          {/* 7, Resolution criteria */}
           {market.resolution_criteria && (
             <section className="space-y-2">
               <h2 className="text-[13px] font-semibold text-muted-foreground">
@@ -656,7 +656,7 @@ export function PredictionDetail({
             </section>
           )}
 
-          {/* 8 — Comments */}
+          {/* 8, Comments */}
           <CommentsSection
             marketId={market.id}
             initialComments={initialComments}

@@ -5,14 +5,14 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { AdminLaunchpadClient } from "@/components/admin/admin-launchpad-client";
 import { TopPublisher } from "@/components/admin/top-publisher";
 
-export const metadata: Metadata = { title: "Launchpad — Admin" };
+export const metadata: Metadata = { title: "Launchpad · Admin" };
 export const revalidate = 0;
 
 function fmtUsd(n: number): string {
   if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(1)}B`;
   if (n >= 1_000_000)     return `$${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000)         return `$${(n / 1_000).toFixed(1)}k`;
-  if (n === 0)            return "—";
+  if (n === 0)            return "-";
   return `$${n.toFixed(0)}`;
 }
 

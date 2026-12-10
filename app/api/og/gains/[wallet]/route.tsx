@@ -10,7 +10,7 @@ import { getCreatorGains, gainsSeries, fmtGain, GAINS_PERIODS, type GainsPeriod 
 
 const ORANGE = "#ff7a1a";
 
-// Police Inter (OFL) chargée une fois — sinon le gras n'est pas rendu
+// Police Inter (OFL) chargée une fois, sinon le gras n'est pas rendu
 let fontsP: Promise<{ name: string; data: Buffer; weight: 400 | 600 | 700; style: "normal" }[]> | null = null;
 function fonts() {
   fontsP ??= Promise.all(([["Regular", 400], ["SemiBold", 600], ["Bold", 700]] as const).map(async ([f, weight]) => ({

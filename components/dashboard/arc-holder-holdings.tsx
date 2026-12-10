@@ -143,7 +143,7 @@ export function ArcHolderHoldings() {
             {/* Valeur + lien */}
             <div className="flex flex-col items-end gap-0.5 shrink-0">
               <span className="text-[13px] font-semibold text-foreground">
-                {valueUsd > 0 ? fmtUsdc(valueUsd, lang) : "—"}
+                {valueUsd > 0 ? fmtUsdc(valueUsd, lang) : "-"}
               </span>
               <ExternalLink className="size-3 text-muted-foreground/40" />
             </div>

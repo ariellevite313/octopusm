@@ -221,7 +221,7 @@ function OctoDropdown({ stats, activity }: {
         <p className="text-xs text-muted-foreground">{tr("No activity yet.")}</p>
       )}
       <p className="text-[10px] text-muted-foreground">
-        {tr("OMERO points are non-transferable — they reflect your platform rank.")}
+        {tr("OMERO points are non-transferable, they reflect your platform rank.")}
       </p>
     </div>
   );
@@ -317,7 +317,7 @@ export function TokenBalances({
       setCltBalance(c);
       setOctoBalance(o);
     } catch {
-      // silent — stale values remain
+      // silent, stale values remain
     }
   }, []);
 
@@ -333,7 +333,7 @@ export function TokenBalances({
       setUsdcActivity(ua);
       setCltActivity(ca);
     } catch {
-      // silent — stale values remain
+      // silent, stale values remain
     }
   }, []);
 

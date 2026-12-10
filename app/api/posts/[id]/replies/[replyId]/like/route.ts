@@ -1,4 +1,4 @@
-/** POST /api/posts/:id/replies/:replyId/like — bascule le like d'une réponse. */
+/** POST /api/posts/:id/replies/:replyId/like, bascule le like d'une réponse. */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";

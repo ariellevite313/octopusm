@@ -1,6 +1,6 @@
 /**
  * Détection et abstraction des wallets Solana.
- * Approche custom (window.phantom, window.solflare, etc.) —
+ * Approche custom (window.phantom, window.solflare, etc.),
  * évite la dépendance lourde @solana/wallet-adapter-wallets.
  */
 

@@ -34,7 +34,7 @@ export async function GET(req: Request) {
     }
   } catch { /* fall through */ }
 
-  // Fallback: CoinGecko (~1-5 min delay on free plan — acceptable only as last resort)
+  // Fallback: CoinGecko (~1-5 min delay on free plan, acceptable only as last resort)
   const coinId = COINGECKO_IDS[symbol];
   try {
     const res = await fetch(

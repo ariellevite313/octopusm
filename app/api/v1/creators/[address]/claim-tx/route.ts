@@ -10,8 +10,8 @@
  * Discriminator: [82, 220, 250, 189, 3, 85, 107, 45]
  *
  * Query params:
- *   pool      — Meteora DBC pool address (from /tokens → pool field)
- *   receiver  — (optional) must equal {address}; fees always go to the creator.
+ *   pool     , Meteora DBC pool address (from /tokens → pool field)
+ *   receiver , (optional) must equal {address}; fees always go to the creator.
  *               Pass an Aido vault address to redirect fees there.
  *
  * Response:
@@ -112,7 +112,7 @@ export async function GET(
       pool,
       receiver:      receiver.equals(creator) ? undefined : receiver,
       payer:         creator,
-      maxBaseAmount: BigInt("18446744073709551615"), // u64::MAX — claim everything
+      maxBaseAmount: BigInt("18446744073709551615"), // u64::MAX, claim everything
       maxQuoteAmount: BigInt("18446744073709551615"),
     });
 
@@ -121,10 +121,10 @@ export async function GET(
     let serialized: string;
 
     if (tx instanceof VersionedTransaction) {
-      // Already versioned — just serialize
+      // Already versioned, just serialize
       serialized = Buffer.from(tx.serialize()).toString("base64");
     } else {
-      // Legacy Transaction — convert to VersionedMessage
+      // Legacy Transaction, convert to VersionedMessage
       const { TransactionMessage, VersionedTransaction: VT } = await import("@solana/web3.js");
       tx.recentBlockhash = blockhash;
       tx.feePayer        = creator;

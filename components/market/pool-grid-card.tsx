@@ -74,7 +74,7 @@ export function PoolGridCard({ market }: { market: MutuelMarketRow }) {
 
         {market.match_key && <MatchStrip matchKey={market.match_key} compact />}
 
-        {/* Options — max 3, spacer flex-1 pour hauteur uniforme */}
+        {/* Options, max 3, spacer flex-1 pour hauteur uniforme */}
         <div className="flex flex-1 flex-col gap-1.5">
           {options.slice(0, 3).map((opt) => (
             <div

@@ -10,7 +10,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
  * Includes market title + status for context.
  *
  * For cancelled markets or all-on-winner refunds, a 5% fee is deducted
- * from the net amount at claim time (not here — this route just lists).
+ * from the net amount at claim time (not here, this route just lists).
  */
 export async function GET() {
   try {
@@ -40,7 +40,7 @@ export async function GET() {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  // Enrich each bet with net_payout after 5% withdrawal fee (Rule 3 — applies to all payouts)
+  // Enrich each bet with net_payout after 5% withdrawal fee (Rule 3, applies to all payouts)
   const enriched = (data ?? []).map((bet: Record<string, unknown>) => {
     const market = bet.mutuel_markets as Record<string, unknown> | null;
     const isRefund = !!(market?.is_refund);

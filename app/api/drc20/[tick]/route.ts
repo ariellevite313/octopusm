@@ -1,4 +1,4 @@
-/** GET /api/drc20/[tick] — un token DRC-20 : chiffres, 100 plus gros holders, 50 derniers mouvements. */
+/** GET /api/drc20/[tick], un token DRC-20 : chiffres, 100 plus gros holders, 50 derniers mouvements. */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { drcPct } from "@/lib/drc20";

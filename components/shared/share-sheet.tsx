@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * ShareSheet — bottom sheet de partage (marchés, tokens).
+ * ShareSheet, bottom sheet de partage (marchés, tokens).
  * Carte aperçu (image générée par le serveur = celle des liens partagés),
  * gains de parrainage, puis actions : copier le lien, X, Telegram, Discord, copier l'image.
  */
@@ -133,7 +133,7 @@ export function ShareSheet({
   const copyLink = () => navigator.clipboard.writeText(link).then(() => toast.success(tr("Link copied")));
   const shareX = () => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`, "_blank", "noopener,noreferrer");
   const shareTg = () => window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-  const shareDiscord = () => navigator.clipboard.writeText(`${text} ${link}`).then(() => toast.success(tr("Link copied — paste it in Discord")));
+  const shareDiscord = () => navigator.clipboard.writeText(`${text} ${link}`).then(() => toast.success(tr("Link copied, paste it in Discord")));
   const shareWa = () => window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`, "_blank", "noopener,noreferrer");
   const shareFb = () => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, "_blank", "noopener,noreferrer");
   const imageBlob = () => fetch(abs(imgs[idx] ?? imgs[0])).then(r => { if (!r.ok) throw new Error("img"); return r.blob(); });

@@ -1,5 +1,5 @@
 /**
- * Client World Cup 2026 API — SERVER-SIDE ONLY
+ * Client World Cup 2026 API, SERVER-SIDE ONLY
  * Ne jamais importer ce fichier dans un composant client ("use client").
  * Le JWT est lu depuis les variables d'environnement serveur.
  *
@@ -37,7 +37,7 @@ export interface WorldCupMatch {
   away_team_label: string;
 }
 
-/** Réponse filtrée exposée au client — aucun token, aucune donnée interne */
+/** Réponse filtrée exposée au client, aucun token, aucune donnée interne */
 export interface MatchScore {
   id: number;
   home_score: number;
@@ -58,9 +58,9 @@ export interface MatchWithTeams extends MatchScore {
 
 // ─── Cache serveur (en mémoire) ──────────────────────────────────────────────
 
-const SCORE_CACHE_TTL  = 60_000;   // 60 s  — données live
-const TEAMS_CACHE_TTL  = 3_600_000; // 1 h  — données statiques
-const GAMES_CACHE_TTL  = 3_600_000; // 1 h  — planning ne change pas
+const SCORE_CACHE_TTL  = 60_000;   // 60 s , données live
+const TEAMS_CACHE_TTL  = 3_600_000; // 1 h , données statiques
+const GAMES_CACHE_TTL  = 3_600_000; // 1 h , planning ne change pas
 
 interface CacheEntry<T> { data: T; expires: number }
 
@@ -84,7 +84,7 @@ async function apiFetch<T>(path: string, _ttlOverride?: number): Promise<T | nul
   try {
     const res = await fetch(`${BASE_URL}${path}`, {
       headers: { Authorization: `Bearer ${token}` },
-      // On gère le cache nous-mêmes — pas de cache Next.js ici
+      // On gère le cache nous-mêmes, pas de cache Next.js ici
       cache: "no-store",
     });
 

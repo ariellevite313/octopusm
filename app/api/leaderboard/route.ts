@@ -98,7 +98,7 @@ export async function GET(req: Request) {
       tokenCountMap.set(k, (tokenCountMap.get(k) ?? 0) + 1);
     }
 
-    // Build sorted entries — only wallets with at least one claim
+    // Build sorted entries, only wallets with at least one claim
     const sortedWallets = [...walletMap.entries()]
       .map(([wallet, { totalFeeSol, totalFeeUsdc, claimCount }]) => {
         const isArc = wallet.startsWith("0x");

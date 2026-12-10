@@ -3,14 +3,14 @@
  *
  * Synchronise le statut de graduation en DB pour les tokens Arc V2.
  *
- * En V2, la graduation est AUTOMATIQUE — déclenchée on-chain dans buy()
+ * En V2, la graduation est AUTOMATIQUE, déclenchée on-chain dans buy()
  * quand realUsdcRaised >= GRAD_THRESHOLD. Il n'y a pas de tx keeper nécessaire.
  *
  * Ce cron lit simplement BondingCurveArcV2.graduated() pour chaque token actif
  * et met à jour la colonne `status` en DB ('active' → 'graduated').
  *
  * Variables d'env :
- *   CRON_SECRET — bearer token optionnel
+ *   CRON_SECRET, bearer token optionnel
  *
  * Vercel cron : toutes les 2 minutes.
  */

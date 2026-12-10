@@ -5,7 +5,7 @@ import { rateHit } from "@/lib/rate-limit";
 
 /**
  * POST /api/markets/[id]/comments/like
- * Body: { comment_id: string } — le wallet vient de la session
+ * Body: { comment_id: string }, le wallet vient de la session
  * Toggles like on a market comment. Returns { liked: boolean, like_count: number }
  */
 export async function POST(

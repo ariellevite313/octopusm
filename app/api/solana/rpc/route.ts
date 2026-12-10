@@ -56,7 +56,7 @@ export async function POST(req: Request) {
 
       // Some RPCs return 200 but with an error in the JSON-RPC body.
       // Propagate these so the client can handle them (e.g. insufficient funds).
-      // But still return 200 — it's a valid JSON-RPC response.
+      // But still return 200, it's a valid JSON-RPC response.
       return NextResponse.json(data);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

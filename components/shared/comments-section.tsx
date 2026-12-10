@@ -204,7 +204,7 @@ export function CommentsSection({ marketId, initialComments, isAuthenticated, wa
       return c;
     }
     setComments(prev => prev.map(toggle));
-    // Sync with server — use actual like_count from DB
+    // Sync with server, use actual like_count from DB
     fetch(`${apiBase}/${marketId}/comments/like`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ comment_id: commentId }),

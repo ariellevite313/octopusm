@@ -126,7 +126,7 @@ export async function GET(req: Request) {
 
     const wallets = sorted.map(([w]) => w);
 
-    // Fetch profiles — data lives in the `wallets` table
+    // Fetch profiles, data lives in the `wallets` table
     const { data: profiles } = await admin
       .from("wallets")
       .select("address, display_name, username, twitter_handle, avatar_src")

@@ -1,4 +1,4 @@
-/** POST /api/admin/reports/:id { action: "hide" | "delete" | "dismiss" } — modération d'un signalement. */
+/** POST /api/admin/reports/:id { action: "hide" | "delete" | "dismiss" }, modération d'un signalement. */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdminApi } from "@/lib/auth/require-admin";

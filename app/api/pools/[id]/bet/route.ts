@@ -1,5 +1,5 @@
 /**
- * DEPRECATED — direct bet insertion bypasses admin validation.
+ * DEPRECATED, direct bet insertion bypasses admin validation.
  * All pool predictions go through: on-chain tx -> payments table -> admin approval -> mutuel_bets.
  * Use POST /api/pools/[id]/bets (public bet listing is GET) or submitPoolBet() in pool-betting.ts.
  */

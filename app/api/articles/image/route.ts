@@ -1,4 +1,4 @@
-/** POST /api/articles/image (multipart: image) — envoie une image d'article (couverture ou image du texte). */
+/** POST /api/articles/image (multipart: image), envoie une image d'article (couverture ou image du texte). */
 import { NextResponse } from "next/server";
 import { requireWallet } from "@/lib/social/session";
 import { uploadArticleImage } from "@/lib/social/create-article";

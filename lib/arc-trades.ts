@@ -3,7 +3,7 @@
  * avec mémorisation en base et reprise là où on s'était arrêté.
  *
  * Event : Trade(address indexed trader, bool isBuy, uint256 usdcAmount, uint256 tokenAmount, uint256 fee,
- *               uint256 realUsdcRaised, uint256 reserveUsdc, uint256 reserveTokens) — USDC Arc natif 18 décimales.
+ *               uint256 realUsdcRaised, uint256 reserveUsdc, uint256 reserveTokens), USDC Arc natif 18 décimales.
  */
 import { createPublicClient, http, parseAbi, encodeAbiParameters, keccak256, zeroAddress, concat, pad, toHex } from "viem";
 import { arc } from "@/lib/arc-chain";

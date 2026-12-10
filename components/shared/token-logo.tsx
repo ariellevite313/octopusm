@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 /**
- * TokenLogo — uses real coin images from /public.
+ * TokenLogo, uses real coin images from /public.
  * token: "usdc" | "clawdtrust"
  * className: Tailwind size class (default "size-4")
  */

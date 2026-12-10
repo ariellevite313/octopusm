@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * TokenTradeStats — buy/sell transaction statistics with timeframe selector.
+ * TokenTradeStats, buy/sell transaction statistics with timeframe selector.
  * Data: GeckoTerminal pool endpoint (no API key required).
  * Displays: buys vs sells count, buyers vs sellers count, total volume.
  */
@@ -20,14 +20,14 @@ const TIMEFRAMES: { key: Tf; label: string }[] = [
 ];
 
 function fmtCount(n: number | null): string {
-  if (n === null) return "—";
+  if (n === null) return "-";
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000)     return `${(n / 1_000).toFixed(1)}K`;
   return n.toLocaleString();
 }
 
 function fmtVol(n: number | null): string {
-  if (n === null) return "—";
+  if (n === null) return "-";
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000)     return `$${(n / 1_000).toFixed(2)}K`;
   return `$${n.toFixed(2)}`;
@@ -176,7 +176,7 @@ export function TokenTradeStats({ mintAddress }: { mintAddress: string }) {
           rightLabel={tr("Sellers")}
         />
 
-        {/* Total volume — displayed without ratio (no buy/sell split from free API) */}
+        {/* Total volume, displayed without ratio (no buy/sell split from free API) */}
         {stats.volume !== null && (
           <div className="flex items-center justify-between pt-0.5 border-t border-border">
             <span className="text-[11px] text-muted-foreground">{tr("Volume")}</span>

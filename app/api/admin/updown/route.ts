@@ -3,8 +3,8 @@ import { requireAdminApi } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 
 /**
- * GET  /api/admin/updown — list claimed bets pending payment
- * POST /api/admin/updown — mark bet as paid
+ * GET  /api/admin/updown, list claimed bets pending payment
+ * POST /api/admin/updown, mark bet as paid
  */
 export async function GET() {
   const denied = await requireAdminApi();

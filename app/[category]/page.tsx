@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: `https://omdot.fun/${category}` },
     openGraph: {
-      title: `${cap} Prediction Markets | OMdotfun`,
+      title: `${cap} Prediction Markets · OMdotfun`,
       description,
       url: `https://omdot.fun/${category}`,
       type: "website",
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title: `${cap} Prediction Markets | OMdotfun`,
+      title: `${cap} Prediction Markets · OMdotfun`,
       description,
       images: ["/og-omdot.png"],
     },
@@ -39,7 +39,7 @@ export default async function CategoryPage({ params }: Props) {
 
   if (RESERVED.includes(category)) notFound();
 
-  // Requête rapide (index sur category_id) — ne bloque pas le rendu
+  // Requête rapide (index sur category_id), ne bloque pas le rendu
   const markets = await getActiveMarketsUnified(category);
 
   // Les volumes sont chargés côté client en arrière-plan via /api/markets

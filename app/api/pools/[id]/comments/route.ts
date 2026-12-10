@@ -93,7 +93,7 @@ export async function POST(
   if (!UUID_RE.test(marketId))
     return NextResponse.json({ error: "Invalid id" }, { status: 400 });
 
-  // BUG-16 fix: verify session server-side — wallet_address from body alone is not trustworthy
+  // BUG-16 fix: verify session server-side, wallet_address from body alone is not trustworthy
   const supabase = await createClient();
   const { data: { user } } = await (supabase as any).auth.getUser();
   const sessionWallet: string | null = user?.app_metadata?.wallet_address ?? null;

@@ -450,7 +450,7 @@ export function AdminPaymentsClient({
         </DialogContent>
       </Dialog>
 
-      {/* Mark Paid dialog — withdrawal */}
+      {/* Mark Paid dialog, withdrawal */}
       <Dialog open={!!withdrawMarkPaid} onOpenChange={(o) => { if (!o) { setWithdrawMarkPaid(null); setWithdrawTx(""); } }}>
         <DialogContent className="max-w-sm border-border">
           <DialogHeader>

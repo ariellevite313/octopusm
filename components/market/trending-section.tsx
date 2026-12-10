@@ -29,7 +29,7 @@ export function TrendingSection() {
   const loopable = total > 2;
   const scroller = useAutoMarquee(total, loopable);
 
-  // Don't render until loaded (null = loading) — avoids layout shift
+  // Don't render until loaded (null = loading), avoids layout shift
   if (markets === null && !feat) return null;
   if (total === 0) return null;
 

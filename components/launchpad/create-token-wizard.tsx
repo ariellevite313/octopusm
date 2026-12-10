@@ -61,7 +61,7 @@ const XSTOCK_CATALOG = [
 type FeeRecipient = { address: string; share_pct: number };
 
 type WizardData = {
-  // Étape 1 — Identité
+  // Étape 1, Identité
   name: string;
   ticker: string;
   category: string;
@@ -69,13 +69,13 @@ type WizardData = {
   logo_file: File | null;
   logo_preview: string | null;
   whitepaper_file: File | null;
-  // Étape 2 — Réseaux sociaux
+  // Étape 2, Réseaux sociaux
   website: string;
   twitter: string;
   telegram: string;
   discord: string;
   other_social: string;
-  // Étape 3 — Options avancées (Solana)
+  // Étape 3, Options avancées (Solana)
   creator_fee_pct: 1;
   fee_recipients: FeeRecipient[];
   share_top100: boolean;
@@ -84,7 +84,7 @@ type WizardData = {
   first_buy_amount: number;
   is_scheduled: boolean;
   scheduled_at: string;
-  // Étape 3 — Options Arc
+  // Étape 3, Options Arc
   arc_supply: number;
   arc_first_buy_enabled: boolean;
   arc_first_buy_usdc: number;
@@ -175,7 +175,7 @@ function SocialInput({ icon, value, onChange, placeholder, error }: {
   );
 }
 
-// ─── Écran 1 — Le coin ───────────────────────────────────────────────────────
+// ─── Écran 1, Le coin ───────────────────────────────────────────────────────
 
 type Pair = "sol" | "usdc" | "stock" | "doge" | "pepe" | "clt";
 
@@ -506,7 +506,7 @@ function CoinForm({ data, set, errors, chain, onChainChange, openSocials, setOpe
   );
 }
 
-// ─── Écran 2 — Premier achat ─────────────────────────────────────────────────
+// ─── Écran 2, Premier achat ─────────────────────────────────────────────────
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "del"] as const;
 
@@ -656,7 +656,7 @@ function BuyScreen({ data, set, errors, chain, onBack }: {
   );
 }
 
-// ─── Fee tier accent styles (legacy — conservé pour la branche Solana) ───────
+// ─── Fee tier accent styles (legacy, conservé pour la branche Solana) ───────
 
 const TIER_ACCENT: Record<number, { tabSel: string; badge: string; card: string; pct: string; desc: string }> = {
   0: {
@@ -874,7 +874,7 @@ export function CreateTokenWizard({
 
   async function submitSolana() {
     if (!walletAddress) { toast.error(t.connectWalletFirst); return; }
-    // Guard : MetaMask est un wallet EVM — ne peut pas signer de TX Solana
+    // Guard : MetaMask est un wallet EVM, ne peut pas signer de TX Solana
     if (walletType === "metamask") {
       toast.error(t.metamaskNoSolana);
       return;
@@ -909,7 +909,7 @@ export function CreateTokenWizard({
       // Stock-Paired (Solana via Meteora DBC)
       ...(isStockPaired ? {
         stock_symbol: data.sol_stock_symbol,
-        // quote_asset is the SPL mint of the xStock — stored for reference
+        // quote_asset is the SPL mint of the xStock, stored for reference
         // the DBC config key (with that mint as quoteMint) is used server-side
       } : {}),
     }));
@@ -926,7 +926,7 @@ export function CreateTokenWizard({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const w = window as any;
 
-    // Chercher MetaMask spécifiquement — Phantom injecte aussi window.ethereum
+    // Chercher MetaMask spécifiquement, Phantom injecte aussi window.ethereum
     // mais ne supporte pas les réseaux EVM custom comme Arc.
     let eth = w.ethereum;
 
@@ -954,7 +954,7 @@ export function CreateTokenWizard({
     try {
       await eth.request({
         method: "wallet_switchEthereumChain",
-        params: [{ chainId: "0x13b2" }], // 5042 — lowercase required by MetaMask
+        params: [{ chainId: "0x13b2" }], // 5042, lowercase required by MetaMask
       });
     } catch (switchErr: unknown) {
       // 4902 = chaîne inconnue → on l'ajoute
@@ -966,7 +966,7 @@ export function CreateTokenWizard({
         await eth.request({
           method: "wallet_addEthereumChain",
           params: [{
-            chainId: "0x13b2",  // lowercase hex — MetaMask is case-sensitive
+            chainId: "0x13b2",  // lowercase hex, MetaMask is case-sensitive
             chainName: "Arc",
             nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 18 },
             rpcUrls: ["https://rpc.mainnet.arc.io"],
@@ -1050,7 +1050,7 @@ export function CreateTokenWizard({
       }
       if (!receipt) throw new Error("Transaction non confirmée après 5 min. Vérifie ArcScan : https://explorer.arc.io/tx/" + txHash);
       if (receipt.status === "reverted") {
-        throw new Error("Transaction revertée — vérifie ArcScan : https://explorer.arc.io/tx/" + txHash);
+        throw new Error("Transaction revertée, vérifie ArcScan : https://explorer.arc.io/tx/" + txHash);
       }
 
       // Extraire curve (ou vault direct), token, vault depuis l'event de lancement
@@ -1078,7 +1078,7 @@ export function CreateTokenWizard({
       }
       const arcCreationBlock = receipt.blockNumber ? Number(receipt.blockNumber) : null;
 
-      // Sauvegarder — V2 : arc_launch_id = curve address (≠ token)
+      // Sauvegarder, V2 : arc_launch_id = curve address (≠ token)
       const form = new FormData();
       if (data.logo_file && !logoUrl) form.append("logo", data.logo_file);
       form.append("payload", JSON.stringify({

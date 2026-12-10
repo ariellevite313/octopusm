@@ -107,7 +107,7 @@ export async function readUint256WithAddr(
   return BigInt(raw.slice(0, 66));
 }
 
-// Function selectors — verified via viem keccak256
+// Function selectors, verified via viem keccak256
 // creatorAccrued()           → 0x1d35d994
 // pendingDividend(address)   → 0xdeedd49c
 // claimCreatorFees(address)  → 0xd6ae6e44

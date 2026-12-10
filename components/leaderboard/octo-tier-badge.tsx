@@ -45,7 +45,7 @@ function BadgeImg({ src, size, title }: { src: string; size: number; title: stri
 export function OctoBadge({ totalOcto, size = 14 }: { totalOcto: number; size?: number }) {
   const tier = getOctoTier(totalOcto);
   if (!tier) return null;
-  return <BadgeImg src={BADGE_IMG[tier.label]} size={size} title={`${tier.label} — ${totalOcto.toLocaleString()} OMERO`} />;
+  return <BadgeImg src={BADGE_IMG[tier.label]} size={size} title={`${tier.label}, ${totalOcto.toLocaleString()} OMERO`} />;
 }
 
 export function AdminBadge({ size = 14 }: { size?: number }) {

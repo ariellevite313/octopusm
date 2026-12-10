@@ -25,7 +25,7 @@ const CACHE_TTL = 60_000; // 1 minute
 interface Props {
   /** undefined = home page (toutes catégories) */
   category?: string;
-  /** Marchés chargés côté serveur — affichés immédiatement sans délai */
+  /** Marchés chargés côté serveur, affichés immédiatement sans délai */
   initialMarkets: UnifiedMarket[];
 }
 
@@ -71,7 +71,7 @@ export function MarketsClient({ category, initialMarkets }: Props) {
       return;
     }
 
-    // Fetch depuis l'API (non bloquant — la page est déjà affichée)
+    // Fetch depuis l'API (non bloquant, la page est déjà affichée)
     fetchingRef.current = true;
     const url = category
       ? `/api/markets?category=${encodeURIComponent(category)}`

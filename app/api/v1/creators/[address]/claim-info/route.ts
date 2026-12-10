@@ -2,11 +2,11 @@
  * GET /api/v1/creators/{address}/claim-info?token=<curve_address>&recipient=<0x…>
  *
  * Returns the calldata needed for the Aido app to claim creator fees on-chain.
- * No private key is involved — the app signs & sends the tx itself.
+ * No private key is involved, the app signs & sends the tx itself.
  *
  * Query params:
- *   token      — BondingCurveArcV2 clone address (curve_address from /tokens)
- *   recipient  — (optional) address that receives the USDC.
+ *   token     , BondingCurveArcV2 clone address (curve_address from /tokens)
+ *   recipient , (optional) address that receives the USDC.
  *                Defaults to {address} (the creator).
  *                Pass a vault address here to redirect fees to an Aido vault.
  *
@@ -32,7 +32,7 @@
  *   "chain_id":   5042,
  *   "value":      "0",
  *   "claimable_usdc": "0.001234",
- *   "note": "Dividend is always sent to msg.sender — vault redirection not possible here."
+ *   "note": "Dividend is always sent to msg.sender, vault redirection not possible here."
  * }
  */
 
@@ -101,7 +101,7 @@ export async function GET(
       chain_id:       CHAIN_ID,
       value:          "0",
       claimable_usdc: weiToDecStr(pendingBig),
-      note:           "Dividend is always sent to msg.sender — vault redirection is not possible for dividends.",
+      note:           "Dividend is always sent to msg.sender, vault redirection is not possible for dividends.",
     });
   }
 

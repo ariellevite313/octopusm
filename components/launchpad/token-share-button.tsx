@@ -14,7 +14,7 @@ interface Props {
 export function TokenShareButton({ id, name, ticker }: Props) {
   const { tr } = useT();
   const [open, setOpen] = useState(false);
-  const text = tr("Check out ${ticker} — {name} on OMdotfun Launchpad!", { ticker, name });
+  const text = tr("Check out ${ticker}, {name} on OMdotfun Launchpad!", { ticker, name });
 
   return (
     <>

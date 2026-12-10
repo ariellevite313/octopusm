@@ -339,7 +339,7 @@ export function CreatorLeaderboard() {
             </div>
           )}
 
-          {/* Ranking list — défilable à côté du podium sur ordinateur */}
+          {/* Ranking list, défilable à côté du podium sur ordinateur */}
           <div className="-mx-3 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:pr-1">
             {entries.map((entry, idx) => {
               const top = entry.rank <= 3;

@@ -94,7 +94,7 @@ function RejectDialog({
       <DialogContent className="max-w-sm border-border">
         <DialogHeader>
           <DialogTitle>Reject withdrawal</DialogTitle>
-          <DialogDescription>Provide a reason (optional) — it will be logged.</DialogDescription>
+          <DialogDescription>Provide a reason (optional), it will be logged.</DialogDescription>
         </DialogHeader>
         <textarea
           value={reason}
@@ -231,14 +231,14 @@ export function AdminWithdrawalsClient({ withdrawals: initialWithdrawals }: { wi
   const [rejectTarget, setRejectTarget] = useState<WithdrawalRow | null>(null);
   const [paidTarget, setPaidTarget] = useState<WithdrawalRow | null>(null);
 
-  // Client-side fetch — bypasses SSR caching issues entirely
+  // Client-side fetch, bypasses SSR caching issues entirely
   const fetchWithdrawals = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/withdrawals", { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json() as { withdrawals: WithdrawalRow[] };
       if (data.withdrawals) setWithdrawals(data.withdrawals);
-    } catch { /* silent — keep previous data */ }
+    } catch { /* silent, keep previous data */ }
   }, []);
 
   // Poll every 15 s
@@ -247,7 +247,7 @@ export function AdminWithdrawalsClient({ withdrawals: initialWithdrawals }: { wi
     return () => clearInterval(interval);
   }, [fetchWithdrawals]);
 
-  // Realtime (instant) — requires: ALTER PUBLICATION supabase_realtime ADD TABLE withdrawal_requests;
+  // Realtime (instant), requires: ALTER PUBLICATION supabase_realtime ADD TABLE withdrawal_requests;
   useEffect(() => {
     const sb = createClient();
     const channel = sb

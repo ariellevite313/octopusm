@@ -208,7 +208,7 @@ export function AdminTasksClient({ tasks }: { tasks: TaskRow[] }) {
           <tbody className="divide-y divide-border">
             {tasks.map((task) => (
               <tr key={task.id} className="hover:bg-muted/20">
-                <td className="px-4 py-3 text-xl">{task.icon ?? "—"}</td>
+                <td className="px-4 py-3 text-xl">{task.icon ?? "-"}</td>
                 <td className="px-4 py-3">
                   <p className="font-medium">{task.title}</p>
                   {task.description && (

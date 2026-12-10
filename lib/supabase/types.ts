@@ -629,7 +629,7 @@ export interface MutuelBetRow {
 }
 
 /**
- * Marché unifié — discriminated union entre prediction_markets et mutuel_markets.
+ * Marché unifié, discriminated union entre prediction_markets et mutuel_markets.
  * Utilisé pour la grille home/catégorie qui mélange les deux types.
  * - source "prediction" → PredictionMarketRow, lien /prediction/[slug|id], champ catégorie: category_id
  * - source "pool"       → MutuelMarketRow,     lien /pools/[slug],          champ catégorie: category

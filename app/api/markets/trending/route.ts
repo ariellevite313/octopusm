@@ -222,7 +222,7 @@ export async function GET() {
   }
 
   // ── 6. Sort, filter, return ────────────────────────────────────────────────
-  // Only show markets that actually have volume — sort highest first
+  // Only show markets that actually have volume, sort highest first
   const withVolume = items
     .filter((i) => i.volume_usdc > 0)
     .sort((a, b) => b.volume_usdc - a.volume_usdc);

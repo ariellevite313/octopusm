@@ -1,5 +1,5 @@
 /**
- * Vanity address generator — finds a Solana keypair whose base58 public key
+ * Vanity address generator, finds a Solana keypair whose base58 public key
  * ends with the given suffix (case-sensitive).
  *
  * NOTE: This is CPU-intensive. For production, run in a Worker thread or

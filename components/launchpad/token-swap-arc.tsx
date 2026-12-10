@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * TokenSwapArc — widget buy/sell pour les tokens Arc V2.
+ * TokenSwapArc, widget buy/sell pour les tokens Arc V2.
  *
  * Architecture V2 :
  *   • Pré-graduation : BondingCurveArcV2 standalone (native ETH = USDC Arc)
@@ -190,7 +190,7 @@ export function TokenSwapArc({ launchId, tokenAddress, ticker, logoUrl }: Props)
       setReserveTokens(resT || BC_CURVE_SUPPLY);
       setRealRaised(raised);
       setProgressBps(pbps);
-    } catch { /* ignore — contrat pas encore déployé */ }
+    } catch { /* ignore, contrat pas encore déployé */ }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [launchId]);
 
@@ -448,7 +448,7 @@ export function TokenSwapArc({ launchId, tokenAddress, ticker, logoUrl }: Props)
 
   const balFmt = inputBalance !== null
     ? `${direction === "buy" ? fmtUsdc(inputBalance, loc) : fmtTokens(inputBalance, loc)} ${inputSymbol}`
-    : "—";
+    : "-";
 
   const outFmt = estimatedOut && estimatedOut > 0n
     ? `~${direction === "buy" ? fmtTokens(estimatedOut, loc) : fmtUsdc(estimatedOut, loc)} ${outputSymbol}`
@@ -500,7 +500,7 @@ export function TokenSwapArc({ launchId, tokenAddress, ticker, logoUrl }: Props)
         {/* Post-graduation */}
         {locked && (
           <div className="rounded-xl bg-indigo-500/10 border border-indigo-500/20 px-3 py-2 text-center">
-            <p className="text-xs font-semibold text-indigo-400">{tr("Graduated — trade on Uniswap V4")}</p>
+            <p className="text-xs font-semibold text-indigo-400">{tr("Graduated, trade on Uniswap V4")}</p>
           </div>
         )}
 

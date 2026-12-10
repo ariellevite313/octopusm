@@ -72,7 +72,7 @@ function ResolveSummaryDialog({
         </DialogHeader>
         {summary.refund ? (
           <p className="text-sm text-muted-foreground">
-            All-winner scenario — <strong>{summary.refunded_count}</strong> bets refunded at full stake.
+            All-winner scenario, <strong>{summary.refunded_count}</strong> bets refunded at full stake.
           </p>
         ) : (
           <div className="space-y-2 text-sm">
@@ -249,7 +249,7 @@ function ResolveDialog({
                   <p className="mt-1 text-xs text-muted-foreground">Match not finished yet ({match.status}).</p>
                 ) : suggestion ? (
                   <button type="button" onClick={() => setSelected(suggestion.optionId)} className="mt-1 text-xs font-semibold text-primary">
-                    Suggested result: {suggestion.label} — use it
+                    Suggested result: {suggestion.label}, use it
                   </button>
                 ) : (
                   <p className="mt-1 text-xs text-muted-foreground">No clear suggestion: pick the option yourself.</p>

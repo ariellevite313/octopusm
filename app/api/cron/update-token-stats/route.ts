@@ -25,7 +25,7 @@ const GT_BASE = "https://api.geckoterminal.com/api/v2/networks/solana/tokens";
 
 type TokenStats = { priceUsd: number | null; marketCap: number | null; volume24h: number | null };
 
-/** DexScreener — primary source, indexes Meteora DBC pools */
+/** DexScreener, primary source, indexes Meteora DBC pools */
 async function fetchDexStats(mint: string): Promise<TokenStats | null> {
   try {
     const res = await fetch(`${DS_BASE}/${mint}`, {
@@ -48,7 +48,7 @@ async function fetchDexStats(mint: string): Promise<TokenStats | null> {
   }
 }
 
-/** GeckoTerminal — fallback for graduated pools */
+/** GeckoTerminal, fallback for graduated pools */
 async function fetchGeckoStats(mint: string): Promise<TokenStats | null> {
   try {
     const res = await fetch(`${GT_BASE}/${mint}`, {

@@ -9,15 +9,15 @@ export const metadata: Metadata = {
   description: "Trade on the outcome of sports, crypto, and world events. Decentralized prediction markets on Solana powered by USDC and ClawdTrust.",
   alternates: { canonical: "https://omdot.fun/prediction" },
   openGraph: {
-    title: "OMdotfun — Prediction Markets on Solana",
+    title: "OMdotfun · Prediction Markets on Solana",
     description: "Trade on the outcome of sports, crypto, and world events. Decentralized prediction markets powered by USDC and ClawdTrust.",
     url: "https://omdot.fun/prediction",
     type: "website",
-    images: [{ url: "/og-omdot.png", width: 1200, height: 630, alt: "OMdotfun — prediction markets & token launchpad" }],
+    images: [{ url: "/og-omdot.png", width: 1200, height: 630, alt: "OMdotfun, prediction markets & token launchpad" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "OMdotfun — Prediction Markets on Solana",
+    title: "OMdotfun · Prediction Markets on Solana",
     description: "Trade on the outcome of sports, crypto, and world events.",
     images: ["/og-omdot.png"],
   },

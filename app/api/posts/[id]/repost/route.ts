@@ -1,4 +1,4 @@
-/** POST /api/posts/:id/repost — republie le post (ou annule le repost). 60 reposts par heure au plus. */
+/** POST /api/posts/:id/repost, republie le post (ou annule le repost). 60 reposts par heure au plus. */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";

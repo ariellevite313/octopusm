@@ -1,6 +1,6 @@
 /**
- * Betting utilities — client-only (uses window, Solana wallet).
- * No server imports — safe to import from "use client" components.
+ * Betting utilities, client-only (uses window, Solana wallet).
+ * No server imports, safe to import from "use client" components.
  */
 
 import { solanaConnection } from "@/lib/solana/rpc";
@@ -243,7 +243,7 @@ export async function submitBet(params: BetParams): Promise<BetResult> {
         )
       );
 
-      // Sign + broadcast. No server-side verification — admin approves all bets.
+      // Sign + broadcast. No server-side verification, admin approves all bets.
       if (provider.signTransaction) {
         const signed = await provider.signTransaction(tx);
         params.onSigned?.();
@@ -262,7 +262,7 @@ export async function submitBet(params: BetParams): Promise<BetResult> {
         throw new Error("Wallet does not support signing transactions.");
       }
 
-      break; // success — exit RPC loop
+      break; // success, exit RPC loop
     } catch (err) {
       rpcErrors.push(err instanceof Error ? err.message : String(err));
     }
@@ -281,7 +281,7 @@ export async function submitBet(params: BetParams): Promise<BetResult> {
     return { success: false, error: msg };
   }
 
-  // 5. Persist via server route (bypasses RLS — admin reviews -> creates prediction_history)
+  // 5. Persist via server route (bypasses RLS, admin reviews -> creates prediction_history)
   try {
     const res = await fetch("/api/markets/predict", {
       method: "POST",
@@ -296,7 +296,7 @@ export async function submitBet(params: BetParams): Promise<BetResult> {
         share_post_id:      readVia(marketId),
         selection_id:       optionId,
         selection_label:    optionLabel,
-        // Store the actual stake regardless of token — "amount_usdc" is legacy naming.
+        // Store the actual stake regardless of token, "amount_usdc" is legacy naming.
         // The token field tells the admin route which currency was used.
         amount_usdc:        amount,
         reserve_fee_usdc:   reserveFee,

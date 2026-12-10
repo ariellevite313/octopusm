@@ -1,4 +1,4 @@
-/** POST /api/posts/:id/hide — masque la publication pour le wallet connecté. */
+/** POST /api/posts/:id/hide, masque la publication pour le wallet connecté. */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";

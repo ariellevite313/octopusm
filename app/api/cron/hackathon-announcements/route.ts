@@ -1,5 +1,5 @@
 /**
- * GET /api/cron/hackathon-announcements — une fois par heure.
+ * GET /api/cron/hackathon-announcements, une fois par heure.
  * Crée les annonces dues (annonce du 23 novembre, rappel du jour, paliers, fin...). Idempotent : une annonce
  * existe une seule fois par (series, key). Sécurisé par CRON_SECRET (bearer).
  */

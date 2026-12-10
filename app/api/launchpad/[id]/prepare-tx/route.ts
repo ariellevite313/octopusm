@@ -3,14 +3,14 @@
  *
  * SOL meme token path (stock_symbol = null):
  *   Returns { txABase64, txBBase64, mintAddress }
- *   TX A — platform fee only (no Phantom warning)
- *   TX B — Meteora DBC pool creation, which also creates the mint, + optional first buy
+ *   TX A, platform fee only (no Phantom warning)
+ *   TX B, Meteora DBC pool creation, which also creates the mint, + optional first buy
  *
  * xStock-paired path (stock_symbol set, e.g. "xNVDA"):
  *   Returns { txABase64, txBBase64, txCBase64, mintAddress, configAddress }
- *   TX A — platform fee only (Blowfish-safe)
- *   TX B — DBC createConfig (fresh keypair, quoteMint = xStock)
- *   TX C — DBC createPool (creates meme mint + metadata + pool + vaults)
+ *   TX A, platform fee only (Blowfish-safe)
+ *   TX B, DBC createConfig (fresh keypair, quoteMint = xStock)
+ *   TX C, DBC createPool (creates meme mint + metadata + pool + vaults)
  *
  * The mint only exists once the pool is created (the pool instruction creates it). If it is already
  * on chain, the token is activated directly ({ alreadyLaunched: true }) instead of rebuilding a pool tx
@@ -244,14 +244,14 @@ export async function POST(req: Request, { params }: RouteParams) {
           const conn = solanaConnection();
           const configInfo = await conn.getAccountInfo(new PublicKey(token.dbc_config_address as string));
           if (configInfo !== null) {
-            console.log("[prepare-tx xStock] config already on-chain — returning TX C only");
+            console.log("[prepare-tx xStock] config already on-chain, returning TX C only");
 
             // Rebuild TX C only from fresh DB config secret (mintKeypair already known)
             const configSecretB64 = token.dbc_config_secret as string | null;
             if (!configSecretB64) {
-              console.error("[prepare-tx xStock] dbc_config_secret missing — cannot rebuild TX C");
+              console.error("[prepare-tx xStock] dbc_config_secret missing, cannot rebuild TX C");
               return NextResponse.json(
-                { error: "DBC config secret missing in DB — cannot rebuild pool transaction. Contact support." },
+                { error: "DBC config secret missing in DB, cannot rebuild pool transaction. Contact support." },
                 { status: 500 }
               );
             }
@@ -302,7 +302,7 @@ export async function POST(req: Request, { params }: RouteParams) {
             ...(token.dbc_config_address ? { configAddress: token.dbc_config_address } : {}),
           });
         }
-      } catch { /* legacy cache — fall through */ }
+      } catch { /* legacy cache, fall through */ }
     }
 
     // ── Build metadata ────────────────────────────────────────────────────────

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getAllMarkets } from "@/services/admin-service";
 import { AdminMarketsClient } from "@/components/admin/admin-markets-client";
 
-export const metadata: Metadata = { title: "Markets — Admin" };
+export const metadata: Metadata = { title: "Markets · Admin" };
 export const revalidate = 0;
 
 export default async function AdminMarketsPage() {

@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * ArcFeesTabs — onglets Creator fees / Dividendes
+ * ArcFeesTabs, onglets Creator fees / Dividendes
  *
  * Remplace ArcCreatorFees + ArcHolderDividends par un composant unifié
  * avec deux onglets qui basculent.
  *
- * Onglet "Creator fees"  : BondingCurveArcV2.creatorAccrued()  — orange
- * Onglet "Dividendes"    : OMToken.pendingDividend(wallet)      — bleu
+ * Onglet "Creator fees"  : BondingCurveArcV2.creatorAccrued() , orange
+ * Onglet "Dividendes"    : OMToken.pendingDividend(wallet)     , bleu
  */
 
 import { useState, useEffect } from "react";
@@ -412,7 +412,7 @@ export function ArcFeesTabs() {
                 ) : token.accrued === null ? (
                   <Mirage className="size-4 text-muted-foreground shrink-0" />
                 ) : token.accrued === 0n ? (
-                  <span className="text-xs text-muted-foreground shrink-0">—</span>
+                  <span className="text-xs text-muted-foreground shrink-0">-</span>
                 ) : (
                   <button
                     onClick={() => void handleClaimCreator(idx)}

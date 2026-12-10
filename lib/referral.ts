@@ -11,7 +11,7 @@ export const REFERRAL_COMMISSION_RATE = 0.01;
  *  1. Look up whether `walletAddress` was referred by someone (referrals table)
  *  2. If a referrer exists, insert a row in referral_commissions
  *
- * Never throws — errors are swallowed so they don't affect the caller's response.
+ * Never throws, errors are swallowed so they don't affect the caller's response.
  * Call fire-and-forget: awardReferralCommission(...).catch(() => {})
  */
 export async function awardReferralCommission(

@@ -4,9 +4,9 @@
  * CreatorFeesDashboard
  *
  * Shows:
- *   1. Orange card — total claimed all-time + today
- *   2. Pending fees bar — total claimable + "Claim All" button
- *   3. Per-token list — fees earned (historical) + pending
+ *   1. Orange card, total claimed all-time + today
+ *   2. Pending fees bar, total claimable + "Claim All" button
+ *   3. Per-token list, fees earned (historical) + pending
  */
 
 import { BagsPanel } from "./bags-panel";
@@ -157,7 +157,7 @@ export function CreatorFeesDashboard({ walletAddress, displayName = null, avatar
   const [stats,       setStats]       = useState<CreatorStatsResponse | null>(null);
   const [pending,     setPending]     = useState<PendingFeesResponse  | null>(null);
   const [loading,     setLoading]     = useState(true);
-  const [refreshing,  setRefreshing]  = useState(false); // soft refresh — no skeleton
+  const [refreshing,  setRefreshing]  = useState(false); // soft refresh, no skeleton
   const [claimingId,  setClaimingId]  = useState<string | null>(null);
   const [claimingAll, setClaimingAll] = useState(false);
   const [shareOpen,   setShareOpen]   = useState(false);
@@ -258,7 +258,7 @@ export function CreatorFeesDashboard({ walletAddress, displayName = null, avatar
     setClaimingId(token.tokenId);
     const ok = await claimToken(token);
     setClaimingId(null);
-    if (ok) await refresh(true); // soft refresh — no skeleton flash
+    if (ok) await refresh(true); // soft refresh, no skeleton flash
   }
 
   // ── Claim All ─────────────────────────────────────────────────────────────
@@ -306,7 +306,7 @@ export function CreatorFeesDashboard({ walletAddress, displayName = null, avatar
     const stat = stats.tokens.find(t => t.tokenId === id);
     const pend = pending.tokens.find(t => t.tokenId === id);
     return {
-      token:   pend ?? { tokenId: id, name: stat?.name ?? "—", ticker: stat?.ticker ?? "—", logoUrl: stat?.logoUrl ?? null, pending: 0, poolAddress: "" } as PendingFeeToken,
+      token:   pend ?? { tokenId: id, name: stat?.name ?? "-", ticker: stat?.ticker ?? "-", logoUrl: stat?.logoUrl ?? null, pending: 0, poolAddress: "" } as PendingFeeToken,
       earned:  stat?.totalEarned ?? 0,
     };
   }).sort((a, b) => (b.earned + b.token.pending) - (a.earned + a.token.pending));

@@ -1,6 +1,6 @@
 import { parseAbi } from "viem";
 /**
- * arc-launchpad.ts — V2 (coupure propre)
+ * arc-launchpad.ts, V2 (coupure propre)
  *
  * Architecture :
  *   • Pré-graduation  : BondingCurveArcV2 standalone (native ETH = USDC Arc, 18 dec)
@@ -17,7 +17,7 @@ export const ARC_USDC_DECIMALS     = 18;
 export const ARC_POOL_MANAGER_ADDRESS    = "0x8366a39CC670B4001A1121B8F6A443A643e40951" as const;
 export const ARC_POSITION_MANAGER_ADDRESS = "0x6049c9a0e26405C0985f9E3685C87d0aE917f82B" as const;
 
-// ─── Adresses V2 (Arc mainnet — déployé le 2026-09-21, V1 fees + création gratuite + postGrad 0.10-0.15% + fix first buy) ──
+// ─── Adresses V2 (Arc mainnet, déployé le 2026-09-21, V1 fees + création gratuite + postGrad 0.10-0.15% + fix first buy) ──
 export const ARC_FACTORY_V2_ADDRESS  = "0x2f71D5064e604A8579b4055d2f3FBA213873D3bF" as `0x${string}`;
 export const ARC_CURVE_V2_IMPL       = "0x269C958be7DC92BAaDa2705aE40BccAE70D779Ee" as `0x${string}`;
 export const ARC_VAULT_V4_IMPL       = "0x57dC80fbd32161b05Ee5C08B145AFaA90E786D6B" as `0x${string}`;
@@ -45,7 +45,7 @@ export function arcTierFeeBps(tier: ArcFeeTierIndex): bigint {
   return BigInt(ARC_FEE_TIERS[tier].totalBps);
 }
 
-// Rétro-compatibilité — fee par défaut = plan 0 (1,5 %)
+// Rétro-compatibilité, fee par défaut = plan 0 (1,5 %)
 export const BC_FEE_BPS = BigInt(ARC_FEE_TIERS[0].totalBps);
 
 export const ARC_DEFAULT_SUPPLY = BigInt("1000000000000000000000000000"); // 1e27

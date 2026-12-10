@@ -66,7 +66,7 @@ function fmtSupply(n: number): string {
 }
 
 function fmtUsd(n: number | null): string {
-  if (n === null || n === 0) return "—";
+  if (n === null || n === 0) return "-";
   if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(1)}B`;
   if (n >= 1_000_000)     return `$${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000)         return `$${(n / 1_000).toFixed(1)}k`;
@@ -74,7 +74,7 @@ function fmtUsd(n: number | null): string {
 }
 
 function fmtPrice(n: number | null): string {
-  if (n === null || n === 0) return "—";
+  if (n === null || n === 0) return "-";
   if (n < 0.0001) return `$${n.toExponential(2)}`;
   if (n < 1)      return `$${n.toFixed(6)}`;
   return `$${n.toFixed(4)}`;
@@ -311,7 +311,7 @@ export function AdminLaunchpadClient({ tokens }: { tokens: TokenRow[] }) {
       toast.success(action === "cancel" ? "Token cancelled" : "Vanity generation restarted");
       router.refresh();
     } catch {
-      toast.error("Network error — please retry");
+      toast.error("Network error, please retry");
     } finally {
       setLoading(null);
     }
@@ -330,7 +330,7 @@ export function AdminLaunchpadClient({ tokens }: { tokens: TokenRow[] }) {
       toast.success("Token deleted");
       router.refresh();
     } catch {
-      toast.error("Network error — please retry");
+      toast.error("Network error, please retry");
     } finally {
       setLoading(null);
     }
@@ -518,7 +518,7 @@ export function AdminLaunchpadClient({ tokens }: { tokens: TokenRow[] }) {
                         <BuybackButton tokenId={token.id} ticker={token.ticker} />
                       )}
 
-                      {/* Delete — for cancelled and pending tokens */}
+                      {/* Delete, for cancelled and pending tokens */}
                       {(token.status === "cancelled" || token.status === "pending") && (
                         confirmDelete === token.id ? (
                           <div className="flex items-center gap-1">
@@ -560,7 +560,7 @@ export function AdminLaunchpadClient({ tokens }: { tokens: TokenRow[] }) {
                         )
                       )}
 
-                      {/* Cancel — not for already cancelled or graduated */}
+                      {/* Cancel, not for already cancelled or graduated */}
                       {token.status !== "cancelled" && token.status !== "graduated" && (
                         confirm === token.id ? (
                           <div className="flex items-center gap-1">

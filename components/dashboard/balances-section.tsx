@@ -10,7 +10,7 @@ export function BalancesSection(props: Props) {
   const pathname = usePathname();
   const { tr } = useT();
 
-  // Launchpad dashboard is a separate universe — hide prediction market balances
+  // Launchpad dashboard is a separate universe, hide prediction market balances
   if (pathname === "/dashboard/launchpad" || pathname.startsWith("/dashboard/launchpad/")) {
     return null;
   }

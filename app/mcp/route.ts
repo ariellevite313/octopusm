@@ -1,5 +1,5 @@
 /**
- * /mcp — serveur MCP d'OMdotfun (Streamable HTTP, sans état).
+ * /mcp, serveur MCP d'OMdotfun (Streamable HTTP, sans état).
  *
  *   POST  → messages JSON-RPC (initialize, tools/list, tools/call…)
  *   GET   → carte d'identité lisible (outils, endpoint) pour les humains et les annuaires

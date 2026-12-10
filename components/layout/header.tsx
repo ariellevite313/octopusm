@@ -188,7 +188,7 @@ export function Header() {
                 </Link>
               )}
             </div>
-            {/* Wallet — only reachable from this menu on mobile */}
+            {/* Wallet, only reachable from this menu on mobile */}
             <div className="px-3 pt-3">
               {isAuthenticated && walletAddress ? (
                 // « Mon wallet » seul : la photo, le nom et l'adresse sont déjà ailleurs

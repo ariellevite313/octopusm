@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * TokenMarketStats — live market data from GeckoTerminal + Birdeye
+ * TokenMarketStats, live market data from GeckoTerminal + Birdeye
  *
- * variant="bar"  → horizontal strip (full-width, borderless) — used on the detail page
+ * variant="bar"  → horizontal strip (full-width, borderless), used on the detail page
  * variant="card" → vertical card with rows (legacy, kept for backward compat)
  */
 
@@ -21,7 +21,7 @@ type Stats = {
 };
 
 function fmt(n: number | null, opts?: { prefix?: string; decimals?: number }): string {
-  if (n === null || isNaN(n)) return "—";
+  if (n === null || isNaN(n)) return "-";
   const { prefix = "", decimals } = opts ?? {};
   let s: string;
   if (decimals !== undefined) {
@@ -39,7 +39,7 @@ function fmt(n: number | null, opts?: { prefix?: string; decimals?: number }): s
 }
 
 function fmtPrice(n: number | null): string {
-  if (n === null) return "—";
+  if (n === null) return "-";
   if (n < 0.000001) return `$${n.toFixed(10)}`;
   if (n < 0.001)    return `$${n.toFixed(8)}`;
   if (n < 1)        return `$${n.toFixed(6)}`;
@@ -47,7 +47,7 @@ function fmtPrice(n: number | null): string {
 }
 
 function fmtHolders(n: number | null): string {
-  if (n === null || isNaN(n)) return "—";
+  if (n === null || isNaN(n)) return "-";
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000)     return `${(n / 1_000).toFixed(1)}K`;
   return n.toLocaleString();

@@ -1,5 +1,5 @@
 /**
- * lib/v1/launch.ts — helpers for the agent launch API (/api/v1/launch).
+ * lib/v1/launch.ts, helpers for the agent launch API (/api/v1/launch).
  * Thin wrappers over the existing /api/launchpad handlers (same on-chain flow, same checks).
  */
 import { NextResponse } from "next/server";

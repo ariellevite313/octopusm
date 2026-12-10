@@ -1,4 +1,4 @@
-/** POST /api/oauth/token — échange du code (PKCE) ou rafraîchissement. Corps form-urlencoded ou JSON. */
+/** POST /api/oauth/token, échange du code (PKCE) ou rafraîchissement. Corps form-urlencoded ou JSON. */
 import { createAdminClient } from "@/lib/supabase/server";
 import { ACCESS_TTL_S, REFRESH_TTL_S, newToken, pkceOk, sha256 } from "@/lib/oauth/core";
 
