@@ -233,7 +233,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
       <div className="-mx-4 overflow-hidden border-b border-border bg-card sm:mx-0 sm:rounded-[24px] sm:border">
         {/* Banner */}
         <div
-          className="profile-banner relative h-60 bg-cover bg-center sm:h-72"
+          className="profile-banner relative h-44 bg-cover bg-center sm:h-56"
           style={bannerSrc ? { backgroundImage: `url(${bannerSrc})` } : undefined}
         >
           <ProfileMenu wallet={wallet} hasFeatured={!!featured} name={displayName} />
@@ -241,9 +241,9 @@ async function ProfileContent({ wallet }: { wallet: string }) {
         </div>
 
         {/* Le contenu remonte sur la bannière en courbe */}
-        <div className="relative -mt-7 rounded-t-[28px] bg-card px-5 pb-5">
+        <div className="relative -mt-7 flow-root rounded-t-[28px] bg-card px-5 pb-5">
           {/* Avatar — large, overlapping the banner */}
-          <div className="relative z-10 -mt-[84px] mb-3 flex items-end justify-between">
+          <div className="relative z-10 -mt-[48px] mb-3 flex items-end justify-between">
             <AvatarDeco anim={anim} royal={royal} frame={frame} crown={crown} border={border}>
             {avatarSrc ? (
               <AvatarZoom src={avatarSrc} alt={displayName}>

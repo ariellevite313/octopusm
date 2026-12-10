@@ -90,13 +90,18 @@ export function FollowCounts({ wallet }: { wallet: string }) {
   );
 }
 
-/** Petit bouton icône (sans texte) pour changer la bannière, visible sur son propre profil. */
+/** Changement de bannière : choisi depuis le menu « … » de la bannière ; seul un petit indicateur s'affiche pendant l'envoi. */
 export function BannerCamera({ wallet }: { wallet: string }) {
   const { tr } = useT();
   const router = useRouter();
   const mine = useIsMine(wallet);
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const pick = () => ref.current?.click();
+    window.addEventListener("open-banner-picker", pick);
+    return () => window.removeEventListener("open-banner-picker", pick);
+  }, []);
   if (!mine) return null;
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -116,13 +121,7 @@ export function BannerCamera({ wallet }: { wallet: string }) {
   return (
     <>
       <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={onFile} />
-      <button
-        onClick={() => ref.current?.click()}
-        aria-label={tr("Change banner")}
-        className="absolute bottom-3 right-3 z-20 flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
-      >
-        {busy ? <Mirage className="size-4" /> : <Camera className="size-4" />}
-      </button>
+      {busy && <span className="absolute bottom-3 right-3 z-20 flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md"><Mirage className="size-4" /></span>}
     </>
   );
 }
@@ -162,6 +161,11 @@ export function ProfileMenu({ wallet, hasFeatured = false, name }: { wallet: str
             <button onClick={() => { setOpen(false); setShare(true); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-muted">
               <Share2 className="size-4 text-muted-foreground" />{tr("Share profile")}
             </button>
+            {mine && (
+              <button onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent("open-banner-picker")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-muted">
+                <Camera className="size-4 text-muted-foreground" />{tr("Change banner")}
+              </button>
+            )}
             {mine && (
               <button onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent("open-featured-token-picker")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-muted">
                 <Coins className="size-4 text-muted-foreground" />{tr(hasFeatured ? "Change featured token" : "Add a featured token")}
