@@ -7,7 +7,8 @@ import { awardOcto, octoForBet } from "@/lib/octo";
 
 
 async function handleManual(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
   body: Record<string, unknown>
 ) {
   const { userWallet, title, amount, token, txSignature, flow } = body;
@@ -49,7 +50,8 @@ export async function POST(req: Request) {
 
 
   const supabase = await createClient();
-  if (body.action === "manual") return handleManual(supabase, body);
+  // Écriture avec la clé serveur : les visiteurs n'ont plus de droit d'écriture sur les tables (migration 20270117)
+  if (body.action === "manual") return handleManual(createAdminClient(), body);
 
   // approve / reject
   const { paymentId, status } = body;

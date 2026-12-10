@@ -3349,5 +3349,7 @@ const p: Record<string, string> = {
   "Predictions, trading, launches": "预测、交易、发行",
   "Arc markets with your Phantom EVM address": "用你的 Phantom EVM 地址参与 Arc 市场",
   "$WARREN received": "收到的 $WARREN",
+  "Security alert: {w} just became admin. If it is not you, remove it now.": "安全警报：{w} 刚刚成为管理员。如果不是你，请立即移除。",
+  "Security alert: {w} tried an admin action ({path}).": "安全警报：{w} 试图执行管理员操作（{path}）。",
 };
 export default p;

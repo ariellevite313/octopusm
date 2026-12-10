@@ -22,6 +22,7 @@ export async function requireAdminApi(): Promise<NextResponse | null> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: isAdmin } = await (supabase as any).rpc("is_admin");
   if (!isAdmin) {
+    await alertDenied(user.app_metadata?.wallet_address ?? user.id).catch(() => {});
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -41,4 +42,21 @@ export async function requireAdminApi(): Promise<NextResponse | null> {
   } catch { /* le journal ne bloque jamais l'action */ }
 
   return null;
+}
+
+/** Quelqu'un de connecté tente une action d'admin : événement enregistré, alerte aux admins (une par compte et par heure). */
+async function alertDenied(wallet: string) {
+  const h = await headers();
+  const path = (h.get("x-om-path") ?? "").slice(0, 200);
+  const ip = (h.get("x-forwarded-for") ?? h.get("x-real-ip") ?? "").split(",")[0].trim().slice(0, 64) || null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = createAdminClient() as any;
+  await db.from("security_events").insert({ kind: "admin_denied", wallet, detail: path, ip });
+  const { data: admins } = await db.from("wallets").select("address").eq("role", "admin");
+  const hour = new Date().toISOString().slice(0, 13);
+  const rows = ((admins ?? []) as { address: string }[]).map((a) => ({
+    wallet: a.address, kind: "security", actor: wallet, ref: `admin_denied:${wallet}:${hour}`,
+    data: { event: "admin_denied", label: path || "/api/admin" },
+  }));
+  if (rows.length) await db.from("notifications").insert(rows).then(() => {}, () => {});
 }

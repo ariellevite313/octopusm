@@ -3347,5 +3347,7 @@ const p: Record<string, string> = {
   "Predictions, trading, launches": "Previsões, trading, lançamentos",
   "Arc markets with your Phantom EVM address": "Mercados Arc com o seu endereço EVM do Phantom",
   "$WARREN received": "$WARREN recebidos",
+  "Security alert: {w} just became admin. If it is not you, remove it now.": "Alerta de segurança: {w} acabou de virar admin. Se não foi você, remova agora.",
+  "Security alert: {w} tried an admin action ({path}).": "Alerta de segurança: {w} tentou uma ação de admin ({path}).",
 };
 export default p;
