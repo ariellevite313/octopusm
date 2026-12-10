@@ -167,7 +167,7 @@ export function FeedClient() {
     <div className="mx-auto max-w-xl overflow-x-clip pb-40">
       {/* Onglets façon Threads : deux moitiés, le trait sous l'onglet actif sur toute sa moitié */}
       <div className="sticky top-16 z-10 border-b border-border bg-background/95 backdrop-blur lg:top-0">
-        <div ref={tabBar} className="flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div ref={tabBar} className="flex touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {[["foryou", tr("For you"), null] as const, ["following", tr("Following"), null] as const, ...squads.map((q) => [`${q.kind === "token" ? "tsquad" : "squad"}:${q.id}`, q.name, q] as const)].map(([k, label, q]) => (
           <button
             key={k}
@@ -180,7 +180,7 @@ export function FeedClient() {
               ? <img src={q.logo} alt="" className="size-5 rounded-[6px] object-cover" />
               : null)}
             <span className={q ? "font-squad text-[14px] uppercase tracking-normal" : ""}>{label}</span>
-            {tab === k && <span aria-hidden className="absolute inset-x-0 -bottom-px h-[1.5px] bg-foreground" />}
+            {tab === k && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[1.5px] bg-foreground" />}
           </button>
         ))}
         {/* « + » au bout des onglets, comme les communautés sur X : voir et rejoindre des squads */}
