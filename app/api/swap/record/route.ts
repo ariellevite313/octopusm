@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
-import { SOL_MINT, SWAP_FEE_WALLET, USDC_MINT, feeMintFor, isMint, tradedMint } from "@/lib/swap/core";
+import { SOL_MINT, SWAP_FEE_WALLET, USDC_MINT, USDT_MINT, feeMintFor, isMint, tradedMint } from "@/lib/swap/core";
 import { holderReceived, swapAmounts } from "@/lib/swap/record";
 import { CHILL_SHARE_BPS } from "@/lib/swap/chill";
 import { notify } from "@/lib/social/notify";
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
   const baseRaw = traded === outputMint ? a.inAmount : a.outAmount;
   const sol = await solPriceUsd();
   const toUsd = (mint: string, raw: bigint): number | null =>
-    mint === USDC_MINT ? Number(raw) / 1e6 : mint === SOL_MINT && sol > 0 ? (Number(raw) / 1e9) * sol : null;
+    mint === USDC_MINT || mint === USDT_MINT ? Number(raw) / 1e6 : mint === SOL_MINT && sol > 0 ? (Number(raw) / 1e9) * sol : null;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;

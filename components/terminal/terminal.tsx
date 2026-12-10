@@ -282,7 +282,7 @@ function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }
             <button onClick={() => setSearching(true)} aria-label={tr("Search")} className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground hover:text-foreground"><Search className="size-[18px]" /></button>
             {/* Tokens lancés sur OM : l'ancien launchpad, rangé dans le Terminal */}
             <button onClick={() => setFilter("om")} className={`flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[15px] font-semibold ${filter === "om" ? "bg-muted text-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>
-              <Rocket className="size-4" />OM Launches
+              OM Launches
             </button>
             {([["trending", tr("Trending")], ["pulse", "Pulse"], ["crypto", tr("Crypto")], ["stocks", tr("Stocks")], ["new", tr("New")], ["volume", tr("Top volume")]] as const).map(([k, label]) => (
               <button key={k} onClick={() => setFilter(k)} className={`h-10 shrink-0 rounded-xl px-4 text-[15px] font-semibold ${filter === k ? "bg-muted text-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>{label}</button>

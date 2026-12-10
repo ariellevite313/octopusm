@@ -8,7 +8,7 @@ import { solanaConnection } from "@/lib/solana/rpc";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { createAdminClient } from "@/lib/supabase/server";
 import { jupTokens } from "@/lib/bags";
-import { SOL_MINT, SWAP_FEE_BPS, USDC_MINT, isMint } from "@/lib/swap/core";
+import { SOL_MINT, SWAP_FEE_BPS, USDC_MINT, USDT_MINT, isMint } from "@/lib/swap/core";
 import { MAJOR_FEE_BPS, isMajorSolana } from "@/lib/swap/majors";
 
 export const dynamic = "force-dynamic";
@@ -21,18 +21,18 @@ async function tokenBalance(owner: PublicKey, mint: PublicKey): Promise<string> 
   return raw.toString();
 }
 
-/** Soldes token, SOL et USDC du wallet. Un essai raté est relancé une fois ; null si le RPC ne répond toujours pas. */
-async function walletBalances(mintPk: PublicKey): Promise<{ token: string; sol: string; usdc: string } | null | undefined> {
+/** Soldes token, SOL, USDC et USDT du wallet. Un essai raté est relancé une fois ; null si le RPC ne répond toujours pas. */
+async function walletBalances(mintPk: PublicKey): Promise<{ token: string; sol: string; usdc: string; usdt: string } | null | undefined> {
   const w = await getWalletAddress();
   if (!w || w.startsWith("0x") || mintPk.toBase58() === SOL_MINT) return undefined; // pas de wallet Solana : rien à lire
   const owner = new PublicKey(w);
   const conn = solanaConnection();
   for (let i = 0; i < 2; i++) {
     try {
-      const [tok, lamports, usdc] = await Promise.all([
-        tokenBalance(owner, mintPk), conn.getBalance(owner), tokenBalance(owner, new PublicKey(USDC_MINT)),
+      const [tok, lamports, usdc, usdt] = await Promise.all([
+        tokenBalance(owner, mintPk), conn.getBalance(owner), tokenBalance(owner, new PublicKey(USDC_MINT)), tokenBalance(owner, new PublicKey(USDT_MINT)),
       ]);
-      return { token: tok, sol: String(lamports), usdc };
+      return { token: tok, sol: String(lamports), usdc, usdt };
     } catch { /* RPC saturé : un second essai, puis null (le navigateur réessaie) */ }
   }
   return null;

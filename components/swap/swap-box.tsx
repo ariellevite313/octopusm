@@ -9,16 +9,16 @@ import { ExternalLink, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
-import { SOL_MINT, USDC_MINT } from "@/lib/swap/core";
+import { SOL_MINT, USDC_MINT, USDT_MINT } from "@/lib/swap/core";
 import { executeSwap, fromRaw, toRaw } from "@/lib/swap/client";
 import { SlideToBuy } from "@/components/nft/nft-ui";
 import { Mirage } from "@/components/shared/mirage";
 
 type Token = { mint: string; decimals: number; symbol: string; name: string; logo: string | null; price: number | null; om_id: string | null; fee_bps: number };
-type Balances = { token: string; sol: string; usdc: string } | null;
+type Balances = { token: string; sol: string; usdc: string; usdt?: string } | null;
 type Quote = { inAmount: string; outAmount: string; minOut: string; feeBps: number; feeMint: string | null; priceImpactPct: number | null; route: string[]; refBps?: number; ref?: string | null };
 
-const BASES = { SOL: { mint: SOL_MINT, decimals: 9, logo: "/solana.png" }, USDC: { mint: USDC_MINT, decimals: 6, logo: "/usdc-coin.png" } } as const;
+const BASES = { SOL: { mint: SOL_MINT, decimals: 9, logo: "/solana.png" }, USDC: { mint: USDC_MINT, decimals: 6, logo: "/usdc-coin.png" }, USDT: { mint: USDT_MINT, decimals: 6, logo: "/usdt-coin.png" } } as const;
 type Base = keyof typeof BASES;
 const SLIPS = [50, 100, 300];
 const SOL_RESERVE = 10_000_000n; // 0,01 SOL gardé pour les frais réseau
@@ -103,7 +103,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
   const inDec = side === "buy" ? b.decimals : token?.decimals ?? 6;
   const outDec = side === "buy" ? token?.decimals ?? 6 : b.decimals;
   const raw = token ? toRaw(amount, inDec) : null;
-  const inBal: bigint | null = side === "buy" && base === "SOL" && solRaw != null ? solRaw : !bal ? null : side === "sell" ? BigInt(bal.token) : base === "SOL" ? BigInt(bal.sol) : BigInt(bal.usdc);
+  const inBal: bigint | null = side === "buy" && base === "SOL" && solRaw != null ? solRaw : !bal ? null : side === "sell" ? BigInt(bal.token) : base === "SOL" ? BigInt(bal.sol) : base === "USDT" ? BigInt(bal.usdt ?? "0") : BigInt(bal.usdc);
   const spendable = inBal == null ? null : side === "buy" && base === "SOL" ? (inBal > SOL_RESERVE ? inBal - SOL_RESERVE : 0n) : inBal;
   const tooMuch = raw != null && spendable != null && BigInt(raw) > spendable;
 
@@ -159,7 +159,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
   const outUi = quote ? fromRaw(quote.outAmount, outDec) : 0;
   const minUi = quote ? fromRaw(quote.minOut, outDec) : 0;
   const feeUi = quote && quote.feeBps > 0 ? fromRaw(quote.feeMint === inMint ? quote.inAmount : quote.outAmount, quote.feeMint === inMint ? inDec : outDec) * (quote.feeBps / 10_000) : 0;
-  const feeSym = quote?.feeMint === SOL_MINT ? "SOL" : quote?.feeMint === USDC_MINT ? "USDC" : "";
+  const feeSym = quote?.feeMint === SOL_MINT ? "SOL" : quote?.feeMint === USDC_MINT ? "USDC" : quote?.feeMint === USDT_MINT ? "USDT" : "";
   const inSym = side === "buy" ? base : token.symbol;
   const outSym = side === "buy" ? token.symbol : base;
   const impactHigh = (quote?.priceImpactPct ?? 0) > 5;

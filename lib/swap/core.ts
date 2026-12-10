@@ -11,6 +11,7 @@ import { PublicKey, SystemProgram, TransactionInstruction } from "@solana/web3.j
 export const SWAP_FEE_BPS = 30;
 export const SOL_MINT = "So11111111111111111111111111111111111111112";
 export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+export const USDT_MINT = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";
 export const SLIPPAGE_MIN_BPS = 10;
 export const SLIPPAGE_MAX_BPS = 2000; // 20 %
 export const SWAP_FEE_WALLET = process.env.NEXT_PUBLIC_TREASURY_ADDRESS ?? "EsR6usyjCzhgL6dZFqHRsw6pDh7CgvfHtkQzCybJMuCZ";
@@ -23,16 +24,17 @@ export const isMint = (s: unknown): s is string => {
   try { new PublicKey(s); return true; } catch { return false; }
 };
 
-/** Mint dans lequel on prend les frais : SOL en priorité, sinon USDC ; null si la paire n'a ni l'un ni l'autre. */
+/** Mint dans lequel on prend les frais : SOL en priorité, sinon USDC, sinon USDT ; null si la paire n'a ni l'un ni l'autre. */
 export function feeMintFor(inputMint: string, outputMint: string): string | null {
   if (inputMint === SOL_MINT || outputMint === SOL_MINT) return SOL_MINT;
   if (inputMint === USDC_MINT || outputMint === USDC_MINT) return USDC_MINT;
+  if (inputMint === USDT_MINT || outputMint === USDT_MINT) return USDT_MINT;
   return null;
 }
 
-/** Le token échangé (le côté qui n'est ni SOL ni USDC). */
+/** Le token échangé (le côté qui n'est ni SOL, ni USDC, ni USDT). */
 export function tradedMint(inputMint: string, outputMint: string): string {
-  const base = new Set([SOL_MINT, USDC_MINT]);
+  const base = new Set([SOL_MINT, USDC_MINT, USDT_MINT]);
   return base.has(inputMint) && !base.has(outputMint) ? outputMint : inputMint;
 }
 
