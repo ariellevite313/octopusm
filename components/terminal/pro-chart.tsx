@@ -7,6 +7,7 @@
  * Données GeckoTerminal (OHLCV), même source que le graphique mobile.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CandlePulse, useCandlePulse } from "./chart-shake";
 import { ArrowUpRight, Brush, Eye, EyeOff, Highlighter, Maximize2, Minimize2, MousePointer2, Minus, Pencil, Square, TrendingUp, Trash2, Undo2, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
@@ -29,6 +30,8 @@ type Overlay = "MA" | "EMA" | "BOLL" | "SAR";
 type Sub = "VOL" | "MACD" | "KDJ" | "RSI" | "StochRSI" | "BIAS";
 const OVERLAYS: Overlay[] = ["MA", "EMA", "BOLL", "SAR"];
 const SUBS: Sub[] = ["VOL", "MACD", "KDJ", "RSI", "StochRSI", "BIAS"];
+/** Rôle de chaque indicateur (appui long sur son bouton) */
+const IND_HELP: Record<Overlay | Sub, [string, string]> = {"MA": ["Moving average", "Average closing price over the last candles. Shows the trend: price above the line is strength, below is weakness."], "EMA": ["Exponential moving average", "Like MA but gives more weight to recent candles, so it reacts faster. When a short EMA crosses above a long one, the trend often turns up."], "BOLL": ["Bollinger Bands", "A middle average with an upper and lower band. Price near the upper band is stretched high, near the lower band stretched low. Narrow bands often come before a big move."], "SAR": ["Parabolic SAR", "Dots below the candles mean an uptrend, above mean a downtrend. When the dots flip side, the trend may be changing. Often used to place a stop."], "VOL": ["Volume", "Amount traded on each candle. A move with high volume is more reliable than one with low volume."], "MACD": ["MACD", "Gap between a fast and a slow EMA. The MACD line crossing above its signal line is a buy signal, crossing below a sell signal. Bars show the strength."], "KDJ": ["KDJ", "Compares the close with the recent high and low. Above 80 the token is overbought, below 20 oversold. K crossing D gives the signal."], "RSI": ["RSI", "Speed of price moves, from 0 to 100. Above 70 overbought (it may drop), below 30 oversold (it may bounce)."], "StochRSI": ["Stochastic RSI", "RSI of the RSI: more sensitive, so it gives earlier but more frequent signals. Above 80 overbought, below 20 oversold."], "BIAS": ["BIAS", "How far the price is from its moving average, in percent. A large gap tends to close: price often comes back toward the average."]};
 const C1 = "#f2a93b", C2 = "#e879f9", C3 = "#8b5cf6";
 
 export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1] as const;
@@ -468,6 +471,24 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
     return null;
   }
 
+  // Appui long sur un indicateur : petite fenêtre qui explique son rôle
+  const [help, setHelp] = useState<{ k: Overlay | Sub; x: number; y: number } | null>(null);
+  const held = useRef(false);
+  const closeHelp = useCallback(() => setHelp(null), []);
+  const holdT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hold = (k: Overlay | Sub) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      held.current = false;
+      const r = e.currentTarget.getBoundingClientRect();
+      if (holdT.current) clearTimeout(holdT.current);
+      holdT.current = setTimeout(() => { held.current = true; setHelp({ k, x: r.left + r.width / 2, y: r.top }); try { navigator.vibrate?.(15); } catch { /* non pris en charge */ } }, 450);
+    },
+    onPointerUp: () => { if (holdT.current) clearTimeout(holdT.current); },
+    onPointerLeave: () => { if (holdT.current) clearTimeout(holdT.current); },
+    onPointerCancel: () => { if (holdT.current) clearTimeout(holdT.current); },
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+  });
+
   return (
     <div ref={root} className={`flex h-full flex-col bg-background ${full ? "fixed inset-0 z-[120]" : ""}`}>
       <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
@@ -580,13 +601,14 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
       {/* Indicateurs : un sur le prix, un dans le panneau du bas (un 2e appui les retire) */}
       <div className="scrollbar-none flex items-center gap-0.5 overflow-x-auto border-t border-border px-1.5 py-1">
         {OVERLAYS.map((o) => (
-          <button key={o} onClick={() => setOverlay(o)} className={`shrink-0 rounded-md px-2.5 py-1 text-[12px] font-semibold ${overlay === o ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{o}</button>
+          <button key={o} {...hold(o)} onClick={() => { if (held.current) { held.current = false; return; } setOverlay(o); }} className={`shrink-0 select-none [-webkit-touch-callout:none] rounded-md px-2.5 py-1 text-[12px] font-semibold ${overlay === o ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{o}</button>
         ))}
         <span className="mx-1 h-4 w-px shrink-0 bg-border" />
         {SUBS.map((o) => (
-          <button key={o} onClick={() => setSub(o)} className={`shrink-0 rounded-md px-2.5 py-1 text-[12px] font-semibold ${sub === o ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{o}</button>
+          <button key={o} {...hold(o)} onClick={() => { if (held.current) { held.current = false; return; } setSub(o); }} className={`shrink-0 select-none [-webkit-touch-callout:none] rounded-md px-2.5 py-1 text-[12px] font-semibold ${sub === o ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{o}</button>
         ))}
       </div>
+      {help && createPortal(<IndHelp k={help.k} x={help.x} y={help.y} onClose={closeHelp} />, document.body)}
       {panel && (
         <DrawPanel tool={tool} color={color} show={showDraw} canUndo={drawings.length > 0 || !!pending}
           onTool={choose} onColor={pickColor} onShow={toggleShow} onUndo={undo} onClear={() => { save([]); setPending(null); setPending2(null); }} onClose={() => setPanel(false)} />
@@ -763,6 +785,32 @@ function OmBubbles({ trades, api, xOf, yOf, onPick }: { onPick: (wallet: string)
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function IndHelp({ k, x, y, onClose }: { k: Overlay | Sub; x: number; y: number; onClose: () => void }) {
+  const { tr } = useT();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const off = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) onClose(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const t = setTimeout(() => document.addEventListener("pointerdown", off), 0);
+    document.addEventListener("keydown", esc);
+    window.addEventListener("scroll", onClose, { passive: true });
+    return () => { clearTimeout(t); document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", esc); window.removeEventListener("scroll", onClose); };
+  }, [onClose]);
+  const [name, text] = IND_HELP[k];
+  const w = Math.min(290, window.innerWidth - 24);
+  const left = Math.max(12, Math.min(window.innerWidth - w - 12, x - w / 2));
+  return (
+    <div ref={ref} role="dialog" aria-label={tr(name)} style={{ left, bottom: window.innerHeight - y + 8, width: w }}
+      className="fixed z-[130] rounded-2xl border border-border bg-background p-3.5 shadow-xl">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[13px] font-bold text-foreground"><span className="mr-1.5 rounded-md bg-muted px-1.5 py-0.5 text-[11px]">{k}</span>{tr(name)}</p>
+        <button type="button" onClick={onClose} aria-label={tr("Close")} className="-mr-1 -mt-1 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><X className="size-4" /></button>
+      </div>
+      <p className="mt-1.5 text-[12.5px] leading-snug text-muted-foreground">{tr(text)}</p>
     </div>
   );
 }
