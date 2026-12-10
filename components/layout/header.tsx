@@ -22,11 +22,10 @@ const NAV_LINKS = [
   { href: "/discover",                label: T("Store"),    badge: undefined, disabled: false },
   { href: "/communities",             label: T("Communities"), badge: undefined, disabled: false },
   { href: "/prediction",              label: T("Markets"),     badge: undefined, disabled: false },
-  { href: "/leaderboard/predictions", label: T("Leaderboard"), badge: undefined, disabled: false },
+  { href: "/leaderboard", label: T("Leaderboard"), badge: undefined, disabled: false },
   { href: "/launchpad",               label: T("Launchpad"),   badge: undefined, disabled: false },
   { href: "/terminal",                label: T("Terminal"),    badge: undefined, disabled: false },
   { href: "/janus",                   label: T("Janus"),       badge: undefined, disabled: false },
-  { href: "/squads",                  label: T("Squads"),      badge: undefined, disabled: false },
   { href: "/packs",                   label: T("Packs"),       badge: undefined, disabled: false },
   { href: "/support",                 label: T("Support OM"),  badge: undefined, disabled: false },
   { href: "/nft",                     label: T("NFT"),         badge: undefined, disabled: true },
@@ -66,9 +65,8 @@ export function Header() {
     enabled: !!walletAddress && open,
   });
   const { data: me } = useQuery({ queryKey: ["wallet-profile", walletAddress], queryFn: () => getWalletProfile(walletAddress ?? ""), staleTime: 60_000, enabled: !!walletAddress });
-  const inLaunchpad = pathname.startsWith("/launchpad") || pathname.startsWith("/dashboard") || pathname.startsWith("/leaderboard/launchpad");
   type NavLink = { href: string; label: string; badge?: string; disabled: boolean; external?: boolean };
-  const links: NavLink[] = (NAV_LINKS as NavLink[]).map((l) => (l.label === T("Leaderboard") && inLaunchpad ? { ...l, href: "/leaderboard/launchpad" } : l))
+  const links: NavLink[] = (NAV_LINKS as NavLink[])
     // Le lien Admin n'existe que pour l'admin connecté
     .concat(isAdmin ? [{ href: "/admin", label: T("Admin"), disabled: false }] : []);
 

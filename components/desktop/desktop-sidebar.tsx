@@ -34,16 +34,13 @@ function items(pathname: string) {
     { href: "/launchpad",              label: T("Tokens"),      icon: LayoutGrid, match: (p: string) => p === "/launchpad" || (p.startsWith("/launchpad/") && !p.startsWith("/launchpad/create")) },
     { href: "/terminal",               label: T("Terminal"),    icon: CandlestickChart, match: (p: string) => p.startsWith("/terminal") },
     { href: "/janus",                  label: T("Janus"),       icon: JanusIcon,  match: (p: string) => p.startsWith("/janus") },
-    { href: "/squads",                 label: T("Squads"),      icon: Flag,       match: (p: string) => p.startsWith("/squads") },
     { href: "/packs",                  label: T("Packs"),       icon: Package,    match: (p: string) => p.startsWith("/packs") },
     { href: "/support",                label: T("Support OM"),  icon: HeartHandshake, match: (p: string) => p.startsWith("/support") },
     { href: "/nft",                    label: T("NFT"),         icon: Gem,        match: (p: string) => p.startsWith("/nft"), disabled: true },
     { href: "/studio",                 label: T("Studio"),      icon: Palette,    match: (p: string) => p.startsWith("/studio") },
     { href: "/ambassadors",            label: T("Ambassadors"), icon: Megaphone,      match: (p: string) => p.startsWith("/ambassadors") },
-    // Le trophée ouvre le leaderboard de la section en cours (comme sur téléphone)
-    predict
-      ? { href: "/leaderboard/predictions", label: T("Prediction leaderboard"), icon: Trophy, match: (p: string) => p.startsWith("/leaderboard/predictions") }
-      : { href: "/leaderboard/launchpad",   label: T("Creator leaderboard"),    icon: Trophy, match: (p: string) => p.startsWith("/leaderboard/launchpad") || p === "/leaderboard" },
+    // Un seul Leaderboard : créateurs, prédictions et squads au choix en haut de la page
+    { href: "/leaderboard", label: T("Leaderboard"), icon: Trophy, match: (p: string) => p.startsWith("/leaderboard") || p.startsWith("/squads") },
     { href: "/prediction",             label: T("Predictions"), icon: BarChart2,  match: (p: string) => isPredictSection(p) && !p.startsWith("/leaderboard") },
     { href: "/live",                   label: T("Live scores"), icon: Radio,      match: (p: string) => p.startsWith("/live") },
     { href: "/dashboard/launchpad",    label: T("My tokens"),   icon: User,       match: (p: string) => p.startsWith("/dashboard"), auth: true },
