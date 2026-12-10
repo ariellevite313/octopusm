@@ -10,7 +10,7 @@ import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { requireWallet } from "@/lib/social/session";
 import { limited } from "@/lib/limit";
 import { UUID_RE } from "@/lib/social/posts";
-import { SQUAD_MIN_USD, heldUsd, loadTokenSquad, validName } from "@/lib/squads";
+import { SQUAD_MIN_USD, heldUsd, isOpenSquad, loadTokenSquad, validName } from "@/lib/squads";
 import { sniffImage } from "@/lib/moderation";
 import { isAdminCaller } from "@/lib/auth/is-admin";
 
@@ -42,9 +42,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!sq || sq.hidden) return NextResponse.json({ error: "Squad not found" }, { status: 404 });
 
   if (action === "join") {
-    const usd = await heldUsd(s.wallet, sq.mint);
+    const open = await isOpenSquad(db, id);
+    const usd = (await heldUsd(s.wallet, sq.mint)) ?? (open ? 0 : null);
     if (usd == null) return NextResponse.json({ error: "Network busy, retrying" }, { status: 503 });
-    if (usd < SQUAD_MIN_USD) return NextResponse.json({ error: "Hold at least $1 of the token to join", needToken: true }, { status: 403 });
+    if (!open && usd < SQUAD_MIN_USD) return NextResponse.json({ error: "Hold at least $1 of the token to join", needToken: true }, { status: 403 });
     const { error } = await db.from("squad_members").upsert({ squad_id: id, wallet: s.wallet, held_usd: usd, checked_at: new Date().toISOString() }, { onConflict: "squad_id,wallet" });
     if (error) return NextResponse.json({ error: "Could not update right now" }, { status: 500 });
     return NextResponse.json({ ok: true });

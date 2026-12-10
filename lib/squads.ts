@@ -19,6 +19,12 @@ export const SQUAD_MIN_USD = 1;
 export const SQUAD_CREATE_MIN_USD = 10;
 const RECHECK_MS = 30 * 60_000;
 
+/** Squad ouverte à tous (colonne open_join, migration 20270122) : on rejoint sans détenir le token et on n'est jamais retiré. */
+export async function isOpenSquad(db: Db, id: string): Promise<boolean> {
+  const { data, error } = await db.from("squads").select("open_join").eq("id", id).maybeSingle();
+  return !error && !!data?.open_join;
+}
+
 export type TokenSquad = {
   id: string; name: string; description: string; mint: string; symbol: string | null; logo: string | null; creator: string | null; official: boolean; created_at: string;
   members: number; valueUsd: number; banner?: string | null;
@@ -48,6 +54,7 @@ export const heldUsd = async (wallet: string, mint: string, price?: number | nul
  * si c'est le créateur (squad non officielle), le contrôle passe au plus gros détenteur restant.
  */
 export async function recheckMembers(db: Db, squadId: string, mint: string, creator: string | null, official: boolean) {
+  if (await isOpenSquad(db, squadId)) return;
   const { data } = await db.from("squad_members").select("wallet, checked_at").eq("squad_id", squadId).lt("checked_at", new Date(Date.now() - RECHECK_MS).toISOString()).limit(40);
   const rows = ((data ?? []) as { wallet: string }[]).filter((r) => !(official && r.wallet === creator));
   if (!rows.length) return;
