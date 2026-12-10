@@ -3417,5 +3417,10 @@ const p: Record<string, string> = {
   "Total earned on the platform": "平台累计收益",
   "Show": "显示",
   "Views": "浏览量",
+  "Welcome to your inbox!": "欢迎来到你的收件箱！",
+  "Private conversations with the people you follow and who follow you back.": "与你关注且回关你的人私聊。",
+  "Search messages": "搜索消息",
+  "Message settings": "消息设置",
+  "No results": "没有结果",
 };
 export default p;

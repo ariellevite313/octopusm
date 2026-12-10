@@ -3415,5 +3415,10 @@ const p: Record<string, string> = {
   "Total earned on the platform": "Platformda kazanılan toplam",
   "Show": "Göster",
   "Views": "Görüntülenme",
+  "Welcome to your inbox!": "Gelen kutuna hoş geldin!",
+  "Private conversations with the people you follow and who follow you back.": "Takip ettiğin ve seni takip eden kişilerle özel konuşmalar.",
+  "Search messages": "Mesajlarda ara",
+  "Message settings": "Mesaj ayarları",
+  "No results": "Sonuç yok",
 };
 export default p;

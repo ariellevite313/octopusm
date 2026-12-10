@@ -3413,5 +3413,10 @@ const p: Record<string, string> = {
   "Total earned on the platform": "Total ganho na plataforma",
   "Show": "Mostrar",
   "Views": "Visualizações",
+  "Welcome to your inbox!": "Bem-vindo à sua caixa de entrada!",
+  "Private conversations with the people you follow and who follow you back.": "Conversas privadas com as pessoas que você segue e que te seguem.",
+  "Search messages": "Buscar mensagens",
+  "Message settings": "Configurações de mensagens",
+  "No results": "Nenhum resultado",
 };
 export default p;

@@ -3417,5 +3417,10 @@ const p: Record<string, string> = {
   "Total earned on the platform": "إجمالي الأرباح على المنصة",
   "Show": "عرض",
   "Views": "المشاهدات",
+  "Welcome to your inbox!": "مرحبًا بك في صندوق رسائلك!",
+  "Private conversations with the people you follow and who follow you back.": "محادثات خاصة مع الأشخاص الذين تتابعهم ويتابعونك.",
+  "Search messages": "ابحث في الرسائل",
+  "Message settings": "إعدادات الرسائل",
+  "No results": "لا توجد نتائج",
 };
 export default p;

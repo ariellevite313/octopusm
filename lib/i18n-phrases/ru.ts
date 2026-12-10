@@ -3415,5 +3415,10 @@ const p: Record<string, string> = {
   "Total earned on the platform": "Всего заработано на платформе",
   "Show": "Показать",
   "Views": "Просмотры",
+  "Welcome to your inbox!": "Добро пожаловать во входящие!",
+  "Private conversations with the people you follow and who follow you back.": "Личные переписки с людьми, на которых вы подписаны и которые подписаны на вас.",
+  "Search messages": "Поиск сообщений",
+  "Message settings": "Настройки сообщений",
+  "No results": "Ничего не найдено",
 };
 export default p;
