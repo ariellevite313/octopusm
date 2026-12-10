@@ -3522,5 +3522,7 @@ const p: Record<string, string> = {
   "Security alert: {w} just became admin. If it is not you, remove it now.": "Alerte sécurité : {w} vient de devenir admin. Si ce n'est pas toi, retire-le tout de suite.",
   "Security alert: {w} tried an admin action ({path}).": "Alerte sécurité : {w} a tenté une action d'admin ({path}).",
   "Choose your language": "Choisis ta langue",
+  "Chart settings": "Réglages du graphique",
+  "OM buys and sells": "Achats et ventes OM",
 };
 export default p;

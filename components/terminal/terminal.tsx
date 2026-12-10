@@ -8,7 +8,7 @@
 import { HoldersBubbles } from "@/components/launchpad/holders-bubbles";
 import { ARC_FEE_TIERS } from "@/lib/arc-launchpad";
 import { TokenHolders } from "@/components/launchpad/token-holders";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -766,24 +766,18 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
             </div>
           ) : mode === "candle" && t.pool ? (
             <div className="mt-3 h-[540px] overflow-hidden">
-              <ProChart compact showMc={showMc} mint={mint} chain={chain} pool={t.pool} title={`${t.symbol}`} network={GT_NET[chain] ?? chain} mcapPerPrice={t.mcap && t.price ? t.mcap / t.price : null} />
+              <ProChart compact extra={<ChartMenu mode={mode} onMode={(m) => m !== mode && toggleMode()} />} showMc={showMc} mint={mint} chain={chain} pool={t.pool} title={`${t.symbol}`} network={GT_NET[chain] ?? chain} mcapPerPrice={t.mcap && t.price ? t.mcap / t.price : null} />
             </div>
           ) : <div className="mt-4">{t.pool || t.price ? <TerminalLineChart mint={mint} chain={chain} pool={t.pool} range={range} mode={mode} marks={showTrades ? marks : null} onChange={onChart} onHover={onHover} network={GT_NET[chain] ?? chain} fallbackPrice={t.price} /> : <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">{tr("Chart unavailable")}</div>}</div>}
-          <div className={`items-center justify-center gap-1 px-4 py-2 ${desk && t.pool ? "hidden" : "flex"}`}>
+          <div className={`items-center justify-center gap-1 px-4 py-2 ${(desk && t.pool) || (mode === "candle" && t.pool) ? "hidden" : "flex"}`}>
             {!(mode === "candle" && t.pool) && T_RANGES.map((r) => (
               <button key={r} onClick={() => setRange(r)} className={`rounded-lg px-3 py-1.5 text-[13px] font-semibold ${range === r ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                 {r === "LIVE" ? <span className="flex items-center gap-1">LIVE<span className="size-1.5 rounded-full bg-up" /></span> : r}
               </button>
             ))}
-            <button onClick={toggleTrades} aria-pressed={showTrades} title={tr("Show buys and sells of OM users")} aria-label={tr("Show buys and sells of OM users")}
-              className={`ml-1 rounded-lg px-2.5 py-1.5 ${showTrades ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-              <ArrowDownUp className="size-[18px]" />
-            </button>
-            {t.pool && (
-              <button onClick={toggleMode} aria-label={mode === "line" ? tr("Candlestick chart") : tr("Line chart")} className="ml-1 rounded-lg px-2.5 py-1.5 text-muted-foreground hover:text-foreground">
-                {mode === "line" ? <CandlestickChart className="size-[18px]" /> : <Activity className="size-[18px]" />}
-              </button>
-            )}
+            {t.pool ? <ChartMenu mode={mode} onMode={(m) => m !== mode && toggleMode()} trades={showTrades} onTrades={toggleTrades} />
+              : <button onClick={toggleTrades} aria-pressed={showTrades} aria-label={tr("Show buys and sells of OM users")}
+                  className={`ml-1 rounded-lg px-2.5 py-1.5 ${showTrades ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}><ArrowDownUp className="size-[18px]" /></button>}
           </div>
 
           {/* Téléphone : boutons d'achat juste sous le graphique ; achat, achat rapide, limite et TWAP s'ouvrent dans leur propre fenêtre */}
@@ -1160,5 +1154,37 @@ function About({ t, info }: { t: TerminalToken; info: SwapToken | null }) {
         {info?.om_id && <Link href={`/launchpad/${info.om_id}`} className="flex flex-1 items-center justify-center gap-1 rounded-2xl bg-muted/40 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground">{tr("OM token page")}</Link>}
       </div>
     </div>
+  );
+}
+
+/** Petit menu du graphique : type (ligne ou bougies) et achats/ventes des utilisateurs d'OM */
+function ChartMenu({ mode, onMode, trades, onTrades }: { mode: "line" | "candle"; onMode: (m: "line" | "candle") => void; trades?: boolean; onTrades?: () => void }) {
+  const { tr } = useT();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", off);
+    return () => document.removeEventListener("pointerdown", off);
+  }, [open]);
+  const row = (on: boolean) => `flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-semibold ${on ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`;
+  return (
+    <span ref={ref} className="relative">
+      <button onClick={() => setOpen((v) => !v)} aria-label={tr("Chart settings")} aria-expanded={open}
+        className={`flex items-center rounded-md px-2 py-1 ${open ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+        {mode === "line" ? <Activity className="size-4" /> : <CandlestickChart className="size-4" />}
+        <span className="ml-0.5 text-[10px]">▾</span>
+      </button>
+      {open && (
+        <span className="absolute right-0 top-full z-30 mt-1 flex w-52 flex-col rounded-xl border border-border bg-background p-1 shadow-lg">
+          <button onClick={() => { onMode("line"); setOpen(false); }} className={row(mode === "line")}><Activity className="size-4" />{tr("Line chart")}</button>
+          <button onClick={() => { onMode("candle"); setOpen(false); }} className={row(mode === "candle")}><CandlestickChart className="size-4" />{tr("Candlestick chart")}</button>
+          {onTrades && mode === "line" && (
+            <button onClick={() => { onTrades(); setOpen(false); }} className={row(!!trades)}><ArrowDownUp className="size-4" />{tr("OM buys and sells")}</button>
+          )}
+        </span>
+      )}
+    </span>
   );
 }

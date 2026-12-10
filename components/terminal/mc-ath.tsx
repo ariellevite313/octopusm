@@ -17,7 +17,7 @@ export function useAth(pool: string | null | undefined, network: string | undefi
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < 5 * 60_000) { setV(hit.v); return; }
     let off = false;
-    fetch(`https://api.geckoterminal.com/api/v2/networks/${network}/pools/${pool}/ohlcv/day?aggregate=1&limit=1000&currency=usd`)
+    fetch(`/api/gt/networks/${network}/pools/${pool}/ohlcv/day?aggregate=1&limit=1000&currency=usd`)
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { data?: { attributes?: { ohlcv_list?: number[][] } } } | null) => {
         const list = (j?.data?.attributes?.ohlcv_list ?? []).filter((c) => c[4] > 0).sort((a, b) => a[0] - b[0]);

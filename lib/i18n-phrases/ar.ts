@@ -3352,5 +3352,7 @@ const p: Record<string, string> = {
   "Security alert: {w} just became admin. If it is not you, remove it now.": "تنبيه أمني: أصبح {w} مشرفًا للتو. إن لم يكن أنت، فأزله الآن.",
   "Security alert: {w} tried an admin action ({path}).": "تنبيه أمني: حاول {w} تنفيذ إجراء مشرف ({path}).",
   "Choose your language": "اختر لغتك",
+  "Chart settings": "إعدادات الرسم البياني",
+  "OM buys and sells": "مشتريات ومبيعات OM",
 };
 export default p;

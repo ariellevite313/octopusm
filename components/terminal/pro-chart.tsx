@@ -11,6 +11,7 @@ import { CandlePulse, useCandlePulse } from "./chart-shake";
 import { ArrowUpRight, Brush, Eye, EyeOff, Highlighter, Maximize2, Minimize2, MousePointer2, Minus, Pencil, Square, TrendingUp, Trash2, Undo2, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { LiveTrades } from "./live-trades";
+import { fetchOhlcv } from "@/lib/ohlcv-client";
 import type { TerminalChain } from "@/lib/terminal";
 import { Mirage } from "@/components/shared/mirage";
 import dynamic from "next/dynamic";
@@ -74,15 +75,10 @@ async function loadSecondBars(pool: string, mint: string, net: string, sec: numb
   return candlesFromTrades(j.trades ?? [], sec);
 }
 
-async function loadBars(pool: string, tf: ProTf, net: string, mint: string): Promise<Bar[]> {
+async function loadBars(pool: string, tf: ProTf, net: string, mint: string, fresh = false): Promise<Bar[]> {
   if (SEC[tf]) return loadSecondBars(pool, mint, net, SEC[tf]!);
   const [unit, agg] = TF[tf as keyof typeof TF];
-  const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/${unit}?aggregate=${agg}&limit=300&currency=usd`);
-  if (!r.ok) return [];
-  const j = (await r.json()) as { data?: { attributes?: { ohlcv_list?: number[][] } } };
-  const list = (j.data?.attributes?.ohlcv_list ?? []).map((c) => ({ time: c[0], open: c[1], high: c[2], low: c[3], close: c[4], volume: c[5] ?? 0 })).filter((b) => b.close > 0);
-  list.sort((a, b) => a.time - b.time);
-  return list.filter((b, i) => i === 0 || b.time !== list[i - 1].time);
+  return fetchOhlcv(net, pool, unit, agg, 300, fresh);
 }
 
 /** Prix lisible (2 décimales au-dessus de 1, sinon 4 chiffres significatifs) */
@@ -104,8 +100,10 @@ const KEY = (mint: string) => `om-draw:${mint}`;
 function readDrawings(mint: string): Drawing[] { try { const v = JSON.parse(localStorage.getItem(KEY(mint)) ?? "[]"); return Array.isArray(v) ? v.slice(-60) : []; } catch { return []; } }
 function writeDrawings(mint: string, d: Drawing[]) { try { localStorage.setItem(KEY(mint), JSON.stringify(d.slice(-60))); } catch { /* stockage indisponible */ } }
 
-export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, onLevel, title, compact = false, showMc = false }: {
+export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, onLevel, title, compact = false, showMc = false, extra = null }: {
   mint: string; pool: string; network?: string;
+  /** bouton ajouté au bout des intervalles (choix du type de graphique) */
+  extra?: React.ReactNode;
   /** mobile : sans barre d'outils de dessin, intervalles rares dans « Plus » */
   compact?: boolean;
   /** axe et repères en capitalisation au lieu du prix */
@@ -300,6 +298,11 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
           if (document.visibilityState !== "visible") return;
           loadSecondBars(pool, mint, network, SEC[tf]!).then((nb) => { if (!dead && nb.length >= 2) fill(nb); }).catch(() => {});
         }, 5000);
+        // Autres intervalles : rafraîchies toutes les 20 secondes (la dernière bougie suit l'heure, même sans échange)
+        else timer = setInterval(() => {
+          if (document.visibilityState !== "visible") return;
+          loadBars(pool, tf, network, mint, true).then((nb) => { if (!dead && nb.length >= 2) fill(nb); }).catch(() => {});
+        }, 20_000);
       } catch (e) { console.error("[pro-chart]", e); if (!dead) setState("empty"); }
     })();
     let lastW = 0;
@@ -486,6 +489,7 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
             )}
           </span>
         )}
+        {extra}
         {legend && !compact && (
           <span className="num ml-3 truncate text-[11px] text-muted-foreground">
             O <span className={legend.close >= legend.open ? "text-up" : "text-down"}>{fmtP(legend.open)}</span>{" "}

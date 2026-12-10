@@ -129,7 +129,7 @@ async function resolveGeckoPool(mintAddress: string): Promise<string> {
 
 async function fetchBars(poolAddress: string, tf: Timeframe): Promise<Bar[]> {
   const res = await fetch(
-    `https://api.geckoterminal.com/api/v2/networks/solana/pools/${poolAddress}/ohlcv/${tf.gecko}&currency=usd`,
+    `/api/gt/networks/solana/pools/${poolAddress}/ohlcv/${tf.gecko}&currency=usd`,
     { headers: { Accept: "application/json" } },
   );
   if (!res.ok) throw new Error(T("Data unavailable"));

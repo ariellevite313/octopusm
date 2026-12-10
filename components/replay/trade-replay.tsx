@@ -34,7 +34,7 @@ async function loadBars(net: string, pool: string, from: number, to: number): Pr
   // Le plus petit intervalle qui couvre toute la période (du 1er trade à maintenant) en 300 bougies au plus
   const span = Math.max(60, to - from);
   const [unit, agg, sec] = TFS.find((t) => span / t[2] <= 260) ?? TFS[TFS.length - 1];
-  const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/${unit}?aggregate=${agg}&limit=300&before_timestamp=${to + sec}&currency=usd`);
+  const r = await fetch(`/api/gt/networks/${net}/pools/${pool}/ohlcv/${unit}?aggregate=${agg}&limit=300&before_timestamp=${to + sec}&currency=usd`);
   if (!r.ok) return [];
   const j = (await r.json()) as { data?: { attributes?: { ohlcv_list?: number[][] } } };
   const list = (j.data?.attributes?.ohlcv_list ?? []).map((c) => ({ time: c[0], open: c[1], high: c[2], low: c[3], close: c[4] })).filter((b) => b.close > 0).sort((a, b) => a.time - b.time);

@@ -15,7 +15,7 @@ const ago = (s: number) => { const d = Date.now() / 1000 - s; return d < 3600 ? 
 
 /** Prix de clôture à chaque heure (1 000 heures) puis à chaque jour pour les posts plus anciens */
 async function closes(net: string, pool: string): Promise<[number, number][]> {
-  const get = (u: string, agg: number) => fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/${u}?aggregate=${agg}&limit=1000&currency=usd`).then((r) => (r.ok ? r.json() : null)).then((j) => ((j?.data?.attributes?.ohlcv_list ?? []) as number[][]).map((c) => [c[0], c[4]] as [number, number])).catch(() => [] as [number, number][]);
+  const get = (u: string, agg: number) => fetch(`/api/gt/networks/${net}/pools/${pool}/ohlcv/${u}?aggregate=${agg}&limit=1000&currency=usd`).then((r) => (r.ok ? r.json() : null)).then((j) => ((j?.data?.attributes?.ohlcv_list ?? []) as number[][]).map((c) => [c[0], c[4]] as [number, number])).catch(() => [] as [number, number][]);
   const [h, d] = await Promise.all([get("hour", 1), get("day", 1)]);
   return [...d, ...h].sort((a, b) => a[0] - b[0]);
 }

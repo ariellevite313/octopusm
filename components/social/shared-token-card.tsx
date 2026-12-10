@@ -29,7 +29,7 @@ export function SharedTokenCard({ mint, chain }: { mint: string; chain: Terminal
   useEffect(() => {
     if (!s?.pool) return;
     let live = true;
-    fetch(`https://api.geckoterminal.com/api/v2/networks/${GT_NET[chain] ?? chain}/pools/${s.pool}/ohlcv/hour?aggregate=1&limit=24&currency=usd`).then((r) => (r.ok ? r.json() : null))
+    fetch(`/api/gt/networks/${GT_NET[chain] ?? chain}/pools/${s.pool}/ohlcv/hour?aggregate=1&limit=24&currency=usd`).then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (!live) return; const l = ((j?.data?.attributes?.ohlcv_list ?? []) as number[][]).map((c) => [c[0], c[4]]).sort((a, b) => a[0] - b[0]).map((c) => c[1]); setPts(l); }).catch(() => {});
     return () => { live = false; };
   }, [s?.pool, chain]);

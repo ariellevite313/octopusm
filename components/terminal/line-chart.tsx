@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CandlePulse, useBuyPulse, useCandlePulse } from "./chart-shake";
 import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
+import { fetchOhlcv } from "@/lib/ohlcv-client";
 
 export type TRange = "LIVE" | "1H" | "4H" | "1D" | "7D" | "ALL";
 export const T_RANGES: TRange[] = ["LIVE", "1H", "4H", "1D", "7D", "ALL"];
@@ -22,14 +23,10 @@ function fmtPrice(p: number): string {
 }
 type Pt = { time: number; value: number; open: number; high: number; low: number };
 
-async function loadPoints(pool: string, r: TRange, net = "solana"): Promise<Pt[]> {
+async function loadPoints(pool: string, r: TRange, net = "solana", fresh = false): Promise<Pt[]> {
   const [tf, agg, limit] = TF[r];
-  const res = await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/${tf}?aggregate=${agg}&limit=${limit}&currency=usd`);
-  if (!res.ok) return [];
-  const j = (await res.json()) as { data?: { attributes?: { ohlcv_list?: number[][] } } };
-  const list = (j.data?.attributes?.ohlcv_list ?? []).map((c) => ({ time: c[0], open: c[1], high: c[2], low: c[3], value: c[4] })).filter((p) => p.value > 0);
-  list.sort((a, b) => a.time - b.time);
-  return list.filter((p, i) => i === 0 || p.time !== list[i - 1].time);
+  const list = await fetchOhlcv(net, pool, tf, agg, limit, fresh);
+  return list.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, value: c.close })).slice(-limit);
 }
 
 /** Achat (b) ou vente (s) d'un utilisateur d'OM, horodaté en secondes. */
@@ -135,7 +132,7 @@ export function TerminalLineChart({ onHover, pool, range, onChange, heightClass 
       cb.current?.(pts[0].value, pts[pts.length - 1].value);
       if (range === "LIVE") {
         timer = setInterval(async () => {
-          const n = await loadPoints(pool, "LIVE", network).catch(() => []);
+          const n = await loadPoints(pool, "LIVE", network, true).catch(() => []);
           if (!dead && n.length >= 2) { series.setData(toData(n)); if (mk && marks) mk.setMarkers(toMarkers(n, marks)); lastPt = n[n.length - 1]; placeDot(); cb.current?.(n[0].value, n[n.length - 1].value); }
         }, 15_000);
       }
