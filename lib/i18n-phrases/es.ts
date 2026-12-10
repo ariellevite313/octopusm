@@ -3418,5 +3418,7 @@ const p: Record<string, string> = {
   "Search messages": "Buscar mensajes",
   "Message settings": "Ajustes de mensajes",
   "No results": "Sin resultados",
+  "{n} posts": "{n} publicaciones",
+  "New posts": "Nuevas publicaciones",
 };
 export default p;

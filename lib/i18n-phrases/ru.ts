@@ -3420,5 +3420,7 @@ const p: Record<string, string> = {
   "Search messages": "Поиск сообщений",
   "Message settings": "Настройки сообщений",
   "No results": "Ничего не найдено",
+  "{n} posts": "{n} постов",
+  "New posts": "Новые посты",
 };
 export default p;

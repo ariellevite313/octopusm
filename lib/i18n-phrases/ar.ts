@@ -3422,5 +3422,7 @@ const p: Record<string, string> = {
   "Search messages": "ابحث في الرسائل",
   "Message settings": "إعدادات الرسائل",
   "No results": "لا توجد نتائج",
+  "{n} posts": "{n} منشور",
+  "New posts": "منشورات جديدة",
 };
 export default p;

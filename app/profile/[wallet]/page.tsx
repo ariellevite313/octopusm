@@ -166,11 +166,14 @@ async function ProfileContent({ wallet }: { wallet: string }) {
   let aiOwner: { wallet: string; name: string } | null = null;
   let aido: string | null = null;
   let aidoHandle: string | null = null;
+  let postCount = 0;
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const admin = createAdminClient() as any;
     const { data: b } = await admin.from("wallets").select("banner_src, ai_owner").eq("address", wallet).maybeSingle();
     bannerSrc = b?.banner_src ?? null;
+    const { count: pc } = await admin.from("posts").select("id", { count: "exact", head: true }).eq("author", wallet);
+    postCount = pc ?? 0;
     // Animations de profil (colonnes ajoutées par 20261221_profile_cosmetics)
     const { data: fx } = await admin.from("wallets").select("profile_frame").eq("address", wallet).maybeSingle();
     if (fx) {
@@ -243,7 +246,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
           className="profile-banner relative h-[calc(11rem+env(safe-area-inset-top))] bg-cover bg-center sm:h-56"
           style={bannerSrc ? { backgroundImage: `url(${bannerSrc})` } : undefined}
         >
-          <ProfileTopBar />
+          <ProfileTopBar name={displayName} posts={postCount} banner={bannerSrc} />
           <ProfileMenu wallet={wallet} hasFeatured={!!featured} name={displayName} hasBanner={!!bannerSrc} />
           <BannerCamera wallet={wallet} />
         </div>

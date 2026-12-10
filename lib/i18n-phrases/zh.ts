@@ -3422,5 +3422,7 @@ const p: Record<string, string> = {
   "Search messages": "搜索消息",
   "Message settings": "消息设置",
   "No results": "没有结果",
+  "{n} posts": "{n} 条帖子",
+  "New posts": "新帖子",
 };
 export default p;

@@ -3420,5 +3420,7 @@ const p: Record<string, string> = {
   "Search messages": "Mesajlarda ara",
   "Message settings": "Mesaj ayarları",
   "No results": "Sonuç yok",
+  "{n} posts": "{n} gönderi",
+  "New posts": "Yeni gönderiler",
 };
 export default p;

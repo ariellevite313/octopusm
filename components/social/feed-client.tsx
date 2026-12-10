@@ -69,7 +69,7 @@ export function FeedClient() {
       if (document.hidden || !since.current) return;
       fetch(`/api/posts/new?tab=${tab}&since=${encodeURIComponent(since.current)}`, { cache: "no-store" }).then((r) => r.json()).then((j) => setFresh({ count: j.count ?? 0, avatars: j.avatars ?? [] })).catch(() => {});
     };
-    const id = setInterval(check, 30_000);
+    const id = setInterval(check, 20_000);
     return () => clearInterval(id);
   }, [tab, filtered]);
 
@@ -191,18 +191,18 @@ export function FeedClient() {
         {fresh.count > 0 && (
           <button
             onClick={showFresh}
-            className="absolute left-1/2 top-full mt-3 flex -translate-x-1/2 items-center gap-2 rounded-full bg-foreground py-1.5 pl-2 pr-4 text-sm font-bold text-background shadow-xl animate-in fade-in slide-in-from-top-2"
+            aria-label={tr("New posts")}
+            className="fixed left-1/2 top-[calc(env(safe-area-inset-top)+64px)] z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#1d9bf0] py-1 pl-2.5 pr-1 text-sm font-bold text-white shadow-[0_6px_20px_rgba(29,155,240,.45)] animate-in fade-in slide-in-from-top-2 lg:absolute lg:top-full lg:mt-3"
           >
             <ArrowUp className="size-4" strokeWidth={2.6} />
             <span className="flex">
               {fresh.avatars.map((a, i) => a.avatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} src={a.avatar} alt="" className={`size-6 rounded-full border-2 border-foreground object-cover ${i ? "-ml-2" : ""}`} />
+                <img key={i} src={a.avatar} alt="" className={`size-7 rounded-full border-2 border-[#1d9bf0] object-cover ${i ? "-ml-2" : ""}`} />
               ) : (
-                <span key={i} className={`flex size-6 items-center justify-center rounded-full border-2 border-foreground bg-primary text-[10px] text-white ${i ? "-ml-2" : ""}`}>{a.name?.[0]?.toUpperCase() ?? "?"}</span>
+                <span key={i} className={`flex size-7 items-center justify-center rounded-full border-2 border-[#1d9bf0] bg-muted text-[10px] text-foreground ${i ? "-ml-2" : ""}`}>{a.name?.[0]?.toUpperCase() ?? "?"}</span>
               ))}
             </span>
-            {tr("posted")}
           </button>
         )}
       </div>
