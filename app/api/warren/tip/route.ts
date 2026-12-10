@@ -48,6 +48,6 @@ export async function POST(req: Request) {
 
   const { error } = await db.from("warren_tips").insert({ sig, sender: s.wallet, recipient: to, amount: real, post_id: postId });
   if (error && !/duplicate|unique/i.test(error.message)) return NextResponse.json({ error: "Tips are not available yet" }, { status: 503 });
-  if (!error) await db.from("notifications").insert({ wallet: to, kind: "warren", actor: s.wallet, post_id: postId, data: { amount: real, sig } }).then(() => {}, () => {});
+  if (!error) await db.from("notifications").insert({ wallet: to, kind: "warren", actor: s.wallet, post_id: postId, ref: sig, data: { amount: real, sig } }).then(() => {}, () => {});
   return NextResponse.json({ ok: true });
 }

@@ -150,7 +150,7 @@ export async function GET(req: Request) {
         const amount = Number(raw) / 10 ** decimals;
         // Chaque ligne garde sa part du montant envoyé
         for (const id of w.ids) await db.from("warren_cashback").update({ status: "paid", paid_at: now, warren_amount: amount / w.ids.length }).eq("id", id).eq("status", "sending");
-        await db.from("notifications").insert({ wallet, kind: "warren", actor: payer.publicKey.toBase58(), data: { amount, cashback: true, sig } }).then(() => {}, () => {});
+        await db.from("notifications").insert({ wallet, kind: "warren", actor: payer.publicKey.toBase58(), ref: sig, data: { amount, cashback: true, sig } }).then(() => {}, () => {});
         results.push({ wallet, amount, sig });
       }
     } catch (e) {
