@@ -37,6 +37,10 @@ const toIx = (i: JIx) => new TransactionInstruction({
   data: Buffer.from(i.data, "base64"),
 });
 
+/** Il faut un peu de SOL pour les frais réseau et l'ouverture des comptes de token (~0,002 SOL chacun) */
+const MIN_SOL_LAMPORTS = 5_000_000;
+const NO_SOL = "You need a little SOL for network fees (about 0.01 SOL), even to swap USDT or USDC";
+
 export class SwapError extends Error {
   constructor(msg: string, public status = 400) { super(msg); }
 }
@@ -146,8 +150,20 @@ export async function swapTransaction(input: SwapInput, feeBps: number, taker: s
     const sim = await solanaConnection().simulateTransaction(compile(CU_MAX), { sigVerify: false, replaceRecentBlockhash: true });
     if (sim.value.err) {
       const logs = (sim.value.logs ?? []).join(" ");
-      if (/insufficient (lamports|funds)/i.test(logs)) throw new SwapError("Insufficient balance for this swap");
+      const err = JSON.stringify(sim.value.err);
+      // Visible dans les logs pm2 pour comprendre un échec
+      console.error("[swap] simulation failed", taker, input.inputMint, input.outputMint, err, (sim.value.logs ?? []).slice(-6).join(" | "));
+      // Pas (assez) de SOL pour les frais réseau : cas le plus courant (wallet avec seulement USDT/USDC)
+      if (/InvalidAccountForFee|InsufficientFundsForFee|AccountNotFound|InsufficientFundsForRent/.test(err) || /insufficient lamports/i.test(logs)) throw new SwapError(NO_SOL);
+      if (/insufficient funds|0x1\b|6024/i.test(logs + err)) {
+        const lamports = await solanaConnection().getBalance(user).catch(() => null);
+        throw new SwapError(lamports != null && lamports < MIN_SOL_LAMPORTS ? NO_SOL : "Insufficient balance for this swap");
+      }
+      if (/frozen/i.test(logs)) throw new SwapError("One of your token accounts is frozen by the token issuer");
       if (/slippage|0x1771/i.test(logs)) throw new SwapError("Price moved too much, raise the slippage or try again");
+      // Échec inconnu : si le wallet n'a presque pas de SOL, c'est sans doute la cause
+      const lamports = await solanaConnection().getBalance(user).catch(() => null);
+      if (lamports != null && lamports < MIN_SOL_LAMPORTS) throw new SwapError(NO_SOL);
       throw new SwapError("This swap would fail right now, try again");
     }
     if (sim.value.unitsConsumed) units = Math.min(CU_MAX, Math.ceil(sim.value.unitsConsumed * 1.2));

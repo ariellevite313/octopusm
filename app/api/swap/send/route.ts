@@ -31,6 +31,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ signature, via: "rpc" });
   } catch (e) {
     const m = (e as Error).message ?? "";
-    return NextResponse.json({ error: /insufficient/i.test(m) ? "Insufficient balance for this swap" : "This swap would fail right now, try again" }, { status: 400 });
+    console.error("[swap/send] rejected", who.wallet, m.slice(0, 300));
+    const noSol = /InvalidAccountForFee|InsufficientFundsForFee|AccountNotFound|insufficient lamports/i.test(m);
+    const expired = /blockhash not found|block height exceeded/i.test(m);
+    return NextResponse.json({ error: noSol ? "You need a little SOL for network fees (about 0.01 SOL), even to swap USDT or USDC" : expired ? "The swap took too long to sign, try again" : /insufficient/i.test(m) ? "Insufficient balance for this swap" : /slippage|0x1771/i.test(m) ? "Price moved too much, raise the slippage or try again" : "This swap would fail right now, try again" }, { status: 400 });
   }
 }

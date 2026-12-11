@@ -3595,5 +3595,8 @@ const p: Record<string, string> = {
   "{n} posts": "{n} posts",
   "New posts": "Nouveaux posts",
   "Join the {name} squad on OMdotfun": "Rejoins la squad {name} sur OMdotfun",
+  "You need a little SOL for network fees (about 0.01 SOL), even to swap USDT or USDC": "Il faut un peu de SOL pour les frais réseau (environ 0,01 SOL), même pour échanger de l'USDT ou de l'USDC",
+  "One of your token accounts is frozen by the token issuer": "Un de tes comptes de token est gelé par l'émetteur du token",
+  "The swap took too long to sign, try again": "La signature du swap a pris trop de temps, réessaie",
 };
 export default p;

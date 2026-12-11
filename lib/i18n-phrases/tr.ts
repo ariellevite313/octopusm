@@ -3423,5 +3423,8 @@ const p: Record<string, string> = {
   "{n} posts": "{n} gönderi",
   "New posts": "Yeni gönderiler",
   "Join the {name} squad on OMdotfun": "OMdotfun'da {name} squad'ına katıl",
+  "You need a little SOL for network fees (about 0.01 SOL), even to swap USDT or USDC": "USDT veya USDC takası için bile ağ ücretleri için biraz SOL gerekir (yaklaşık 0,01 SOL)",
+  "One of your token accounts is frozen by the token issuer": "Token hesaplarınızdan biri ihraççı tarafından donduruldu",
+  "The swap took too long to sign, try again": "Takasın imzalanması çok uzun sürdü, tekrar deneyin",
 };
 export default p;
