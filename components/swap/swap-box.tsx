@@ -12,7 +12,6 @@ import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { SOL_MINT, USDC_MINT, USDT_MINT, WARREN_BASE_MINT } from "@/lib/swap/core";
 import { executeSwap, fromRaw, toRaw } from "@/lib/swap/client";
-import { SlideToBuy } from "@/components/nft/nft-ui";
 import { Mirage } from "@/components/shared/mirage";
 
 type Token = { mint: string; decimals: number; symbol: string; name: string; logo: string | null; price: number | null; om_id: string | null; fee_bps: number };
@@ -248,15 +247,11 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
         </div>
       )}
 
-      {/* Wallet connecté et devis prêt : on glisse pour confirmer (un simple toucher ne lance rien) */}
-      {solWallet && !disabled && !busy ? (
-        <div className="mt-4 flex"><SlideToBuy label={label} onDone={swap} tapToo={false} /></div>
-      ) : (
-        <button onClick={solWallet ? swap : () => window.dispatchEvent(new CustomEvent("open-wallet-connect"))} disabled={disabled}
-          className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-[16px] font-bold text-background transition-opacity disabled:opacity-40">
-          {busy && <Mirage className="size-4" />}{label}
-        </button>
-      )}
+      {/* Un seul clic pour acheter ou vendre */}
+      <button onClick={solWallet ? swap : () => window.dispatchEvent(new CustomEvent("open-wallet-connect"))} disabled={disabled}
+        className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-[16px] font-bold text-background transition-opacity active:opacity-80 disabled:opacity-40">
+        {busy && <Mirage className="size-4" />}{label}
+      </button>
       {token.om_id && (
         <a href={`/launchpad/${token.om_id}`} className="mt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground hover:text-foreground">{tr("OM token page")}<ExternalLink className="size-3" /></a>
       )}
