@@ -3801,5 +3801,12 @@ const p: Record<string, string> = {
   "Show a token launched on OMdotfun or one of your squads next to your name.": "Affiche un token lancé sur OMdotfun ou une de tes squads à côté de ton nom.",
   "Join a squad to show it next to your name.": "Rejoins une squad pour l'afficher à côté de ton nom.",
   "Join this squad first": "Rejoins d'abord cette squad",
+  "Ambassadors are chosen by the OMdotfun team. They bring new people to the platform and earn from {min}% to {max}% of the platform fee on their referrals, grade by grade.": "Les ambassadeurs sont choisis par l'équipe OMdotfun. Ils amènent de nouvelles personnes sur la plateforme et gagnent de {min}% à {max}% des frais de la plateforme sur leurs filleuls, grade par grade.",
+  "{min}% to {max}% of the fees": "{min}% à {max}% des frais",
+  "On every trade of the people you bring, instead of {n}% for a normal referral. Your share grows grade by grade. Credited automatically, trade by trade.": "Sur chaque trade des personnes que tu amènes, au lieu de {n}% pour un parrainage normal. Ta part monte grade par grade. Crédité automatiquement, trade par trade.",
+  "Ambassador grades": "Grades des ambassadeurs",
+  "You start at {min}% of the fees. The more your referrals trade on OMdotfun, the higher your grade, up to {max}%.": "Tu commences à {min}% des frais. Plus tes filleuls tradent sur OMdotfun, plus ton grade monte, jusqu'à {max}%.",
+  "From ${v} traded by your referrals": "Dès {v} $ tradés par tes filleuls",
+  "From the start": "Dès le départ",
 };
 export default p;

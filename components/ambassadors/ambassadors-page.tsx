@@ -7,7 +7,7 @@ import { IconBadge, IconCommunity, IconFlag, IconGift, IconLink, IconSeek, IconS
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
-import { AMBASSADOR_MAX, AMBASSADOR_MIN_FOLLOWERS, AMBASSADOR_SHARE_PCT, AMBASSADOR_WELCOME_OMERO, NORMAL_REFERRAL_PCT } from "@/lib/ambassadors";
+import { AMBASSADOR_GRADES, AMBASSADOR_MAX, AMBASSADOR_MAX_PCT, AMBASSADOR_MIN_FOLLOWERS, AMBASSADOR_SHARE_PCT, AMBASSADOR_WELCOME_OMERO, NORMAL_REFERRAL_PCT } from "@/lib/ambassadors";
 import { Mirage } from "@/components/shared/mirage";
 
 type Status = { taken: number; max: number; application: { status: string } | null; ambassador: boolean; apply_until: string | null; results_at: string | null };
@@ -43,7 +43,7 @@ export function AmbassadorsPage() {
   const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long" }) : "");
   const input = "w-full rounded-2xl border border-border bg-transparent px-3.5 py-3 text-[15px] outline-none focus:border-foreground/40";
   const perks = [
-    { Icon: IconShare, title: tr("{n}% of the fees", { n: AMBASSADOR_SHARE_PCT }), text: tr("On every trade of the people you bring, instead of {n}% for a normal referral. Credited automatically, trade by trade.", { n: NORMAL_REFERRAL_PCT }) },
+    { Icon: IconShare, title: tr("{min}% to {max}% of the fees", { min: AMBASSADOR_SHARE_PCT, max: AMBASSADOR_MAX_PCT }), text: tr("On every trade of the people you bring, instead of {n}% for a normal referral. Your share grows grade by grade. Credited automatically, trade by trade.", { n: NORMAL_REFERRAL_PCT }) },
     { Icon: IconGift, title: tr("{n} Omero for your referrals", { n: AMBASSADOR_WELCOME_OMERO }), text: tr("Each person who signs up with your link receives a welcome bonus and joins your community.") },
     { Icon: IconBadge, title: tr("Ambassador badge"), text: tr("Shown on your profile and on your posts, with early access to new features.") },
     { Icon: IconCommunity, title: tr("Your official community"), text: tr("Lead the OMdotfun community of your country or your language.") },
@@ -106,6 +106,23 @@ export function AmbassadorsPage() {
                 <p className="text-[17px] font-bold text-foreground">{title}</p>
                 <p className="mt-1 text-[14px] leading-relaxed text-muted-foreground">{text}</p>
               </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Grades : la part des frais monte avec le volume des filleuls */}
+      <section className="space-y-4">
+        <H>{tr("Ambassador grades")}</H>
+        <p className="text-[15px] leading-relaxed text-muted-foreground">{tr("You start at {min}% of the fees. The more your referrals trade on OMdotfun, the higher your grade, up to {max}%.", { min: AMBASSADOR_SHARE_PCT, max: AMBASSADOR_MAX_PCT })}</p>
+        <div className="overflow-hidden rounded-3xl border border-border">
+          {AMBASSADOR_GRADES.map((g, i) => (
+            <div key={g.key} className={`flex items-center justify-between gap-3 px-5 py-4 ${i ? "border-t border-border" : ""}`}>
+              <div>
+                <p className="text-[16px] font-bold text-foreground">{g.name}</p>
+                <p className="text-[13px] text-muted-foreground">{g.minVolume ? tr("From ${v} traded by your referrals", { v: g.minVolume.toLocaleString("en-US") }) : tr("From the start")}</p>
+              </div>
+              <span className="num text-[22px] font-extrabold text-foreground">{g.pct}%</span>
             </div>
           ))}
         </div>

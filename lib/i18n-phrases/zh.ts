@@ -3631,5 +3631,12 @@ const p: Record<string, string> = {
   "Show a token launched on OMdotfun or one of your squads next to your name.": "在名字旁边显示一个在 OMdotfun 发行的代币或你的一个小队。",
   "Join a squad to show it next to your name.": "加入一个小队即可在名字旁显示。",
   "Join this squad first": "请先加入这个小队",
+  "Ambassadors are chosen by the OMdotfun team. They bring new people to the platform and earn from {min}% to {max}% of the platform fee on their referrals, grade by grade.": "大使由 OMdotfun 团队挑选。他们为平台带来新用户，并按等级从被推荐人的平台手续费中获得 {min}% 到 {max}%。",
+  "{min}% to {max}% of the fees": "{min}% 至 {max}% 的手续费",
+  "On every trade of the people you bring, instead of {n}% for a normal referral. Your share grows grade by grade. Credited automatically, trade by trade.": "你带来的人每笔交易都算，普通推荐只有 {n}%。你的分成随等级提升。逐笔自动到账。",
+  "Ambassador grades": "大使等级",
+  "You start at {min}% of the fees. The more your referrals trade on OMdotfun, the higher your grade, up to {max}%.": "起步为手续费的 {min}%。你的被推荐人在 OMdotfun 交易越多，等级越高，最高 {max}%。",
+  "From ${v} traded by your referrals": "被推荐人交易满 ${v} 起",
+  "From the start": "从一开始",
 };
 export default p;

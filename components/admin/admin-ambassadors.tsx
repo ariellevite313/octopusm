@@ -67,7 +67,7 @@ export function AdminAmbassadors() {
     <div className="space-y-8">
       <div>
         <h1 className="text-xl font-bold">Ambassadors</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{active.length} / {max} places taken. An ambassador earns 20% of the platform fee on their referrals (10% for others), and their referrals get 200 OMERO and join the chosen community.</p>
+        <p className="mt-1 text-sm text-muted-foreground">{active.length} / {max} places taken. An ambassador earns 30% to 50% of the platform fee on their referrals depending on their grade (10% for others), and their referrals get 200 OMERO and join the chosen community.</p>
       </div>
       <section className="rounded-2xl border border-border p-4 text-sm">
         <h2 className="mb-2 font-bold">Application session</h2>

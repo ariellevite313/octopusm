@@ -3629,5 +3629,12 @@ const p: Record<string, string> = {
   "Show a token launched on OMdotfun or one of your squads next to your name.": "Adının yanında OMdotfun'da çıkarılmış bir token ya da squad'larından birini göster.",
   "Join a squad to show it next to your name.": "Adının yanında göstermek için bir squad'a katıl.",
   "Join this squad first": "Önce bu squad'a katıl",
+  "Ambassadors are chosen by the OMdotfun team. They bring new people to the platform and earn from {min}% to {max}% of the platform fee on their referrals, grade by grade.": "Elçiler OMdotfun ekibi tarafından seçilir. Platforma yeni kişiler getirir ve davet ettiklerinden platform ücretinin %{min} ile %{max} arasını, seviye seviye kazanırlar.",
+  "{min}% to {max}% of the fees": "Ücretlerin %{min} ile %{max} arası",
+  "On every trade of the people you bring, instead of {n}% for a normal referral. Your share grows grade by grade. Credited automatically, trade by trade.": "Getirdiğin kişilerin her işleminden, normal davet için %{n} yerine. Payın seviye seviye artar. Otomatik olarak, işlem işlem yatırılır.",
+  "Ambassador grades": "Elçi seviyeleri",
+  "You start at {min}% of the fees. The more your referrals trade on OMdotfun, the higher your grade, up to {max}%.": "Ücretlerin %{min}'iyle başlarsın. Davet ettiklerin OMdotfun'da ne kadar işlem yaparsa seviyen o kadar yükselir, %{max}'a kadar.",
+  "From ${v} traded by your referrals": "Davet ettiklerinin ${v} işleminden itibaren",
+  "From the start": "Baştan itibaren",
 };
 export default p;

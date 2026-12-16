@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { referredVolume } from "@/lib/trade-rewards";
 import { Suspense } from "react";
 import Image from "next/image";
 
@@ -210,7 +211,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
   // Bio et communauté épinglée (colonnes ajoutées par la migration des communautés)
   let bio: string | null = null;
   let ambassador = false;
-  let ambInfo: { since: string | null; referred: number; community: { slug: string; name: string; members: number } | null } | null = null;
+  let ambInfo: { since: string | null; referred: number; volume: number; community: { slug: string; name: string; members: number } | null } | null = null;
   let pinned: PinnedCommunity | null = null;
   let pinnedPost: PinnedPost | null = null;
   try {
@@ -227,11 +228,12 @@ async function ProfileContent({ wallet }: { wallet: string }) {
     const { data: amb } = await admin.from("ambassadors").select("active, approved_at, community_id").eq("wallet", wallet).maybeSingle();
     ambassador = !!amb?.active;
     if (ambassador) {
-      const [{ count }, comm] = await Promise.all([
+      const [{ count }, comm, volume] = await Promise.all([
         admin.from("referrals").select("referred_wallet", { count: "exact", head: true }).eq("referrer_wallet", wallet),
         amb.community_id ? admin.from("communities").select("slug, name, member_count").eq("id", amb.community_id).eq("hidden", false).maybeSingle() : Promise.resolve({ data: null }),
+        referredVolume(admin, wallet),
       ]);
-      ambInfo = { since: amb.approved_at ?? null, referred: Number(count) || 0, community: comm.data ? { slug: comm.data.slug, name: comm.data.name, members: Number(comm.data.member_count) || 0 } : null };
+      ambInfo = { since: amb.approved_at ?? null, referred: Number(count) || 0, volume, community: comm.data ? { slug: comm.data.slug, name: comm.data.name, members: Number(comm.data.member_count) || 0 } : null };
     }
     if (w?.pinned_community_id) {
       const { data: c } = await admin.from("communities").select("id, slug, name, logo_src, category, member_count").eq("id", w.pinned_community_id).eq("hidden", false).maybeSingle();

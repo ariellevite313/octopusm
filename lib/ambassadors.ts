@@ -2,5 +2,26 @@
 export const AMBASSADOR_MAX = 20;
 export const AMBASSADOR_MIN_FOLLOWERS = 1000;
 export const AMBASSADOR_WELCOME_OMERO = 200;
-export const AMBASSADOR_SHARE_PCT = 20;
+export const AMBASSADOR_SHARE_PCT = 30;
 export const NORMAL_REFERRAL_PCT = 10;
+
+/**
+ * Grades des ambassadeurs (comme les paliers de Fomo) : la part des frais monte avec le volume
+ * total acheté par leurs filleuls sur OM. On commence à 30 %, jusqu'à 50 %.
+ */
+export const AMBASSADOR_MAX_PCT = 50;
+export type AmbassadorGrade = { key: "bronze" | "silver" | "gold" | "platinum" | "diamond"; name: string; pct: number; minVolume: number };
+export const AMBASSADOR_GRADES: AmbassadorGrade[] = [
+  { key: "bronze", name: "Bronze", pct: 30, minVolume: 0 },
+  { key: "silver", name: "Silver", pct: 35, minVolume: 50_000 },
+  { key: "gold", name: "Gold", pct: 40, minVolume: 250_000 },
+  { key: "platinum", name: "Platinum", pct: 45, minVolume: 1_000_000 },
+  { key: "diamond", name: "Diamond", pct: 50, minVolume: 5_000_000 },
+];
+/** Grade atteint pour ce volume de filleuls (en $), et le suivant (null au sommet). */
+export function gradeFor(volumeUsd: number): { grade: AmbassadorGrade; next: AmbassadorGrade | null } {
+  const v = Number.isFinite(volumeUsd) ? Math.max(0, volumeUsd) : 0;
+  let i = 0;
+  for (let k = 0; k < AMBASSADOR_GRADES.length; k++) if (v >= AMBASSADOR_GRADES[k].minVolume) i = k;
+  return { grade: AMBASSADOR_GRADES[i], next: AMBASSADOR_GRADES[i + 1] ?? null };
+}

@@ -21,7 +21,7 @@ const TEXT: Record<Section, { tag: string; lines: [string, string, string] }> = 
   launchpad: { tag: "Launchpad", lines: ["Launch", "your token", "in minutes."] },
   nft: { tag: "NFT", lines: ["Create.", "Collect.", "Trade NFTs."] },
   hackathon: { tag: "Hackathon", lines: ["Build.", "Ship.", "Win."] },
-  ambassadors: { tag: "Ambassadors", lines: ["Represent", "OMdotfun.", "Earn 20%."] },
+  ambassadors: { tag: "Ambassadors", lines: ["Represent", "OMdotfun.", "Up to 50%."] },
   feed: { tag: "Feed", lines: ["Post.", "Share bags.", "Earn."] },
   agents: { tag: "AI agents", lines: ["Your AI", "trades", "for you."] },
   developers: { tag: "Developers", lines: ["Build", "on OM.", "Get paid."] },

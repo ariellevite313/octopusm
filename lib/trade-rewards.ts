@@ -1,6 +1,6 @@
 /**
  * Gains sur les achats de tokens, payés sur ce que la plateforme gagne (jamais plus que ses frais) :
- *  - parrain : 10 % des frais de la plateforme sur les achats de ses filleuls (20 % pour un ambassadeur actif)
+ *  - parrain : 10 % des frais de la plateforme sur les achats de ses filleuls (ambassadeur actif : 30 % à 50 % selon son grade)
  *  - post    : 1 % des frais de la plateforme sur les achats faits depuis un post (bouton Trade)
  * Tous les taux sont ici, à un seul endroit.
  *
@@ -16,10 +16,11 @@ import { isBanned } from "@/lib/moderation";
 import { awardOcto } from "@/lib/octo";
 import { notifyReferralGain } from "@/lib/referrals/notify-gain";
 import { holderLevel } from "@/lib/swap/chill-server";
+import { gradeFor } from "@/lib/ambassadors";
 
 export const REFERRER_SHARE_OF_FEE = 0.1;
-/** Parrain ambassadeur (programme sur candidature, 20 places) : 20 % des frais de la plateforme */
-export const AMBASSADOR_SHARE_OF_FEE = 0.2;
+/** Parrain ambassadeur (programme sur candidature) : 30 % des frais au départ, jusqu'à 50 % selon son grade */
+export const AMBASSADOR_SHARE_OF_FEE = 0.3;
 export const POST_SHARE_OF_FEE = 0.01;
 /**
  * Part du volume que la plateforme encaisse réellement.
@@ -40,16 +41,32 @@ export const normWallet = (w: string) => (/^0x[0-9a-fA-F]{40}$/.test(w) ? w.toLo
 const round6 = (n: number) => Math.floor(n * 1_000_000) / 1_000_000;
 
 /** Calcul pur des montants (en USDC) pour un achat. */
-export function computeTradeRewards(chain: Chain, volumeUsd: number, opts: { hasReferrer: boolean; hasPost: boolean; ambassador?: boolean }, feeRate?: number) {
+export function computeTradeRewards(chain: Chain, volumeUsd: number, opts: { hasReferrer: boolean; hasPost: boolean; ambassador?: boolean; ambassadorShare?: number }, feeRate?: number) {
   if (!Number.isFinite(volumeUsd) || volumeUsd < MIN_VOLUME_USD) return { fee: 0, referral: 0, post: 0 };
   // Taux réel du token si connu (jamais au-dessus de 1,5 % du volume), sinon le taux prudent de la chaîne
   const rate = feeRate !== undefined && Number.isFinite(feeRate) && feeRate > 0 && feeRate <= 0.015 ? feeRate : PLATFORM_FEE_RATE[chain];
   const fee = volumeUsd * rate;
   return {
     fee,
-    referral: opts.hasReferrer ? round6(fee * (opts.ambassador ? AMBASSADOR_SHARE_OF_FEE : REFERRER_SHARE_OF_FEE)) : 0,
+    // Part d'un ambassadeur : celle de son grade (jamais plus de 50 % des frais)
+    referral: opts.hasReferrer ? round6(fee * (opts.ambassadorShare != null ? Math.min(0.5, Math.max(0, opts.ambassadorShare)) : opts.ambassador ? AMBASSADOR_SHARE_OF_FEE : REFERRER_SHARE_OF_FEE)) : 0,
     post: opts.hasPost ? round6(fee * POST_SHARE_OF_FEE) : 0,
   };
+}
+
+/** Volume total acheté sur OM par les filleuls de ce parrain (en $), d'après les gains de parrainage déjà versés. */
+export async function referredVolume(db: Db, wallet: string): Promise<number> {
+  try {
+    const { data, error } = await db.from("trade_rewards").select("volume_usd").eq("kind", "referral").ilike("beneficiary", normWallet(wallet)).limit(100_000);
+    if (error) return 0;
+    return ((data ?? []) as { volume_usd: number }[]).reduce((a, r) => a + (Number(r.volume_usd) || 0), 0);
+  } catch { return 0; }
+}
+
+/** Part des frais d'un ambassadeur actif selon son grade (0,30 à 0,50), ou null s'il n'est pas ambassadeur. */
+export async function ambassadorShare(db: Db, wallet: string): Promise<number | null> {
+  if (!(await isActiveAmbassador(db, wallet))) return null;
+  return gradeFor(await referredVolume(db, wallet)).grade.pct / 100;
 }
 
 /** Ambassadeur actif (table créée par la migration du programme ; false si elle n'existe pas encore). */
@@ -119,8 +136,8 @@ export async function awardTradeRewards(db: Db, buy: Buy): Promise<{ referral: n
     const referrer: string | null = ref?.referrer_wallet && normWallet(ref.referrer_wallet) !== trader ? ref.referrer_wallet : null;
     const attAt = att ? new Date(att.created_at).getTime() : 0;
     const postOk = !!att && att.sharer !== trader && buy.tsMs >= attAt && buy.tsMs - attAt <= ATTRIBUTION_DAYS * 86_400_000;
-    const ambassador = referrer ? await isActiveAmbassador(db, referrer) : false;
-    const r = computeTradeRewards(buy.chain, buy.volumeUsd, { hasReferrer: !!referrer, hasPost: postOk, ambassador }, buy.feeRate);
+    const share = referrer ? await ambassadorShare(db, referrer) : null;
+    const r = computeTradeRewards(buy.chain, buy.volumeUsd, { hasReferrer: !!referrer, hasPost: postOk, ambassadorShare: share ?? undefined }, buy.feeRate);
     const pay = async (kind: "referral" | "post", who: string, amount: number) => {
       if (amount <= 0) return 0;
       if (await isBanned(who) || await isBanned(trader)) return 0; // comptes bannis : pas de gains
