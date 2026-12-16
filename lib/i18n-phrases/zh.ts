@@ -3638,5 +3638,6 @@ const p: Record<string, string> = {
   "You start at {min}% of the fees. The more your referrals trade on OMdotfun, the higher your grade, up to {max}%.": "起步为手续费的 {min}%。你的被推荐人在 OMdotfun 交易越多，等级越高，最高 {max}%。",
   "From ${v} traded by your referrals": "被推荐人交易满 ${v} 起",
   "From the start": "从一开始",
+  "you are now an OMdotfun ambassador. You earn from 30% to 50% of the fees on your referrals, grade by grade.": "你现在是 OMdotfun 大使。你按等级从被推荐人的手续费中获得 30% 到 50%。",
 };
 export default p;

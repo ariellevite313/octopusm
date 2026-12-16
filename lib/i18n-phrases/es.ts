@@ -3634,5 +3634,6 @@ const p: Record<string, string> = {
   "You start at {min}% of the fees. The more your referrals trade on OMdotfun, the higher your grade, up to {max}%.": "Empiezas con el {min}% de las comisiones. Cuanto más operan tus referidos en OMdotfun, más sube tu grado, hasta el {max}%.",
   "From ${v} traded by your referrals": "Desde ${v} operados por tus referidos",
   "From the start": "Desde el inicio",
+  "you are now an OMdotfun ambassador. You earn from 30% to 50% of the fees on your referrals, grade by grade.": "ahora eres embajador de OMdotfun. Ganas del 30% al 50% de las comisiones de tus referidos, grado a grado.",
 };
 export default p;

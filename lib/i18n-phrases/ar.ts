@@ -3638,5 +3638,6 @@ const p: Record<string, string> = {
   "You start at {min}% of the fees. The more your referrals trade on OMdotfun, the higher your grade, up to {max}%.": "تبدأ بـ {min}% من الرسوم. كلما تداول من دعوتهم أكثر على OMdotfun، ارتفعت درجتك، حتى {max}%.",
   "From ${v} traded by your referrals": "ابتداءً من ${v} تداولها من دعوتهم",
   "From the start": "منذ البداية",
+  "you are now an OMdotfun ambassador. You earn from 30% to 50% of the fees on your referrals, grade by grade.": "أصبحت الآن سفيراً لـ OMdotfun. تكسب من 30% إلى 50% من الرسوم على من دعوتهم، درجة بعد درجة.",
 };
 export default p;
