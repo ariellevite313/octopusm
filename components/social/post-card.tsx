@@ -125,10 +125,11 @@ function PostText({ postId, body: original, mentions, hideUrl }: { postId: strin
 function Media({ post, full = false, onOpen }: { post: FeedPost; full?: boolean; onOpen?: (i: number) => void }) {
   const open = (i: number) => (e: React.MouseEvent) => { e.stopPropagation(); onOpen?.(i); };
   if (post.images.length > 1) return (
-    <div className={`flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${full ? "-mx-4 px-4" : "-mr-4 pr-4"}`} data-hscroll onClick={(e) => e.stopPropagation()}>
+    // Défilement comme X : glisse image par image, sans emporter le fil ni changer d'onglet
+    <div className={`flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-0.5 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${full ? "-mx-4 scroll-px-4 px-4" : "-mr-4 pr-4"}`} data-hscroll onClick={(e) => e.stopPropagation()}>
       {post.images.map((u, i) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={u} src={u} alt="" loading="lazy" onClick={open(i)} className="h-[300px] w-auto max-w-none shrink-0 cursor-zoom-in rounded-2xl border border-border/50 bg-muted" />
+        <img key={u} src={u} alt="" loading="lazy" decoding="async" draggable={false} onClick={open(i)} className="h-[280px] w-auto min-w-[140px] max-w-[85%] shrink-0 snap-start cursor-zoom-in rounded-2xl border border-border/50 bg-muted object-cover" />
       ))}
     </div>
   );
@@ -508,7 +509,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
             <div className="flex shrink-0 flex-col items-center">
               <div className="relative h-fit">{avatar(40)}{followDot}</div>
               {/* Trait continu jusqu'à l'avatar de la réponse (il passe sous l'avatar, sans coupure) */}
-              {post.top_reply && <span aria-hidden className="thread-flow relative z-0 mt-1 -mb-4 w-0.5 flex-1 rounded-t-full" />}
+              {post.top_reply && <span aria-hidden className="thread-flow mt-1 w-0.5 flex-1 rounded-t-full" />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
@@ -525,23 +526,22 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
           {/* Réponse qui a reçu le plus d'attention, reliée au post par un trait (comme sur X) */}
           {post.top_reply && (
             <Link href={`/post/${post.id}`} onClick={(e) => e.stopPropagation()} className="flex gap-3">
+              {/* Même colonne et même taille de photo que le post, le trait arrive jusqu'à elle sans coupure */}
               <div className="flex w-10 shrink-0 flex-col items-center">
-                <span aria-hidden className="h-1.5" />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <span className="relative z-10 flex"><FlairAvatar src={post.top_reply.avatar} size={32} flair={post.top_reply.flair} /></span>
+                <span aria-hidden className="h-2 w-0.5 bg-border" />
+                <FlairAvatar src={post.top_reply.avatar} size={40} flair={post.top_reply.flair} />
               </div>
-              <div className="min-w-0 flex-1 pb-1 pt-1">
-                <div className="flex items-center gap-1.5 text-[14px]">
-                  <span className="truncate font-semibold text-foreground">{post.top_reply.name ?? shortAddress(post.top_reply.author)}</span>
-                  <span className="shrink-0 text-muted-foreground">{shortAgo(post.top_reply.created_at, tr)}</span>
+              <div className="min-w-0 flex-1 pt-2">
+                <div className="flex min-w-0 items-center gap-1.5 text-[15px]">
+                  <span className="truncate font-bold text-foreground">{post.top_reply.name ?? shortAddress(post.top_reply.author)}</span>
+                  {post.top_reply.username && <span className="min-w-0 truncate text-muted-foreground">@{post.top_reply.username}</span>}
+                  <span className="shrink-0 text-muted-foreground">· {shortAgo(post.top_reply.created_at, tr)}</span>
                 </div>
-                <p className="line-clamp-3 whitespace-pre-line break-words text-[14.5px] leading-snug text-foreground/90">{post.top_reply.body}</p>
-                {(post.top_reply.like_count > 0 || post.top_reply.reply_count > 0) && (
-                  <p className="num mt-1 flex items-center gap-3.5 text-[13px] text-muted-foreground">
-                    {post.top_reply.reply_count > 0 && <span className="flex items-center gap-1"><MessageCircle className="size-[15px] -scale-x-100" />{compactCount(post.top_reply.reply_count)}</span>}
-                    {post.top_reply.like_count > 0 && <span className="flex items-center gap-1"><Heart className="size-[15px]" />{compactCount(post.top_reply.like_count)}</span>}
-                  </p>
-                )}
+                <p className="line-clamp-4 whitespace-pre-line break-words text-[15px] leading-snug text-foreground">{post.top_reply.body}</p>
+                <p className="num mt-2 flex items-center gap-6 text-[13px] text-muted-foreground">
+                  <span className="flex items-center gap-1.5"><MessageCircle className="size-[17px] -scale-x-100" strokeWidth={1.8} />{post.top_reply.reply_count > 0 ? compactCount(post.top_reply.reply_count) : ""}</span>
+                  <span className="flex items-center gap-1.5"><Heart className="size-[17px]" strokeWidth={1.8} />{post.top_reply.like_count > 0 ? compactCount(post.top_reply.like_count) : ""}</span>
+                </p>
               </div>
             </Link>
           )}

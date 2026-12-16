@@ -3499,5 +3499,7 @@ const p: Record<string, string> = {
   "The creator cannot be changed": "Создателя нельзя изменить",
   "Only the creator can choose admins": "Только создатель назначает админов",
   "Only admins can remove members": "Только админы могут удалять участников",
+  "Up to {n} images per post": "До {n} изображений в посте",
+  "Max 8 images": "Максимум 8 изображений",
 };
 export default p;

@@ -3501,5 +3501,7 @@ const p: Record<string, string> = {
   "The creator cannot be changed": "无法更改创建者",
   "Only the creator can choose admins": "只有创建者可以设置管理员",
   "Only admins can remove members": "只有管理员可以移除成员",
+  "Up to {n} images per post": "每条帖子最多 {n} 张图片",
+  "Max 8 images": "最多 8 张图片",
 };
 export default p;

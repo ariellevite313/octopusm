@@ -13,6 +13,7 @@ import { MarketCard } from "./market-card";
 import type { SharedMarket } from "@/lib/social/posts";
 import { extractMarketRef } from "@/lib/social/rich";
 import { MAX_BODY, MAX_IMAGES, MAX_IMAGE_BYTES, IMAGE_TYPES } from "@/lib/social/posts";
+import { shrinkImage } from "@/lib/shrink-image";
 import { Mirage } from "@/components/shared/mirage";
 import { GifIcon, GifSheet, type Gif } from "./thread-replies";
 
@@ -111,15 +112,21 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
     return () => { document.body.style.overflow = prev; };
   }, []);
 
-  function pick(e: React.ChangeEvent<HTMLInputElement>) {
-    const next = [...files];
-    for (const f of Array.from(e.target.files ?? [])) {
-      if (!IMAGE_TYPES.includes(f.type)) { toast.error(tr("Images only (JPG, PNG, WEBP, GIF). No video.")); continue; }
-      if (f.size > MAX_IMAGE_BYTES) { toast.error(tr("Image too large (max 5 MB)")); continue; }
-      if (next.length + (gif ? 1 : 0) < MAX_IMAGES) next.push(f);
-    }
-    setFiles(next);
+  async function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
     if (fileRef.current) fileRef.current.value = "";
+    const next = [...files];
+    let over = false;
+    for (const raw of picked) {
+      if (!IMAGE_TYPES.includes(raw.type)) { toast.error(tr("Images only (JPG, PNG, WEBP, GIF). No video.")); continue; }
+      if (next.length + (gif ? 1 : 0) >= MAX_IMAGES) { over = true; break; }
+      // Photo réduite dans le navigateur avant l'envoi
+      const f = await shrinkImage(raw);
+      if (f.size > MAX_IMAGE_BYTES) { toast.error(tr("Image too large (max 5 MB)")); continue; }
+      next.push(f);
+    }
+    if (over) toast.error(tr("Up to {n} images per post", { n: MAX_IMAGES }));
+    setFiles(next);
   }
 
   async function submit() {
@@ -209,11 +216,11 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
                 </div>
               )}
               {previews.length > 0 && (
-                <div className={`mt-3 grid gap-2 ${previews.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+                <div className={previews.length > 1 ? "-mr-4 mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto pr-4 touch-pan-x overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "mt-3"} data-hscroll>
                   {previews.map((u, i) => (
-                    <div key={u} className="relative overflow-hidden rounded-2xl">
+                    <div key={u} className={`relative shrink-0 snap-start overflow-hidden rounded-2xl ${previews.length > 1 ? "" : "w-full"}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={u} alt="" className={`w-full object-cover ${previews.length > 1 ? "aspect-square" : "max-h-80"}`} />
+                      <img src={u} alt="" className={previews.length > 1 ? "h-56 w-auto max-w-[70vw] object-cover" : "max-h-80 w-full object-cover"} />
                       <button onClick={() => setFiles((l) => l.filter((_, j) => j !== i))} aria-label={tr("Remove")} className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-black/60 text-white"><X className="size-4" /></button>
                     </div>
                   ))}

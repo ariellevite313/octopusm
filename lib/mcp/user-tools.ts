@@ -101,12 +101,12 @@ export const USER_TOOLS: McpTool[] = [
   },
   {
     name: "create_post",
-    description: "Publish a post on the OMdotfun feed as the connected user: text up to 2000 characters and up to 2 images (JPG/PNG/WEBP/GIF, 5 MB max, base64). Mention $TICKER of a platform token to attach its chart, #tag for hashtags, @username to mention someone. Images can be given as public https links (image_urls, preferred) or as base64 (images). Base64 must be the complete file: a cut or partial image is refused. Set quote_of to a post uuid to quote that post.",
+    description: "Publish a post on the OMdotfun feed as the connected user: text up to 2000 characters and up to 8 images (JPG/PNG/WEBP/GIF, 5 MB max, base64). Mention $TICKER of a platform token to attach its chart, #tag for hashtags, @username to mention someone. Images can be given as public https links (image_urls, preferred) or as base64 (images). Base64 must be the complete file: a cut or partial image is refused. Set quote_of to a post uuid to quote that post.",
     readOnly: false,
     inputSchema: S({
       body: { type: "string", maxLength: 2000 },
-      images: { type: "array", maxItems: 2, items: { type: "object", properties: { mime: { type: "string" }, data: { type: "string", description: "base64" } }, required: ["mime", "data"] } },
-      image_urls: { type: "array", maxItems: 2, items: { type: "string" }, description: "Public https links to images (alternative to images)" },
+      images: { type: "array", maxItems: 8, items: { type: "object", properties: { mime: { type: "string" }, data: { type: "string", description: "base64" } }, required: ["mime", "data"] } },
+      image_urls: { type: "array", maxItems: 8, items: { type: "string" }, description: "Public https links to images (alternative to images)" },
       quote_of: { type: "string", description: "Post uuid to quote (optional)" },
     }),
     run: async (a, ctx) => {
@@ -115,7 +115,7 @@ export const USER_TOOLS: McpTool[] = [
       const body = typeof a.body === "string" ? a.body : "";
       const raw = Array.isArray(a.images) ? a.images : [];
       const links = Array.isArray(a.image_urls) ? a.image_urls.filter((x): x is string => typeof x === "string" && !!x) : [];
-      if (raw.length + links.length > 2) throw new ToolError("Max 2 images");
+      if (raw.length + links.length > 8) throw new ToolError("Max 8 images");
       const files: PostFile[] = raw.map((x) => {
         const o = x as { mime?: unknown; data?: unknown };
         if (typeof o?.mime !== "string" || typeof o?.data !== "string") throw new ToolError("each image needs mime and data (base64)");

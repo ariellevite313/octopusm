@@ -3499,5 +3499,7 @@ const p: Record<string, string> = {
   "The creator cannot be changed": "Kurucu değiştirilemez",
   "Only the creator can choose admins": "Yöneticileri yalnızca kurucu seçer",
   "Only admins can remove members": "Üyeleri yalnızca yöneticiler çıkarabilir",
+  "Up to {n} images per post": "Gönderi başına en fazla {n} görsel",
+  "Max 8 images": "En fazla 8 görsel",
 };
 export default p;

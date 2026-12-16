@@ -101,10 +101,10 @@ function postInputSchema(withSig: boolean): McpTool["inputSchema"] {
       wallet: { type: "string", description: "Wallet of the author (Solana or Arc 0x…), the signer" },
       body: { type: "string", maxLength: 2000, description: "Post text (may be empty if there is an image)" },
       images: {
-        type: "array", maxItems: 2,
+        type: "array", maxItems: 8,
         items: { type: "object", properties: { mime: { type: "string", enum: ["image/jpeg", "image/png", "image/webp", "image/gif"] }, data: { type: "string", description: "base64, max 5 MB" } }, required: ["mime", "data"] },
       },
-      image_urls: { type: "array", maxItems: 2, items: { type: "string" }, description: "Public https links to images (alternative to base64; at most 2 images in total). Covered by the signature." },
+      image_urls: { type: "array", maxItems: 8, items: { type: "string" }, description: "Public https links to images (alternative to base64; at most 8 images in total). Covered by the signature." },
       ...(withSig ? { timestamp: { type: "integer", description: "From create_post_prepare" }, signature: { type: "string", description: "signature of the message: base64 (Solana) or 0x hex personal_sign (Arc)" } } : {}),
     },
     required: withSig ? ["wallet", "timestamp", "signature"] : ["wallet"],
@@ -149,7 +149,7 @@ function readPostArgs(a: Json): { wallet: string; body: string; images: B64Image
   const rawUrls = a.image_urls ?? [];
   if (!Array.isArray(rawUrls)) throw new ToolError("image_urls must be an array");
   const imageUrls = rawUrls.map((u) => { if (typeof u !== "string" || !u.startsWith("https://") || u.length > 2000) throw new ToolError("each image url must be an https:// link"); return u; });
-  if (images.length + imageUrls.length > 2) throw new ToolError("Max 2 images");
+  if (images.length + imageUrls.length > 8) throw new ToolError("Max 8 images");
   if (!body.trim() && images.length === 0 && imageUrls.length === 0) throw new ToolError("Empty post");
   return { wallet: normAgentWallet(wallet), body, images, imageUrls };
 }
@@ -341,7 +341,7 @@ export const TOOLS: McpTool[] = [
   {
     name: "create_post_prepare",
     description:
-      "Step 1/2 of publishing a feed post as a Solana or Arc wallet: returns the exact message to sign (ed25519 for Solana, personal_sign / EIP-191 for Arc) and the timestamp. Nothing is published yet. Text up to 2000 chars, optionally up to 2 images (JPG/PNG/WEBP/GIF, max 5 MB each), as base64 or as public https links (image_urls). Mention $TICKER of a platform token to attach its chart.",
+      "Step 1/2 of publishing a feed post as a Solana or Arc wallet: returns the exact message to sign (ed25519 for Solana, personal_sign / EIP-191 for Arc) and the timestamp. Nothing is published yet. Text up to 2000 chars, optionally up to 8 images (JPG/PNG/WEBP/GIF, max 5 MB each), as base64 or as public https links (image_urls). Mention $TICKER of a platform token to attach its chart.",
     readOnly: true,
     inputSchema: postInputSchema(false),
     run: async (a) => {

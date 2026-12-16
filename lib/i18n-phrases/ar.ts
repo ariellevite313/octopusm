@@ -3501,5 +3501,7 @@ const p: Record<string, string> = {
   "The creator cannot be changed": "لا يمكن تغيير المنشئ",
   "Only the creator can choose admins": "المنشئ وحده يختار المشرفين",
   "Only admins can remove members": "المشرفون وحدهم يمكنهم إزالة الأعضاء",
+  "Up to {n} images per post": "حتى {n} صور في المنشور",
+  "Max 8 images": "8 صور كحد أقصى",
 };
 export default p;
