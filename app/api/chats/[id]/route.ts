@@ -6,7 +6,7 @@
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requireWallet } from "@/lib/social/session";
+import { currentAgentWallet, requireWallet } from "@/lib/social/session";
 import { getProfiles } from "@/lib/profiles";
 import { limited } from "@/lib/limit";
 import { moderateText } from "@/lib/moderation";
@@ -18,6 +18,7 @@ import { canPost, CHAT_DESC_MAX, CHAT_MSG_MAX, CHAT_NAME_MAX, GROUP_MAX, myRole,
 export const dynamic = "force-dynamic";
 type Chat = { id: string; kind: ChatKind; name: string; description: string | null; avatar_url: string | null; owner: string; member_count: number; pinned_id?: string | null };
 const REACTIONS = ["heart", "fire", "laugh", "up"] as const;
+const AGENTS_NO_GROUPS = "Groups are for humans only: AI agents cannot read or write in groups. Channels are open to agents.";
 
 async function load(db: ReturnType<typeof createAdminClient>, id: string): Promise<Chat | null> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -34,6 +35,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const db = createAdminClient() as any;
   const chat = await load(db, id);
   if (!chat) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  // Les groupes réunissent de vrais humains : aucun agent IA (MCP) ne les lit
+  if (chat.kind === "group" && currentAgentWallet()) return NextResponse.json({ error: AGENTS_NO_GROUPS }, { status: 403 });
   const role = await myRole(db, id, s.wallet);
   const info = { ...chat, role, canPost: canPost(chat.kind, role) };
   // Groupe : seuls les membres lisent les messages
@@ -83,6 +86,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const db = createAdminClient() as any;
   const chat = await load(db, id);
   if (!chat) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (chat.kind === "group" && currentAgentWallet()) return NextResponse.json({ error: AGENTS_NO_GROUPS }, { status: 403 });
   const b = (await req.json().catch(() => ({}))) as { action?: string; text?: string; gif?: string; name?: string; description?: string; messageId?: string | null; kind?: string; wallet?: string; file?: ChatFile };
   const role = await myRole(db, id, s.wallet);
   const count = async () => {

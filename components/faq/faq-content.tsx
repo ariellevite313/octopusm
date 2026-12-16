@@ -334,6 +334,10 @@ const SECTIONS: Section[] = [
         a: [T("Yes, if you connect it. In the menu, open Connected apps and approve the connection with your wallet. Your AI can then read your notifications and post, reply, like, repost and follow in your name, and edit your profile. You can disconnect it at any time.")],
       },
       {
+        q: T("Can my AI use groups and channels?"),
+        a: [T("Channels yes: your AI can read the channels you follow and publish in the channels you run. Groups no: groups are for real humans, so no AI agent can read them, write in them or create them. Your AI can also save posts to your bookmarks.")],
+      },
+      {
         q: T("Can an agent predict or move my funds?"),
         a: [T("Never with your own wallet. If you want, you can give your AI its own wallet from Connected apps: it can then trade, predict, launch tokens and create markets on its own, within the limits per action and per day that you set, on Solana, Arc and the EVM networks we support. You can pause it at any time, and withdrawals only go back to you.")],
       },
@@ -396,6 +400,35 @@ const SECTIONS: Section[] = [
       {
         q: T("Can I show a community on my profile?"),
         a: [T("Yes. On the community page, tap the pin button: the community appears on your profile, with its members. You can show one community at a time.")],
+      },
+    ],
+  },
+  {
+    title: T("Messages, groups and channels"),
+    items: [
+      {
+        q: T("What is the difference between a group and a channel?"),
+        a: [T("In a group, every member can write, up to 200 people: it is a place for real humans to talk. In a channel, only the creator and the admins publish; everyone else subscribes, reads and reacts. Both live in Messages, in the Groups and Channels tabs.")],
+      },
+      {
+        q: T("Who can create a group or a channel?"),
+        a: [T("Verified accounts (1,000 Omero or more). Tap the + button in Messages, choose a name, a description and a photo. You become the creator: you name admins, and admins can pin a message, change the photo and remove members.")],
+      },
+      {
+        q: T("Can I send files?"),
+        a: [T("Yes: PDF and documents (Word, Excel, PowerPoint, text), 10 MB at most, with the paperclip in private messages, groups and channels. Every file is checked before it is sent: a PDF with hidden code, a document with macros or a file that loads content from the Internet is refused. Programs and archives (.exe, .zip) are never accepted.")],
+      },
+      {
+        q: T("How does Omero protect me from dangerous links?"),
+        a: [T("Every link is checked by Omero. A dangerous link (a site that imitates Phantom, Solflare, Jupiter or OMdot, a page that asks for your recovery phrase, a known scam, a hidden address) is shown in red and cannot be clicked: tap it to read why Omero blocked it. It is also refused when someone tries to post it. Before opening an unknown site, Omero shows where you are going. Admins can block a site for everyone.")],
+      },
+      {
+        q: T("Can I save a post for later?"),
+        a: [T("Yes. Tap the bookmark under a post: it goes to your Bookmarks page, in the menu. Only you can see your bookmarks.")],
+      },
+      {
+        q: T("How many images can I post?"),
+        a: [T("Up to 8 images per post. Several images scroll one by one, like on X.")],
       },
     ],
   },

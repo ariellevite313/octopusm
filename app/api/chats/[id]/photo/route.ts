@@ -5,7 +5,7 @@
 import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requireWallet } from "@/lib/social/session";
+import { currentAgentWallet, requireWallet } from "@/lib/social/session";
 import { limited } from "@/lib/limit";
 import { moderateImage, sniffImage } from "@/lib/moderation";
 import { imageComplete, INCOMPLETE_IMAGE } from "@/lib/image-check";
@@ -17,6 +17,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
 async function guard(id: string) {
   const s = await requireWallet();
   if ("error" in s) return { error: s.error };
+  if (currentAgentWallet()) return { error: NextResponse.json({ error: "Not available to AI agents" }, { status: 403 }) };
   if (!UUID_RE.test(id)) return { error: NextResponse.json({ error: "Not found" }, { status: 404 }) };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;

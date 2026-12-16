@@ -7,7 +7,7 @@
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requireWallet } from "@/lib/social/session";
+import { currentAgentWallet, requireWallet } from "@/lib/social/session";
 import { getProfiles } from "@/lib/profiles";
 import { myRole, UUID_RE } from "@/lib/chats";
 
@@ -18,6 +18,7 @@ const RANK: Record<string, number> = { owner: 0, admin: 1, member: 2 };
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const s = await requireWallet();
   if ("error" in s) return s.error;
+  if (currentAgentWallet()) return NextResponse.json({ error: "Not available to AI agents" }, { status: 403 });
   const id = (await params).id;
   if (!UUID_RE.test(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

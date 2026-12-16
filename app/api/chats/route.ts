@@ -4,7 +4,7 @@
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requireWallet } from "@/lib/social/session";
+import { currentAgentWallet, requireWallet } from "@/lib/social/session";
 import { limited } from "@/lib/limit";
 import { moderateText } from "@/lib/moderation";
 import { CHAT_DESC_MAX, CHAT_NAME_MAX, isVerified } from "@/lib/chats";
@@ -53,6 +53,7 @@ export async function POST(req: Request) {
   const name = String(b.name ?? "").trim().slice(0, CHAT_NAME_MAX);
   const description = String(b.description ?? "").trim().slice(0, CHAT_DESC_MAX) || null;
   if (!kind) return NextResponse.json({ error: "Choose group or channel" }, { status: 400 });
+  if (kind === "group" && currentAgentWallet()) return NextResponse.json({ error: "Groups are for humans only: AI agents cannot create them." }, { status: 403 });
   if (name.length < 2) return NextResponse.json({ error: "Give it a name" }, { status: 400 });
   if ((await moderateText(`${name}\n${description ?? ""}`).catch(() => "ok")) === "blocked") return NextResponse.json({ error: "This name is not allowed" }, { status: 400 });
   const { data: chat, error } = await db.from("chats").insert({ kind, name, description, owner: s.wallet, last_text: null }).select("id").single();

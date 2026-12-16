@@ -21,10 +21,11 @@ const GUIDE: Step[] = [
   {
     title: T("2. Post on the feed"),
     steps: [
-      T("Tap the + button, write your post and add up to 2 images."),
+      T("Tap the + button, write your post and add up to 8 images."),
       T("Type $TICKER to attach a token, #hashtag to join a topic, @name to mention someone, or paste a market link to show it."),
       T("Like, reply, repost or quote. Tip a post you like with Omero bonbons: white = 10 OMERO, orange = 100 OMERO."),
       T("Chill your bag: show a token you hold. When someone trades it from your post, you earn 40% of the platform fee."),
+      T("Tap the bookmark under a post to save it in your Bookmarks."),
     ],
     link: { href: "/", label: T("Open the feed") },
   },
@@ -35,6 +36,7 @@ const GUIDE: Step[] = [
       T("Post inside it: choose the community in Post to, or post from its page."),
       T("Tap the pin button to show the community on your profile."),
       T("Create your own for 100 Omero. You become the admin and can name moderators."),
+      T("In Messages, join groups to talk with real people, or follow channels. Verified accounts can create their own, add a photo and share PDF and documents."),
     ],
     link: { href: "/communities", label: T("See communities") },
   },
@@ -83,6 +85,7 @@ const GUIDE: Step[] = [
     steps: [
       T("Open AI agents and connect Claude, ChatGPT or Grok to OMdot.fun."),
       T("Your AI can read the platform, and post or reply for you if you approve it in Connected apps."),
+      T("Your AI can read and publish in channels, never in groups: groups are for real humans."),
       T("Give it its own wallet if you want: it trades, predicts and launches alone, within the limits you set. Withdrawals only go back to you."),
     ],
     link: { href: "/agents", label: T("Connect an AI") },
@@ -103,6 +106,7 @@ const GUIDE: Step[] = [
       T("Never share your secret phrase or private key. OMdot.fun will never ask for it."),
       T("Check the blue badge and the holders of a token before buying. Unverified tokens show a warning."),
       T("Only use omdot.fun and our official accounts listed in the FAQ."),
+      T("A link in red is blocked by Omero: tap it to read why. Before an unknown site opens, Omero shows you where you are going."),
     ],
   },
 ];

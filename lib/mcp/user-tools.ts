@@ -36,6 +36,11 @@ const SCHEMAS: Record<string, McpTool["inputSchema"]> = {
   hide_post: S({ id: ID }, ["id"]),
   report_post: S({ id: ID, reason: { type: "string", maxLength: 300 } }, ["id"]),
   delete_post: S({ id: ID }, ["id"]),
+  bookmark_post: S({ id: ID }, ["id"]),
+  list_bookmarks: S({ before: { type: "string", description: "The next value of the previous page (ISO date)" } }),
+  list_my_channels: S({}),
+  read_channel: S({ id: { type: "string", description: "Channel uuid" }, before: { type: "string", description: "ISO date: older posts" } }, ["id"]),
+  post_in_channel: S({ id: { type: "string", description: "Channel uuid (you must own it or be admin)" }, text: { type: "string", maxLength: 2000 } }, ["id", "text"]),
   update_profile: S({
     display_name: { type: "string", maxLength: 40 },
     twitter_handle: { type: "string", maxLength: 16 },
