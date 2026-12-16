@@ -293,7 +293,7 @@ export function WarrenCardButton({ wallet, size = "sm" }: { wallet: string; size
       </button>
       {open && createPortal(
         <div role="dialog" aria-modal="true" aria-label={tr("Warren card")} onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
-          className="wcard-modal fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/35 px-6 backdrop-blur-xl">
+          className="wcard-modal fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/70 px-6 backdrop-blur-sm">
           <div className="w-full max-w-[380px]" onClick={(e) => e.stopPropagation()}>
             <WarrenCard wallet={wallet} reveal />
             {h && h.amount > 0 ? (
