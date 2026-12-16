@@ -1,7 +1,7 @@
 "use client";
 
 import { StoreIcon } from "@/components/shared/store-icon";
-import { NotificationBell } from "@/components/social/notification-bell";
+import { MessagesRailLink, NotificationBell } from "@/components/social/notification-bell";
 import Link from "next/link";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { usePathname } from "next/navigation";
@@ -211,6 +211,10 @@ export function DesktopSidebar() {
         <NotificationBell className={`size-11 shrink-0 rounded-2xl text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground ${row}`}>
           {lab(tr("Notifications"))}
         </NotificationBell>
+        {/* Messages privés, groupes et chaînes */}
+        <MessagesRailLink active={pathname.startsWith("/messages")} className={`size-11 shrink-0 rounded-2xl transition-colors ${pathname.startsWith("/messages") ? "" : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"} ${row}`}>
+          {lab(tr("Messages"))}
+        </MessagesRailLink>
       </nav>
 
       {/* Fil : bouton Publier */}

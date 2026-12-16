@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell } from "lucide-react";
+import { Bell, Mail } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { useUnreadMessages } from "@/components/messages/use-unread-messages";
@@ -39,6 +39,23 @@ export function NotificationBell({ className = "", iconClass = "size-[22px]", ch
       <span ref={bell} className="relative flex shrink-0">
         <Bell className={iconClass} strokeWidth={1.75} />
         <span ref={dot} className={`absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-down ring-2 ring-background ${unread > 0 ? "" : "hidden"}`} />
+      </span>
+      {children}
+    </Link>
+  );
+}
+
+/** Bouton « Messages » de la colonne sur ordinateur : un point quand des messages privés ne sont pas lus. */
+export function MessagesRailLink({ className = "", active = false, children }: { className?: string; active?: boolean; children?: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  const { tr } = useT();
+  const unread = useUnreadMessages();
+  if (!isAuthenticated) return null;
+  return (
+    <Link href="/messages" aria-label={tr("Messages")} title={tr("Messages")} aria-current={active ? "page" : undefined} className={`relative flex items-center justify-center ${active ? "font-semibold text-foreground" : ""} ${className}`}>
+      <span className="relative flex shrink-0">
+        <Mail className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} />
+        {unread > 0 && <span className="absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-down px-1 text-center text-[11px] font-bold leading-[18px] text-white ring-2 ring-background">{unread > 99 ? "99+" : unread}</span>}
       </span>
       {children}
     </Link>
