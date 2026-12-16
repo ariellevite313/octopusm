@@ -3624,5 +3624,6 @@ const p: Record<string, string> = {
   "Show amount": "Tutarı göster",
   "View all cards": "Tüm kartları gör",
   "Collapse cards": "Kartları topla",
+  "realized on the Terminal": "Terminal'de realize edildi",
 };
 export default p;

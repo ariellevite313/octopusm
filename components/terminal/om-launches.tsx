@@ -5,9 +5,9 @@
  * Nouveaux, plus grosse capitalisation ou diplômés ; un geste ouvre le token dans le Terminal,
  * et le bouton « Lancer » mène au formulaire du launchpad.
  */
+import { CoinsIcon } from "@/components/shared/coins-icon";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Rocket } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { Segmented } from "@/components/motion/moments";
 import { SolanaMark, ArcMark } from "@/components/shared/solana-mark";
@@ -37,7 +37,7 @@ export function OmLaunches({ onOpen }: { onOpen: (mint: string, chain: "solana" 
     <div className="space-y-3 pt-2">
       <div className="flex items-center gap-2">
         <Segmented size="sm" className="flex-1" value={sort} onChange={setSort} options={[{ value: "new", label: tr("New") }, { value: "top", label: tr("Top market cap") }, { value: "graduated", label: tr("Graduated") }]} />
-        <Link href="/launchpad/create" className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-4 text-[13px] font-bold text-background"><Rocket className="size-4" />{tr("Launch")}</Link>
+        <Link href="/launchpad/create" className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-4 text-[13px] font-bold text-background"><CoinsIcon className="size-[18px]" />{tr("Launch")}</Link>
       </div>
       {rows === null ? (
         <div className="space-y-2">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-[72px] animate-pulse rounded-2xl bg-muted" />)}</div>

@@ -456,7 +456,7 @@ function BalanceCard() {
   );
 }
 
-type Trader = { wallet: string; usd: number; name: string | null; avatar: string | null };
+type Trader = { kind?: "earn" | "trade"; wallet: string; usd: number; name: string | null; avatar: string | null };
 function TopTraders() {
   const { tr } = useT();
   const [rows, setRows] = useState<Trader[]>([]);
@@ -478,7 +478,7 @@ function TopTraders() {
                 <span className="truncate">{t.name ?? short(t.wallet)}</span>
               </p>
               <p className="num mt-2 text-[18px] font-bold text-up">+${t.usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-              <p className="text-[11px] text-muted-foreground">{tr("earned on OM")}</p>
+              <p className="text-[11px] text-muted-foreground">{t.kind === "trade" ? tr("realized on the Terminal") : tr("earned on OM")}</p>
             </Link>
           ))}
         </div>

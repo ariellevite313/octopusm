@@ -1,5 +1,6 @@
 "use client";
 
+import { CoinsIcon } from "@/components/shared/coins-icon";
 import { StoreIcon } from "@/components/shared/store-icon";
 import { MessagesRailLink, NotificationBell } from "@/components/social/notification-bell";
 import Link from "next/link";
@@ -7,7 +8,7 @@ import { BrandLogo } from "@/components/shared/brand-logo";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bookmark, PanelLeft, Users, LayoutGrid, Trophy, BarChart2, User, MessageSquare, Radio, Plug, Bot, Headset, Plus, Wallet, Coins, HelpCircle, BookOpen, ShieldCheck, Lock, Archive, MoreHorizontal, ExternalLink, PenLine, Rocket, Award, CandlestickChart, Megaphone, Shield, Compass, Gem, Palette, Code2 , Package, Flag, HeartHandshake } from "lucide-react";
+import { Bookmark, PanelLeft, Users, LayoutGrid, Trophy, BarChart2, User, MessageSquare, Radio, Plug, Bot, Headset, Plus, Wallet, Coins, HelpCircle, BookOpen, ShieldCheck, Lock, Archive, MoreHorizontal, ExternalLink, PenLine, Award, CandlestickChart, Megaphone, Shield, Compass, Gem, Palette, Code2 , Package, Flag, HeartHandshake } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { JanusIcon } from "@/components/janus/janus-icon";
 import { LanguageSelectRail } from "@/components/shared/language-select";
@@ -235,7 +236,7 @@ export function DesktopSidebar() {
       {/* Launch */}
       {isAuthenticated ? (
         <Link href="/launchpad/create" title={tr("Launch a token")} aria-label={tr("Launch a token")} className={`mt-1 flex size-11 shrink-0 items-center justify-center rounded-2xl text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground ${row}`}>
-          <Rocket className="size-[22px] shrink-0" strokeWidth={1.75} />
+          <CoinsIcon className="size-[24px]" />
           {lab(tr("Launch a token"))}
         </Link>
       ) : (
@@ -246,7 +247,7 @@ export function DesktopSidebar() {
           onClick={() => window.dispatchEvent(new CustomEvent("open-wallet-connect"))}
           className={`mt-1 flex size-11 shrink-0 items-center justify-center rounded-2xl text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground ${row}`}
         >
-          <Rocket className="size-[22px] shrink-0" strokeWidth={1.75} />
+          <CoinsIcon className="size-[24px]" />
           {lab(tr("Launch a token"))}
         </button>
       )}

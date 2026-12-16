@@ -1,8 +1,9 @@
 "use client";
 
+import { CoinsIcon } from "@/components/shared/coins-icon";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BarChart3, FileText, Gem, ImagePlus, PenLine, Rocket, X } from "lucide-react";
+import { BarChart3, FileText, Gem, ImagePlus, PenLine, X } from "lucide-react";
 import { ChillComposer } from "./chill";
 import { PawIcon } from "@/components/shared/paw-icon";
 import { useAuth } from "@/providers/auth-provider";
@@ -55,7 +56,7 @@ export function CreateMenu({ onPosted }: { onPosted: (p: FeedPost) => void }) {
     { k: "article" as const, icon: FileText, title: tr("Article") },
     { k: "bag" as const, icon: Gem, title: "Chill" },
     { k: "pool" as const, icon: BarChart3, title: tr("Pool") },
-    { k: "token" as const, icon: Rocket, title: tr("Token") },
+    { k: "token" as const, icon: CoinsIcon, title: tr("Token") },
     { k: "nft" as const, icon: ImagePlus, title: tr("NFT") },
   ];
   // Bulles sans texte, en 3 lignes sur 2 colonnes au-dessus du bouton (Post, Article / Chill, Pool / Token, NFT)

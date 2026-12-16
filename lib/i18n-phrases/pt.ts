@@ -3622,5 +3622,6 @@ const p: Record<string, string> = {
   "Show amount": "Mostrar valor",
   "View all cards": "Ver todos os cartões",
   "Collapse cards": "Guardar cartões",
+  "realized on the Terminal": "realizado no Terminal",
 };
 export default p;

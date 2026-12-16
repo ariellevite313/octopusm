@@ -3626,5 +3626,6 @@ const p: Record<string, string> = {
   "Show amount": "إظهار المبلغ",
   "View all cards": "عرض كل البطاقات",
   "Collapse cards": "طي البطاقات",
+  "realized on the Terminal": "محقق على Terminal",
 };
 export default p;

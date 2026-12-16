@@ -1088,3 +1088,12 @@ html.om-splashed #om-splash { display: none; }
 @media (hover: hover) { .wc-peek:hover { translate: 0 -12px; } }
 .wc-peek:active { translate: 0 -8px; }
 .wc-hide .wc-card .num { filter: blur(7px); }
+/* Pièces du lancement de token : reflet qui passe et petites étoiles qui scintillent */
+.coins-ico > .coins-shine { position: absolute; inset: 0; overflow: hidden; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+.coins-ico > .coins-shine::before { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.85), transparent); transform: skewX(-18deg); animation: coins-shine 2.8s ease-in-out infinite; }
+@keyframes coins-shine { 0%, 55% { left: -60%; } 85%, 100% { left: 120%; } }
+.coins-spark { position: absolute; width: 34%; height: 34%; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); filter: drop-shadow(0 0 2px rgba(255,220,120,.9)); opacity: 0; transform: scale(.2); animation: coins-twinkle 2.2s ease-in-out infinite; }
+.coins-spark1 { right: -6%; top: 22%; }
+.coins-spark2 { left: 6%; top: -6%; width: 24%; height: 24%; animation-delay: 1.1s; }
+@keyframes coins-twinkle { 0%, 60%, 100% { opacity: 0; transform: scale(.2) rotate(0); } 75% { opacity: 1; transform: scale(1) rotate(45deg); } 90% { opacity: .2; transform: scale(.5) rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .coins-shine::before, .coins-spark { animation: none !important; } }

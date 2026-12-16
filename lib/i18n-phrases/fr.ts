@@ -3796,5 +3796,6 @@ const p: Record<string, string> = {
   "Show amount": "Afficher le montant",
   "View all cards": "Voir toutes les cartes",
   "Collapse cards": "Ranger les cartes",
+  "realized on the Terminal": "réalisé sur le Terminal",
 };
 export default p;

@@ -3626,5 +3626,6 @@ const p: Record<string, string> = {
   "Show amount": "显示金额",
   "View all cards": "查看所有卡片",
   "Collapse cards": "收起卡片",
+  "realized on the Terminal": "在终端已实现",
 };
 export default p;

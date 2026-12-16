@@ -1,5 +1,6 @@
 "use client";
 
+import { CoinsIcon } from "@/components/shared/coins-icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BarChart3, Coins, ListChecks, Package, Rocket, Trophy, Users, X } from "lucide-react";
@@ -46,7 +47,7 @@ export function useSlides(): Slide[] {
   }, []);
   return [
     { icon: Users, accent: "#34d399", live: tr("10% of fees, for life"), title: tr("Invite friends"), text: tr("You get 10% of the platform fee on each trade your friends make."), cta: tr("Get my link"), href: "/dashboard/referrals", needsWallet: true },
-    { icon: Rocket, accent: "#fb923c", live: tokenCount ? tr("{n} tokens launched", { n: tokenCount }) : tr("Live on Solana and Arc"), title: tr("Launch a token"), text: tr("Solana or Arc, in 2 minutes. Earn creator fees on every trade."), cta: tr("Launch a token"), href: "/launchpad/create", needsWallet: true },
+    { icon: CoinsIcon as unknown as typeof Rocket, accent: "#fb923c", live: tokenCount ? tr("{n} tokens launched", { n: tokenCount }) : tr("Live on Solana and Arc"), title: tr("Launch a token"), text: tr("Solana or Arc, in 2 minutes. Earn creator fees on every trade."), cta: tr("Launch a token"), href: "/launchpad/create", needsWallet: true },
     { icon: BarChart3, accent: "#38bdf8", live: tr("Open to everyone"), title: tr("Prediction markets"), text: tr("Ask any question, share it, earn when your followers bet."), cta: tr("Create a market"), href: "/pools", needsWallet: true },
     { icon: Trophy, accent: "#facc15", live: tr("Starts Nov 24"), title: tr("OM Hackathon"), text: tr("Up to 100,000 USDC. Launch a token, rally voters, climb the board."), cta: tr("Join the hackathon"), href: "/hackathon" },
     { icon: Coins, accent: "#c9a23c", live: tr("0% fee, wallet to wallet"), title: tr("Super tip in $WARREN"), text: tr("Tip the creators you love in $WARREN, straight to their wallet. OM takes nothing."), cta: tr("Tip in $WARREN"), href: "/?tip=warren" },
