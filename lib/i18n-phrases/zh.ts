@@ -3640,5 +3640,6 @@ const p: Record<string, string> = {
   "From the start": "从一开始",
   "you are now an OMdotfun ambassador. You earn from 30% to 50% of the fees on your referrals, grade by grade.": "你现在是 OMdotfun 大使。你按等级从被推荐人的手续费中获得 30% 到 50%。",
   "Paired with": "配对资产",
+  "sent you {v} in USDC for your ambassador earnings": "已向你发送 {v} USDC，作为你的大使收益",
 };
 export default p;

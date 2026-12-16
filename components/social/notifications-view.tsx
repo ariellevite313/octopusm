@@ -70,6 +70,7 @@ export function NotificationsView() {
     : n.kind === "nft" ? (n.data?.event === "offer" ? tr("made an offer of {p} on {name}", { p: `${n.data?.price} ${n.data?.currency}`, name: n.data?.name ?? "NFT" })
       : n.data?.event === "offer_accepted" ? tr("accepted your offer on {name}. You have 24 hours to pay.", { name: n.data?.name ?? "NFT" })
       : tr("bought your NFT {name} for {p}", { name: n.data?.name ?? "NFT", p: `${n.data?.price} ${n.data?.currency}` }))
+    : n.kind === "payout" ? tr("sent you {v} in USDC for your ambassador earnings", { v: `$${Number(n.data?.usd ?? 0).toFixed(2)}` })
     : n.kind === "ambassador" ? tr("you are now an OMdotfun ambassador. You earn from 30% to 50% of the fees on your referrals, grade by grade.")
     : tr("liked your post");
 
