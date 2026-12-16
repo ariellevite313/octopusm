@@ -930,10 +930,11 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .sticky.top-16 { transition: transform .28s cubic-bezier(.2,.8,.2,1); }
 .chrome-above-nav { transition: bottom .28s cubic-bezier(.2,.8,.2,1); }
 .chrome-fab { transition: bottom .28s cubic-bezier(.2,.8,.2,1), opacity .28s ease; }
-/* Comme X : en descendant, le haut, les onglets et le menu du bas partent entièrement */
+/* En descendant, le haut et le menu du bas partent ; les barres d'onglets collées sous le haut restent figées :
+   elles montent juste en haut de l'écran, à la place du haut */
 @media (max-width: 1023px) {
   html[data-chrome="hidden"] .chrome-top { transform: translateY(-100%); }
-  html[data-chrome="hidden"] .sticky.top-16 { transform: translateY(calc(-100% - 4rem)); }
+  html[data-chrome="hidden"] .sticky.top-16 { transform: translateY(calc(-1 * var(--chrome-top-h, 4rem))); }
 }
 @media (max-width: 767px) {
   html[data-chrome="hidden"] .chrome-bottom { transform: translateY(calc(100% + 24px)); opacity: 0; pointer-events: none; }
