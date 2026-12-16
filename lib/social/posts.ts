@@ -393,4 +393,5 @@ export function normWallet(w: string): string {
 }
 
 /** GIF choisi dans GIPHY : seules les adresses de GIPHY sont acceptées (posts et réponses) */
-export const GIPHY_RE = /^https:\/\/media\d*\.giphy\.com\/media\/[A-Za-z0-9/._-]{4,200}\.(gif|webp)$/;
+/** GIF ou sticker accepté : GIPHY, ou un sticker OM servi par le site (/stickers/omero/…) */
+export const GIPHY_RE = /^(https:\/\/media\d*\.giphy\.com\/media\/[A-Za-z0-9/._-]{4,200}\.(gif|webp)|\/stickers\/omero\/[a-z0-9-]{2,30}\.webp)$/;

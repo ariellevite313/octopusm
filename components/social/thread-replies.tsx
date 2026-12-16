@@ -23,6 +23,7 @@ import { useContentTranslation } from "./translate-toggle";
 import { TokenPill } from "./token-pill";
 import { shortAgo } from "./post-card";
 import { Mirage } from "@/components/shared/mirage";
+import { OM_STICKERS } from "@/lib/stickers";
 
 type Reply = {
   id: string; author: string; author_name: string | null; author_avatar: string | null; author_token?: FeaturedToken | null; author_octo?: number;
@@ -266,7 +267,7 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
           {!text && (
             <>
               <button onClick={() => !needAuth() && fileRef.current?.click()} aria-label={tr("Add image")} className="flex size-10 items-center justify-center text-foreground"><ImageIcon className="size-[22px]" strokeWidth={1.7} /></button>
-              {gifsOn && <button onClick={() => !needAuth() && setGifOpen(true)} aria-label="GIF" className="flex size-10 items-center justify-center text-foreground"><GifIcon /></button>}
+              {<button onClick={() => !needAuth() && setGifOpen(true)} aria-label="GIF" className="flex size-10 items-center justify-center text-foreground"><GifIcon /></button>}
             </>
           )}
           <button onClick={() => !needAuth() && setFull(true)} aria-label={tr("Expand")} className="flex size-10 items-center justify-center text-foreground"><Maximize2 className="size-[20px] -scale-x-100" strokeWidth={1.7} /></button>
@@ -287,7 +288,7 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
           onClose={() => setFull(false)} onSend={send} me={walletAddress}
         />
       )}
-      {gifOpen && <GifSheet onClose={() => setGifOpen(false)} onPick={(g) => { setGif(g); setFiles((l) => l.slice(0, MAX_MEDIA - 1)); setGifOpen(false); }} />}
+      {gifOpen && <GifSheet giphy={gifsOn} onClose={() => setGifOpen(false)} onPick={(g) => { setGif(g); setFiles((l) => l.slice(0, MAX_MEDIA - 1)); setGifOpen(false); }} />}
     </div>
   );
 }
@@ -325,7 +326,7 @@ function MediaPreviews({ previews, gif, onRemove, onRemoveGif, small = false }: 
 }
 
 /** Éditeur « Répondre » plein écran : le message visé en haut relié par un fil, puis ma réponse. */
-function ReplyComposer({ target, text, setText, previews, gif, sending, canSend, gifsOn, onImage, onCamera, onGif, onRemove, onRemoveGif, onClose, onSend, me }: {
+function ReplyComposer({ target, text, setText, previews, gif, sending, canSend, gifsOn: _gifsOn, onImage, onCamera, onGif, onRemove, onRemoveGif, onClose, onSend, me }: {
   target: Target; text: string; setText: (v: string) => void; previews: string[]; gif: Gif | null; sending: boolean; canSend: boolean; gifsOn: boolean;
   onImage: () => void; onCamera: () => void; onGif: () => void; onRemove: (i: number) => void; onRemoveGif: () => void;
   onClose: () => void; onSend: () => void; me: string | null;
@@ -369,7 +370,7 @@ function ReplyComposer({ target, text, setText, previews, gif, sending, canSend,
             <div className="-ml-2 flex items-center gap-1.5">
               <button onClick={onImage} aria-label={tr("Add image")} className={icon}><ImageIcon className="size-[21px]" strokeWidth={1.7} /></button>
               <button onClick={onCamera} aria-label={tr("Camera")} className={icon}><Camera className="size-[21px]" strokeWidth={1.7} /></button>
-              {gifsOn && <button onClick={onGif} aria-label="GIF" className={icon}><GifIcon /></button>}
+              {<button onClick={onGif} aria-label="GIF" className={icon}><GifIcon /></button>}
               <button onClick={() => { setText(`${text}${text && !text.endsWith(" ") ? " " : ""}#`); area.current?.focus(); }} aria-label={tr("Hashtag")} className={icon}><Hash className="size-[21px]" strokeWidth={1.7} /></button>
             </div>
           </div>
@@ -386,13 +387,19 @@ function ReplyComposer({ target, text, setText, previews, gif, sending, canSend,
 }
 
 /** Choix d'un GIF ou d'un sticker (comme Telegram) : feuille du bas avec deux onglets et la recherche GIPHY. */
-export function GifSheet({ onClose, onPick, stickers = true }: { onClose: () => void; onPick: (g: Gif) => void; stickers?: boolean }) {
+export function GifSheet({ onClose, onPick, giphy = true }: { onClose: () => void; onPick: (g: Gif) => void; giphy?: boolean }) {
   const { tr } = useT();
   const [q, setQ] = useState("");
-  const [kind, setKind] = useState<"gifs" | "stickers">("gifs");
+  // Lot OM (stickers Omero, sans service extérieur), puis GIF et stickers GIPHY si la clé est là
+  const [kind, setKind] = useState<"omero" | "gifs" | "stickers">("omero");
   const [gifs, setGifs] = useState<Gif[] | null>(null);
   useEffect(() => {
     let off = false;
+    if (kind === "omero") {
+      const k = q.trim().toLowerCase();
+      setGifs(OM_STICKERS.filter((x) => !k || x.tags.includes(k) || x.id.includes(k)).map((x) => ({ id: x.id, url: x.url, preview: x.url, w: 512, h: 512, sticker: true })));
+      return;
+    }
     setGifs(null);
     const t = setTimeout(() => {
       fetch(`/api/gifs?kind=${kind}&q=${encodeURIComponent(q.trim())}`).then((r) => r.json()).then((j) => { if (!off) setGifs(j.gifs ?? []); }).catch(() => { if (!off) setGifs([]); });
@@ -403,23 +410,30 @@ export function GifSheet({ onClose, onPick, stickers = true }: { onClose: () => 
     <div className="fixed inset-0 z-[80] flex items-end bg-black/50" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="mx-auto flex h-[80vh] w-full max-w-xl flex-col rounded-t-[24px] bg-card">
         <span aria-hidden className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-muted-foreground/40" />
-        {stickers && (
-          <div className="mx-3 mt-3 flex rounded-full bg-muted p-1">
-            {(["gifs", "stickers"] as const).map((k) => (
-              <button key={k} onClick={() => setKind(k)} className={`h-9 flex-1 rounded-full text-[14px] font-bold ${kind === k ? "bg-foreground text-background" : "text-muted-foreground"}`}>
-                {k === "gifs" ? "GIF" : tr("Stickers")}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="mx-3 mt-3 flex rounded-full bg-muted p-1">
+          {(giphy ? (["omero", "gifs", "stickers"] as const) : (["omero"] as const)).map((k) => (
+            <button key={k} onClick={() => setKind(k)} className={`h-9 flex-1 rounded-full text-[14px] font-bold ${kind === k ? "bg-foreground text-background" : "text-muted-foreground"}`}>
+              {k === "omero" ? "Omero" : k === "gifs" ? "GIF" : tr("Stickers")}
+            </button>
+          ))}
+        </div>
         <div className="m-3 flex items-center gap-2 rounded-xl bg-muted px-3">
           <Search className="size-4 text-muted-foreground" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search GIPHY")} className="h-10 flex-1 bg-transparent text-[16px] outline-none" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={kind === "omero" ? tr("Search") : tr("Search GIPHY")} className="h-10 flex-1 bg-transparent text-[16px] outline-none" />
         </div>
         {!q.trim() && <p className="px-4 pb-2 text-[13px] font-semibold text-muted-foreground">{tr("Trending")}</p>}
         <div className="flex-1 overflow-y-auto px-1 pb-4">
           {gifs === null ? <div className="flex justify-center py-10"><Mirage className="size-5 text-muted-foreground" /></div> : gifs.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">{tr("No results")}</p>
+          ) : kind === "omero" ? (
+            <div className="grid grid-cols-3 gap-2 px-2 sm:grid-cols-4">
+              {gifs.map((g) => (
+                <button key={g.id} onClick={() => onPick(g)} className="aspect-square overflow-hidden rounded-2xl bg-muted transition-transform active:scale-95">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={g.preview} alt={g.id} loading="lazy" className="size-full object-cover" />
+                </button>
+              ))}
+            </div>
           ) : kind === "stickers" ? (
             <div className="grid grid-cols-4 gap-2 px-2">
               {gifs.map((g) => (
@@ -440,7 +454,7 @@ export function GifSheet({ onClose, onPick, stickers = true }: { onClose: () => 
             </div>
           )}
         </div>
-        <p className="pb-[max(8px,env(safe-area-inset-bottom))] text-center text-[11px] text-muted-foreground">Powered by GIPHY</p>
+        <p className="pb-[max(8px,env(safe-area-inset-bottom))] text-center text-[11px] text-muted-foreground">{kind === "omero" ? "OMdotfun" : "Powered by GIPHY"}</p>
       </div>
     </div>
   );

@@ -16,7 +16,7 @@ type Msg = { id: string; mine: boolean; text: string; at: string; read: boolean 
 type Peer = { wallet: string; name: string | null; avatar: string | null };
 const MAX = 1000;
 /** Un GIF ou un sticker GIPHY est gardé comme « gif:<lien> » */
-const gifOf = (t: string) => (/^gif:https:\/\/media\d*\.giphy\.com\/media\/\S+$/.test(t) ? t.slice(4) : null);
+const gifOf = (t: string) => (/^gif:(https:\/\/media\d*\.giphy\.com\/media\/\S+|\/stickers\/omero\/[a-z0-9-]+\.webp)$/.test(t) ? t.slice(4) : null);
 
 export function Conversation({ wallet }: { wallet: string }) {
   const { tr } = useT();
@@ -133,7 +133,7 @@ export function Conversation({ wallet }: { wallet: string }) {
           </p>
         ) : (
           <div className="flex items-end gap-2 rounded-[26px] border border-border bg-card p-1.5">
-            {gifsOn && (
+            {(
               <button onClick={() => setGifOpen(true)} aria-label="GIF" className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"><GifIcon /></button>
             )}
             <textarea
@@ -151,7 +151,7 @@ export function Conversation({ wallet }: { wallet: string }) {
           </div>
         )}
       </div>
-      {gifOpen && <GifSheet onClose={() => setGifOpen(false)} onPick={(g) => { setGifOpen(false); void send(g); }} />}
+      {gifOpen && <GifSheet giphy={gifsOn} onClose={() => setGifOpen(false)} onPick={(g) => { setGifOpen(false); void send(g); }} />}
     </div>
   );
 }

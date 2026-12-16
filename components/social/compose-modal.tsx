@@ -233,7 +233,7 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
           <div className="flex items-center gap-0.5 px-2 pt-1">
             <input ref={fileRef} type="file" accept={IMAGE_TYPES.join(",")} multiple className="hidden" onChange={pick} />
             <button onClick={() => fileRef.current?.click()} disabled={files.length >= MAX_IMAGES} aria-label={tr("Add image")} className={toolBtn}><ImagePlus className="size-[21px]" /></button>
-            {gifsOn && (
+            {(
               <button onClick={() => setGifOpen(true)} disabled={!!gif || files.length >= MAX_IMAGES} aria-label="GIF" className={toolBtn}><GifIcon /></button>
             )}
             <button onClick={() => insert("$")} aria-label={tr("Token")} className={`${toolBtn} text-[19px] font-extrabold`}>$</button>
@@ -287,7 +287,7 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
           </div>
         </div>
       )}
-      {gifOpen && <div onClick={(e) => e.stopPropagation()}><GifSheet onClose={() => setGifOpen(false)} onPick={(g) => { setGif(g); setFiles((l) => l.slice(0, MAX_IMAGES - 1)); setGifOpen(false); }} /></div>}
+      {gifOpen && <div onClick={(e) => e.stopPropagation()}><GifSheet giphy={gifsOn} onClose={() => setGifOpen(false)} onPick={(g) => { setGif(g); setFiles((l) => l.slice(0, MAX_IMAGES - 1)); setGifOpen(false); }} /></div>}
     </div>
   );
 }
