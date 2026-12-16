@@ -3613,5 +3613,12 @@ const p: Record<string, string> = {
   "1 yr": "1 年",
   "Posts about": "相关帖子",
   "No chart for this token yet.": "该代币暂无图表。",
+  "Flip the card": "翻转卡片",
+  "Card details": "卡片详情",
+  "Share of supply": "供应占比",
+  "Cashback received": "已收返现",
+  "Cashback pending": "待发返现",
+  "Total supply": "总供应",
+  "Tap to flip back": "点击翻回",
 };
 export default p;

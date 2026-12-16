@@ -3609,5 +3609,12 @@ const p: Record<string, string> = {
   "1 yr": "1 ano",
   "Posts about": "Posts sobre",
   "No chart for this token yet.": "Ainda não há gráfico para este token.",
+  "Flip the card": "Virar o cartão",
+  "Card details": "Detalhes do cartão",
+  "Share of supply": "Parte do suprimento",
+  "Cashback received": "Cashback recebido",
+  "Cashback pending": "Cashback pendente",
+  "Total supply": "Suprimento total",
+  "Tap to flip back": "Toque para virar",
 };
 export default p;

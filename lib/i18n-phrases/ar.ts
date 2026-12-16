@@ -3613,5 +3613,12 @@ const p: Record<string, string> = {
   "1 yr": "سنة",
   "Posts about": "منشورات عن",
   "No chart for this token yet.": "لا يوجد رسم بياني لهذا الرمز بعد.",
+  "Flip the card": "اقلب البطاقة",
+  "Card details": "تفاصيل البطاقة",
+  "Share of supply": "حصة من العرض",
+  "Cashback received": "الكاش باك المستلم",
+  "Cashback pending": "الكاش باك المعلق",
+  "Total supply": "إجمالي العرض",
+  "Tap to flip back": "اضغط لإعادة القلب",
 };
 export default p;

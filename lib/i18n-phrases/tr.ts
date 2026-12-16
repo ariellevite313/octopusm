@@ -3611,5 +3611,12 @@ const p: Record<string, string> = {
   "1 yr": "1 yıl",
   "Posts about": "Hakkındaki gönderiler",
   "No chart for this token yet.": "Bu token için henüz grafik yok.",
+  "Flip the card": "Kartı çevir",
+  "Card details": "Kart detayları",
+  "Share of supply": "Arz payı",
+  "Cashback received": "Alınan cashback",
+  "Cashback pending": "Bekleyen cashback",
+  "Total supply": "Toplam arz",
+  "Tap to flip back": "Çevirmek için dokun",
 };
 export default p;

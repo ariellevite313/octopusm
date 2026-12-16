@@ -16,6 +16,8 @@ import { PendingTipError, sendSplToken } from "@/lib/solana/send-spl";
 import { WARREN_MINT, WARREN_SUPPLY, WARREN_TIP_AMOUNTS } from "@/lib/warren";
 
 const isSol = (w: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w);
+/** Quantité précise, pour les petits montants (0.1 $WARREN de cashback s'affiche) */
+const fmtWx = (n: number) => (n >= 10_000 ? fmtW(n) : n.toLocaleString("en-US", { maximumFractionDigits: n >= 100 ? 0 : n >= 1 ? 2 : 4 }));
 const fmtW = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M` : n >= 10_000 ? `${(n / 1000).toFixed(n >= 100_000 ? 0 : 1)}K` : Math.floor(n).toLocaleString("en-US");
 const fmtUsd = (n: number) => `$${n >= 1 || n === 0 ? n.toFixed(2) : n.toFixed(4)}`;
 
@@ -233,6 +235,7 @@ function TipBurstParts() {
 export function WarrenCard({ wallet, reveal = false }: { wallet: string; reveal?: boolean }) {
   const { tr } = useT();
   const { h, reload } = useWarrenHolding(wallet);
+  const [flipped, setFlipped] = useState(false);
   useEffect(() => {
     const f = () => setTimeout(reload, 4000);
     window.addEventListener("warren-sent", f);
@@ -241,11 +244,14 @@ export function WarrenCard({ wallet, reveal = false }: { wallet: string; reveal?
   if (!isSol(wallet) || !h) return null;
   const pct = (h.amount / WARREN_SUPPLY) * 100;
   const live = reveal && h.amount > 0; // pas de $WARREN : carte immobile, sans éclat
+  const flip = () => setFlipped((v) => !v);
   return (
     <div className={reveal ? "wcard-stage" : "mt-3"}>
     {/* L'animation bouge un calque à part (la carte elle-même ne se redessine pas : plus de saccades sur iPhone) */}
     <div className={live ? "wcard-in wcard-float" : ""}>
-    <div className={`wc-card wc-warren wc-static !relative ${live ? "wcard-lit" : ""} ${reveal && !live ? "wcard-empty" : ""}`}>
+    {/* Toucher la carte la retourne : les détails sont au dos */}
+    <div role="button" tabIndex={0} aria-label={tr("Flip the card")} onClick={flip} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && flip()} className={`wcard-flip cursor-pointer ${flipped ? "is-flipped" : ""}`}>
+    <div className={`wcard-face wc-card wc-warren wc-static !relative ${live ? "wcard-lit" : ""} ${reveal && !live ? "wcard-empty" : ""}`}>
       {live && <><span aria-hidden className="wcard-shine absolute" />{[0, 1, 2, 3, 4, 5].map((k) => <span key={k} aria-hidden className={`wcard-spark absolute wcard-spark${k}`} />)}</>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="wc-deco" src="/warren.png" alt="" style={{ right: -46, bottom: -54, width: 210, height: 210, opacity: .22, transform: "rotate(-12deg)" }} />
@@ -266,11 +272,33 @@ export function WarrenCard({ wallet, reveal = false }: { wallet: string; reveal?
         <div className="text-right text-[11px] font-semibold leading-tight">
           <p>{pct >= 0.01 ? pct.toFixed(2) : pct > 0 ? "<0.01" : "0"}% {tr("of supply")}</p>
           <p className="opacity-80">{tr("Tips received")} <span className="num font-bold">{fmtW(h.received)}</span></p>
-          {!!(h.cashback?.paidWarren || h.cashback?.pendingUsd) && (
-            <p className="opacity-80">{tr("Cashback")} <span className="num font-bold">{fmtW(h.cashback!.paidWarren)}</span>{h.cashback!.pendingUsd > 0 && <span className="num"> · +${h.cashback!.pendingUsd.toFixed(2)}</span>}</p>
-          )}
+          {/* Cashback toujours affiché, même 0.1 $WARREN */}
+          <p className="opacity-80">{tr("Cashback")} <span className="num font-bold">{fmtWx(h.cashback?.paidWarren ?? 0)}</span>{(h.cashback?.pendingUsd ?? 0) > 0 && <span className="num"> · +${h.cashback!.pendingUsd.toFixed(2)}</span>}</p>
         </div>
       </div>
+    </div>
+    {/* Dos de la carte : tous les détails */}
+    <div className="wcard-face wcard-back wc-card wc-warren wc-static">
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-2 text-[15px] font-bold"><WarrenLogo size={22} />{tr("Card details")}</span>
+        <span className="font-mono text-[12px] font-semibold opacity-80">{wallet.slice(0, 4)}…{wallet.slice(-4)}</span>
+      </div>
+      <dl className="num mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[12.5px] leading-tight">
+        {([
+          [tr("Balance"), `${h.amount.toLocaleString("en-US", { maximumFractionDigits: h.amount >= 1 ? 2 : 6 })} $WARREN`],
+          [tr("Value"), h.usd != null ? fmtUsd(h.usd) : "-"],
+          [tr("Price"), h.price != null ? `$${h.price < 0.01 ? h.price.toPrecision(3) : h.price.toFixed(4)}` : "-"],
+          [tr("Share of supply"), `${pct >= 0.0001 ? pct.toFixed(4) : pct > 0 ? "<0.0001" : "0"}%`],
+          [tr("Tips received"), fmtWx(h.received)],
+          [tr("Tips sent"), fmtWx(h.sent)],
+          [tr("Cashback received"), `${fmtWx(h.cashback?.paidWarren ?? 0)} $WARREN`],
+          [tr("Cashback pending"), (h.cashback?.pendingUsd ?? 0) > 0 ? `$${h.cashback!.pendingUsd.toFixed(2)}` : "-"],
+        ] as [string, string][]).map(([k, v]) => (
+          <div key={k} className="min-w-0"><dt className="truncate font-semibold opacity-70">{k}</dt><dd className="truncate font-extrabold">{v}</dd></div>
+        ))}
+      </dl>
+      <p className="mt-auto text-center text-[10.5px] font-semibold opacity-70">{tr("Total supply")} {WARREN_SUPPLY.toLocaleString("en-US")} · {tr("Tap to flip back")}</p>
+    </div>
     </div>
     </div>
     </div>

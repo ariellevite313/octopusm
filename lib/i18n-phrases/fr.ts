@@ -3783,5 +3783,12 @@ const p: Record<string, string> = {
   "1 yr": "1 an",
   "Posts about": "Posts sur",
   "No chart for this token yet.": "Pas encore de graphique pour ce token.",
+  "Flip the card": "Retourner la carte",
+  "Card details": "Détails de la carte",
+  "Share of supply": "Part de l'offre",
+  "Cashback received": "Cashback reçu",
+  "Cashback pending": "Cashback en attente",
+  "Total supply": "Offre totale",
+  "Tap to flip back": "Touche pour retourner",
 };
 export default p;

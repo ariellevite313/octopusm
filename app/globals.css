@@ -1039,3 +1039,10 @@ html.om-splashed #om-splash { display: none; }
 @keyframes om-splash-logo { 0% { transform: scale(.85); opacity: 0; } 18% { transform: scale(1); opacity: 1; } 55% { transform: scale(.88); opacity: 1; } 100% { transform: scale(14); opacity: 0; } }
 @keyframes om-splash-bg { to { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { #om-splash img { animation: none; } #om-splash { animation-delay: .3s; } }
+
+/* Carte Warren : on la touche, elle se retourne (détails au dos) */
+.wcard-flip { position: relative; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3,.8,.3,1); border-radius: 20px; }
+.wcard-flip.is-flipped { transform: rotateY(180deg); }
+.wcard-flip > .wcard-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.wcard-flip > .wcard-back { position: absolute; inset: 0; transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .wcard-flip { transition: none; } }

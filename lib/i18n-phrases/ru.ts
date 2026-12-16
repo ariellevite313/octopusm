@@ -3611,5 +3611,12 @@ const p: Record<string, string> = {
   "1 yr": "1 год",
   "Posts about": "Посты о",
   "No chart for this token yet.": "Графика для этого токена пока нет.",
+  "Flip the card": "Перевернуть карту",
+  "Card details": "Детали карты",
+  "Share of supply": "Доля предложения",
+  "Cashback received": "Получено кэшбэка",
+  "Cashback pending": "Кэшбэк в ожидании",
+  "Total supply": "Общее предложение",
+  "Tap to flip back": "Нажмите, чтобы перевернуть",
 };
 export default p;

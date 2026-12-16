@@ -23,7 +23,7 @@ export async function GET(req: Request) {
     jupTokens([WARREN_MINT]),
     db.from("warren_tips").select("amount").eq("recipient", w).limit(5000).then((r: { data: { amount: number }[] | null }) => r.data ?? [], () => []),
     db.from("warren_tips").select("amount").eq("sender", w).limit(5000).then((r: { data: { amount: number }[] | null }) => r.data ?? [], () => []),
-    me === w ? cashbackOf(db, w).catch(() => ({ pendingUsd: 0, pendingVolume: 0, paidWarren: 0 })) : Promise.resolve(null),
+    cashbackOf(db, w).then((c) => (me === w ? c : { pendingUsd: 0, pendingVolume: 0, paidWarren: c.paidWarren })).catch(() => ({ pendingUsd: 0, pendingVolume: 0, paidWarren: 0 })),
   ]);
   let amount = 0;
   for (const a of accs?.value ?? []) amount += Number((a.account.data as { parsed?: { info?: { tokenAmount?: { uiAmount?: number } } } }).parsed?.info?.tokenAmount?.uiAmount ?? 0);
