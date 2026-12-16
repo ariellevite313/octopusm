@@ -264,8 +264,13 @@ export function normalizeSolanaProvider(p: SolanaProvider): SolanaProvider {
   const hit = normalized.get(p);
   if (hit) return hit;
   let lastKey: SolanaPublicKey | undefined;
-  const proxy = new Proxy(p, {
-    get(target, prop) {
+  // Proxy posé sur un objet vide, pas sur le wallet : Solflare gèle son objet (propriétés figées), et un Proxy
+  // qui renvoie autre chose pour une propriété figée lève « Proxy handler's 'get' result of a non-configurable… ».
+  const target = p;
+  const proxy = new Proxy({} as SolanaProvider, {
+    has(_shell, prop) { return prop in target; },
+    getPrototypeOf() { return Object.getPrototypeOf(target); },
+    get(_shell, prop) {
       const t = target as unknown as Record<string | symbol, unknown>;
       if (prop === "publicKey") return (t.publicKey as SolanaPublicKey | undefined) ?? lastKey;
       if (prop === "connect") return async (opts?: { onlyIfTrusted?: boolean }) => {

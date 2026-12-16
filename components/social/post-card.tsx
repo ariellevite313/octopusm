@@ -25,6 +25,7 @@ import { LivePrice, TickerPills } from "./live-price";
 import { cashtagsOf } from "@/lib/social/live-price";
 import { MARKET_URL_RE, X_STATUS_RE, extractXStatus } from "@/lib/social/rich";
 import { XCard } from "./x-card";
+import { LinkCard } from "./link-card";
 import { useContentTranslation } from "./translate-toggle";
 import { ShareSheet, POST_PERKS } from "@/components/shared/share-sheet";
 import { OmeroHeadIcon } from "@/components/shared/omero-head-icon";
@@ -96,6 +97,7 @@ function PostText({ postId, body: original, mentions, hideUrl }: { postId: strin
   }, [text, open]);
   if (!text && !xs) return null;
   const parts = text.split(TOKEN_SPLIT);
+  const previewUrl = parts.find((x) => /^https?:\/\//.test(x) && !/^https?:\/\/([a-z0-9-]+\.)*(omdot\.fun|giphy\.com)\b/i.test(x)) ?? null;
   return (
     <div className="px-1">
       {text && <>
@@ -117,6 +119,8 @@ function PostText({ postId, body: original, mentions, hideUrl }: { postId: strin
       <div>{translation.button}</div>
       </>}
       {xs && <div className="mt-2"><XCard handle={xs.handle} id={xs.id} url={xs.url} /></div>}
+      {/* Lien collé (hors marché OM et post X) : aperçu avec image et titre, comme sur X */}
+      {!xs && previewUrl && <LinkCard url={previewUrl} />}
     </div>
   );
 }
