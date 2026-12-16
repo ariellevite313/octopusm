@@ -50,6 +50,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       if (viewerRaw && t.sender === viewerRaw) warrenMine.add(t.reply_id);
     }
   }
+  // Vues par commentaire (colonne view_count : migration 20270130 ; sans elle, rien)
+  const views = new Map<string, number>();
+  if (rows.length) {
+    const { data: vw, error: ve } = await admin.from("post_replies").select("id, view_count").in("id", rows.map((r) => r.id));
+    if (!ve) for (const v of (vw ?? []) as { id: string; view_count: number | null }[]) views.set(v.id, v.view_count ?? 0);
+  }
   const byId = new Map(rows.map((r) => [r.id, r]));
   return NextResponse.json({
     replies: rows.map((r) => {
@@ -62,6 +68,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         liked_by_me: liked.has(r.id),
         warren_total: warren.get(r.id) ?? 0,
         warren_by_me: warrenMine.has(r.id),
+        view_count: views.get(r.id) ?? 0,
         following_author: following.has(r.author),
         mine: !!viewerRaw && norm(viewerRaw) === norm(r.author),
         parent_author: parent?.author ?? null,

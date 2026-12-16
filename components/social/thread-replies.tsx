@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUp, Camera, ChevronRight, Hash, ImageIcon, Maximize2, MessageCircle, MoreHorizontal, Plus, Search, Send, X } from "lucide-react";
+import { ArrowUp, BarChart2, Camera, ChevronRight, Hash, ImageIcon, Maximize2, MessageCircle, MoreHorizontal, Plus, Search, Send, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
@@ -32,7 +32,7 @@ type Reply = {
   id: string; author: string; author_name: string | null; author_avatar: string | null; author_flair?: Flair | null; author_token?: FeaturedToken | null; author_octo?: number;
   body: string; created_at: string; parent_id?: string | null; parent_author?: string | null; parent_author_name?: string | null;
   like_count?: number; reply_count?: number; liked_by_me?: boolean; images?: string[]; following_author?: boolean; mine?: boolean;
-  author_username?: string | null; warren_total?: number; warren_by_me?: boolean;
+  author_username?: string | null; warren_total?: number; warren_by_me?: boolean; view_count?: number;
 };
 type Target = { id: string | null; name: string; avatar: string | null; body: string; image: string | null; created_at: string };
 export type Gif = { id: string; url: string; preview: string; w: number; h: number; sticker?: boolean };
@@ -67,7 +67,12 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
 
   const load = useCallback(() =>
     fetch(`/api/posts/${post.id}/replies`, { cache: "no-store" }).then((r) => r.json())
-      .then((j) => { setList(j.replies ?? []); onCount((j.replies ?? []).length); }).catch(() => setList([])),
+      .then((j) => {
+        setList(j.replies ?? []); onCount((j.replies ?? []).length);
+        // Les commentaires affichés comptent une vue (une seule par personne)
+        const ids = ((j.replies ?? []) as Reply[]).slice(0, 50).map((r) => r.id);
+        if (ids.length) fetch("/api/replies/view", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) }).catch(() => {});
+      }).catch(() => setList([])),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [post.id]);
   useEffect(() => { void load(); }, [load, isAuthenticated]);
@@ -205,6 +210,10 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
               <span className="num min-w-[1ch] text-[13px]">{(r.like_count ?? 0) > 0 ? r.like_count : ""}</span>
             </span>
             <span className="flex min-w-[18px] items-center"><WarrenTipButton to={r.author} name={name(r)} postId={post.id} replyId={r.id} size={18} total={r.warren_total ?? 0} tippedByMe={!!r.warren_by_me} /></span>
+            <span className="flex items-center gap-1.5" title={tr("Views")}>
+              <BarChart2 className="size-[17px]" strokeWidth={1.8} />
+              <span className="num min-w-[1ch] text-[13px]">{(r.view_count ?? 0) > 0 ? r.view_count : ""}</span>
+            </span>
             <button onClick={() => { void navigator.clipboard?.writeText(`${location.origin}/post/${post.id}`); toast.success(tr("Link copied")); }} aria-label={tr("Share")} className="hover:text-foreground">
               <Send className="size-[17px]" strokeWidth={1.7} />            </button>
           </div>

@@ -6,7 +6,7 @@ import { avatarOr } from "@/lib/default-avatar";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  BarChart2, Bookmark, Download, EyeOff, Flag, Heart, MessageCircle, MoreHorizontal, Plus, Send, Trash2, Repeat2, Quote, Pin, Users,
+  BarChart2, Bookmark, Download, EyeOff, Flag, MessageCircle, MoreHorizontal, Plus, Send, Trash2, Repeat2, Quote, Pin, Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ComposeModal } from "./compose-modal";
@@ -203,11 +203,14 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
           .then((r) => r.json())
           .then((j) => j.view_count != null && setPost((p) => ({ ...p, view_count: j.view_count })))
           .catch(() => {});
+        // La réponse montrée sous le post est vue en même temps
+        if (post.top_reply) fetch("/api/replies/view", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [post.top_reply.id] }) }).catch(() => {});
         io.disconnect();
       }
     }, { threshold: 0.6 });
     io.observe(el);
     return () => io.disconnect();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post.id]);
 
   function needAuth() {
@@ -219,6 +222,17 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
     if (needAuth()) return;
     if (post.mine) { toast.error(tr("You can't tip your own post")); return; }
     setTipping(true);
+  }
+
+  // J'aime sur la réponse montrée sous le post
+  async function likeTopReply() {
+    const r = post.top_reply;
+    if (!r || needAuth()) return;
+    const was = !!r.liked_by_me;
+    const patch = (liked: boolean, n: number) => setPost((p) => (p.top_reply ? { ...p, top_reply: { ...p.top_reply, liked_by_me: liked, like_count: n } } : p));
+    patch(!was, Math.max(0, r.like_count + (was ? -1 : 1)));
+    const res = await fetch(`/api/posts/${post.id}/replies/${r.id}/like`, { method: "POST" }).catch(() => null);
+    if (res?.ok) { const j = await res.json(); patch(j.liked, j.like_count); } else patch(was, r.like_count);
   }
 
   async function like() {
@@ -574,7 +588,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
           </div>
           {/* Réponse qui a reçu le plus d'attention, reliée au post par un trait (comme sur X) */}
           {post.top_reply && (
-            <Link href={`/post/${post.id}`} onClick={(e) => e.stopPropagation()} className="flex gap-3">
+            <div role="link" tabIndex={0} onClick={(e) => { e.stopPropagation(); router.push(`/post/${post.id}`); }} onKeyDown={(e) => e.key === "Enter" && router.push(`/post/${post.id}`)} className="flex cursor-pointer gap-3">
               {/* Même colonne et même taille de photo que le post, le trait arrive jusqu'à elle sans coupure */}
               <div className="flex w-10 shrink-0 flex-col items-center">
                 <span aria-hidden className="h-2" />
@@ -587,12 +601,22 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
                   <span className="shrink-0 text-muted-foreground">· {shortAgo(post.top_reply.created_at, tr)}</span>
                 </div>
                 <p className="line-clamp-4 whitespace-pre-line break-words text-[15px] leading-snug text-foreground">{post.top_reply.body}</p>
-                <p className="num mt-2 flex items-center gap-6 text-[13px] text-muted-foreground">
-                  <span className="flex items-center gap-1.5"><MessageCircle className="size-[17px] -scale-x-100" strokeWidth={1.8} />{post.top_reply.reply_count > 0 ? compactCount(post.top_reply.reply_count) : ""}</span>
-                  <span className="flex items-center gap-1.5"><Heart className="size-[17px]" strokeWidth={1.8} />{post.top_reply.like_count > 0 ? compactCount(post.top_reply.like_count) : ""}</span>
-                </p>
+                {/* Mêmes actions que sous un post, comme sur X : tip $WARREN, j'aime, réponses, vues */}
+                <div onClick={(e) => e.stopPropagation()} className="num mt-2 flex cursor-default items-center gap-5 text-[14px] text-foreground">
+                  <WarrenTipButton to={post.top_reply.author} name={post.top_reply.name ?? shortAddress(post.top_reply.author)} postId={post.id} replyId={post.top_reply.id} size={20} total={post.top_reply.warren_total ?? 0} tippedByMe={!!post.top_reply.warren_by_me} />
+                  <span className="flex items-center gap-1">
+                    <button onClick={likeTopReply} aria-label={tr("Like")} aria-pressed={!!post.top_reply.liked_by_me} className="flex items-center"><BurstHeart liked={!!post.top_reply.liked_by_me} size={20} className="text-foreground" /></button>
+                    {post.top_reply.like_count > 0 && <span>{compactCount(post.top_reply.like_count)}</span>}
+                  </span>
+                  <button onClick={() => router.push(`/post/${post.id}`)} aria-label={tr("Replies")} className="flex items-center gap-1">
+                    <MessageCircle className="size-[19px] -scale-x-100" strokeWidth={1.7} />{post.top_reply.reply_count > 0 && compactCount(post.top_reply.reply_count)}
+                  </button>
+                  {(post.top_reply.view_count ?? 0) > 0 && (
+                    <span className="flex items-center gap-1 text-muted-foreground" title={tr("Views")}><BarChart2 className="size-[18px]" strokeWidth={1.8} />{compactCount(post.top_reply.view_count!)}</span>
+                  )}
+                </div>
               </div>
-            </Link>
+            </div>
           )}
         </>
       )}

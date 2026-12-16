@@ -47,7 +47,7 @@ export type FeedPost = {
   /** Le viewer a déjà envoyé des $WARREN sur ce post */
   warren_by_me?: boolean;
   /** Réponse la plus suivie (likes et réponses), montrée sous le post dans le fil comme sur X */
-  top_reply?: { id: string; author: string; name: string | null; username?: string | null; avatar: string | null; flair?: import("@/components/profile/flair-avatar").Flair | null; body: string; like_count: number; reply_count: number; created_at: string } | null;
+  top_reply?: { id: string; author: string; name: string | null; username?: string | null; avatar: string | null; flair?: import("@/components/profile/flair-avatar").Flair | null; body: string; like_count: number; reply_count: number; view_count?: number; liked_by_me?: boolean; warren_total?: number; warren_by_me?: boolean; created_at: string } | null;
   /** Présent quand le post est un article long (le texte complet est sur /article/:id) */
   article: { title: string; cover_url: string | null; read_minutes: number } | null;
   /** « Chill ton sac » : token montré par l'auteur (achat / vente depuis le post) */
@@ -179,7 +179,7 @@ export async function enrichPosts(admin: any, rowsIn: Row[], viewer: string | nu
   ]);
   const tipperProfiles = await getProfiles(admin, [...tips.top.values()].flat());
   const communities = await loadCommunities(admin, ids);
-  const topReplies = await loadTopReplies(admin, rows.filter((r) => (r.reply_count ?? 0) > 0).map((r) => r.id));
+  const topReplies = await loadTopReplies(admin, rows.filter((r) => (r.reply_count ?? 0) > 0).map((r) => r.id), viewer);
 
   return entries.map(({ row: r, by }) => {
     const p = profiles.get(r.author);
@@ -229,7 +229,7 @@ export async function enrichPosts(admin: any, rowsIn: Row[], viewer: string | nu
 
 /** Réponse qui a reçu le plus d'attention sous chaque post (likes, puis réponses, puis la plus ancienne). Jamais bloquant. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function loadTopReplies(admin: any, ids: string[]) {
+async function loadTopReplies(admin: any, ids: string[], viewer: string | null = null) {
   const map = new Map<string, NonNullable<FeedPost["top_reply"]>>();
   if (!ids.length) return map;
   try {
@@ -240,9 +240,23 @@ async function loadTopReplies(admin: any, ids: string[]) {
     const score = (r: R) => (r.like_count ?? 0) * 2 + (r.reply_count ?? 0) * 3;
     for (const r of (data ?? []) as R[]) { const b = best.get(r.post_id); if (!b || score(r) > score(b)) best.set(r.post_id, r); }
     const profiles = await getProfiles(admin, [...new Set([...best.values()].map((r) => r.author))]).catch(() => new Map());
+    // Comme sous un post : vues, j'aime du viewer et $WARREN reçus (jamais bloquant, colonnes absentes avant migration)
+    const rids = [...best.values()].map((r) => r.id);
+    const views = new Map<string, number>(), liked = new Set<string>(), warren = new Map<string, number>(), mine = new Set<string>();
+    if (rids.length) {
+      const nv = viewer && /^0x[0-9a-fA-F]{40}$/.test(viewer) ? viewer.toLowerCase() : viewer;
+      const [v, l, w] = await Promise.all([
+        admin.from("post_replies").select("id, view_count").in("id", rids).then((x: unknown) => x, () => ({ data: [] })),
+        nv ? admin.from("post_reply_likes").select("reply_id").eq("wallet", nv).in("reply_id", rids).then((x: unknown) => x, () => ({ data: [] })) : { data: [] },
+        admin.from("warren_tips").select("reply_id, sender, amount").in("reply_id", rids).then((x: unknown) => x, () => ({ data: [] })),
+      ]) as { data: Record<string, unknown>[] | null; error?: unknown }[];
+      if (!v.error) for (const x of v.data ?? []) views.set(x.id as string, Number(x.view_count ?? 0));
+      if (!l.error) for (const x of l.data ?? []) liked.add(x.reply_id as string);
+      if (!w.error) for (const x of w.data ?? []) { const k = x.reply_id as string; warren.set(k, (warren.get(k) ?? 0) + Number(x.amount || 0)); if (viewer && x.sender === viewer) mine.add(k); }
+    }
     for (const [pid, r] of best) {
       const p = profiles.get(r.author);
-      map.set(pid, { id: r.id, author: r.author, name: p?.name ?? null, username: p?.username ?? null, avatar: p?.avatar_src ?? null, flair: p ? { frame: p.frame ?? null, anim: p.anim ?? null, crown: !!p.crown, border: p.border ?? null } : null, body: r.body, like_count: r.like_count ?? 0, reply_count: r.reply_count ?? 0, created_at: r.created_at });
+      map.set(pid, { id: r.id, author: r.author, name: p?.name ?? null, username: p?.username ?? null, avatar: p?.avatar_src ?? null, flair: p ? { frame: p.frame ?? null, anim: p.anim ?? null, crown: !!p.crown, border: p.border ?? null } : null, body: r.body, like_count: r.like_count ?? 0, reply_count: r.reply_count ?? 0, view_count: views.get(r.id) ?? 0, liked_by_me: liked.has(r.id), warren_total: warren.get(r.id) ?? 0, warren_by_me: mine.has(r.id), created_at: r.created_at });
     }
   } catch { /* fil sans réponses */ }
   return map;

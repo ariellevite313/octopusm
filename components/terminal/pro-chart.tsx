@@ -206,8 +206,8 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
           const k = kols.get(t.wallet);
           if (!k && t.via !== "fomo") continue;
           if (k) kolSet.current.add(t.wallet);
-          const name = k?.name || (t.via === "fomo" ? `Fomo ${t.wallet.slice(0, 4)}` : t.wallet.slice(0, 4));
-          list.push({ wallet: t.wallet, name, username: null, avatar: k?.image ?? null, side: t.side, usd: t.usd || null, time: Math.floor(t.t / 1000), tx: t.tx });
+          const name = k?.name || t.wallet.slice(0, 4);
+          list.push({ wallet: t.wallet, name, username: null, avatar: k?.image ?? (t.via === "fomo" ? "/fomo/avatar.png" : null), side: t.side, usd: t.usd || null, time: Math.floor(t.t / 1000), tx: t.tx });
         }
         if (!off) setKolTrades((old) => {
           const m = new Map(old.map((x) => [x.tx + x.side, x]));
