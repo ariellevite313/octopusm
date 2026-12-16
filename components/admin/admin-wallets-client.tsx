@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { ConnectedWalletRow } from "@/services/admin-service";
 
@@ -57,7 +58,7 @@ export function AdminWalletsClient({ wallets }: { wallets: ConnectedWalletRow[] 
             {slice.map((w) => (
               <tr key={w.address} className="hover:bg-muted/20">
                 <td className="px-4 py-3">
-                  <p className="font-mono text-xs text-foreground">{shortAddr(w.address)}</p>
+                  <Link href={`/admin/wallets/${w.address}`} className="font-mono text-xs font-semibold text-foreground underline-offset-2 hover:underline">{shortAddr(w.address)}</Link>
                   <p className="mt-0.5 text-[10px] text-muted-foreground">
                     First: {fmtDate(w.first_connected_at)}
                   </p>
