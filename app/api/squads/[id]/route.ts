@@ -10,7 +10,7 @@ import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { requireWallet } from "@/lib/social/session";
 import { limited } from "@/lib/limit";
 import { UUID_RE } from "@/lib/social/posts";
-import { SQUAD_MIN_USD, heldUsd, isOpenSquad, loadTokenSquad, validName } from "@/lib/squads";
+import { SQUAD_MIN_USD, heldUsd, isOpenSquad, loadTokenSquad, refreshMember, validName } from "@/lib/squads";
 import { sniffImage } from "@/lib/moderation";
 import { isAdminCaller } from "@/lib/auth/is-admin";
 
@@ -21,9 +21,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!UUID_RE.test(id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
+  const me = await getWalletAddress().catch(() => null);
+  // Mes avoirs comptent tout de suite (achat récent), au plus une fois par minute
+  if (me) {
+    const { data: mine } = await db.from("squad_members").select("checked_at").eq("squad_id", id).eq("wallet", me).maybeSingle();
+    if (mine && Date.now() - Date.parse(mine.checked_at) > 60_000) {
+      const { data: sq } = await db.from("squads").select("mint").eq("id", id).maybeSingle();
+      if (sq?.mint) await refreshMember(db, id, sq.mint, me).catch(() => {});
+    }
+  }
   const d = await loadTokenSquad(db, id).catch(() => null);
   if (!d) return NextResponse.json({ error: "Squad not found" }, { status: 404 });
-  const me = await getWalletAddress().catch(() => null);
   let pinned = false;
   if (me) { const { data } = await db.from("wallets").select("profile_token_squad").eq("address", me).maybeSingle().then((r: unknown) => r, () => ({ data: null })); pinned = data?.profile_token_squad === id; }
   return NextResponse.json({ ...d, me: { wallet: me, member: !!me && d.members.some((m) => m.wallet === me), pinned } }, { headers: { "Cache-Control": "no-store" } });

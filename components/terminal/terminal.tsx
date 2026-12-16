@@ -73,6 +73,9 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 // ── Favoris (préférence de ce navigateur) ─────────────────────────────────────
 const FAV_KEY = "om_terminal_favs";
+/** Filtre de la barre du Terminal : texte simple, pastille grise quand il est choisi. */
+const CHIP = (on: boolean) => `flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[15px] font-semibold transition-colors ${on ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`;
+
 function readFavs(): TerminalToken[] {
   try { const v = JSON.parse(localStorage.getItem(FAV_KEY) ?? "[]"); return Array.isArray(v) ? v.slice(0, 100) : []; } catch { return []; }
 }
@@ -257,74 +260,60 @@ function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }
       {/* Admin seulement : publier un Top 10 */}
       <div className="mt-3 flex justify-end empty:hidden"><TopPublisher /></div>
 
-      {/* Favoris | Tokens | Up/Down */}
-      <div className="sticky top-16 z-20 -mx-4 mt-4 border-b border-border bg-background px-4 lg:top-0 lg:mx-0 lg:px-0">
-        <div className="flex">
-          <button onClick={() => setTab("favs")} className={`flex flex-1 items-center justify-center gap-1.5 border-b-2 py-3 text-[16px] font-bold ${tab === "favs" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}>
-            <Star className="size-4" />{tr("Favorites")}
-          </button>
-          <button onClick={() => setTab("tokens")} className={`flex-1 border-b-2 py-3 text-[16px] font-bold ${tab === "tokens" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}>{tr("Tokens")}</button>
-          <button onClick={() => setTab("positions")} className={`flex-1 border-b-2 py-3 text-[16px] font-bold ${tab === "positions" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}>{tr("Positions")}</button>
-          <button onClick={() => setTab("updown")} className={`flex-1 border-b-2 py-3 text-[16px] font-bold ${tab === "updown" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}>Up/Down</button>
+      {/* Onglets et filtres collés en haut quand on défile : une seule ligne de filtres, bien rangée */}
+      <div className="sticky top-16 z-20 -mx-4 mt-4 bg-background px-4 lg:top-0 lg:mx-0 lg:px-0">
+        <div className="flex border-b border-border">
+          {([["favs", tr("Favorites")], ["tokens", tr("Tokens")], ["positions", tr("Positions")], ["updown", "Up/Down"]] as const).map(([k, label]) => (
+            <button key={k} onClick={() => setTab(k)} className={`flex flex-1 items-center justify-center gap-1.5 border-b-2 py-3 text-[16px] font-bold ${tab === k ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}>
+              {k === "favs" && <Star className="size-4" />}{label}
+            </button>
+          ))}
         </div>
-      </div>
-
-      {tab === "tokens" && (
-        searching ? (
-          <div className="relative mt-3">
+        {tab === "tokens" && (searching ? (
+          <div className="relative py-2">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search a token or paste a mint")}
-              className="h-11 w-full rounded-2xl bg-muted pl-9 pr-10 text-[15px] outline-none placeholder:text-muted-foreground" />
+              className="h-10 w-full rounded-full bg-muted pl-9 pr-10 text-[15px] outline-none placeholder:text-muted-foreground" />
             <button onClick={() => { setQ(""); setSearching(false); }} aria-label={tr("Close")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"><X className="size-4" /></button>
           </div>
         ) : (
-          <div className="mt-3 flex gap-2 overflow-x-auto [scrollbar-width:none]">
-            <button onClick={() => setSearching(true)} aria-label={tr("Search")} className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground hover:text-foreground"><Search className="size-[18px]" /></button>
-            {/* Tokens lancés sur OM : l'ancien launchpad, rangé dans le Terminal */}
-            <button onClick={() => setFilter("om")} className={`flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[15px] font-semibold ${filter === "om" ? "bg-muted text-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>
-              OM Launches
-            </button>
-            {([["trending", tr("Trending")], ["pulse", "Pulse"], ["crypto", tr("Crypto")], ["stocks", tr("Stocks")], ["new", tr("New")], ["volume", tr("Top volume")]] as const).map(([k, label]) => (
-              <button key={k} onClick={() => setFilter(k)} className={`h-10 shrink-0 rounded-xl px-4 text-[15px] font-semibold ${filter === k ? "bg-muted text-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>{label}</button>
-            ))}
-            <button onClick={() => setFilter("dsol20")} className={`flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[15px] font-semibold ${filter === "dsol20" ? "bg-muted text-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/chains/doge-solana.png" alt="" className="size-[18px] rounded-full" />DSOL-20
-            </button>
-            {/* PSOL-20 (paire PEPE) et CLT-20 (paire ClawdTrust) */}
-            {([["psol20", "/pepe.png", "PSOL-20"], ["clt20", "/clawdtrust-coin.png", "CLT-20"]] as const).map(([k, logo, label]) => (
-              <button key={k} onClick={() => setFilter(k)} className={`flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[15px] font-semibold ${filter === k ? "bg-muted text-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={logo} alt="" className="size-[18px] rounded-full object-cover" />{label}
-              </button>
-            ))}
-            <Link href="/drc20" className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border px-3.5 text-[15px] font-semibold text-muted-foreground hover:text-foreground">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/chains/dogecoin.png" alt="" className="size-[18px] rounded-full" />DRC-20
-            </Link>
-            <button onClick={() => setNetSheet(true)} aria-label={tr("Filter by network")}
-              className={`relative flex size-10 shrink-0 items-center justify-center rounded-xl ${selected.length ? "bg-foreground text-background" : "border border-border text-muted-foreground hover:text-foreground"}`}>
+          <div className="flex items-center gap-1 py-2">
+            {/* Fixes à gauche : réseaux et filtres, recherche */}
+            <button onClick={() => setNetSheet(true)} aria-label={tr("Filter by network")} className={`relative flex size-9 shrink-0 items-center justify-center rounded-full ${selected.length ? "bg-foreground text-background" : "text-foreground hover:bg-muted"}`}>
               <SlidersHorizontal className="size-[18px]" />
             </button>
+            <button onClick={() => setSearching(true)} aria-label={tr("Search")} className="flex size-9 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-muted"><Search className="size-[18px]" /></button>
+            <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
+            {/* Le reste défile de côté */}
+            <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [mask-image:linear-gradient(to_right,#000_92%,transparent)] [scrollbar-width:none]">
+              {([["trending", tr("Trending")], ["om", "OM Launches"], ["pulse", "Pulse"], ["new", tr("New")], ["volume", tr("Top volume")], ["crypto", tr("Crypto")], ["stocks", tr("Stocks")]] as const).map(([k, label]) => (
+                <button key={k} onClick={() => setFilter(k)} className={CHIP(filter === k)}>{label}</button>
+              ))}
+              {([["dsol20", "/chains/doge-solana.png", "DSOL-20"], ["psol20", "/pepe.png", "PSOL-20"], ["clt20", "/clawdtrust-coin.png", "CLT-20"]] as const).map(([k, logo, label]) => (
+                <button key={k} onClick={() => setFilter(k)} className={CHIP(filter === k)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={logo} alt="" className="size-[18px] rounded-full object-cover" />{label}
+                </button>
+              ))}
+              <Link href="/drc20" className={CHIP(false)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/chains/dogecoin.png" alt="" className="size-[18px] rounded-full" />DRC-20
+              </Link>
+              <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
+              <button onClick={() => setAdvSheet(true)} className={CHIP(adv.count > 0)}>{tr("Filters")}{adv.count > 0 && <span className="num">{adv.count}</span>}</button>
+              {filter !== "pulse" && ([[fDex, setFDex, tr("Dex paid")], [fSocial, setFSocial, tr("Social networks")], [fSite, setFSite, tr("Website")]] as const).map(([on, set, label]) => (
+                <button key={label} onClick={() => set(!on)} aria-pressed={on} className={CHIP(on)}>{label}</button>
+              ))}
+              <span className="w-6 shrink-0" />
+            </div>
+            {filter !== "pulse" && (
+              <button onClick={() => { setQ(""); setSearching(false); if (filter === "om") setFilter("trending"); onWide?.(true); }} title={tr("Expand the list")} aria-label={tr("Expand the list")} className="hidden size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground lg:flex">
+                <Maximize2 className="size-4" />
+              </button>
+            )}
           </div>
-        )
-      )}
-
-      {tab === "tokens" && (
-        <div className="mt-2 flex gap-2 overflow-x-auto [scrollbar-width:none]">
-          <button onClick={() => setAdvSheet(true)} className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold ${adv.count ? "bg-foreground text-background" : "border border-border text-muted-foreground hover:text-foreground"}`}>
-            <SlidersHorizontal className="size-3.5" />{tr("Filters")}{adv.count > 0 && <span className="num">{adv.count}</span>}
-          </button>
-          {filter !== "pulse" && ([[fDex, setFDex, tr("Dex paid")], [fSocial, setFSocial, tr("Social networks")], [fSite, setFSite, tr("Website")]] as const).map(([on, set, label]) => (
-            <button key={label} onClick={() => set(!on)} aria-pressed={on} className={`h-8 shrink-0 rounded-lg px-3 text-[13px] font-semibold ${on ? "bg-foreground text-background" : "border border-border text-muted-foreground hover:text-foreground"}`}>{label}</button>
-          ))}
-          {filter !== "pulse" && (
-            <button onClick={() => { setQ(""); setSearching(false); if (filter === "om") setFilter("trending"); onWide?.(true); }} title={tr("Expand the list")} aria-label={tr("Expand the list")} className="ml-auto hidden size-8 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground lg:flex">
-              <Maximize2 className="size-3.5" />
-            </button>
-          )}
-        </div>
-      )}
+        ))}
+      </div>
 
       {tab === "tokens" && q.trim() && isMintLike(q.trim()) && (
         <button onClick={() => open(q.trim())} className="mt-3 w-full rounded-2xl bg-muted/60 px-4 py-3 text-left text-sm font-semibold hover:bg-muted">{tr("Open this mint")} <span className="font-mono text-muted-foreground">{short(q.trim())}</span></button>
@@ -456,7 +445,7 @@ function BalanceCard() {
   );
 }
 
-type Trader = { kind?: "earn" | "trade"; wallet: string; usd: number; name: string | null; avatar: string | null };
+type Trader = { kind?: "earn" | "trade"; wallet: string; usd: number; name: string | null; avatar: string | null; token?: string | null };
 function TopTraders() {
   const { tr } = useT();
   const [rows, setRows] = useState<Trader[]>([]);
@@ -477,7 +466,11 @@ function TopTraders() {
                   : <span className="size-5 rounded-full bg-muted" />}
                 <span className="truncate">{t.name ?? short(t.wallet)}</span>
               </p>
-              <p className="num mt-2 text-[18px] font-bold text-up">+${t.usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+              <p className="num mt-2 flex items-center gap-1.5 text-[18px] font-bold text-up">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {t.kind === "trade" && t.token && <img src={t.token} alt="" className="size-5 shrink-0 rounded-full object-cover" />}
+                <span className="truncate">+${t.usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </p>
               <p className="text-[11px] text-muted-foreground">{t.kind === "trade" ? tr("realized on the Terminal") : tr("earned on OM")}</p>
             </Link>
           ))}

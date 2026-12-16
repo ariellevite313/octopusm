@@ -29,7 +29,7 @@ export async function GET() {
   const realized = board.filter((b) => b.pnlUsd > 0).slice(0, 10);
   const prof = await getProfiles(db, [...top.map((t) => t.wallet), ...realized.map((b) => b.wallet)]).catch(() => new Map());
   const earn = top.map((t) => ({ kind: "earn" as const, wallet: t.wallet, usd: Math.round(t.usd * 100) / 100, parts: t.parts, name: prof.get(t.wallet)?.name ?? null, avatar: prof.get(t.wallet)?.avatar_src ?? null }));
-  const trade = realized.map((b) => ({ kind: "trade" as const, wallet: b.wallet, usd: Math.round(b.pnlUsd * 100) / 100, name: b.name || prof.get(b.wallet)?.name || null, avatar: b.avatar || prof.get(b.wallet)?.avatar_src || null }));
+  const trade = realized.map((b) => ({ kind: "trade" as const, wallet: b.wallet, usd: Math.round(b.pnlUsd * 100) / 100, token: b.tokens[0] ?? null, name: b.name || prof.get(b.wallet)?.name || null, avatar: b.avatar || prof.get(b.wallet)?.avatar_src || null }));
   // Les deux listes défilent ensemble, une carte sur deux
   const traders: (typeof earn[number] | typeof trade[number])[] = [];
   for (let i = 0; i < Math.max(earn.length, trade.length); i++) { if (earn[i]) traders.push(earn[i]); if (trade[i]) traders.push(trade[i]); }

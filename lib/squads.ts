@@ -11,13 +11,24 @@ import { solanaConnection } from "@/lib/solana/rpc";
 import { jupTokens } from "@/lib/bags";
 import { getProfiles } from "@/lib/profiles";
 import { avatarOr } from "@/lib/default-avatar";
+import { createAdminClient } from "@/lib/supabase/server";
+
+/** Prix du token : Jupiter, sinon notre base (token OM encore sur la bonding curve, comme $WARREN). */
+export async function squadPrice(mint: string): Promise<number | null> {
+  const p = (await jupTokens([mint]).catch(() => new Map())).get(mint)?.usdPrice ?? null;
+  if (p != null && p > 0) return p;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = createAdminClient() as any;
+  const { data } = await db.from("launchpad_tokens").select("price_usd").eq("mint_address", mint).limit(1).maybeSingle().then((r: unknown) => r, () => ({ data: null }));
+  return data?.price_usd != null && Number(data.price_usd) > 0 ? Number(data.price_usd) : null;
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
 export const SQUAD_COST = 100;
 export const SQUAD_MIN_USD = 1;
 export const SQUAD_CREATE_MIN_USD = 10;
-const RECHECK_MS = 30 * 60_000;
+const RECHECK_MS = 10 * 60_000;
 
 /** Squad ouverte à tous (colonne open_join, migration 20270122) : on rejoint sans détenir le token et on n'est jamais retiré. */
 export async function isOpenSquad(db: Db, id: string): Promise<boolean> {
@@ -40,12 +51,17 @@ export async function holding(wallet: string, mint: string, price?: number | nul
   try {
     const [accs, p] = await Promise.all([
       solanaConnection().getParsedTokenAccountsByOwner(new PublicKey(wallet), { mint: new PublicKey(mint) }),
-      price != null ? Promise.resolve(price) : jupTokens([mint]).then((m) => m.get(mint)?.usdPrice ?? null),
+      price != null ? Promise.resolve(price) : squadPrice(mint),
     ]);
     let ui = 0;
     for (const a of accs.value) ui += Number((a.account.data as { parsed?: { info?: { tokenAmount?: { uiAmount?: number } } } }).parsed?.info?.tokenAmount?.uiAmount ?? 0);
     return { amount: ui, usd: p ? ui * p : 0 };
   } catch { return null; }
+}
+/** Met à jour tout de suite ce que ce membre détient (après un achat, sans attendre la revérification). */
+export async function refreshMember(db: Db, squadId: string, mint: string, wallet: string) {
+  const h = await holding(wallet, mint);
+  if (h) await db.from("squad_members").update({ held_usd: h.usd, checked_at: new Date().toISOString() }).eq("squad_id", squadId).eq("wallet", wallet);
 }
 export const heldUsd = async (wallet: string, mint: string, price?: number | null) => (await holding(wallet, mint, price))?.usd ?? null;
 
@@ -54,16 +70,18 @@ export const heldUsd = async (wallet: string, mint: string, price?: number | nul
  * si c'est le créateur (squad non officielle), le contrôle passe au plus gros détenteur restant.
  */
 export async function recheckMembers(db: Db, squadId: string, mint: string, creator: string | null, official: boolean) {
-  if (await isOpenSquad(db, squadId)) return;
+  // Squad ouverte et créateur d'une squad officielle : jamais retirés, mais leurs avoirs sont quand même remis à jour
+  const open = await isOpenSquad(db, squadId);
   const { data } = await db.from("squad_members").select("wallet, checked_at").eq("squad_id", squadId).lt("checked_at", new Date(Date.now() - RECHECK_MS).toISOString()).limit(40);
-  const rows = ((data ?? []) as { wallet: string }[]).filter((r) => !(official && r.wallet === creator));
+  const rows = (data ?? []) as { wallet: string }[];
   if (!rows.length) return;
-  const price = (await jupTokens([mint])).get(mint)?.usdPrice ?? null;
+  const price = await squadPrice(mint);
   let creatorLeft = false;
   await Promise.all(rows.map(async (r) => {
     const h = await holding(r.wallet, mint, price);
     if (h == null) return; // réseau saturé : on réessaiera
-    if (h.amount <= 0) {
+    const keep = open || (official && r.wallet === creator);
+    if (h.amount <= 0 && !keep) {
       await db.from("squad_members").delete().eq("squad_id", squadId).eq("wallet", r.wallet);
       await db.from("wallets").update({ profile_token_squad: null }).eq("address", r.wallet).eq("profile_token_squad", squadId);
       if (r.wallet === creator) creatorLeft = true;
