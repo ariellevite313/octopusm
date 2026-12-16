@@ -8,8 +8,14 @@ import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
 import { avatarOr } from "@/lib/default-avatar";
 import { Mirage } from "@/components/shared/mirage";
-import { ArrowLeft, MailPlus, Search, Settings, X } from "lucide-react";
+import { ArrowLeft, MailPlus, Megaphone, Search, Settings, Users, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useSafeBack } from "@/hooks/use-safe-back";
+import { ChatAvatar } from "./chat-room";
+
+type ChatItem = { id: string; kind: "group" | "channel"; name: string; member_count: number; last_message_at: string; last_text: string | null; unread: number };
+type Tab = "chats" | "group" | "channel";
 
 type Item = { wallet: string; name: string | null; avatar: string | null; lastText: string | null; lastAt: string; mine: boolean; unread: number };
 
@@ -26,6 +32,19 @@ export function MessagesList() {
   const { isAuthenticated } = useAuth();
   const [items, setItems] = useState<Item[] | null>(null);
   const [open, setOpen] = useState<boolean | null>(null);
+  // Onglets comme Telegram : discussions privées, groupes, chaînes
+  const [tab, setTab] = useState<Tab>("chats");
+  const [chats, setChats] = useState<ChatItem[] | null>(null);
+  const [verified, setVerified] = useState(false);
+  const [creating, setCreating] = useState<"group" | "channel" | null>(null);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let off = false;
+    const load = () => fetch("/api/chats", { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!off) { setChats(j.items ?? []); setVerified(!!j.verified); } }).catch(() => { if (!off) setChats([]); });
+    load();
+    const t = setInterval(load, 15_000);
+    return () => { off = true; clearInterval(t); };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (!isAuthenticated) { setItems([]); return; }
@@ -50,6 +69,11 @@ export function MessagesList() {
   const [settings, setSettings] = useState(false);
   const shown = (items ?? []).filter((c) => !q.trim() || (c.name ?? c.wallet).toLowerCase().includes(q.trim().toLowerCase()));
   const write = () => window.dispatchEvent(new CustomEvent("open-search"));
+  const create = (k: "group" | "channel") => {
+    if (!verified) { toast.error(tr("Only verified accounts (1000 Omero or more) can create groups and channels")); return; }
+    setCreating(k);
+  };
+  const shownChats = (chats ?? []).filter((c) => c.kind === tab && (!q.trim() || c.name.toLowerCase().includes(q.trim().toLowerCase())));
 
   // Barre du haut propre à la page (comme les messages de X) : retour, titre, réglages
   const top = (
@@ -73,9 +97,67 @@ export function MessagesList() {
     );
   }
 
+  const tabs = (
+    <div className="flex border-b border-border px-2">
+      {(["chats", "group", "channel"] as Tab[]).map((k) => {
+        const n = k === "chats" ? (items ?? []).filter((c) => c.unread).length : (chats ?? []).filter((c) => c.kind === k && c.unread).length;
+        return (
+          <button key={k} onClick={() => setTab(k)} className={`relative flex flex-1 items-center justify-center gap-1.5 py-3 text-[15px] font-bold ${tab === k ? "text-foreground" : "text-muted-foreground"}`}>
+            {tr(k === "chats" ? "Chats" : k === "group" ? "Groups" : "Channels")}
+            {n > 0 && <span className="rounded-full bg-[#34a4f1] px-1.5 text-[11px] font-bold text-white">{n}</span>}
+            {tab === k && <span aria-hidden className="absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-foreground" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  if (tab !== "chats") {
+    const k = tab;
+    return (
+      <div className="mx-auto max-w-xl pb-28">
+        {top}
+        {tabs}
+        {chats === null ? (
+          <div className="flex justify-center py-12"><Mirage className="size-5 text-muted-foreground" /></div>
+        ) : shownChats.length === 0 ? (
+          <div className="px-6 pt-14 text-center">
+            <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-muted">{k === "group" ? <Users className="size-7" /> : <Megaphone className="size-7" />}</span>
+            <p className="mt-4 text-[22px] font-extrabold tracking-tight">{tr(k === "group" ? "Groups" : "Channels")}</p>
+            <p className="mx-auto mt-2 max-w-sm text-[15px] leading-snug text-muted-foreground">
+              {tr(k === "group" ? "Talk with up to 200 people. Join a group with its invite link." : "Broadcast to your followers: only admins post, everyone else reads. Join a channel with its link.")}
+            </p>
+            <button onClick={() => create(k)} className="mt-6 h-12 rounded-full bg-foreground px-7 text-[15px] font-bold text-background">{tr(k === "group" ? "New group" : "New channel")}</button>
+          </div>
+        ) : (
+          <div>
+            {shownChats.map((c) => (
+              <Link key={c.id} href={`/messages/c/${c.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
+                <ChatAvatar name={c.name} kind={c.kind} size={48} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline gap-1.5">
+                    <p className={`truncate text-[15px] ${c.unread ? "font-extrabold" : "font-bold"}`}>{c.name}</p>
+                    <span className="shrink-0 text-[13px] text-muted-foreground">· {ago(c.last_message_at, tr)}</span>
+                  </div>
+                  <p className={`truncate text-[14.5px] ${c.unread ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{c.last_text ?? tr(k === "group" ? "{n} members" : "{n} subscribers", { n: c.member_count })}</p>
+                </div>
+                {c.unread > 0 && <span className="size-2.5 shrink-0 rounded-full bg-[#34a4f1]" />}
+              </Link>
+            ))}
+          </div>
+        )}
+        <button onClick={() => create(k)} aria-label={tr(k === "group" ? "New group" : "New channel")} className="fixed bottom-[calc(env(safe-area-inset-bottom)+104px)] right-4 z-30 flex size-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg lg:bottom-8">
+          {k === "group" ? <Users className="size-6" /> : <Megaphone className="size-6" />}
+        </button>
+        {creating && <CreateChat kind={creating} onClose={() => setCreating(null)} />}
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-xl pb-28">
       {top}
+      {tabs}
       {(items?.length ?? 0) > 0 && (
         <div className="px-4 pb-2">
           <label className="flex h-10 items-center gap-2 rounded-full bg-muted px-4 text-muted-foreground">
@@ -136,6 +218,43 @@ export function MessagesList() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Création d'un groupe ou d'une chaîne : nom et description, puis ouverture du chat */
+function CreateChat({ kind, onClose }: { kind: "group" | "channel"; onClose: () => void }) {
+  const { tr } = useT();
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [desc, setDesc] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    if (name.trim().length < 2 || busy) return;
+    setBusy(true);
+    const r = await fetch("/api/chats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, name, description: desc }) }).catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    setBusy(false);
+    if (!r?.ok) { toast.error(tr(j?.error ?? "Something went wrong")); return; }
+    router.push(`/messages/c/${j.id}`);
+  }
+  const inp = "w-full rounded-xl bg-muted px-3 text-[16px] text-foreground outline-none";
+  return (
+    <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-t-[26px] bg-background px-4 pb-[calc(env(safe-area-inset-bottom)+18px)] pt-3 sm:rounded-[26px]">
+        <div className="flex items-center justify-between">
+          <p className="text-[17px] font-bold">{tr(kind === "group" ? "New group" : "New channel")}</p>
+          <button onClick={onClose} aria-label={tr("Close")} className="flex size-9 items-center justify-center rounded-full hover:bg-muted"><X className="size-5" /></button>
+        </div>
+        <div className="mt-3 space-y-3">
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value.slice(0, 48))} placeholder={tr("Name")} className={`${inp} h-11`} />
+          <textarea value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 240))} rows={3} placeholder={tr("Description (optional)")} className={`${inp} resize-none py-2.5`} />
+          <p className="text-[12.5px] text-muted-foreground">{tr(kind === "group" ? "Everyone in the group can write. Share the invite link to bring people in." : "Only you and your admins post. Share the link so people can subscribe.")}</p>
+          <button onClick={submit} disabled={name.trim().length < 2 || busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[15px] font-bold text-background disabled:opacity-40">
+            {busy && <Mirage className="size-4" />}{tr("Create")}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
