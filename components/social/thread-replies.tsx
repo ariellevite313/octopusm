@@ -31,7 +31,7 @@ type Reply = {
   author_username?: string | null; warren_total?: number; warren_by_me?: boolean;
 };
 type Target = { id: string | null; name: string; avatar: string | null; body: string; image: string | null; created_at: string };
-export type Gif = { id: string; url: string; preview: string; w: number; h: number };
+export type Gif = { id: string; url: string; preview: string; w: number; h: number; sticker?: boolean };
 const MAX_MEDIA = 2;
 
 function Pic({ src, size }: { src: string | null; size: number }) {
@@ -385,39 +385,62 @@ function ReplyComposer({ target, text, setText, previews, gif, sending, canSend,
   );
 }
 
-/** Choix d'un GIF : feuille du bas avec recherche GIPHY. */
-export function GifSheet({ onClose, onPick }: { onClose: () => void; onPick: (g: Gif) => void }) {
+/** Choix d'un GIF ou d'un sticker (comme Telegram) : feuille du bas avec deux onglets et la recherche GIPHY. */
+export function GifSheet({ onClose, onPick, stickers = true }: { onClose: () => void; onPick: (g: Gif) => void; stickers?: boolean }) {
   const { tr } = useT();
   const [q, setQ] = useState("");
+  const [kind, setKind] = useState<"gifs" | "stickers">("gifs");
   const [gifs, setGifs] = useState<Gif[] | null>(null);
   useEffect(() => {
     let off = false;
     setGifs(null);
     const t = setTimeout(() => {
-      fetch(`/api/gifs?q=${encodeURIComponent(q.trim())}`).then((r) => r.json()).then((j) => { if (!off) setGifs(j.gifs ?? []); }).catch(() => { if (!off) setGifs([]); });
+      fetch(`/api/gifs?kind=${kind}&q=${encodeURIComponent(q.trim())}`).then((r) => r.json()).then((j) => { if (!off) setGifs(j.gifs ?? []); }).catch(() => { if (!off) setGifs([]); });
     }, 300);
     return () => { off = true; clearTimeout(t); };
-  }, [q]);
+  }, [q, kind]);
   return (
     <div className="fixed inset-0 z-[80] flex items-end bg-black/50" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="mx-auto flex h-[80vh] w-full max-w-xl flex-col rounded-t-[24px] bg-card">
         <span aria-hidden className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-muted-foreground/40" />
+        {stickers && (
+          <div className="mx-3 mt-3 flex rounded-full bg-muted p-1">
+            {(["gifs", "stickers"] as const).map((k) => (
+              <button key={k} onClick={() => setKind(k)} className={`h-9 flex-1 rounded-full text-[14px] font-bold ${kind === k ? "bg-foreground text-background" : "text-muted-foreground"}`}>
+                {k === "gifs" ? "GIF" : tr("Stickers")}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="m-3 flex items-center gap-2 rounded-xl bg-muted px-3">
           <Search className="size-4 text-muted-foreground" />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search GIPHY")} className="h-10 flex-1 bg-transparent text-[15px] outline-none" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search GIPHY")} className="h-10 flex-1 bg-transparent text-[16px] outline-none" />
         </div>
+        {!q.trim() && <p className="px-4 pb-2 text-[13px] font-semibold text-muted-foreground">{tr("Trending")}</p>}
         <div className="flex-1 overflow-y-auto px-1 pb-4">
-          {gifs === null ? <div className="flex justify-center py-10"><Mirage className="size-5 text-muted-foreground" /></div> : (
-            <div className="grid grid-cols-3 gap-1">
+          {gifs === null ? <div className="flex justify-center py-10"><Mirage className="size-5 text-muted-foreground" /></div> : gifs.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">{tr("No results")}</p>
+          ) : kind === "stickers" ? (
+            <div className="grid grid-cols-4 gap-2 px-2">
               {gifs.map((g) => (
-                <button key={g.id} onClick={() => onPick(g)} className="aspect-square overflow-hidden bg-muted">
+                <button key={g.id} onClick={() => onPick(g)} className="aspect-square rounded-xl p-1 hover:bg-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={g.preview} alt="" loading="lazy" className="size-full object-cover" />
+                  <img src={g.preview} alt="" loading="lazy" className="size-full object-contain" />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="columns-2 gap-1 sm:columns-3">
+              {gifs.map((g) => (
+                <button key={g.id} onClick={() => onPick(g)} className="mb-1 block w-full overflow-hidden rounded-lg bg-muted">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={g.preview} alt="" loading="lazy" style={{ aspectRatio: `${g.w} / ${g.h}` }} className="block w-full object-cover" />
                 </button>
               ))}
             </div>
           )}
         </div>
+        <p className="pb-[max(8px,env(safe-area-inset-bottom))] text-center text-[11px] text-muted-foreground">Powered by GIPHY</p>
       </div>
     </div>
   );

@@ -3428,5 +3428,6 @@ const p: Record<string, string> = {
   "You need a little SOL for network fees (about 0.01 SOL), even to swap USDT or USDC": "即使兑换 USDT 或 USDC，也需要少量 SOL 支付网络费用（约 0.01 SOL）",
   "One of your token accounts is frozen by the token issuer": "你的一个代币账户已被发行方冻结",
   "The swap took too long to sign, try again": "兑换签名耗时过长，请重试",
+  "Stickers": "贴纸",
 };
 export default p;

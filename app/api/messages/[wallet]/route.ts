@@ -1,6 +1,6 @@
 /**
  * GET  /api/messages/:wallet  : la conversation avec ce wallet (50 derniers messages, ou avant ?before=), marque mes reçus comme lus.
- * POST /api/messages/:wallet { text } : envoie un message. Seulement entre abonnés mutuels, et si le destinataire accepte les messages.
+ * POST /api/messages/:wallet { text } ou { gif } (lien GIPHY) : envoie un message. Un GIF est gardé comme « gif:<lien> ». Seulement entre abonnés mutuels, et si le destinataire accepte les messages.
  * Messages gardés dans la base d'OM (pas sur la blockchain).
  */
 import { NextResponse } from "next/server";
@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
 import { limited } from "@/lib/limit";
 import { getProfiles } from "@/lib/profiles";
-import { normWallet } from "@/lib/social/posts";
+import { GIPHY_RE, normWallet } from "@/lib/social/posts";
 import { DM_MAX, dmBlock, dmPair, validWallet } from "@/lib/dm";
 
 export const dynamic = "force-dynamic";
@@ -46,8 +46,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ wallet:
   if ("error" in s) return s.error;
   const other = normWallet(decodeURIComponent((await params).wallet));
   if (!validWallet(other) || other === s.wallet) return NextResponse.json({ error: "Invalid wallet" }, { status: 400 });
-  const body = (await req.json().catch(() => null)) as { text?: string } | null;
-  const text = String(body?.text ?? "").replace(/\r\n/g, "\n").trim();
+  const body = (await req.json().catch(() => null)) as { text?: string; gif?: string } | null;
+  const gif = String(body?.gif ?? "").trim();
+  if (gif && !GIPHY_RE.test(gif)) return NextResponse.json({ error: "Invalid GIF" }, { status: 400 });
+  const text = gif ? `gif:${gif}` : String(body?.text ?? "").replace(/\r\n/g, "\n").trim();
   if (!text) return NextResponse.json({ error: "Write a message" }, { status: 400 });
   if (text.length > DM_MAX) return NextResponse.json({ error: `Messages are limited to ${DM_MAX} characters` }, { status: 400 });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -58,7 +60,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ wallet:
   const [a, b] = dmPair(s.wallet, other);
   const now = new Date().toISOString();
   const { data: conv, error: cErr } = await db.from("dm_conversations")
-    .upsert({ a, b, last_message_at: now, last_text: text.slice(0, 140), last_sender: s.wallet }, { onConflict: "a,b" })
+    .upsert({ a, b, last_message_at: now, last_text: gif ? "GIF" : text.slice(0, 140), last_sender: s.wallet }, { onConflict: "a,b" })
     .select("id").single();
   if (cErr || !conv) { console.error("[messages]", cErr?.message); return NextResponse.json({ error: "Could not send right now" }, { status: 500 }); }
   const { data: msg, error } = await db.from("dm_messages").insert({ conversation_id: conv.id, sender: s.wallet, body: text }).select("id, created_at").single();

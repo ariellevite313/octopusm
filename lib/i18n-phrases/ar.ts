@@ -3428,5 +3428,6 @@ const p: Record<string, string> = {
   "You need a little SOL for network fees (about 0.01 SOL), even to swap USDT or USDC": "تحتاج إلى قليل من SOL لرسوم الشبكة (حوالي 0.01 SOL)، حتى لمبادلة USDT أو USDC",
   "One of your token accounts is frozen by the token issuer": "أحد حسابات التوكن لديك مجمّد من قبل المُصدر",
   "The swap took too long to sign, try again": "استغرق توقيع المبادلة وقتًا طويلًا، حاول مرة أخرى",
+  "Stickers": "ملصقات",
 };
 export default p;

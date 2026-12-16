@@ -10,10 +10,13 @@ import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
 import { avatarOr } from "@/lib/default-avatar";
 import { Mirage } from "@/components/shared/mirage";
+import { GifIcon, GifSheet, type Gif } from "@/components/social/thread-replies";
 
 type Msg = { id: string; mine: boolean; text: string; at: string; read: boolean };
 type Peer = { wallet: string; name: string | null; avatar: string | null };
 const MAX = 1000;
+/** Un GIF ou un sticker GIPHY est gardé comme « gif:<lien> » */
+const gifOf = (t: string) => (/^gif:https:\/\/media\d*\.giphy\.com\/media\/\S+$/.test(t) ? t.slice(4) : null);
 
 export function Conversation({ wallet }: { wallet: string }) {
   const { tr } = useT();
@@ -23,6 +26,10 @@ export function Conversation({ wallet }: { wallet: string }) {
   const [block, setBlock] = useState<"not_mutual" | "closed" | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [gifOpen, setGifOpen] = useState(false);
+  const [gifsOn, setGifsOn] = useState(false);
+  // GIF disponibles seulement si le serveur a une clé GIPHY
+  useEffect(() => { fetch("/api/gifs?q=").then((r) => r.json()).then((j) => setGifsOn(!!j.enabled)).catch(() => {}); }, []);
   const end = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   // Écran de discussion fixe (comme X) : la page ne bouge plus, seule la liste des messages défile.
@@ -57,15 +64,15 @@ export function Conversation({ wallet }: { wallet: string }) {
     if (msgs && msgs.length !== count.current) { count.current = msgs.length; const l = list.current; if (l) l.scrollTop = l.scrollHeight; }
   }, [msgs]);
 
-  async function send() {
+  async function send(g?: Gif) {
     const t = text.trim();
-    if (!t || sending) return;
+    if ((!t && !g) || sending) return;
     setSending(true);
-    const r = await fetch(`/api/messages/${encodeURIComponent(wallet)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) }).catch(() => null);
+    const r = await fetch(`/api/messages/${encodeURIComponent(wallet)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(g ? { gif: g.url } : { text: t }) }).catch(() => null);
     const j = await r?.json().catch(() => ({}));
     setSending(false);
     if (!r?.ok) { toast.error(tr(j?.error ?? "Could not send right now")); return; }
-    setText("");
+    if (!g) setText("");
     setMsgs((m) => [...(m ?? []), j.message]);
   }
 
@@ -103,7 +110,13 @@ export function Conversation({ wallet }: { wallet: string }) {
             const last = i === msgs.length - 1;
             return (
               <div key={m.id} className={`flex flex-col ${m.mine ? "items-end" : "items-start"}`}>
-                <p className={`max-w-[80%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[22px] px-4 py-2.5 text-[15px] ${m.mine ? "rounded-br-md bg-foreground text-background" : "rounded-bl-md bg-muted text-foreground"}`}>{m.text}</p>
+                {gifOf(m.text) ? (
+                  // GIF ou sticker : affiché tel quel, sans bulle (comme Telegram)
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={gifOf(m.text)!} alt="GIF" loading="lazy" onLoad={() => { const l = list.current; if (l && last) l.scrollTop = l.scrollHeight; }} className="max-h-[220px] max-w-[70%] rounded-2xl object-contain" />
+                ) : (
+                  <p className={`max-w-[80%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[22px] px-4 py-2.5 text-[15px] ${m.mine ? "rounded-br-md bg-foreground text-background" : "rounded-bl-md bg-muted text-foreground"}`}>{m.text}</p>
+                )}
                 {last && m.mine && <span className="mt-1 text-[11px] text-muted-foreground">{m.read ? tr("Seen") : tr("Sent")}</span>}
               </div>
             );
@@ -120,6 +133,9 @@ export function Conversation({ wallet }: { wallet: string }) {
           </p>
         ) : (
           <div className="flex items-end gap-2 rounded-[26px] border border-border bg-card p-1.5">
+            {gifsOn && (
+              <button onClick={() => setGifOpen(true)} aria-label="GIF" className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"><GifIcon /></button>
+            )}
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value.slice(0, MAX))}
@@ -129,12 +145,13 @@ export function Conversation({ wallet }: { wallet: string }) {
               placeholder={tr("Write a message")}
               className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[16px] outline-none"
             />
-            <button onClick={send} disabled={!text.trim() || sending} aria-label={tr("Send")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background disabled:opacity-40">
+            <button onClick={() => send()} disabled={!text.trim() || sending} aria-label={tr("Send")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background disabled:opacity-40">
               {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-5" />}
             </button>
           </div>
         )}
       </div>
+      {gifOpen && <GifSheet onClose={() => setGifOpen(false)} onPick={(g) => { setGifOpen(false); void send(g); }} />}
     </div>
   );
 }
