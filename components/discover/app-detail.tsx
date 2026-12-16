@@ -2,6 +2,7 @@
 
 /** Fiche d'une app Discover : en-tête, bouton Ouvrir, paiement en token, images, à propos, notes et avis, apps similaires. */
 import { useCallback, useEffect, useState } from "react";
+import { AdminRemove } from "@/components/admin/admin-remove";
 import Link from "next/link";
 import { ArcMark, SolanaMark } from "@/components/shared/solana-mark";
 import { AlertTriangle, ArrowLeft, BadgeCheck, ChevronRight, Compass, Flag, LayoutGrid, MoreHorizontal, Rocket, Share, SquarePen, Star, UserRound, X } from "lucide-react";
@@ -249,6 +250,7 @@ export function AppDetail({ id }: { id: string }) {
             <div className="absolute right-0 top-12 z-20 w-52 overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
               {d.isAdmin && <button onClick={() => { setMenu(false); toggleVerified(); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] hover:bg-muted"><BadgeCheck className="size-4 text-[#34a4f1]" />{a.verified ? tr("Remove blue badge") : tr("Give blue badge")}</button>}
               {!d.isOwner && <button onClick={() => { setMenu(false); openReport(); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] text-down hover:bg-muted"><Flag className="size-4" />{tr("Report")}</button>}
+              {d.isAdmin && <div className="px-3 pb-3 pt-1"><AdminRemove kind="store" id={id} name={a.name} onDone={() => { window.location.href = "/discover"; }} className="w-full justify-center" /></div>}
             </div>
           )}
         </div>

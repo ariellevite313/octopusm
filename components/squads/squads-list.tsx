@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 /** Liste des squads (autour d'un token) et bouton pour en créer une. */
 import { useEffect, useState } from "react";
+import { AdminRemove } from "@/components/admin/admin-remove";
 import Link from "next/link";
 import { ArrowLeft, Plus } from "lucide-react";
 import { useT } from "@/lib/i18n";
@@ -33,6 +34,8 @@ export function SquadsList() {
               <span className="block truncate text-[13px] text-muted-foreground">{q.symbol ? `$${q.symbol}` : ""} · {q.members} {tr("Members")}</span>
             </span>
             <span className="num text-[15px] font-bold">${compact(q.valueUsd)}</span>
+            {/* Admins : retirer la squad */}
+            <AdminRemove kind="squad" id={q.id} name={q.name} compact onDone={() => setList((l) => l?.filter((x) => x.id !== q.id) ?? l)} />
           </Link>
         ))}
       </div>

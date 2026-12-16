@@ -3509,5 +3509,10 @@ const p: Record<string, string> = {
   "Only admins can change the photo": "Только админы могут менять фото",
   "Could not upload right now": "Сейчас не удалось загрузить",
   "No file provided": "Файл не выбран",
+  "Remove this project from the hackathon?": "Убрать этот проект из хакатона?",
+  "Remove this squad?": "Убрать этот сквад?",
+  "Remove this app from the OM Store?": "Убрать это приложение из OM Store?",
+  "Remove (admin)": "Убрать (админ)",
+  "It disappears from the site for everyone. It is not deleted: it can be put back from the database.": "Исчезнет с сайта для всех. Не удаляется: можно вернуть через базу данных.",
 };
 export default p;

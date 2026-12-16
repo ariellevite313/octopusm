@@ -3509,5 +3509,10 @@ const p: Record<string, string> = {
   "Only admins can change the photo": "Fotoğrafı yalnızca yöneticiler değiştirebilir",
   "Could not upload right now": "Şu anda yüklenemedi",
   "No file provided": "Dosya yok",
+  "Remove this project from the hackathon?": "Bu proje hackathon'dan kaldırılsın mı?",
+  "Remove this squad?": "Bu squad kaldırılsın mı?",
+  "Remove this app from the OM Store?": "Bu uygulama OM Store'dan kaldırılsın mı?",
+  "Remove (admin)": "Kaldır (yönetici)",
+  "It disappears from the site for everyone. It is not deleted: it can be put back from the database.": "Sitede herkes için kaybolur. Silinmez: veritabanından geri getirilebilir.",
 };
 export default p;

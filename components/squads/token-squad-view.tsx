@@ -5,6 +5,7 @@
  * valeur détenue par les membres). On la rejoint en détenant au moins 1 $ du token.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AdminRemove } from "@/components/admin/admin-remove";
 import Link from "next/link";
 import { ArrowLeft, Camera, Check, Pencil, Share2, UserPlus, X } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -82,6 +83,7 @@ export function TokenSquadView({ id }: { id: string }) {
 
         <h1 className="font-squad mt-3 text-[20px] leading-tight">{s.name.toUpperCase()}</h1>
         {s.description && <p className="mt-1 text-[14px] leading-snug text-muted-foreground">{s.description}</p>}
+        <AdminRemove kind="squad" id={id} name={s.name} onDone={() => { window.location.href = "/squads"; }} className="mt-3" />
         <p className="num mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
           <span>{members.length} <span className="text-muted-foreground">{tr("Members")}</span></span>
           <span>{compact(followers)} <span className="text-muted-foreground">{tr("Followers")}</span></span>

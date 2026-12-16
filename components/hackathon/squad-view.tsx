@@ -6,6 +6,7 @@
  * On peut afficher sa squad à côté de son nom et suivre tous les membres d'un coup.
  */
 import { useCallback, useEffect, useState } from "react";
+import { AdminRemove } from "@/components/admin/admin-remove";
 import Link from "next/link";
 import { ArrowLeft, Check, Share2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -83,6 +84,7 @@ export function SquadView({ id }: { id: string }) {
 
         <h1 className="font-squad mt-4 text-[24px] leading-tight">{s.name.toUpperCase()}</h1>
         <p className="mt-1 text-[15px] leading-snug text-muted-foreground">{s.description}</p>
+        <AdminRemove kind="hackathon" id={id} name={s.name} onDone={() => { window.location.href = "/hackathon/projets"; }} className="mt-3" />
         <p className="num mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
           <span>{s.members.length} <span className="text-muted-foreground">{tr("Members")}</span></span>
           <span>{compact(followers)} <span className="text-muted-foreground">{tr("Followers")}</span></span>

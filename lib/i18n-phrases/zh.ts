@@ -3511,5 +3511,10 @@ const p: Record<string, string> = {
   "Only admins can change the photo": "只有管理员可以更换照片",
   "Could not upload right now": "暂时无法上传",
   "No file provided": "未提供文件",
+  "Remove this project from the hackathon?": "将此项目移出黑客松？",
+  "Remove this squad?": "移除此小队？",
+  "Remove this app from the OM Store?": "将此应用移出 OM Store？",
+  "Remove (admin)": "移除（管理员）",
+  "It disappears from the site for everyone. It is not deleted: it can be put back from the database.": "对所有人从网站上消失。不会被删除：可从数据库恢复。",
 };
 export default p;
