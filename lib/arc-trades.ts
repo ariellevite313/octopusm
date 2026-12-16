@@ -7,7 +7,7 @@
  */
 import { createPublicClient, http, parseAbi, encodeAbiParameters, keccak256, zeroAddress, concat, pad, toHex } from "viem";
 import { arc } from "@/lib/arc-chain";
-import { resolveArcPoolFee } from "@/lib/arc-launchpad";
+import { resolveArcPoolFee, ARC_FACTORY_DIRECT_ADDRESS } from "@/lib/arc-launchpad";
 import { createAdminClient } from "@/lib/supabase/server";
 
 const ARC_RPC = "https://rpc.mainnet.arc.io";
@@ -122,7 +122,7 @@ async function syncBondingCurveTrades(curveRaw: string, maxChunks = 40, db: Db =
 const directCache = new Map<string, number | null>();
 /** Frais du pool d'un vault de lancement direct (poolFee), ou null si l'adresse n'en est pas un. Actif seulement si NEXT_PUBLIC_ARC_FACTORY_DIRECT est défini. */
 export async function directPoolFee(curve: string): Promise<number | null> {
-  if (!process.env.NEXT_PUBLIC_ARC_FACTORY_DIRECT) return null;
+  if (!ARC_FACTORY_DIRECT_ADDRESS) return null;
   if (directCache.has(curve)) return directCache.get(curve)!;
   try {
     const fee = Number(await client().readContract({ address: curve as `0x${string}`, abi: DIRECT_VAULT_ABI, functionName: "poolFee" }));

@@ -321,9 +321,12 @@ export const GRADUATED_EVENT_TOPIC =
   "0xacfdce92da76539f5af2efc3aa76d42a7a92af4d723a23d144f58fdf1472921e" as const;
 
 // ─── Lancement direct sur Uniswap V4 (voir arc-launchpad/src/LaunchpadFactoryArcV4Direct.sol) ──────────────────
-// À définir après déploiement (forge script DeployDirectV4.s.sol) : NEXT_PUBLIC_ARC_FACTORY_DIRECT et NEXT_PUBLIC_ARC_DIRECT_ROUTER.
-export const ARC_FACTORY_DIRECT_ADDRESS = (process.env.NEXT_PUBLIC_ARC_FACTORY_DIRECT || "") as `0x${string}` | "";
-export const ARC_DIRECT_ROUTER_ADDRESS  = (process.env.NEXT_PUBLIC_ARC_DIRECT_ROUTER || "") as `0x${string}` | "";
+// Déployés le 2026-12-11 (DeployDirectV4.s.sol, chaîne 5042). Les variables NEXT_PUBLIC_ARC_FACTORY_DIRECT
+// et NEXT_PUBLIC_ARC_DIRECT_ROUTER restent prioritaires si elles sont définies.
+export const ARC_FACTORY_DIRECT_DEFAULT = "0xFe2625b53D5a10790f4e7f8a9ADf13Bf6Ea54248";
+export const ARC_DIRECT_ROUTER_DEFAULT = "0xd98074042EA41a6ac89C4e1dbc413a139F3943D5";
+export const ARC_FACTORY_DIRECT_ADDRESS = (process.env.NEXT_PUBLIC_ARC_FACTORY_DIRECT || ARC_FACTORY_DIRECT_DEFAULT) as `0x${string}` | "";
+export const ARC_DIRECT_ROUTER_ADDRESS  = (process.env.NEXT_PUBLIC_ARC_DIRECT_ROUTER || ARC_DIRECT_ROUTER_DEFAULT) as `0x${string}` | "";
 
 export const ARC_DIRECT_FACTORY_ABI = parseAbi([
   "function createToken(string name, string symbol, string imageUri, string description, uint256 firstBuyUsdc, uint8 feeTier) payable returns (address vault, address token)",

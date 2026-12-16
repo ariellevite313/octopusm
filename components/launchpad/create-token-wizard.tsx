@@ -109,7 +109,7 @@ const INITIAL: WizardData = {
   arc_first_buy_enabled: false,
   arc_first_buy_usdc: 10,
   arc_fee_tier: 0,
-  arc_launch_mode: process.env.NEXT_PUBLIC_ARC_FACTORY_DIRECT ? "direct" : "curve",
+  arc_launch_mode: ARC_FACTORY_DIRECT_ADDRESS ? "direct" : "curve",
   sol_token_type: "sol",
   sol_stock_symbol: "xNVDA",
   sol_fee_tier: "standard",
@@ -698,7 +698,7 @@ function ArcLaunchOptions({
   setTier: (t: 0 | 1 | 2) => void;
 }) {
   const { tr } = useT();
-  const directAvailable = Boolean(process.env.NEXT_PUBLIC_ARC_FACTORY_DIRECT);
+  const directAvailable = Boolean(ARC_FACTORY_DIRECT_ADDRESS);
   const direct = mode === "direct" && directAvailable;
 
   // Même présentation que les frais Solana : contrôle à deux choix + une phrase d'explication

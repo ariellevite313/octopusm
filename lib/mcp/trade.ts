@@ -1,3 +1,4 @@
+import { ARC_DIRECT_ROUTER_ADDRESS } from "@/lib/arc-launchpad";
 /**
  * Trading de tokens OMdotfun par un agent, non custodial : le serveur prépare la transaction pour le wallet
  * de l'agent, l'agent la signe avec sa propre clé, puis l'envoie lui-même ou via trade_submit.
@@ -99,7 +100,7 @@ export async function prepareTrade(a: PrepareArgs) {
   const from = a.wallet.toLowerCase() as `0x${string}`;
   const pc = arcClient();
   // Pool Uniswap V4 : lancement direct, ou token de courbe gradué (pool à 0,50 %)
-  const router = (process.env.NEXT_PUBLIC_ARC_DIRECT_ROUTER || "") as `0x${string}` | "";
+  const router = ARC_DIRECT_ROUTER_ADDRESS;
   const dFee = await directPoolFee(curve.toLowerCase());
   const isGraduated = dFee === null && Boolean(await pc.readContract({ address: curve, abi: BONDING_CURVE_V2_ABI, functionName: "graduated" }));
   const poolFee = dFee ?? (isGraduated ? await resolveArcPoolFee(pc, curve, true) : null);
