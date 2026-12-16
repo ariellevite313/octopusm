@@ -9,6 +9,7 @@
  * Le dernier passage (date et niveau) est gardé sur l'appareil, par portefeuille.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { splashLeft } from "@/lib/splash";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { BonbonCount, BonbonIcon } from "@/components/shared/bonbon-icon";
@@ -71,7 +72,7 @@ export function Celebrations() {
 
   useEffect(() => {
     if (!walletAddress) return;
-    const t = setTimeout(() => check(walletAddress, true), 1800);
+    const t = setTimeout(() => check(walletAddress, true), 1800 + splashLeft());
     const id = setInterval(() => { if (document.visibilityState === "visible") check(walletAddress, false); }, 120_000);
     return () => { clearTimeout(t); clearInterval(id); };
   }, [walletAddress, check]);

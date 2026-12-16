@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { afterSplash } from "@/lib/splash";
 import { usePathname } from "next/navigation";
 import { useT, Rich, LANGS, type Lang } from "@/lib/i18n";
 
@@ -15,10 +16,12 @@ export function AgeGate() {
   useEffect(() => {
     let first = false;
     try {
-      if (localStorage.getItem(KEY) !== "1") { setOpen(true); first = true; }
+      if (localStorage.getItem(KEY) !== "1") first = true;
     } catch {
-      setOpen(true); first = true;
+      first = true;
     }
+    // L'animation d'entrée passe d'abord, la fenêtre d'âge vient juste après
+    const stop = first ? afterSplash(() => setOpen(true)) : () => {};
     // Première visite sans langue choisie : on propose celle du téléphone si on la parle
     if (first) {
       try {
@@ -28,6 +31,7 @@ export function AgeGate() {
         }
       } catch { /* ignore */ }
     }
+    return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

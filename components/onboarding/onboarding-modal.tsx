@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { splashLeft } from "@/lib/splash";
 import { X, Check, ArrowUpRight, Gift } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -74,7 +75,7 @@ export function useOnboardingModal(walletAddress: string | null) {
     if (!walletAddress) { setShow(false); return; }
     const t = window.setTimeout(() => {
       if (!hasSeen(walletAddress)) setShow(true);
-    }, 800);
+    }, 800 + splashLeft());
     return () => window.clearTimeout(t);
   }, [walletAddress]);
 

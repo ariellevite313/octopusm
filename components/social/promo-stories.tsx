@@ -6,6 +6,7 @@
  * sur le fil, quand les fenêtres de bienvenue et la découverte sont terminées.
  */
 import { useEffect, useRef, useState } from "react";
+import { splashLeft } from "@/lib/splash";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
@@ -140,6 +141,7 @@ export function PromoStories() {
   useEffect(() => {
     const id = setInterval(() => {
       if (Date.now() - Number(read(LAST_KEY) ?? 0) < EVERY) { clearInterval(id); return; }
+      if (splashLeft()) return; // après l'animation d'entrée
       if (read("om_age_ok_v1") !== "1") return;
       if (walletAddress && (read(`onboarding_seen_${walletAddress}`) !== "1" || read(`om_tour_v2_${walletAddress}`) !== "1")) return;
       if (document.querySelector('[role="dialog"]')) return;

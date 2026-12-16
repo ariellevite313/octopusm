@@ -6,6 +6,7 @@
  * Chaque écran : une grande carte colorée avec une illustration faite des éléments d'OM, puis titre, texte et boutons.
  */
 import { useEffect, useRef, useState } from "react";
+import { splashLeft } from "@/lib/splash";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { Award, CandlestickChart, Clock, Gift, Hash, Heart, MessageCircle, Rocket, Sparkles, TrendingUp, X } from "lucide-react";
@@ -230,7 +231,7 @@ export function WelcomeTutorial({ forceOpen = false }: { forceOpen?: boolean } =
   useEffect(() => {
     if (!isAuthenticated || !walletAddress || read(seenKey(walletAddress))) return;
     setI(0);
-    const t = setTimeout(() => { if (read(AGE_KEY) && !read(seenKey(walletAddress))) setOpen(true); }, 1800);
+    const t = setTimeout(() => { if (read(AGE_KEY) && !read(seenKey(walletAddress))) setOpen(true); }, 1800 + splashLeft());
     return () => clearTimeout(t);
   }, [isAuthenticated, walletAddress]);
 

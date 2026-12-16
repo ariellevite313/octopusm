@@ -6,6 +6,7 @@
  * Elle ne s'affiche qu'une fois par semaine et par personne (le choix « passer » est garde sur l'appareil).
  */
 import { useEffect, useState } from "react";
+import { splashLeft } from "@/lib/splash";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { Check, X } from "lucide-react";
@@ -48,7 +49,7 @@ export function WeeklyBoxPopup() {
         setStatus(l.box?.status ?? null);
         setLast(l);
       } catch { /* silencieux : la page de la box reste disponible */ }
-    }, 2500);
+    }, 2500 + splashLeft());
     return () => { live = false; clearTimeout(t); };
   }, [isAuthenticated, walletAddress]);
 
