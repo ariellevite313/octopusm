@@ -506,7 +506,8 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
           <div className="flex gap-3">
             <div className="flex shrink-0 flex-col items-center">
               <div className="relative h-fit">{avatar(40)}{followDot}</div>
-              {post.top_reply && <span aria-hidden className="thread-flow mt-1 w-0.5 flex-1 rounded-full" />}
+              {/* Trait continu jusqu'à l'avatar de la réponse (il passe sous l'avatar, sans coupure) */}
+              {post.top_reply && <span aria-hidden className="thread-flow relative z-0 mt-1 -mb-4 w-0.5 flex-1 rounded-t-full" />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
@@ -524,9 +525,9 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
           {post.top_reply && (
             <Link href={`/post/${post.id}`} onClick={(e) => e.stopPropagation()} className="flex gap-3">
               <div className="flex w-10 shrink-0 flex-col items-center">
-                <span aria-hidden className="h-1.5 w-0.5 rounded-full bg-border" />
+                <span aria-hidden className="h-1.5" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={post.top_reply.avatar ?? "/omdot-icon.png"} alt="" className="size-8 rounded-full bg-muted object-cover" />
+                <img src={post.top_reply.avatar ?? "/omdot-icon.png"} alt="" className="relative z-10 size-8 rounded-full bg-muted object-cover" />
               </div>
               <div className="min-w-0 flex-1 pb-1 pt-1">
                 <div className="flex items-center gap-1.5 text-[14px]">
