@@ -3512,5 +3512,14 @@ const p: Record<string, string> = {
   "Remove this app from the OM Store?": "¿Quitar esta app de la OM Store?",
   "Remove (admin)": "Quitar (admin)",
   "It disappears from the site for everyone. It is not deleted: it can be put back from the database.": "Desaparece del sitio para todos. No se borra: se puede restaurar desde la base de datos.",
+  "Bookmarks": "Guardados",
+  "Bookmark": "Guardar",
+  "Remove from bookmarks": "Quitar de guardados",
+  "Post added to your bookmarks": "Post añadido a tus guardados",
+  "Removed from your bookmarks": "Quitado de tus guardados",
+  "Could not save right now": "No se pudo guardar ahora",
+  "Save posts for later": "Guarda posts para después",
+  "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "Toca el marcador bajo un post para encontrarlo aquí. Solo tú ves tus guardados.",
+  "Show more": "Ver más",
 };
 export default p;

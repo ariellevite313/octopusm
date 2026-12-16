@@ -6,7 +6,7 @@ import { avatarOr } from "@/lib/default-avatar";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  BarChart2, Download, EyeOff, Flag, Heart, MessageCircle, MoreHorizontal, Plus, Send, Trash2, Repeat2, Quote, Pin, Users,
+  BarChart2, Bookmark, Download, EyeOff, Flag, Heart, MessageCircle, MoreHorizontal, Plus, Send, Trash2, Repeat2, Quote, Pin, Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ComposeModal } from "./compose-modal";
@@ -203,6 +203,17 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
     if (r.ok) { const j = await r.json(); setPost((p) => ({ ...p, liked_by_me: j.liked, like_count: j.like_count })); }
   }
 
+  // Signet : enregistrer le post pour le relire plus tard (comme sur X)
+  async function bookmark() {
+    if (needAuth()) return;
+    const on = !post.bookmarked_by_me;
+    setPost((p) => ({ ...p, bookmarked_by_me: on }));
+    const r = await fetch(`/api/posts/${post.id}/bookmark`, { method: "POST" }).catch(() => null);
+    if (!r?.ok) { setPost((p) => ({ ...p, bookmarked_by_me: !on })); toast.error(tr("Could not save right now")); return; }
+    if (on) toast.success(tr("Post added to your bookmarks"), { action: { label: tr("View"), onClick: () => router.push("/bookmarks") } });
+    else toast(tr("Removed from your bookmarks"));
+  }
+
   async function follow() {
     if (needAuth()) return;
     const r = await fetch("/api/follow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wallet: post.author }) });
@@ -354,6 +365,9 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
           <BarChart2 className="size-[19px]" strokeWidth={1.8} />{count(post.view_count)}
         </span>
       )}
+      <button onClick={bookmark} aria-label={tr(post.bookmarked_by_me ? "Remove from bookmarks" : "Bookmark")} className={`flex shrink-0 items-center ${post.bookmarked_by_me ? "text-[#34a4f1]" : "text-foreground"}`}>
+        <Bookmark className="size-[20px]" strokeWidth={1.7} fill={post.bookmarked_by_me ? "currentColor" : "none"} />
+      </button>
       {/* Dans le fil, le partage passe en haut à droite du post (place pour les vues) */}
       {detail && <button onClick={share} aria-label={tr("Share")} className="shrink-0 text-foreground"><Send className="size-[20px]" strokeWidth={1.7} /></button>}
     </>
@@ -510,10 +524,11 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
         <>
           <div className="pl-[52px]">{context}</div>
           <div className="flex gap-3">
-            <div className="flex shrink-0 flex-col items-center">
+            {/* Colonne de 40 px, comme celle de la réponse : le trait tombe pile au centre des deux photos */}
+            <div className="flex w-10 shrink-0 flex-col items-center">
               <div className="relative h-fit">{avatar(40)}{followDot}</div>
               {/* Trait continu jusqu'à l'avatar de la réponse (il passe sous l'avatar, sans coupure) */}
-              {post.top_reply && <span aria-hidden className="thread-flow mt-1 w-0.5 flex-1 rounded-t-full" />}
+              {post.top_reply && <span aria-hidden className="thread-flow relative z-0 mt-1 -mb-6 w-0.5 flex-1 rounded-t-full" />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
@@ -532,8 +547,8 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
             <Link href={`/post/${post.id}`} onClick={(e) => e.stopPropagation()} className="flex gap-3">
               {/* Même colonne et même taille de photo que le post, le trait arrive jusqu'à elle sans coupure */}
               <div className="flex w-10 shrink-0 flex-col items-center">
-                <span aria-hidden className="h-2 w-0.5 bg-border" />
-                <FlairAvatar src={post.top_reply.avatar} size={40} flair={post.top_reply.flair} />
+                <span aria-hidden className="h-2" />
+                <span className="relative z-10 flex"><FlairAvatar src={post.top_reply.avatar} size={40} flair={post.top_reply.flair} /></span>
               </div>
               <div className="min-w-0 flex-1 pt-2">
                 <div className="flex min-w-0 items-center gap-1.5 text-[15px]">

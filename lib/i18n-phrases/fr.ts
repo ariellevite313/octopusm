@@ -3686,5 +3686,14 @@ const p: Record<string, string> = {
   "Remove this app from the OM Store?": "Retirer cette app de l'OM Store ?",
   "Remove (admin)": "Retirer (admin)",
   "It disappears from the site for everyone. It is not deleted: it can be put back from the database.": "Il disparaît du site pour tout le monde. Il n'est pas supprimé : on peut le remettre depuis la base.",
+  "Bookmarks": "Signets",
+  "Bookmark": "Enregistrer",
+  "Remove from bookmarks": "Retirer des signets",
+  "Post added to your bookmarks": "Post ajouté à vos signets",
+  "Removed from your bookmarks": "Retiré de vos signets",
+  "Could not save right now": "Enregistrement impossible pour le moment",
+  "Save posts for later": "Garde des posts pour plus tard",
+  "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "Touche le signet sous un post pour le retrouver ici. Toi seul vois tes signets.",
+  "Show more": "Voir plus",
 };
 export default p;

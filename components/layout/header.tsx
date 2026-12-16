@@ -208,6 +208,7 @@ export function Header() {
             <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto p-3">
               <NotificationMenuLink active={pathname.startsWith("/notifications")} onClick={() => setOpen(false)} />
               <MessagesMenuLink active={pathname.startsWith("/messages")} onClick={() => setOpen(false)} />
+              {isAuthenticated && <Link href="/bookmarks" onClick={() => setOpen(false)} className={`flex items-center justify-between rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition-colors hover:bg-muted hover:text-foreground ${pathname.startsWith("/bookmarks") ? "bg-muted text-foreground" : "text-muted-foreground"}`}>{tr("Bookmarks")}</Link>}
               {links.map(({ href, label, badge, disabled, external }) =>
                 disabled ? (
                   <span

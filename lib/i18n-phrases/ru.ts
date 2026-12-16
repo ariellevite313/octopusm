@@ -3514,5 +3514,14 @@ const p: Record<string, string> = {
   "Remove this app from the OM Store?": "Убрать это приложение из OM Store?",
   "Remove (admin)": "Убрать (админ)",
   "It disappears from the site for everyone. It is not deleted: it can be put back from the database.": "Исчезнет с сайта для всех. Не удаляется: можно вернуть через базу данных.",
+  "Bookmarks": "Закладки",
+  "Bookmark": "В закладки",
+  "Remove from bookmarks": "Убрать из закладок",
+  "Post added to your bookmarks": "Пост добавлен в закладки",
+  "Removed from your bookmarks": "Убрано из закладок",
+  "Could not save right now": "Сейчас не удалось сохранить",
+  "Save posts for later": "Сохраняйте посты на потом",
+  "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "Нажмите на закладку под постом, чтобы найти его здесь. Ваши закладки видите только вы.",
+  "Show more": "Показать ещё",
 };
 export default p;

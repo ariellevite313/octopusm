@@ -3516,5 +3516,14 @@ const p: Record<string, string> = {
   "Remove this app from the OM Store?": "将此应用移出 OM Store？",
   "Remove (admin)": "移除（管理员）",
   "It disappears from the site for everyone. It is not deleted: it can be put back from the database.": "对所有人从网站上消失。不会被删除：可从数据库恢复。",
+  "Bookmarks": "书签",
+  "Bookmark": "收藏",
+  "Remove from bookmarks": "取消收藏",
+  "Post added to your bookmarks": "已加入书签",
+  "Removed from your bookmarks": "已从书签移除",
+  "Could not save right now": "暂时无法保存",
+  "Save posts for later": "收藏帖子稍后再看",
+  "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "点击帖子下方的书签即可在这里找到它。只有你能看到你的书签。",
+  "Show more": "显示更多",
 };
 export default p;

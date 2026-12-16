@@ -3514,5 +3514,14 @@ const p: Record<string, string> = {
   "Remove this app from the OM Store?": "Bu uygulama OM Store'dan kaldırılsın mı?",
   "Remove (admin)": "Kaldır (yönetici)",
   "It disappears from the site for everyone. It is not deleted: it can be put back from the database.": "Sitede herkes için kaybolur. Silinmez: veritabanından geri getirilebilir.",
+  "Bookmarks": "Yer imleri",
+  "Bookmark": "Kaydet",
+  "Remove from bookmarks": "Yer imlerinden kaldır",
+  "Post added to your bookmarks": "Gönderi yer imlerine eklendi",
+  "Removed from your bookmarks": "Yer imlerinden kaldırıldı",
+  "Could not save right now": "Şu anda kaydedilemedi",
+  "Save posts for later": "Gönderileri sonraya kaydet",
+  "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "Burada bulmak için gönderinin altındaki yer imine dokun. Yer imlerini yalnızca sen görürsün.",
+  "Show more": "Daha fazla",
 };
 export default p;

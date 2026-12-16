@@ -33,6 +33,8 @@ export type FeedPost = {
   view_count: number;
   created_at: string;
   liked_by_me: boolean;
+  /** Enregistré dans mes signets */
+  bookmarked_by_me?: boolean;
   liker_avatars: string[];
   /** Total d'OMERO reçus en tips */
   tip_total: number;
@@ -146,6 +148,12 @@ export async function enrichPosts(admin: any, rowsIn: Row[], viewer: string | nu
       ? admin.from("posts").select("repost_of").eq("author", viewer).in("repost_of", ids)
       : Promise.resolve({ data: [] }),
   ]);
+  // Signets du lecteur (table de 20270126 ; absente avant la migration : rien n'est marqué)
+  const bookmarked = new Set<string>();
+  if (viewer) {
+    const { data: bm } = await admin.from("post_bookmarks").select("post_id").eq("wallet", viewer).in("post_id", ids).then((x: unknown) => x, () => ({ data: [] }));
+    for (const b of (bm ?? []) as { post_id: string }[]) bookmarked.add(b.post_id);
+  }
   const repostedSet = new Set(((myReposts.data ?? []) as { repost_of: string }[]).map((x) => x.repost_of));
   const quoted = new Map<string, QuotedPost>(quotedRows.map((q) => {
     const qp = profiles.get(q.author);
@@ -201,6 +209,7 @@ export async function enrichPosts(admin: any, rowsIn: Row[], viewer: string | nu
       view_count: r.view_count,
       created_at: r.created_at,
       liked_by_me: liked.has(r.id),
+      bookmarked_by_me: bookmarked.has(r.id),
       liker_avatars: (byPost.get(r.id) ?? []).map((w) => likerProfiles.get(w)?.avatar_src ?? "").filter(Boolean),
       tip_total: tips.total.get(r.id) ?? 0,
       tipped_by_me: tips.mine.has(r.id),

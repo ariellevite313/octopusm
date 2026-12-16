@@ -7,7 +7,7 @@ import { BrandLogo } from "@/components/shared/brand-logo";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { PanelLeft, Users, LayoutGrid, Trophy, BarChart2, User, MessageSquare, Radio, Plug, Bot, Headset, Plus, Wallet, Coins, HelpCircle, BookOpen, ShieldCheck, Lock, Archive, MoreHorizontal, ExternalLink, PenLine, Rocket, Award, CandlestickChart, Megaphone, Shield, Compass, Gem, Palette, Code2 , Package, Flag, HeartHandshake } from "lucide-react";
+import { Bookmark, PanelLeft, Users, LayoutGrid, Trophy, BarChart2, User, MessageSquare, Radio, Plug, Bot, Headset, Plus, Wallet, Coins, HelpCircle, BookOpen, ShieldCheck, Lock, Archive, MoreHorizontal, ExternalLink, PenLine, Rocket, Award, CandlestickChart, Megaphone, Shield, Compass, Gem, Palette, Code2 , Package, Flag, HeartHandshake } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { JanusIcon } from "@/components/janus/janus-icon";
 import { LanguageSelectRail } from "@/components/shared/language-select";
@@ -43,6 +43,7 @@ function items(pathname: string) {
     { href: "/leaderboard", label: T("Leaderboard"), icon: Trophy, match: (p: string) => p.startsWith("/leaderboard") || p.startsWith("/squads") },
     { href: "/prediction",             label: T("Predictions"), icon: BarChart2,  match: (p: string) => isPredictSection(p) && !p.startsWith("/leaderboard") },
     { href: "/live",                   label: T("Live scores"), icon: Radio,      match: (p: string) => p.startsWith("/live") },
+    { href: "/bookmarks",              label: T("Bookmarks"),   icon: Bookmark,   match: (p: string) => p.startsWith("/bookmarks"), auth: true },
     { href: "/dashboard/launchpad",    label: T("My tokens"),   icon: User,       match: (p: string) => p.startsWith("/dashboard"), auth: true },
     { href: "/admin",                  label: T("Admin"),       icon: Shield,     match: (p: string) => p.startsWith("/admin"), admin: true },
   ];

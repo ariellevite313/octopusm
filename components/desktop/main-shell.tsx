@@ -11,7 +11,7 @@ import { FeedTokens } from "@/components/social/feed-tokens";
 const COLUMN = [
   "/", "/feed",
   "/discover", "/communities", "/c/", "/squads", "/packs", "/support", "/studio", "/ambassadors", "/profile/", "/post/",
-  "/notifications", "/messages", "/settings", "/agents", "/developers", "/faq", "/guide", "/policy", "/privacy", "/article",
+  "/notifications", "/messages", "/bookmarks", "/settings", "/agents", "/developers", "/faq", "/guide", "/policy", "/privacy", "/article",
   "/activity", "/hackathon", "/leaderboard", "/archive", "/a/", "/share/",
 ];
 export const isColumnRoute = (p: string) => p === "/" || COLUMN.some((c) => c !== "/" && (c.endsWith("/") ? p.startsWith(c) : p === c || p.startsWith(c + "/")));
