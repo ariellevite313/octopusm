@@ -3797,5 +3797,9 @@ const p: Record<string, string> = {
   "View all cards": "Voir toutes les cartes",
   "Collapse cards": "Ranger les cartes",
   "realized on the Terminal": "réalisé sur le Terminal",
+  "Next to your name": "À côté de ton nom",
+  "Show a token launched on OMdotfun or one of your squads next to your name.": "Affiche un token lancé sur OMdotfun ou une de tes squads à côté de ton nom.",
+  "Join a squad to show it next to your name.": "Rejoins une squad pour l'afficher à côté de ton nom.",
+  "Join this squad first": "Rejoins d'abord cette squad",
 };
 export default p;

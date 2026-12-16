@@ -3627,5 +3627,9 @@ const p: Record<string, string> = {
   "View all cards": "查看所有卡片",
   "Collapse cards": "收起卡片",
   "realized on the Terminal": "在终端已实现",
+  "Next to your name": "名字旁边",
+  "Show a token launched on OMdotfun or one of your squads next to your name.": "在名字旁边显示一个在 OMdotfun 发行的代币或你的一个小队。",
+  "Join a squad to show it next to your name.": "加入一个小队即可在名字旁显示。",
+  "Join this squad first": "请先加入这个小队",
 };
 export default p;

@@ -306,7 +306,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
             <OctoBadge totalOcto={data.stats.octo_balance} size={24} />
             <FeaturedTokenControl wallet={wallet} token={featured} />
           </div>
-          {squad && (
+          {squad && featured?.kind !== "squad" && (
             <Link href={squad.href} className="mt-1.5 inline-flex max-w-full items-center gap-2 rounded-full bg-muted py-1 pl-1 pr-3">
               {squad.logo ? <img src={squad.logo} alt="" className="size-6 rounded-full object-cover" /> : <span className="size-6 rounded-full bg-foreground/20" />}
               <span className="font-squad truncate text-[12px]">{squad.name.toUpperCase()}</span>

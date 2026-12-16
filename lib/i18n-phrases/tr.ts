@@ -3625,5 +3625,9 @@ const p: Record<string, string> = {
   "View all cards": "Tüm kartları gör",
   "Collapse cards": "Kartları topla",
   "realized on the Terminal": "Terminal'de realize edildi",
+  "Next to your name": "Adının yanında",
+  "Show a token launched on OMdotfun or one of your squads next to your name.": "Adının yanında OMdotfun'da çıkarılmış bir token ya da squad'larından birini göster.",
+  "Join a squad to show it next to your name.": "Adının yanında göstermek için bir squad'a katıl.",
+  "Join this squad first": "Önce bu squad'a katıl",
 };
 export default p;

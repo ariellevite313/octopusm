@@ -8,8 +8,8 @@ export function TokenPill({ token, size = 20 }: { token: FeaturedToken | null | 
   return (
     <Link
       href={token.href}
-      title={`$${token.ticker}`}
-      aria-label={`$${token.ticker}`}
+      title={token.kind === "squad" ? `${token.ticker} · Squad` : `$${token.ticker}`}
+      aria-label={token.kind === "squad" ? `${token.ticker} · Squad` : `$${token.ticker}`}
       className="inline-flex shrink-0 overflow-hidden ring-1 ring-border transition-transform hover:scale-105"
       style={{ width: size, height: size, borderRadius: radius }}
     >
