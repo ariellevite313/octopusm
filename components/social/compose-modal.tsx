@@ -20,7 +20,8 @@ import { GifIcon, GifSheet, type Gif } from "./thread-replies";
 type Comm = { slug: string; name: string; logo_src?: string | null; member_count?: number };
 type Suggest = { wallet: string; username: string; name: string | null; avatar: string | null };
 /** Token proposé quand on tape $mot : on choisit le vrai (logo, réseau, capitalisation) */
-type TokenSug = { mint: string; symbol: string; name: string; logo: string | null; mcap: number | null; change24h: number | null; chain: string; verified?: boolean };
+type TokenSug = { mint: string; symbol: string; name: string; logo: string | null; mcap: number | null; price?: number | null; change24h: number | null; chain: string; verified?: boolean };
+const price = (n: number | null | undefined) => (n == null ? "" : n >= 1 ? `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : `$${n.toPrecision(3)}`);
 const usd = (n: number | null) => (n == null ? "" : n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(0)}`);
 /** Lien du token choisi, ajouté à la fin du post : il affiche la carte du bon token (adresse exacte), jamais un homonyme */
 const tokenLink = (t: { mint: string; chain: string }) => `https://omdot.fun/share/token/${t.mint}?chain=${t.chain}`;
@@ -70,6 +71,15 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
 
   // $mot : les cryptos qui correspondent, avec leur capitalisation, pour choisir la bonne
   const [tokSug, setTokSug] = useState<TokenSug[]>([]);
+  const [tagSug, setTagSug] = useState<{ tag: string; n: number }[]>([]);
+  function pickTag(t: string) {
+    const el = area.current;
+    const pos = el?.selectionStart ?? body.length;
+    const before = body.slice(0, pos).replace(/#([\p{L}\p{N}_]{0,30})$/u, `#${t} `);
+    setBody((before + body.slice(pos)).slice(0, MAX_BODY));
+    setTagSug([]);
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(before.length, before.length); });
+  }
   const [picked, setPicked] = useState<TokenSug | null>(null);
   const tokSeq = useRef(0);
   function searchTokens(q: string) {
@@ -102,6 +112,10 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
     const cash = v.slice(0, pos).match(/(?:^|\s)\$([A-Za-z][A-Za-z0-9]{0,15})?$/);
     if (cash) { setSug([]); searchTokens(cash[1] ?? ""); return; }
     tokSeq.current++; setTokSug([]);
+    // #mot : les hashtags du moment
+    const tag = v.slice(0, pos).match(/(?:^|\s)#([\p{L}\p{N}_]{0,30})$/u);
+    if (tag) { setSug([]); fetch(`/api/tags?q=${encodeURIComponent(tag[1])}`).then((r) => r.json()).then((j) => setTagSug(j.tags ?? [])).catch(() => setTagSug([])); return; }
+    setTagSug([]);
     const m = v.slice(0, pos).match(/(?:^|\s)@([A-Za-z0-9_]{1,30})$/);
     if (!m) { setSug([]); return; }
     fetch(`/api/users/search?q=${encodeURIComponent(m[1])}`).then((r) => r.json()).then((j) => setSug(j.users ?? [])).catch(() => setSug([]));
@@ -227,6 +241,18 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
                   placeholder={quote ? tr("Add a comment") : tr("What's happening?")}
                   className="block w-full resize-none bg-transparent pt-1 text-[18px] leading-snug text-foreground outline-none placeholder:text-muted-foreground"
                 />
+                {tagSug.length > 0 && (
+                  <ul className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
+                    {tagSug.map((t) => (
+                      <li key={t.tag}>
+                        <button type="button" onClick={() => pickTag(t.tag)} className="block w-full px-3 py-2 text-left hover:bg-muted">
+                          <span className="block text-[15px] font-bold text-foreground">#{t.tag}</span>
+                          <span className="block text-[12px] text-muted-foreground">{tr("Trending")} · {t.n.toLocaleString()} {tr(t.n > 1 ? "posts" : "post")}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {tokSug.length > 0 && (
                   <ul className="absolute inset-x-0 top-full z-10 mt-1 max-h-[320px] overflow-y-auto rounded-2xl border border-border bg-card shadow-xl">
                     <li className="px-3 pb-1 pt-2 text-[12px] font-semibold text-muted-foreground">{tr("Choose the right token")}</li>
@@ -240,12 +266,14 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
                             <img src={`/chains/${t.chain}.png`} alt={t.chain} className="absolute -bottom-0.5 -right-0.5 size-4 rounded-full border-2 border-card bg-card object-contain" />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-bold text-foreground">${t.symbol.toUpperCase()} <span className="font-normal text-muted-foreground">{t.name}</span></span>
-                            <span className="block truncate font-mono text-[11px] text-muted-foreground">{t.mint.slice(0, 6)}…{t.mint.slice(-4)}</span>
-                          </span>
-                          <span className="shrink-0 text-right">
-                            <span className="num block text-sm font-semibold text-foreground">{usd(t.mcap)}</span>
-                            {t.change24h != null && <span className={`num block text-[11px] ${t.change24h >= 0 ? "text-up" : "text-down"}`}>{t.change24h >= 0 ? "+" : ""}{t.change24h.toFixed(1)}%</span>}
+                            <span className="flex items-baseline gap-2">
+                              <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-foreground">{t.name}</span>
+                              <span className="num shrink-0 text-[13px] font-semibold text-foreground">{price(t.price)}</span>
+                            </span>
+                            <span className="flex items-baseline gap-2">
+                              <span className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground">{t.symbol.toUpperCase()} · {t.chain.toUpperCase()} · {usd(t.mcap)} · {t.mint.slice(0, 6)}…</span>
+                              {t.change24h != null && <span className={`num shrink-0 text-[12px] ${t.change24h >= 0 ? "text-up" : "text-down"}`}>{t.change24h >= 0 ? "+" : ""}{t.change24h.toFixed(2)}%</span>}
+                            </span>
                           </span>
                         </button>
                       </li>
@@ -273,6 +301,17 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
               </div>
               {market && !quote && <div className="pointer-events-none"><MarketCard m={market} /></div>}
               {quote && <div className="mt-3"><QuotedCard q={quote} link={false} /></div>}
+              {picked && (
+                <div className="mt-3 flex w-fit max-w-full items-center gap-2.5 rounded-2xl border border-border bg-card py-2 pl-2.5 pr-1.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {picked.logo ? <img src={picked.logo} alt="" className="size-8 shrink-0 rounded-full bg-muted object-cover" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold">{picked.symbol.slice(0, 3)}</span>}
+                  <span className="min-w-0">
+                    <span className="block truncate text-[14px] font-bold text-foreground">{picked.name}</span>
+                    <span className="num block truncate text-[12px] text-muted-foreground">{picked.symbol.toUpperCase()} <b className="text-foreground">{price(picked.price)}</b> {picked.change24h != null && <span className={picked.change24h >= 0 ? "text-up" : "text-down"}>{picked.change24h >= 0 ? "+" : ""}{picked.change24h.toFixed(1)}%</span>} · {usd(picked.mcap)}</span>
+                  </span>
+                  <button type="button" onClick={() => setPicked(null)} aria-label={tr("Remove")} className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><X className="size-4" /></button>
+                </div>
+              )}
               {gif && (
                 <div className="relative mt-3 w-fit overflow-hidden rounded-2xl">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
