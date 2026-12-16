@@ -3620,5 +3620,6 @@ const p: Record<string, string> = {
   "Cashback pending": "الكاش باك المعلق",
   "Total supply": "إجمالي العرض",
   "Tap to flip back": "اضغط لإعادة القلب",
+  "The price chart could not load right now.": "تعذر تحميل مخطط السعر الآن.",
 };
 export default p;

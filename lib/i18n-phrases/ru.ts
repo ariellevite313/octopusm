@@ -3618,5 +3618,6 @@ const p: Record<string, string> = {
   "Cashback pending": "Кэшбэк в ожидании",
   "Total supply": "Общее предложение",
   "Tap to flip back": "Нажмите, чтобы перевернуть",
+  "The price chart could not load right now.": "График цены сейчас не загрузился.",
 };
 export default p;

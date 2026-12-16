@@ -3616,5 +3616,6 @@ const p: Record<string, string> = {
   "Cashback pending": "Cashback pendente",
   "Total supply": "Suprimento total",
   "Tap to flip back": "Toque para virar",
+  "The price chart could not load right now.": "O gráfico de preço não carregou agora.",
 };
 export default p;

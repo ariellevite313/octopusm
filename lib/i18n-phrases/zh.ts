@@ -3620,5 +3620,6 @@ const p: Record<string, string> = {
   "Cashback pending": "待发返现",
   "Total supply": "总供应",
   "Tap to flip back": "点击翻回",
+  "The price chart could not load right now.": "价格图表暂时无法加载。",
 };
 export default p;

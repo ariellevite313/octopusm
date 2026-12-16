@@ -35,7 +35,15 @@ export async function chainTrades(wallet: string, mint: string): Promise<ChainTr
   const sigs = [...new Set(sigLists.flat().filter((s) => !s.err).map((s) => s.signature))].slice(0, 150);
   const txs: (ParsedTransactionWithMeta | null)[] = [];
   for (let i = 0; i < sigs.length; i += 10) {
-    const part = await conn.getParsedTransactions(sigs.slice(i, i + 10), { maxSupportedTransactionVersion: 0 }).catch(() => sigs.slice(i, i + 10).map(() => null));
+    // Par paquets de 10 ; si le RPC refuse le paquet, une par une (certains RPC n'acceptent pas les lots)
+    let part = await conn.getParsedTransactions(sigs.slice(i, i + 10), { maxSupportedTransactionVersion: 0 }).catch(() => null);
+    if (!part) {
+      part = [];
+      for (const sg of sigs.slice(i, i + 10)) {
+        part.push(await conn.getParsedTransaction(sg, { maxSupportedTransactionVersion: 0 }).catch(() => null));
+        await new Promise((r) => setTimeout(r, 120));
+      }
+    }
     txs.push(...part);
   }
   const out: ChainTrade[] = [];
@@ -64,7 +72,8 @@ export async function chainTrades(wallet: string, mint: string): Promise<ChainTr
     });
   });
   out.sort((a, b) => a.time - b.time);
-  cache.set(key, { at: Date.now(), trades: out });
+  // Un résultat vide n'est pas gardé (souvent un RPC occupé) : le prochain essai relit la blockchain
+  if (out.length) cache.set(key, { at: Date.now(), trades: out });
   if (cache.size > 500) cache.delete(cache.keys().next().value as string);
   return out;
 }

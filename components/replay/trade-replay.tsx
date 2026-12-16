@@ -30,15 +30,38 @@ const GTA_YELLOW = "#f2c22a", GTA_GREEN = "#2fd35b";
 const MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 const TFS: [string, number, number][] = [["minute", 1, 60], ["minute", 5, 300], ["minute", 15, 900], ["hour", 1, 3600], ["hour", 4, 14400], ["day", 1, 86400]];
 
+/** Bougies d'une période : par le relais du site (3 essais si GeckoTerminal est occupé), sinon directement depuis le navigateur */
+async function fetchOhlcv(net: string, pool: string, unit: string, agg: number, before: number): Promise<number[][]> {
+  const qs = `aggregate=${agg}&limit=300&before_timestamp=${before}&currency=usd`;
+  const read = async (url: string) => {
+    const r = await fetch(url).catch(() => null);
+    if (!r?.ok) return null;
+    const j = (await r.json().catch(() => null)) as { data?: { attributes?: { ohlcv_list?: number[][] } } } | null;
+    const l = j?.data?.attributes?.ohlcv_list ?? [];
+    return l.length ? l : null;
+  };
+  for (let i = 0; i < 3; i++) {
+    const l = await read(`/api/gt/networks/${net}/pools/${pool}/ohlcv/${unit}?${qs}`);
+    if (l) return l;
+    await new Promise((r) => setTimeout(r, 700 * (i + 1)));
+  }
+  return (await read(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/${unit}?${qs}`)) ?? [];
+}
+
 async function loadBars(net: string, pool: string, from: number, to: number): Promise<Bar[]> {
-  // Le plus petit intervalle qui couvre toute la période (du 1er trade à maintenant) en 300 bougies au plus
+  // Le plus petit intervalle qui couvre toute la période (du 1er trade à maintenant) en 300 bougies au plus ;
+  // s'il ne donne rien (token peu échangé), on essaie un intervalle plus large
   const span = Math.max(60, to - from);
-  const [unit, agg, sec] = TFS.find((t) => span / t[2] <= 260) ?? TFS[TFS.length - 1];
-  const r = await fetch(`/api/gt/networks/${net}/pools/${pool}/ohlcv/${unit}?aggregate=${agg}&limit=300&before_timestamp=${to + sec}&currency=usd`);
-  if (!r.ok) return [];
-  const j = (await r.json()) as { data?: { attributes?: { ohlcv_list?: number[][] } } };
-  const list = (j.data?.attributes?.ohlcv_list ?? []).map((c) => ({ time: c[0], open: c[1], high: c[2], low: c[3], close: c[4] })).filter((b) => b.close > 0).sort((a, b) => a.time - b.time);
-  return list.filter((b, i) => (i === 0 || b.time !== list[i - 1].time) && b.time >= from - sec * 8);
+  const idx = TFS.findIndex((t) => span / t[2] <= 260);
+  for (let k = idx === -1 ? TFS.length - 1 : idx; k < TFS.length; k++) {
+    const [unit, agg, sec] = TFS[k];
+    const raw = await fetchOhlcv(net, pool, unit, agg, to + sec);
+    const list = raw.map((c) => ({ time: c[0], open: c[1], high: c[2], low: c[3], close: c[4] })).filter((b) => b.close > 0).sort((a, b) => a.time - b.time);
+    const bars = list.filter((b, i) => (i === 0 || b.time !== list[i - 1].time) && b.time >= from - sec * 8);
+    if (bars.length >= 3) return bars;
+    if (list.length >= 3 && k === TFS.length - 1) return list;
+  }
+  return [];
 }
 
 /** Image sans « teinter » le canvas (sinon pas de téléchargement) : null si le site ne l'autorise pas. */
@@ -602,7 +625,9 @@ export function TradeReplay({ input: given, onClose }: { input: ReplayInput; onC
   // Figé à l'ouverture : le parent peut se redessiner sans relancer le chargement
   const input = useRef(given).current;
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [state, setState] = useState<"load" | "ok" | "empty">("load");
+  const [state, setState] = useState<"load" | "ok" | "empty" | "nochart">("load");
+  // « Réessayer » relance le chargement
+  const [attempt, setAttempt] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [rec, setRec] = useState(false);
   const scene = useRef<{ s: Scene; d: Data; imgs: Imgs } | null>(null);
@@ -624,7 +649,8 @@ export function TradeReplay({ input: given, onClose }: { input: ReplayInput; onC
       try {
         const r = await fetch(`/api/replay?mint=${input.mint}&wallet=${input.wallet}&symbol=${encodeURIComponent(input.symbol)}`);
         const d = (await r.json()) as Data;
-        if (!d.trades?.length || !input.pool) { if (!dead) setState("empty"); return; }
+        if (!d.trades?.length) { if (!dead) setState("empty"); return; }
+        if (!input.pool) { if (!dead) setState("nochart"); return; }
         // Polices du replay (Anton et Geist Mono), servies par OM
         const fontReady = Promise.race([loadReplayFonts(), new Promise((r) => setTimeout(r, 3000))]);
         const from = d.trades[0].time;
@@ -637,15 +663,15 @@ export function TradeReplay({ input: given, onClose }: { input: ReplayInput; onC
         ]);
         const s = buildScene(bars, d, input.mcapPerPrice ?? null);
         if (dead) return;
-        if (!s) { setState("empty"); return; }
+        if (!s) { setState(bars.length < 3 ? "nochart" : "empty"); return; }
         if (video) { s.t.total += INTRO_SEC - s.t.intro; s.t.intro = INTRO_SEC; }
         scene.current = { s, d, imgs: { logo, om, avatar, mascot, intro: video ? { video, info } : null } };
         clock.current = { t: 0, last: performance.now() };
         setState("ok");
-      } catch { if (!dead) setState("empty"); }
+      } catch { if (!dead) setState("nochart"); }
     })();
     return () => { dead = true; };
-  }, [input]);
+  }, [input, attempt]);
 
   // Boucle d'affichage
   useEffect(() => {
@@ -704,10 +730,21 @@ export function TradeReplay({ input: given, onClose }: { input: ReplayInput; onC
       rc.stop();
       await done;
       const blob = new Blob(chunks, { type: type.split(";")[0] });
+      if (!blob.size) throw new Error("empty");
+      const name = `omdot-replay-${input.symbol}.${type.includes("mp4") ? "mp4" : "webm"}`;
+      // Téléphone : la feuille de partage enregistre la vidéo dans la galerie (le lien de téléchargement y marche mal)
+      const file = new File([blob], name, { type: blob.type });
+      if (/Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `$${input.symbol}` }).catch(() => {});
+        setRec(false);
+        return;
+      }
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `omdot-replay-${input.symbol}.${type.includes("mp4") ? "mp4" : "webm"}`;
+      a.download = name;
+      document.body.appendChild(a);
       a.click();
+      a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
     } catch { toast.error(tr("Could not save the video")); }
     setRec(false);
@@ -722,6 +759,12 @@ export function TradeReplay({ input: given, onClose }: { input: ReplayInput; onC
           <canvas ref={canvas} width={W} height={H} className="size-full" />
           {state === "load" && <div className="absolute inset-0 flex items-center justify-center"><Mirage className="size-6 text-white" /></div>}
           {state === "empty" && <div className="absolute inset-0 flex items-center justify-center px-8 text-center text-[15px] font-semibold text-white/70">{tr("No trade to replay on this token yet")}</div>}
+          {state === "nochart" && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-8 text-center text-[15px] font-semibold text-white/70">
+              {tr("The price chart could not load right now.")}
+              <button onClick={() => { setState("load"); setAttempt((n) => n + 1); }} className="h-11 rounded-full bg-white px-5 text-[15px] font-bold text-black">{tr("Try again")}</button>
+            </div>
+          )}
           {rec && <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-[12px] font-bold text-white"><span className="size-2 animate-pulse rounded-full bg-[#ff3b5c]" />{tr("Recording")}</div>}
         </div>
         {state === "ok" && (

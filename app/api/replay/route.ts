@@ -64,6 +64,7 @@ export async function GET(req: Request) {
       .reverse();
   } catch { /* sans posts */ }
 
+  if (!trades.length) console.warn("[replay] no trade", { mint, wallet, om: omRows.length });
   return NextResponse.json({
     trader: { wallet, name: prof?.display_name || prof?.username || `${wallet.slice(0, 4)}…${wallet.slice(-4)}`, avatar: avatarOr(prof?.avatar_src ?? null) },
     trades,

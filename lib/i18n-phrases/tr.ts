@@ -3618,5 +3618,6 @@ const p: Record<string, string> = {
   "Cashback pending": "Bekleyen cashback",
   "Total supply": "Toplam arz",
   "Tap to flip back": "Çevirmek için dokun",
+  "The price chart could not load right now.": "Fiyat grafiği şu anda yüklenemedi.",
 };
 export default p;
