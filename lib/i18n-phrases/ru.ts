@@ -3503,5 +3503,11 @@ const p: Record<string, string> = {
   "Max 8 images": "Максимум 8 изображений",
   "Yesterday": "Вчера",
   "Scroll to bottom": "Вниз",
+  "Photo updated": "Фото обновлено",
+  "Remove photo": "Удалить фото",
+  "Add a photo": "Добавить фото",
+  "Only admins can change the photo": "Только админы могут менять фото",
+  "Could not upload right now": "Сейчас не удалось загрузить",
+  "No file provided": "Файл не выбран",
 };
 export default p;

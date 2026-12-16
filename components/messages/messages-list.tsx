@@ -1,20 +1,21 @@
 "use client";
 
 /** Mes conversations privées, et le réglage « J'accepte les messages ». */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
 import { avatarOr } from "@/lib/default-avatar";
 import { Mirage } from "@/components/shared/mirage";
-import { ArrowLeft, MailPlus, Plus, Search, Settings, X } from "lucide-react";
+import { ArrowLeft, Camera, MailPlus, Plus, Search, Settings, X } from "lucide-react";
+import { shrinkImage } from "@/lib/shrink-image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useSafeBack } from "@/hooks/use-safe-back";
 import { ChatAvatar } from "./chat-room";
 
-type ChatItem = { id: string; kind: "group" | "channel"; name: string; member_count: number; last_message_at: string; last_text: string | null; last_sender_name?: string | null; unread: number };
+type ChatItem = { id: string; kind: "group" | "channel"; name: string; avatar_url?: string | null; member_count: number; last_message_at: string; last_text: string | null; last_sender_name?: string | null; unread: number };
 type Tab = "chats" | "group" | "channel";
 
 type Item = { wallet: string; name: string | null; avatar: string | null; lastText: string | null; lastAt: string; mine: boolean; unread: number };
@@ -141,7 +142,7 @@ export function MessagesList() {
             {/* Lignes comme Telegram : nom et heure, puis « Nom : message » et le nombre de non-lus */}
             {shownChats.map((c) => (
               <Link key={c.id} href={`/messages/c/${c.id}`} className="flex items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/40">
-                <ChatAvatar name={c.name} kind={c.kind} size={54} />
+                <ChatAvatar name={c.name} src={c.avatar_url} size={54} />
                 <div className="min-w-0 flex-1 border-b border-border/60 py-2">
                   <div className="flex items-baseline gap-2">
                     <p className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-[16px] font-semibold">
@@ -244,13 +245,23 @@ function CreateChat({ kind, onClose }: { kind: "group" | "channel"; onClose: () 
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const pick = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (!photo) { setPreview(null); return; } const u = URL.createObjectURL(photo); setPreview(u); return () => URL.revokeObjectURL(u); }, [photo]);
   async function submit() {
     if (name.trim().length < 2 || busy) return;
     setBusy(true);
     const r = await fetch("/api/chats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, name, description: desc }) }).catch(() => null);
     const j = await r?.json().catch(() => ({}));
-    setBusy(false);
-    if (!r?.ok) { toast.error(tr(j?.error ?? "Something went wrong")); return; }
+    if (!r?.ok) { setBusy(false); toast.error(tr(j?.error ?? "Something went wrong")); return; }
+    // Photo choisie : envoyée juste après la création
+    if (photo) {
+      const fd = new FormData();
+      fd.append("file", await shrinkImage(photo));
+      const up = await fetch(`/api/chats/${encodeURIComponent(j.id)}/photo`, { method: "POST", body: fd }).catch(() => null);
+      if (!up?.ok) toast.error(tr((await up?.json().catch(() => ({})))?.error ?? "Could not upload right now"));
+    }
     router.push(`/messages/c/${j.id}`);
   }
   const inp = "w-full rounded-xl bg-muted px-3 text-[16px] text-foreground outline-none";
@@ -262,7 +273,15 @@ function CreateChat({ kind, onClose }: { kind: "group" | "channel"; onClose: () 
           <button onClick={onClose} aria-label={tr("Close")} className="flex size-9 items-center justify-center rounded-full hover:bg-muted"><X className="size-5" /></button>
         </div>
         <div className="mt-3 space-y-3">
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value.slice(0, 48))} placeholder={tr("Name")} className={`${inp} h-11`} />
+          {/* Photo et nom côte à côte, comme Telegram */}
+          <div className="flex items-center gap-3">
+            <button onClick={() => pick.current?.click()} aria-label={tr("Add a photo")} className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#34a4f1] text-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {preview ? <img src={preview} alt="" className="size-full object-cover" /> : <Camera className="size-6" />}
+            </button>
+            <input ref={pick} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+            <input autoFocus value={name} onChange={(e) => setName(e.target.value.slice(0, 48))} placeholder={tr("Name")} className={`${inp} h-11`} />
+          </div>
           <textarea value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 240))} rows={3} placeholder={tr("Description (optional)")} className={`${inp} resize-none py-2.5`} />
           <p className="text-[12.5px] text-muted-foreground">{tr(kind === "group" ? "Everyone in the group can write. Share the invite link to bring people in." : "Only you and your admins post. Share the link so people can subscribe.")}</p>
           <button onClick={submit} disabled={name.trim().length < 2 || busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[15px] font-bold text-background disabled:opacity-40">

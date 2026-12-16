@@ -3505,5 +3505,11 @@ const p: Record<string, string> = {
   "Max 8 images": "最多 8 张图片",
   "Yesterday": "昨天",
   "Scroll to bottom": "滚动到底部",
+  "Photo updated": "照片已更新",
+  "Remove photo": "移除照片",
+  "Add a photo": "添加照片",
+  "Only admins can change the photo": "只有管理员可以更换照片",
+  "Could not upload right now": "暂时无法上传",
+  "No file provided": "未提供文件",
 };
 export default p;

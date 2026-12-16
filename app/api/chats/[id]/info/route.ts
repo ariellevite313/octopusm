@@ -22,7 +22,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!UUID_RE.test(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
-  const { data: chat } = await db.from("chats").select("id, kind, name, description, member_count, owner").eq("id", id).maybeSingle();
+  const { data: chat } = await db.from("chats").select("id, kind, name, description, avatar_url, member_count, owner").eq("id", id).maybeSingle();
   if (!chat) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const role = await myRole(db, id, s.wallet);
   const isAdmin = role === "owner" || role === "admin";

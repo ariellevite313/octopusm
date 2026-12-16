@@ -3505,5 +3505,11 @@ const p: Record<string, string> = {
   "Max 8 images": "8 صور كحد أقصى",
   "Yesterday": "أمس",
   "Scroll to bottom": "انتقل إلى الأسفل",
+  "Photo updated": "تم تحديث الصورة",
+  "Remove photo": "إزالة الصورة",
+  "Add a photo": "إضافة صورة",
+  "Only admins can change the photo": "المشرفون وحدهم يمكنهم تغيير الصورة",
+  "Could not upload right now": "تعذر الرفع الآن",
+  "No file provided": "لا يوجد ملف",
 };
 export default p;

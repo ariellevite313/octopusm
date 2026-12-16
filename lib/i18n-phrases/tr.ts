@@ -3503,5 +3503,11 @@ const p: Record<string, string> = {
   "Max 8 images": "En fazla 8 görsel",
   "Yesterday": "Dün",
   "Scroll to bottom": "En alta in",
+  "Photo updated": "Fotoğraf güncellendi",
+  "Remove photo": "Fotoğrafı kaldır",
+  "Add a photo": "Fotoğraf ekle",
+  "Only admins can change the photo": "Fotoğrafı yalnızca yöneticiler değiştirebilir",
+  "Could not upload right now": "Şu anda yüklenemedi",
+  "No file provided": "Dosya yok",
 };
 export default p;

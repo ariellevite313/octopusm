@@ -34,8 +34,10 @@ const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 
 const NAME_COLORS = ["#ff7a59", "#f5a623", "#34a4f1", "#9b6bff", "#2fbf71", "#ff5fa2", "#22c3d6"];
 const nameColor = (w: string) => NAME_COLORS[[...w].reduce((a, c) => a + c.charCodeAt(0), 0) % NAME_COLORS.length];
 
-/** Pastille avec l'initiale, couleur tirée du nom (comme les groupes Telegram sans photo) */
-export function ChatAvatar({ name, kind, size = 40 }: { name: string; kind: "group" | "channel"; size?: number }) {
+/** Photo du groupe ou de la chaîne ; sans photo, pastille avec l'initiale, couleur tirée du nom (comme Telegram) */
+export function ChatAvatar({ name, src, size = 40 }: { name: string; kind?: "group" | "channel"; src?: string | null; size?: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  if (src) return <img src={src} alt="" style={{ width: size, height: size }} className="shrink-0 rounded-full bg-muted object-cover" />;
   const hues = [12, 28, 200, 260, 150, 330, 45];
   const h = hues[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % hues.length];
   return (
@@ -170,7 +172,7 @@ export function ChatRoom({ id }: { id: string }) {
             <>
               {/* Toucher le nom ouvre la fiche (membres, GIF, liens) */}
               <Link href={`/messages/c/${id}/info`} className="flex min-w-0 flex-1 items-center gap-2">
-                <ChatAvatar name={chat.name} kind={chat.kind} size={40} />
+                <ChatAvatar name={chat.name} src={chat.avatar_url} size={40} />
                 <div className="min-w-0 flex-1 pl-1">
                   <p className="truncate text-[17px] font-semibold leading-tight">{chat.name}</p>
                   <p className="truncate text-[13px] text-muted-foreground">{tr(isChannel ? "{n} subscribers" : "{n} members", { n: chat.member_count })}</p>

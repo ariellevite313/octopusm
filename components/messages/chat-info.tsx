@@ -6,10 +6,11 @@
  * onglets Membres (Créateur / Admin, « en ligne », « vu à »), GIF et Liens.
  * Le créateur nomme les admins ; le créateur et les admins retirent un membre et modifient la fiche.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Link2, LogOut, Pencil, Search, ShieldCheck, ShieldOff, User, UserMinus, X } from "lucide-react";
+import { ArrowLeft, Camera, ImagePlus, Link2, LogOut, Pencil, Search, ShieldCheck, ShieldOff, Trash2, User, UserMinus, X } from "lucide-react";
+import { shrinkImage } from "@/lib/shrink-image";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
@@ -21,7 +22,7 @@ import { CHAT_DESC_MAX, CHAT_NAME_MAX } from "@/lib/chats";
 import { lastSeen, ONLINE_MS } from "@/lib/last-seen";
 
 type Tab = "members" | "gifs" | "links";
-type Chat = { id: string; kind: "group" | "channel"; name: string; description: string | null; member_count: number; owner: string };
+type Chat = { id: string; kind: "group" | "channel"; name: string; description: string | null; avatar_url?: string | null; member_count: number; owner: string };
 type Member = { wallet: string; role: string; name: string | null; username: string | null; avatar: string | null; lastSeen: string | null; me: boolean };
 type GifItem = { id: string; url: string; at: string };
 type LinkItem = { id: string; url: string; host: string; sender: string; name: string | null; at: string };
@@ -39,6 +40,31 @@ export function ChatInfo({ id }: { id: string }) {
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Member | null>(null);
   const [editing, setEditing] = useState(false);
+  const [photoMenu, setPhotoMenu] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const photoInput = useRef<HTMLInputElement>(null);
+
+  // Photo du groupe : réduite dans le navigateur, puis envoyée (recadrée en carré sur le serveur)
+  async function upload(e: React.ChangeEvent<HTMLInputElement>) {
+    const raw = e.target.files?.[0];
+    if (photoInput.current) photoInput.current.value = "";
+    if (!raw) return;
+    setUploading(true);
+    const fd = new FormData();
+    fd.append("file", await shrinkImage(raw));
+    const r = await fetch(`/api/chats/${encodeURIComponent(id)}/photo`, { method: "POST", body: fd }).catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    setUploading(false);
+    if (!r?.ok) { toast.error(tr(j?.error ?? "Something went wrong")); return; }
+    setChat((c) => c && { ...c, avatar_url: j.url });
+    toast.success(tr("Photo updated"));
+  }
+  async function removePhoto() {
+    setPhotoMenu(false);
+    const r = await fetch(`/api/chats/${encodeURIComponent(id)}/photo`, { method: "DELETE" }).catch(() => null);
+    if (!r?.ok) { toast.error(tr("Something went wrong")); return; }
+    setChat((c) => c && { ...c, avatar_url: null });
+  }
 
   const load = useCallback((t: Tab) => {
     fetch(`/api/chats/${encodeURIComponent(id)}/info?tab=${t}`, { cache: "no-store" }).then(async (r) => {
@@ -113,7 +139,16 @@ export function ChatInfo({ id }: { id: string }) {
         <>
           {/* Photo, nom, membres */}
           <div className="flex flex-col items-center px-4 pt-2 text-center">
-            <ChatAvatar name={chat.name} kind={chat.kind} size={96} />
+            {/* Les admins touchent la photo pour la changer */}
+            {isAdmin ? (
+              <button onClick={() => (chat.avatar_url ? setPhotoMenu(true) : photoInput.current?.click())} aria-label={tr("Change photo")} className="relative rounded-full">
+                <ChatAvatar name={chat.name} src={chat.avatar_url} size={96} />
+                <span className="absolute bottom-0 right-0 flex size-8 items-center justify-center rounded-full border-[3px] border-background bg-[#34a4f1] text-white">
+                  {uploading ? <Mirage className="size-3.5" /> : <Camera className="size-4" />}
+                </span>
+              </button>
+            ) : <ChatAvatar name={chat.name} src={chat.avatar_url} size={96} />}
+            <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={upload} />
             <h1 className="mt-3 text-[24px] font-bold leading-tight tracking-tight">{chat.name}</h1>
             <p className="mt-0.5 text-[14.5px] text-muted-foreground">{tr(isChannel ? "{n} subscribers" : "{n} members", { n: chat.member_count })}</p>
           </div>
@@ -231,6 +266,15 @@ export function ChatInfo({ id }: { id: string }) {
             {!picked.me && picked.role !== "owner" && (role === "owner" || (role === "admin" && picked.role === "member")) && (
               <button onClick={() => member("kick", picked)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] text-down hover:bg-muted"><UserMinus className="size-5" />{tr(isChannel ? "Remove subscriber" : "Remove from group")}</button>
             )}
+          </div>
+        </div>
+      )}
+
+      {photoMenu && (
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setPhotoMenu(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-t-[22px] bg-card p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:rounded-[22px]">
+            <button onClick={() => { setPhotoMenu(false); photoInput.current?.click(); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><ImagePlus className="size-5" />{tr("Change photo")}</button>
+            <button onClick={removePhoto} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] text-down hover:bg-muted"><Trash2 className="size-5" />{tr("Remove photo")}</button>
           </div>
         </div>
       )}
