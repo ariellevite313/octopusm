@@ -3523,5 +3523,6 @@ const p: Record<string, string> = {
   "Save posts for later": "Gönderileri sonraya kaydet",
   "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "Burada bulmak için gönderinin altındaki yer imine dokun. Yer imlerini yalnızca sen görürsün.",
   "Show more": "Daha fazla",
+  "You reposted": "Yeniden paylaştın",
 };
 export default p;

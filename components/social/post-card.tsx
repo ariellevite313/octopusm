@@ -125,20 +125,42 @@ function PostText({ postId, body: original, mentions, hideUrl }: { postId: strin
   );
 }
 
-/** Médias façon Threads : images telles qu'envoyées (ni flou ni recadrage), coins arrondis ; plusieurs images défilent à l'horizontale. */
+/**
+ * Images comme sur X.
+ * - Une seule : toute la largeur de la colonne, à ses proportions ; une image très haute est recadrée en 3:4.
+ * - Plusieurs : une rangée qui défile, même hauteur pour toutes (240 px, 300 px sur grand écran), coins arrondis,
+ *   qui part de la colonne du texte et déborde jusqu'au bord de l'écran.
+ */
 function Media({ post, full = false, onOpen }: { post: FeedPost; full?: boolean; onOpen?: (i: number) => void }) {
   const open = (i: number) => (e: React.MouseEvent) => { e.stopPropagation(); onOpen?.(i); };
   if (post.images.length > 1) return (
     // Défilement comme X : glisse image par image, sans emporter le fil ni changer d'onglet
-    <div className={`flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-0.5 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${full ? "-mx-4 scroll-px-4 px-4" : "-mr-4 pr-4"}`} data-hscroll onClick={(e) => e.stopPropagation()}>
+    <div className={`flex snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${full ? "-mx-4 scroll-px-4 px-4" : "-mr-4 pr-4"}`} data-hscroll onClick={(e) => e.stopPropagation()}>
       {post.images.map((u, i) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={u} src={u} alt="" loading="lazy" decoding="async" draggable={false} onClick={open(i)} className="h-[280px] w-auto min-w-[140px] max-w-[85%] shrink-0 snap-start cursor-zoom-in rounded-2xl border border-border/50 bg-muted object-cover" />
+        <img key={u} src={u} alt="" loading="lazy" decoding="async" draggable={false} onClick={open(i)} className="h-[240px] w-auto min-w-[120px] max-w-[80%] shrink-0 snap-start cursor-zoom-in rounded-xl border border-border/60 bg-muted object-cover lg:h-[300px]" />
       ))}
     </div>
   );
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={post.images[0]} alt="" loading="lazy" onClick={open(0)} className="block h-auto max-h-[520px] w-auto max-w-full cursor-zoom-in rounded-2xl border border-border/50 bg-muted" />;
+  return <SingleImage src={post.images[0]} onClick={open(0)} />;
+}
+
+function SingleImage({ src, onClick }: { src: string; onClick: (e: React.MouseEvent) => void }) {
+  // Proportions lues au chargement ; avant, une place 16:9 évite que le fil saute
+  const [ratio, setRatio] = useState<number | null>(null);
+  const ref = useRef<HTMLImageElement>(null);
+  // Image déjà en cache : chargée avant que React écoute onLoad
+  useEffect(() => { const i = ref.current; if (i?.complete && i.naturalWidth) setRatio(i.naturalWidth / i.naturalHeight); }, [src]);
+  const shown = ratio == null ? 16 / 9 : Math.max(ratio, 3 / 4);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      ref={ref} src={src} alt="" loading="lazy" decoding="async" onClick={onClick}
+      onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setRatio(i.naturalWidth / i.naturalHeight); }}
+      style={{ aspectRatio: String(shown) }}
+      className="block w-full cursor-zoom-in rounded-2xl border border-border/60 bg-muted object-cover"
+    />
+  );
 }
 
 /**
@@ -148,7 +170,7 @@ function Media({ post, full = false, onOpen }: { post: FeedPost; full?: boolean;
 export function PostCard({ post: initial, onRemoved, bar = false, onComments, hideCommunity = false, detail = false }: { post: FeedPost; onRemoved?: (id: string) => void; bar?: boolean; onComments?: () => void; hideCommunity?: boolean; detail?: boolean }) {
   const { tr } = useT();
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, walletAddress } = useAuth();
   const [post, setPost] = useState(initial);
   const [menu, setMenu] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -344,18 +366,23 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
         {count(post.reply_count)}
       </button>
       <div className="relative shrink-0">
-        <button onClick={() => setRepostMenu((v) => !v)} aria-label={tr("Repost")} className={`flex items-center gap-1 ${post.reposted_by_me ? "text-up" : "text-foreground"}`}>
+        <button onClick={() => setRepostMenu((v) => !v)} aria-label={tr("Repost")} className={`flex items-center gap-1 ${post.reposted_by_me ? "text-[#00ba7c]" : "text-foreground"}`}>
           <Repeat2 className="size-[22px]" strokeWidth={post.reposted_by_me ? 2.3 : 1.7} />
           {count(post.repost_count)}
         </button>
+        {/* Comme sur X : une feuille en bas de l'écran avec Republier et Citer, puis Annuler */}
         {repostMenu && (
-          <div onMouseLeave={() => setRepostMenu(false)} className="absolute bottom-9 left-0 z-30 w-48 overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-xl">
-            <button onClick={repost} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">
-              <Repeat2 className="size-[18px]" />{post.reposted_by_me ? tr("Undo repost") : tr("Repost")}
-            </button>
-            <button onClick={quote} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">
-              <Quote className="size-[18px]" />{tr("Quote")}
-            </button>
+          <div className="fixed inset-0 z-[95] flex items-end justify-center bg-black/50 sm:items-center" onClick={(e) => { e.stopPropagation(); setRepostMenu(false); }}>
+            <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm whitespace-normal rounded-t-[22px] bg-card px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 sm:rounded-[22px]">
+              <span aria-hidden className="mx-auto mb-2 block h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden" />
+              <button onClick={repost} className={`flex w-full items-center gap-4 rounded-xl px-4 py-3.5 text-left text-[16px] font-bold hover:bg-muted ${post.reposted_by_me ? "text-down" : "text-foreground"}`}>
+                <Repeat2 className="size-[22px]" />{post.reposted_by_me ? tr("Undo repost") : tr("Repost")}
+              </button>
+              <button onClick={quote} className="flex w-full items-center gap-4 rounded-xl px-4 py-3.5 text-left text-[16px] font-bold text-foreground hover:bg-muted">
+                <Quote className="size-[22px]" />{tr("Quote")}
+              </button>
+              <button onClick={() => setRepostMenu(false)} className="mt-1 h-12 w-full rounded-full border border-border text-[16px] font-bold text-foreground hover:bg-muted">{tr("Cancel")}</button>
+            </div>
           </div>
         )}
       </div>
@@ -458,9 +485,9 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
         </Link>
       )}
       {post.reposted_by && (
-        <Link href={`/profile/${post.reposted_by.wallet}`} onClick={(e) => e.stopPropagation()} className="mb-1.5 flex items-center gap-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
-          <Repeat2 className="size-4" />
-          {tr("{name} reposted", { name: post.reposted_by.name ?? shortAddress(post.reposted_by.wallet) })}
+        <Link href={`/profile/${post.reposted_by.wallet}`} onClick={(e) => e.stopPropagation()} className={`mb-1 flex items-center gap-3 text-[13px] font-bold text-muted-foreground hover:underline ${detail ? "" : "-ml-[52px]"}`}>
+          <span className="flex w-10 shrink-0 justify-end"><Repeat2 className="size-4" strokeWidth={2.2} /></span>
+          <span className="truncate">{walletAddress && post.reposted_by.wallet === walletAddress ? tr("You reposted") : tr("{name} reposted", { name: post.reposted_by.name ?? shortAddress(post.reposted_by.wallet) })}</span>
         </Link>
       )}
     </>

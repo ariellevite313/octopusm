@@ -3695,5 +3695,6 @@ const p: Record<string, string> = {
   "Save posts for later": "Garde des posts pour plus tard",
   "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "Touche le signet sous un post pour le retrouver ici. Toi seul vois tes signets.",
   "Show more": "Voir plus",
+  "You reposted": "Tu as republié",
 };
 export default p;

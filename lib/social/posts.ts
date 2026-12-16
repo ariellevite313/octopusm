@@ -72,7 +72,7 @@ export type FeedPost = {
 };
 
 export type QuotedPost = {
-  id: string; author: string; author_name: string | null; author_avatar: string | null;
+  id: string; author: string; author_name: string | null; author_username?: string | null; author_avatar: string | null;
   body: string; images: string[]; created_at: string;
 };
 
@@ -157,7 +157,7 @@ export async function enrichPosts(admin: any, rowsIn: Row[], viewer: string | nu
   const repostedSet = new Set(((myReposts.data ?? []) as { repost_of: string }[]).map((x) => x.repost_of));
   const quoted = new Map<string, QuotedPost>(quotedRows.map((q) => {
     const qp = profiles.get(q.author);
-    return [q.id, { id: q.id, author: q.author, author_name: qp?.name ?? null, author_avatar: qp?.avatar_src ?? null, body: q.body, images: q.images ?? [], created_at: q.created_at }];
+    return [q.id, { id: q.id, author: q.author, author_name: qp?.name ?? null, author_username: qp?.username ?? null, author_avatar: qp?.avatar_src ?? null, body: q.body, images: q.images ?? [], created_at: q.created_at }];
   }));
   const followed = new Set(((followsRes.data ?? []) as { following: string }[]).map((f) => f.following));
 

@@ -3523,5 +3523,6 @@ const p: Record<string, string> = {
   "Save posts for later": "Сохраняйте посты на потом",
   "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "Нажмите на закладку под постом, чтобы найти его здесь. Ваши закладки видите только вы.",
   "Show more": "Показать ещё",
+  "You reposted": "Вы сделали репост",
 };
 export default p;

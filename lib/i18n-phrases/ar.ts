@@ -3525,5 +3525,6 @@ const p: Record<string, string> = {
   "Save posts for later": "احفظ المنشورات لوقت لاحق",
   "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "اضغط على الإشارة أسفل المنشور لتجده هنا. أنت فقط ترى محفوظاتك.",
   "Show more": "عرض المزيد",
+  "You reposted": "أعدت النشر",
 };
 export default p;

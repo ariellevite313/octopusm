@@ -3525,5 +3525,6 @@ const p: Record<string, string> = {
   "Save posts for later": "收藏帖子稍后再看",
   "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "点击帖子下方的书签即可在这里找到它。只有你能看到你的书签。",
   "Show more": "显示更多",
+  "You reposted": "你转发了",
 };
 export default p;

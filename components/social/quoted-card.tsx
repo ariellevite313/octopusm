@@ -3,32 +3,42 @@
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
+import { avatarOr } from "@/lib/default-avatar";
 import type { QuotedPost } from "@/lib/social/posts";
 
-/** Post cité, en petit, à l'intérieur d'une citation. */
+/** Âge court comme sur X : 5m, 3h, 2j, puis la date */
+function age(iso: string) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return `${Math.max(1, Math.floor(s))}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)}d`;
+  return new Date(iso).toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
+/** Post cité, comme sur X : cadre arrondi, petite photo, nom, @pseudo · âge, texte, puis l'image jusqu'aux bords du cadre. */
 export function QuotedCard({ q, link = true }: { q: QuotedPost; link?: boolean }) {
   const { tr } = useT();
   const name = q.author_name ?? shortAddress(q.author);
   const body = (
     <>
-      <div className="flex items-center gap-2">
-        {q.author_avatar ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={q.author_avatar} alt="" className="size-6 rounded-full object-cover" />
-        ) : (
-          <span className="flex size-6 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-white">{name[0]?.toUpperCase()}</span>
-        )}
-        <span className="truncate text-sm font-bold text-foreground">{name}</span>
-        <span className="shrink-0 text-xs text-muted-foreground">{new Date(q.created_at).toLocaleDateString([], { day: "numeric", month: "short" })}</span>
+      <div className="px-3 pt-2.5">
+        <div className="flex min-w-0 items-center gap-1.5 text-[15px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={avatarOr(q.author_avatar)} alt="" className="size-5 shrink-0 rounded-full object-cover" />
+          <span className="truncate font-bold text-foreground">{name}</span>
+          {q.author_username && <span className="min-w-0 truncate text-muted-foreground">@{q.author_username}</span>}
+          <span className="shrink-0 text-muted-foreground">· {age(q.created_at)}</span>
+        </div>
+        {q.body && <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-[15px] leading-snug text-foreground">{q.body}</p>}
+        {!q.body && !q.images[0] && <p className="mt-1 text-sm text-muted-foreground">{tr("Post")}</p>}
       </div>
-      {q.body && <p className="mt-1.5 line-clamp-4 whitespace-pre-wrap break-words text-[14px] leading-snug text-foreground">{q.body}</p>}
-      {q.images[0] && (
+      {q.images[0] ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={q.images[0]} alt="" loading="lazy" className="mt-2 max-h-56 w-full rounded-xl object-cover" />
-      )}
-      {!q.body && !q.images[0] && <p className="mt-1 text-sm text-muted-foreground">{tr("Post")}</p>}
+        <img src={q.images[0]} alt="" loading="lazy" className="mt-2.5 block max-h-[300px] w-full border-t border-border/60 object-cover" />
+      ) : <div className="h-2.5" />}
     </>
   );
-  const cls = "block rounded-2xl border border-border p-3";
-  return link ? <Link href={`/post/${q.id}`} className={`${cls} transition-colors hover:bg-muted/40`}>{body}</Link> : <div className={cls}>{body}</div>;
+  const cls = "block overflow-hidden rounded-2xl border border-border";
+  return link ? <Link href={`/post/${q.id}`} onClick={(e) => e.stopPropagation()} className={`${cls} transition-colors hover:bg-muted/40`}>{body}</Link> : <div className={cls}>{body}</div>;
 }
