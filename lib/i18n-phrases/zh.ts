@@ -3461,5 +3461,14 @@ const p: Record<string, string> = {
   "Could not join right now": "暂时无法加入",
   "This name is not allowed": "该名称不被允许",
   "This message goes against our rules": "此消息违反了我们的规则",
+  "Pinned Message": "置顶消息",
+  "Subscribe to react": "订阅后才能回应",
+  "Join the group to react": "加入群组后才能回应",
+  "Unsubscribe": "取消订阅",
+  "Leave the group": "退出群组",
+  "{name} joined the group": "{name} 加入了群组",
+  "Only admins can pin": "只有管理员可以置顶",
+  "Join to react": "加入后才能回应",
+  "Invalid reaction": "无效的回应",
 };
 export default p;

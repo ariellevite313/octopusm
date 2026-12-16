@@ -23,7 +23,7 @@ import { useContentTranslation } from "./translate-toggle";
 import { TokenPill } from "./token-pill";
 import { shortAgo } from "./post-card";
 import { Mirage } from "@/components/shared/mirage";
-import { OM_GIFS, OM_STICKERS } from "@/lib/stickers";
+import { OM_STICKERS } from "@/lib/stickers";
 
 type Reply = {
   id: string; author: string; author_name: string | null; author_avatar: string | null; author_token?: FeaturedToken | null; author_octo?: number;
@@ -391,13 +391,13 @@ export function GifSheet({ onClose, onPick, giphy = true }: { onClose: () => voi
   const { tr } = useT();
   const [q, setQ] = useState("");
   // Lot OM (stickers Omero, sans service extérieur), puis GIF et stickers GIPHY si la clé est là
-  const [kind, setKind] = useState<"omgif" | "omero" | "gifs" | "stickers">("omgif");
+  const [kind, setKind] = useState<"omero" | "gifs" | "stickers">("omero");
   const [gifs, setGifs] = useState<Gif[] | null>(null);
   useEffect(() => {
     let off = false;
-    if (kind === "omero" || kind === "omgif") {
+    if (kind === "omero") {
       const k = q.trim().toLowerCase();
-      setGifs((kind === "omgif" ? OM_GIFS : OM_STICKERS).filter((x) => !k || x.tags.includes(k) || x.id.includes(k)).map((x) => ({ id: x.id, url: x.url, preview: x.url, w: 512, h: 512, sticker: true })));
+      setGifs(OM_STICKERS.filter((x) => !k || x.tags.includes(k) || x.id.includes(k)).map((x) => ({ id: x.id, url: x.url, preview: x.url, w: 512, h: 512, sticker: true })));
       return;
     }
     setGifs(null);
@@ -411,21 +411,21 @@ export function GifSheet({ onClose, onPick, giphy = true }: { onClose: () => voi
       <div onClick={(e) => e.stopPropagation()} className="mx-auto flex h-[80vh] w-full max-w-xl flex-col rounded-t-[24px] bg-card">
         <span aria-hidden className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-muted-foreground/40" />
         <div className="mx-3 mt-3 flex rounded-full bg-muted p-1">
-          {(giphy ? (["omgif", "omero", "gifs", "stickers"] as const) : (["omgif", "omero"] as const)).map((k) => (
+          {(giphy ? (["omero", "gifs", "stickers"] as const) : (["omero"] as const)).map((k) => (
             <button key={k} onClick={() => setKind(k)} className={`h-9 flex-1 rounded-full text-[13px] font-bold ${kind === k ? "bg-foreground text-background" : "text-muted-foreground"}`}>
-              {k === "omgif" ? "GIF OM" : k === "omero" ? "Omero" : k === "gifs" ? "GIF" : tr("Stickers")}
+              {k === "omero" ? "Omero" : k === "gifs" ? "GIF" : tr("Stickers")}
             </button>
           ))}
         </div>
         <div className="m-3 flex items-center gap-2 rounded-xl bg-muted px-3">
           <Search className="size-4 text-muted-foreground" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={kind === "omero" || kind === "omgif" ? tr("Search") : tr("Search GIPHY")} className="h-10 flex-1 bg-transparent text-[16px] outline-none" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={kind === "omero" ? tr("Search") : tr("Search GIPHY")} className="h-10 flex-1 bg-transparent text-[16px] outline-none" />
         </div>
         {!q.trim() && <p className="px-4 pb-2 text-[13px] font-semibold text-muted-foreground">{tr("Trending")}</p>}
         <div className="flex-1 overflow-y-auto px-1 pb-4">
           {gifs === null ? <div className="flex justify-center py-10"><Mirage className="size-5 text-muted-foreground" /></div> : gifs.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">{tr("No results")}</p>
-          ) : kind === "omero" || kind === "omgif" ? (
+          ) : kind === "omero" ? (
             <div className="grid grid-cols-3 gap-2 px-2 sm:grid-cols-4">
               {gifs.map((g) => (
                 <button key={g.id} onClick={() => onPick(g)} className="aspect-square overflow-hidden rounded-2xl bg-muted transition-transform active:scale-95">
@@ -454,7 +454,7 @@ export function GifSheet({ onClose, onPick, giphy = true }: { onClose: () => voi
             </div>
           )}
         </div>
-        <p className="pb-[max(8px,env(safe-area-inset-bottom))] text-center text-[11px] text-muted-foreground">{kind === "omero" || kind === "omgif" ? "OMdotfun" : "Powered by GIPHY"}</p>
+        <p className="pb-[max(8px,env(safe-area-inset-bottom))] text-center text-[11px] text-muted-foreground">{kind === "omero" ? "OMdotfun" : "Powered by GIPHY"}</p>
       </div>
     </div>
   );

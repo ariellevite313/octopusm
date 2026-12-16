@@ -161,34 +161,21 @@ function MemeMaker({ img }: { img: HTMLImageElement | null }) {
   );
 }
 
-/** Galerie Omero : chaque image en grand et en GIF animé, à télécharger */
+/** Galerie Omero : chaque image en grand, à télécharger */
 function Gallery() {
   const { tr } = useT();
-  const [gif, setGif] = useState(false);
   return (
     <section className="rounded-[28px] border border-border bg-card p-5 lg:col-span-2">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[18px] font-bold">{tr("Omero gallery")}</h2>
-          <p className="mt-1 text-[14px] text-muted-foreground">{tr("Tap an image to download it. Use them in your posts, banners and memes.")}</p>
-        </div>
-        <div className="flex rounded-full bg-muted p-1">
-          {[false, true].map((g) => (
-            <button key={String(g)} onClick={() => setGif(g)} className={`h-8 rounded-full px-4 text-[13px] font-bold ${gif === g ? "bg-foreground text-background" : "text-muted-foreground"}`}>{g ? "GIF" : tr("Images")}</button>
-          ))}
-        </div>
-      </div>
+      <h2 className="text-[18px] font-bold">{tr("Omero gallery")}</h2>
+      <p className="mt-1 text-[14px] text-muted-foreground">{tr("Tap an image to download it. Use them in your posts, banners and memes.")}</p>
       <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-        {OM_STICKERS.map((x) => {
-          const href = gif ? `/stickers/omero/a-${x.id}.webp` : hiRes(x.id);
-          return (
-            <a key={x.id} href={href} download={`omero-${x.id}${gif ? "-gif" : ""}.webp`} className="group relative aspect-square overflow-hidden rounded-2xl bg-muted">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={gif ? href : x.url} alt={x.id} loading="lazy" className="size-full object-cover transition-transform group-hover:scale-105" />
-              <span className="absolute bottom-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-black/55 text-white"><Download className="size-3.5" /></span>
-            </a>
-          );
-        })}
+        {OM_STICKERS.map((x) => (
+          <a key={x.id} href={hiRes(x.id)} download={`omero-${x.id}.webp`} className="group relative aspect-square overflow-hidden rounded-2xl bg-muted">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={x.url} alt={x.id} loading="lazy" className="size-full object-cover transition-transform group-hover:scale-105" />
+            <span className="absolute bottom-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-black/55 text-white"><Download className="size-3.5" /></span>
+          </a>
+        ))}
       </div>
     </section>
   );

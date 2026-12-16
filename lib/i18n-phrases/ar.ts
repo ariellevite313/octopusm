@@ -3461,5 +3461,14 @@ const p: Record<string, string> = {
   "Could not join right now": "تعذّر الانضمام الآن",
   "This name is not allowed": "هذا الاسم غير مسموح",
   "This message goes against our rules": "هذه الرسالة تخالف قواعدنا",
+  "Pinned Message": "رسالة مثبتة",
+  "Subscribe to react": "اشترك للتفاعل",
+  "Join the group to react": "انضم إلى المجموعة للتفاعل",
+  "Unsubscribe": "إلغاء الاشتراك",
+  "Leave the group": "مغادرة المجموعة",
+  "{name} joined the group": "انضم {name} إلى المجموعة",
+  "Only admins can pin": "يمكن للمشرفين فقط التثبيت",
+  "Join to react": "انضم للتفاعل",
+  "Invalid reaction": "تفاعل غير صالح",
 };
 export default p;

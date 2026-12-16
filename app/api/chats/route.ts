@@ -8,10 +8,11 @@ import { requireWallet } from "@/lib/social/session";
 import { limited } from "@/lib/limit";
 import { moderateText } from "@/lib/moderation";
 import { CHAT_DESC_MAX, CHAT_NAME_MAX, isVerified } from "@/lib/chats";
+import { getProfiles } from "@/lib/profiles";
 
 export const dynamic = "force-dynamic";
 
-type Row = { id: string; kind: string; name: string; description: string | null; avatar_url: string | null; member_count: number; last_message_at: string; last_text: string | null };
+type Row = { id: string; kind: string; name: string; description: string | null; avatar_url: string | null; member_count: number; last_message_at: string; last_text: string | null; last_sender?: string | null };
 
 export async function GET() {
   const s = await requireWallet();
@@ -23,13 +24,20 @@ export async function GET() {
   const m = (mine ?? []) as { chat_id: string; role: string; last_read_at: string }[];
   const ids = m.map((x) => x.chat_id);
   const [{ data: chats }, verified] = await Promise.all([
-    ids.length ? db.from("chats").select("id, kind, name, description, avatar_url, member_count, last_message_at, last_text").in("id", ids) : Promise.resolve({ data: [] }),
+    ids.length ? db.from("chats").select("*").in("id", ids) : Promise.resolve({ data: [] }),
     isVerified(db, s.wallet).catch(() => false),
   ]);
   const read = new Map(m.map((x) => [x.chat_id, x]));
-  const items = ((chats ?? []) as Row[])
+  const rows = (chats ?? []) as Row[];
+  // Non-lus (comme Telegram) : messages arrivés depuis ma dernière lecture, sans compter les miens
+  const minRead = m.reduce((a, x) => (x.last_read_at < a ? x.last_read_at : a), new Date().toISOString());
+  const { data: fresh } = rows.length ? await db.from("chat_messages").select("chat_id, sender, created_at").in("chat_id", rows.map((c) => c.id)).gt("created_at", minRead).neq("sender", s.wallet).limit(5000) : { data: [] };
+  const unread = new Map<string, number>();
+  for (const f of (fresh ?? []) as { chat_id: string; created_at: string }[]) if (f.created_at > (read.get(f.chat_id)?.last_read_at ?? "")) unread.set(f.chat_id, (unread.get(f.chat_id) ?? 0) + 1);
+  const senders = await getProfiles(db, [...new Set(rows.map((c) => c.last_sender).filter((x): x is string => !!x))]);
+  const items = rows
     .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at))
-    .map((c) => ({ ...c, role: read.get(c.id)?.role ?? "member", unread: c.last_message_at > (read.get(c.id)?.last_read_at ?? "") ? 1 : 0 }));
+    .map((c) => ({ ...c, role: read.get(c.id)?.role ?? "member", unread: unread.get(c.id) ?? 0, last_sender_name: c.last_sender ? (c.last_sender === s.wallet ? "me" : senders.get(c.last_sender)?.name ?? null) : null }));
   return NextResponse.json({ items, verified });
 }
 

@@ -1,7 +1,8 @@
 /**
  * GET  /api/chats/:id : le groupe ou la chaîne, ma place, et les 50 derniers messages (ou avant ?before=). Marque comme lu.
  *      Une chaîne se lit sans être abonné ; un groupe montre seulement sa fiche aux non-membres.
- * POST /api/chats/:id { action: "join" | "leave" | "send" | "edit", text?, gif?, name?, description? }
+ * POST /api/chats/:id { action: "join" | "leave" | "send" | "edit" | "pin" | "react", text?, gif?, name?, description?, messageId?, kind? }
+ * Messages système (« X a rejoint le groupe ») : corps « sys:joined ».
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -13,11 +14,12 @@ import { GIPHY_RE } from "@/lib/social/posts";
 import { canPost, CHAT_DESC_MAX, CHAT_MSG_MAX, CHAT_NAME_MAX, GROUP_MAX, myRole, UUID_RE, type ChatKind } from "@/lib/chats";
 
 export const dynamic = "force-dynamic";
-type Chat = { id: string; kind: ChatKind; name: string; description: string | null; avatar_url: string | null; owner: string; member_count: number };
+type Chat = { id: string; kind: ChatKind; name: string; description: string | null; avatar_url: string | null; owner: string; member_count: number; pinned_id?: string | null };
+const REACTIONS = ["heart", "fire", "laugh", "up"] as const;
 
 async function load(db: ReturnType<typeof createAdminClient>, id: string): Promise<Chat | null> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data } = await (db as any).from("chats").select("id, kind, name, description, avatar_url, owner, member_count").eq("id", id).maybeSingle();
+  const { data } = await (db as any).from("chats").select("*").eq("id", id).maybeSingle();
   return (data as Chat | null) ?? null;
 }
 
@@ -39,11 +41,33 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (before && !Number.isNaN(Date.parse(before))) q = q.lt("created_at", before);
   const { data: rows } = await q;
   const list = ((rows ?? []) as { id: string; sender: string; body: string; created_at: string }[]).reverse();
-  const profiles = await getProfiles(db, [...new Set(list.map((m) => m.sender))]);
+  const ids = list.map((m) => m.id);
+  const [profiles, { data: members }, { data: reacts }, { data: pin }] = await Promise.all([
+    getProfiles(db, [...new Set(list.map((m) => m.sender))]),
+    db.from("chat_members").select("wallet, role, last_read_at").eq("chat_id", id).limit(5000),
+    ids.length ? db.from("chat_reactions").select("message_id, wallet, kind").in("message_id", ids) : Promise.resolve({ data: [] }),
+    chat.pinned_id ? db.from("chat_messages").select("id, body").eq("id", chat.pinned_id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const mem = (members ?? []) as { wallet: string; role: string; last_read_at: string }[];
+  const roleOf = new Map(mem.map((x) => [x.wallet, x.role]));
+  // Réactions : nombre par type, et les miennes
+  const rx = new Map<string, Record<string, number>>(), mineRx = new Map<string, Set<string>>();
+  for (const r of (reacts ?? []) as { message_id: string; wallet: string; kind: string }[]) {
+    const o = rx.get(r.message_id) ?? {}; o[r.kind] = (o[r.kind] ?? 0) + 1; rx.set(r.message_id, o);
+    if (r.wallet === s.wallet) { const m = mineRx.get(r.message_id) ?? new Set(); m.add(r.kind); mineRx.set(r.message_id, m); }
+  }
+  // Vues d'une chaîne : les abonnés qui ont ouvert la chaîne après la publication
+  const reads = chat.kind === "channel" ? mem.map((x) => x.last_read_at).sort() : [];
+  const viewsAt = (at: string) => { let lo = 0, hi = reads.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (reads[mid] < at) lo = mid + 1; else hi = mid; } return reads.length - lo; };
   if (role) await db.from("chat_members").update({ last_read_at: new Date().toISOString() }).eq("chat_id", id).eq("wallet", s.wallet);
   return NextResponse.json({
     chat: info,
-    messages: list.map((m) => ({ id: m.id, sender: m.sender, name: profiles.get(m.sender)?.name ?? null, avatar: profiles.get(m.sender)?.avatar_src ?? null, mine: m.sender === s.wallet, text: m.body, at: m.created_at })),
+    pinned: pin ? { id: pin.id, text: String(pin.body).startsWith("gif:") ? "GIF" : pin.body } : null,
+    messages: list.map((m) => ({
+      id: m.id, sender: m.sender, name: profiles.get(m.sender)?.name ?? null, avatar: profiles.get(m.sender)?.avatar_src ?? null,
+      admin: ["owner", "admin"].includes(roleOf.get(m.sender) ?? ""), mine: m.sender === s.wallet, text: m.body, at: m.created_at,
+      reactions: rx.get(m.id) ?? {}, myReactions: [...(mineRx.get(m.id) ?? [])], views: chat.kind === "channel" ? Math.max(1, viewsAt(m.created_at)) : undefined,
+    })),
   });
 }
 
@@ -57,7 +81,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const db = createAdminClient() as any;
   const chat = await load(db, id);
   if (!chat) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const b = (await req.json().catch(() => ({}))) as { action?: string; text?: string; gif?: string; name?: string; description?: string };
+  const b = (await req.json().catch(() => ({}))) as { action?: string; text?: string; gif?: string; name?: string; description?: string; messageId?: string | null; kind?: string };
   const role = await myRole(db, id, s.wallet);
   const count = async () => {
     const { count: n } = await db.from("chat_members").select("wallet", { count: "exact", head: true }).eq("chat_id", id);
@@ -70,6 +94,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (chat.kind === "group" && chat.member_count >= GROUP_MAX) return NextResponse.json({ error: `This group is full (${GROUP_MAX} members)` }, { status: 403 });
     const { error } = await db.from("chat_members").insert({ chat_id: id, wallet: s.wallet, role: "member" });
     if (error) return NextResponse.json({ error: "Could not join right now" }, { status: 500 });
+    // Groupe : « X a rejoint le groupe », comme Telegram
+    if (chat.kind === "group") await db.from("chat_messages").insert({ chat_id: id, sender: s.wallet, body: "sys:joined" });
     return NextResponse.json({ ok: true, role: "member", members: await count() });
   }
 
@@ -90,20 +116,40 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ ok: true });
   }
 
+  if (b.action === "pin") {
+    if (role !== "owner" && role !== "admin") return NextResponse.json({ error: "Only admins can pin" }, { status: 403 });
+    const mid = b.messageId && UUID_RE.test(b.messageId) ? b.messageId : null;
+    if (mid) { const { data: m } = await db.from("chat_messages").select("id").eq("id", mid).eq("chat_id", id).maybeSingle(); if (!m) return NextResponse.json({ error: "Not found" }, { status: 404 }); }
+    await db.from("chats").update({ pinned_id: mid }).eq("id", id);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (b.action === "react") {
+    if (!role) return NextResponse.json({ error: "Join to react" }, { status: 403 });
+    const kind = REACTIONS.find((k) => k === b.kind);
+    if (!kind || !b.messageId || !UUID_RE.test(b.messageId)) return NextResponse.json({ error: "Invalid reaction" }, { status: 400 });
+    const { data: m } = await db.from("chat_messages").select("id").eq("id", b.messageId).eq("chat_id", id).maybeSingle();
+    if (!m) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const { data: had } = await db.from("chat_reactions").select("kind").eq("message_id", b.messageId).eq("wallet", s.wallet).eq("kind", kind).maybeSingle();
+    if (had) await db.from("chat_reactions").delete().eq("message_id", b.messageId).eq("wallet", s.wallet).eq("kind", kind);
+    else await db.from("chat_reactions").insert({ message_id: b.messageId, wallet: s.wallet, kind });
+    return NextResponse.json({ ok: true, on: !had });
+  }
+
   if (b.action === "send") {
     if (!canPost(chat.kind, role)) return NextResponse.json({ error: chat.kind === "channel" ? "Only admins can post in this channel" : "Join the group to write" }, { status: 403 });
     const gif = String(b.gif ?? "").trim();
     if (gif && !GIPHY_RE.test(gif)) return NextResponse.json({ error: "Invalid GIF" }, { status: 400 });
     const text = gif ? `gif:${gif}` : String(b.text ?? "").replace(/\r\n/g, "\n").trim();
-    if (!text) return NextResponse.json({ error: "Write a message" }, { status: 400 });
+    if (!text || text.startsWith("sys:")) return NextResponse.json({ error: "Write a message" }, { status: 400 });
     if (text.length > CHAT_MSG_MAX) return NextResponse.json({ error: `Messages are limited to ${CHAT_MSG_MAX} characters` }, { status: 400 });
     if (!gif && chat.kind === "channel" && (await moderateText(text).catch(() => "ok")) === "blocked") return NextResponse.json({ error: "This message goes against our rules" }, { status: 400 });
     const { data: msg, error } = await db.from("chat_messages").insert({ chat_id: id, sender: s.wallet, body: text }).select("id, created_at").single();
     if (error || !msg) { console.error("[chats]", error?.message); return NextResponse.json({ error: "Could not send right now" }, { status: 500 }); }
-    await db.from("chats").update({ last_message_at: msg.created_at, last_text: gif ? "GIF" : text.slice(0, 140) }).eq("id", id);
+    await db.from("chats").update({ last_message_at: msg.created_at, last_text: gif ? "GIF" : text.slice(0, 140), last_sender: s.wallet }).eq("id", id);
     await db.from("chat_members").update({ last_read_at: msg.created_at }).eq("chat_id", id).eq("wallet", s.wallet);
     const me = (await getProfiles(db, [s.wallet])).get(s.wallet);
-    return NextResponse.json({ ok: true, message: { id: msg.id, sender: s.wallet, name: me?.name ?? null, avatar: me?.avatar_src ?? null, mine: true, text, at: msg.created_at } });
+    return NextResponse.json({ ok: true, message: { id: msg.id, sender: s.wallet, name: me?.name ?? null, avatar: me?.avatar_src ?? null, admin: role === "owner" || role === "admin", mine: true, text, at: msg.created_at, reactions: {}, myReactions: [], views: chat.kind === "channel" ? 1 : undefined } });
   }
 
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });

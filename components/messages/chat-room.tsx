@@ -1,52 +1,69 @@
 "use client";
 
 /**
- * Groupe ou chaîne de diffusion (comme Telegram), rafraîchi toutes les 5 s.
- * Groupe : tous les membres écrivent, le nom de chacun s'affiche au-dessus de ses messages.
- * Chaîne : seuls le créateur et les admins publient ; les abonnés lisent. Lien d'invitation à partager.
+ * Groupe ou chaîne de diffusion, présenté comme Telegram, rafraîchi toutes les 5 s.
+ * - En-tête : retour, photo, nom, membres ou abonnés ; message épinglé juste dessous.
+ * - Groupe : bulles avec le nom (et « Admin ») au-dessus, photo en bas de chaque série, « X a rejoint le groupe ».
+ * - Chaîne : publications avec le nom de la chaîne, réactions, vues et heure ; seuls les admins publient.
+ * - Toucher un message : réactions, épingler (admins), copier.
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUp, Link2, LogOut, Megaphone, Users } from "lucide-react";
+import { ArrowLeft, ArrowUp, Copy, Eye, Flame, Heart, Laugh, Link2, LogOut, Megaphone, MoreVertical, Pin, PinOff, Smile, ThumbsUp, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
 import { avatarOr } from "@/lib/default-avatar";
 import { Mirage } from "@/components/shared/mirage";
-import { GifIcon, GifSheet, type Gif } from "@/components/social/thread-replies";
+import { GifSheet, type Gif } from "@/components/social/thread-replies";
 
-type Msg = { id: string; sender: string; name: string | null; avatar: string | null; mine: boolean; text: string; at: string };
+type Rx = "heart" | "fire" | "laugh" | "up";
+type Msg = { id: string; sender: string; name: string | null; avatar: string | null; admin?: boolean; mine: boolean; text: string; at: string; reactions: Partial<Record<Rx, number>>; myReactions: Rx[]; views?: number };
 type Chat = { id: string; kind: "group" | "channel"; name: string; description: string | null; avatar_url: string | null; member_count: number; role: string | null; canPost: boolean };
 const MAX = 2000;
+const RX: { k: Rx; Icon: typeof Heart; c: string }[] = [
+  { k: "heart", Icon: Heart, c: "text-[#ff4d6d]" }, { k: "fire", Icon: Flame, c: "text-[#ff8a00]" },
+  { k: "laugh", Icon: Laugh, c: "text-[#f5c518]" }, { k: "up", Icon: ThumbsUp, c: "text-[#34a4f1]" },
+];
 const gifOf = (t: string) => (/^gif:(https:\/\/media\d*\.giphy\.com\/media\/\S+|\/stickers\/omero\/[a-z0-9-]+\.webp)$/.test(t) ? t.slice(4) : null);
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const dayKey = (iso: string) => new Date(iso).toDateString();
+const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}K` : String(n));
+/** Couleur du nom, tirée de l'adresse (comme les noms colorés de Telegram) */
+const NAME_COLORS = ["#ff7a59", "#f5a623", "#34a4f1", "#9b6bff", "#2fbf71", "#ff5fa2", "#22c3d6"];
+const nameColor = (w: string) => NAME_COLORS[[...w].reduce((a, c) => a + c.charCodeAt(0), 0) % NAME_COLORS.length];
 
 /** Pastille avec l'initiale, couleur tirée du nom (comme les groupes Telegram sans photo) */
 export function ChatAvatar({ name, kind, size = 40 }: { name: string; kind: "group" | "channel"; size?: number }) {
   const hues = [12, 28, 200, 260, 150, 330, 45];
   const h = hues[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % hues.length];
   return (
-    <span style={{ width: size, height: size, background: `hsl(${h} 70% 48%)` }} className="relative flex shrink-0 items-center justify-center rounded-full text-white">
-      <span style={{ fontSize: size * 0.42 }} className="font-extrabold">{(name.trim()[0] ?? "?").toUpperCase()}</span>
-      <span className="absolute -bottom-0.5 -right-0.5 flex size-[18px] items-center justify-center rounded-full border-2 border-background bg-foreground text-background">
-        {kind === "channel" ? <Megaphone className="size-2.5" /> : <Users className="size-2.5" />}
-      </span>
+    <span style={{ width: size, height: size, background: `linear-gradient(160deg, hsl(${h} 75% 58%), hsl(${h} 70% 42%))` }} className="relative flex shrink-0 items-center justify-center rounded-full text-white">
+      <span style={{ fontSize: size * 0.42 }} className="font-bold">{(name.trim()[0] ?? "?").toUpperCase()}</span>
+      {size >= 44 && (
+        <span className="absolute -bottom-0.5 -right-0.5 flex size-[18px] items-center justify-center rounded-full border-2 border-background bg-foreground text-background">
+          {kind === "channel" ? <Megaphone className="size-2.5" /> : <Users className="size-2.5" />}
+        </span>
+      )}
     </span>
   );
 }
 
 export function ChatRoom({ id }: { id: string }) {
-  const { tr } = useT();
+  const { tr, lang } = useT();
   const { isAuthenticated } = useAuth();
   const [chat, setChat] = useState<Chat | null>(null);
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
+  const [pinned, setPinned] = useState<{ id: string; text: string } | null>(null);
   const [missing, setMissing] = useState(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [joining, setJoining] = useState(false);
   const [gifOpen, setGifOpen] = useState(false);
   const [gifsOn, setGifsOn] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [picked, setPicked] = useState<Msg | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const count = useRef(0);
   // Écran fixe comme les messages privés : la barre de saisie reste au-dessus du clavier
@@ -69,7 +86,7 @@ export function ChatRoom({ id }: { id: string }) {
       if (r.status === 404) { if (!off) setMissing(true); return; }
       const j = await r.json();
       if (off || j.error) return;
-      setChat(j.chat); setMsgs(j.messages ?? []);
+      setChat(j.chat); setMsgs(j.messages ?? []); setPinned(j.pinned ?? null);
     }).catch(() => { if (!off) setMsgs((m) => m ?? []); });
     load();
     const t = setInterval(load, 5_000);
@@ -103,12 +120,31 @@ export function ChatRoom({ id }: { id: string }) {
     if (j) setChat((c) => c && { ...c, role: "member", canPost: c.kind === "group", member_count: j.members ?? c.member_count + 1 });
   }
   async function leave() {
+    setMenu(false);
     const j = await act({ action: "leave" });
     if (j) setChat((c) => c && { ...c, role: null, canPost: false, member_count: j.members ?? Math.max(0, c.member_count - 1) });
   }
   function invite() {
+    setMenu(false);
     void navigator.clipboard?.writeText(`${location.origin}/messages/c/${id}`);
     toast.success(tr("Invite link copied"));
+  }
+  async function react(m: Msg, k: Rx) {
+    setPicked(null);
+    if (!chat?.role) { toast.error(tr(chat?.kind === "channel" ? "Subscribe to react" : "Join the group to react")); return; }
+    const on = !m.myReactions.includes(k);
+    const patch = (x: Msg): Msg => x.id !== m.id ? x : { ...x, myReactions: on ? [...x.myReactions, k] : x.myReactions.filter((y) => y !== k), reactions: { ...x.reactions, [k]: Math.max(0, (x.reactions[k] ?? 0) + (on ? 1 : -1)) } };
+    setMsgs((l) => l?.map(patch) ?? l);
+    await act({ action: "react", messageId: m.id, kind: k });
+  }
+  async function pin(m: Msg | null) {
+    setPicked(null);
+    if (await act({ action: "pin", messageId: m?.id ?? null })) setPinned(m ? { id: m.id, text: gifOf(m.text) ? "GIF" : m.text } : null);
+  }
+  function goTo(mid: string) {
+    const el = document.getElementById(`m-${mid}`);
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    el?.animate([{ background: "rgba(52,164,241,.25)" }, { background: "transparent" }], { duration: 1200 });
   }
 
   if (!isAuthenticated) {
@@ -117,6 +153,13 @@ export function ChatRoom({ id }: { id: string }) {
   if (missing) return <p className="py-16 text-center text-[15px] text-muted-foreground">{tr("This group or channel does not exist.")}</p>;
 
   const isChannel = chat?.kind === "channel";
+  const isAdmin = chat?.role === "owner" || chat?.role === "admin";
+  const day = (iso: string) => {
+    const d = new Date(iso), today = new Date();
+    if (d.toDateString() === today.toDateString()) return tr("Today");
+    return d.toLocaleDateString(lang || undefined, { month: "long", day: "numeric" });
+  };
+
   return (
     <div
       style={vv ? ({ "--vvh": `${vv.h}px`, "--vvt": `${vv.top}px` } as React.CSSProperties) : undefined}
@@ -124,53 +167,118 @@ export function ChatRoom({ id }: { id: string }) {
     >
       <div aria-hidden className="chat-doodles pointer-events-none absolute inset-0" />
 
-      {/* En-tête : nom, membres ou abonnés, lien d'invitation */}
-      <div className="relative z-10 flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[max(10px,env(safe-area-inset-top))] backdrop-blur">
-        <Link href="/messages" aria-label={tr("Back")} className="flex size-10 items-center justify-center rounded-full hover:bg-muted"><ArrowLeft className="size-5" /></Link>
-        {chat ? (
-          <>
-            <ChatAvatar name={chat.name} kind={chat.kind} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[16px] font-bold">{chat.name}</p>
-              <p className="truncate text-[12.5px] text-muted-foreground">{tr(isChannel ? "{n} subscribers" : "{n} members", { n: chat.member_count })}</p>
-            </div>
-            <button onClick={invite} aria-label={tr("Copy invite link")} className="flex size-10 items-center justify-center rounded-full hover:bg-muted"><Link2 className="size-5" /></button>
-            {chat.role && chat.role !== "owner" && <button onClick={leave} aria-label={tr("Leave")} className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"><LogOut className="size-[18px]" /></button>}
-          </>
-        ) : <div className="flex-1" />}
+      {/* En-tête comme Telegram */}
+      <div className="relative z-10 shrink-0 border-b border-border bg-background/95 backdrop-blur">
+        <div className="flex items-center gap-2 px-2 pb-2 pt-[max(8px,env(safe-area-inset-top))]">
+          <Link href="/messages" aria-label={tr("Back")} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-muted"><ArrowLeft className="size-[22px]" /></Link>
+          {chat ? (
+            <>
+              <ChatAvatar name={chat.name} kind={chat.kind} size={40} />
+              <div className="min-w-0 flex-1 pl-1">
+                <p className="truncate text-[17px] font-semibold leading-tight">{chat.name}</p>
+                <p className="truncate text-[13px] text-muted-foreground">{tr(isChannel ? "{n} subscribers" : "{n} members", { n: chat.member_count })}</p>
+              </div>
+              <div className="relative">
+                <button onClick={() => setMenu((v) => !v)} aria-label={tr("More")} className="flex size-10 items-center justify-center rounded-full hover:bg-muted"><MoreVertical className="size-5" /></button>
+                {menu && (
+                  <div className="absolute right-0 top-11 z-30 w-56 overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-xl">
+                    <button onClick={invite} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14.5px] hover:bg-muted"><Link2 className="size-[18px]" />{tr("Copy invite link")}</button>
+                    {chat.role && chat.role !== "owner" && <button onClick={leave} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14.5px] text-down hover:bg-muted"><LogOut className="size-[18px]" />{tr(isChannel ? "Unsubscribe" : "Leave the group")}</button>}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : <div className="flex-1" />}
+        </div>
+        {/* Message épinglé */}
+        {pinned && (
+          <div className="flex items-center gap-2.5 border-t border-border px-3 py-1.5">
+            <button onClick={() => goTo(pinned.id)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+              <span aria-hidden className="h-8 w-[3px] shrink-0 rounded-full bg-[#34a4f1]" />
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold text-[#34a4f1]">{tr("Pinned Message")}</span>
+                <span className="block truncate text-[13.5px] text-muted-foreground">{pinned.text}</span>
+              </span>
+            </button>
+            {isAdmin ? (
+              <button onClick={() => pin(null)} aria-label={tr("Unpin")} className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"><X className="size-[18px]" /></button>
+            ) : <Pin className="size-4 text-muted-foreground" />}
+          </div>
+        )}
       </div>
 
-      <div ref={list} className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden overscroll-contain px-3">
-        <div className="flex min-h-full flex-col justify-end space-y-2 py-4">
-          {chat?.description && <p className="mx-auto mb-2 max-w-sm rounded-2xl bg-muted/80 px-4 py-2.5 text-center text-[13px] text-muted-foreground">{chat.description}</p>}
+      <div ref={list} onClick={() => menu && setMenu(false)} className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden overscroll-contain px-2.5">
+        <div className="flex min-h-full flex-col justify-end gap-1 py-3">
+          {chat?.description && <p className="mx-auto mb-2 max-w-[85%] rounded-2xl bg-card/90 px-4 py-2.5 text-center text-[13px] text-muted-foreground shadow-sm">{chat.description}</p>}
           {msgs === null ? (
             <div className="flex justify-center py-12"><Mirage className="size-5 text-muted-foreground" /></div>
           ) : chat?.kind === "group" && !chat.role ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">{tr("Join the group to read and write messages.")}</p>
+            <p className="mx-auto my-12 rounded-full bg-card/90 px-4 py-2 text-center text-[13px] text-muted-foreground">{tr("Join the group to read and write messages.")}</p>
           ) : msgs.length === 0 ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">{tr(isChannel ? "No posts yet." : "No messages yet. Say hello!")}</p>
+            <p className="mx-auto my-12 rounded-full bg-card/90 px-4 py-2 text-center text-[13px] text-muted-foreground">{tr(isChannel ? "No posts yet." : "No messages yet. Say hello!")}</p>
           ) : msgs.map((m, i) => {
+            const prev = msgs[i - 1], next = msgs[i + 1];
+            const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
+            const dateChip = newDay && (
+              <div className="sticky top-1 z-[1] my-2 flex justify-center"><span className="rounded-full bg-card/90 px-3 py-1 text-[12.5px] font-semibold text-muted-foreground shadow-sm backdrop-blur">{day(m.at)}</span></div>
+            );
+            // Message système : « X a rejoint le groupe »
+            if (m.text === "sys:joined") return (
+              <div key={m.id}>{dateChip}<div className="my-1 flex justify-center"><span className="rounded-full bg-card/90 px-3 py-1 text-[12.5px] text-muted-foreground shadow-sm">{tr("{name} joined the group", { name: m.name ?? shortAddress(m.sender) })}</span></div></div>
+            );
             const g = gifOf(m.text);
-            const firstOfRun = i === 0 || msgs[i - 1].sender !== m.sender;
-            // Chaîne : publications à gauche, comme Telegram ; groupe : les miennes à droite
+            const sameRunPrev = prev && prev.sender === m.sender && !newDay && prev.text !== "sys:joined";
+            const lastOfRun = !next || next.sender !== m.sender || dayKey(next.at) !== dayKey(m.at) || next.text === "sys:joined";
             const right = !isChannel && m.mine;
+            const showName = !right && (isChannel || !sameRunPrev);
+            const rx = RX.filter((r) => (m.reactions[r.k] ?? 0) > 0);
+            const meta = (
+              <span className={`ml-auto flex shrink-0 items-center gap-1 pl-2 text-[11px] ${right ? "text-white/70" : "text-muted-foreground"}`}>
+                {m.views != null && <><Eye className="size-3" />{compact(m.views)}</>}
+                <span>{hhmm(m.at)}</span>
+              </span>
+            );
             return (
-              <div key={m.id} className={`flex items-end gap-2 ${right ? "justify-end" : "justify-start"}`}>
-                {!right && !isChannel && (firstOfRun
-                  // eslint-disable-next-line @next/next/no-img-element
-                  ? <Link href={`/profile/${m.sender}`}><img src={avatarOr(m.avatar)} alt="" className="size-8 shrink-0 rounded-full object-cover" /></Link>
-                  : <span className="w-8 shrink-0" />)}
-                <div className={`flex max-w-[82%] flex-col ${right ? "items-end" : "items-start"}`}>
-                  {!right && !isChannel && firstOfRun && <Link href={`/profile/${m.sender}`} className="mb-0.5 px-1 text-[12.5px] font-bold text-[#34a4f1]">{m.name ?? shortAddress(m.sender)}</Link>}
-                  {g ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={g} alt="GIF" loading="lazy" onLoad={() => { const l = list.current; if (l && i === msgs.length - 1) l.scrollTop = l.scrollHeight; }} className="max-h-[220px] rounded-2xl object-contain" />
-                  ) : (
-                    <p className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[20px] px-3.5 py-2 text-[15px] ${right ? "rounded-br-md bg-foreground text-background" : isChannel ? "rounded-bl-md border border-border bg-card text-foreground" : "rounded-bl-md bg-muted text-foreground"}`}>
-                      {m.text}
-                      <span className={`ml-2 align-bottom text-[10.5px] ${right ? "text-background/60" : "text-muted-foreground"}`}>{hhmm(m.at)}</span>
-                    </p>
-                  )}
+              <div key={m.id}>
+                {dateChip}
+                <div id={`m-${m.id}`} className={`flex items-end gap-1.5 rounded-xl ${right ? "justify-end" : "justify-start"} ${lastOfRun ? "mb-1.5" : ""}`}>
+                  {/* Photo en bas de chaque série (groupe) */}
+                  {!right && !isChannel && (lastOfRun
+                    ? <Link href={`/profile/${m.sender}`} className="shrink-0">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={avatarOr(m.avatar)} alt="" className="size-9 rounded-full object-cover" /></Link>
+                    : <span className="w-9 shrink-0" />)}
+                  <button
+                    onClick={() => setPicked(m)}
+                    className={`relative max-w-[min(82%,460px)] text-left ${g ? "" : `rounded-[18px] px-3 pb-1.5 pt-1.5 shadow-sm ${right ? `bg-[#2b5278] text-white ${lastOfRun ? "rounded-br-[6px]" : ""}` : `bg-card text-foreground ${lastOfRun ? "rounded-bl-[6px]" : ""}`}`}`}
+                  >
+                    {showName && !g && (
+                      <span className="flex items-center gap-3">
+                        <span className="truncate text-[14px] font-semibold" style={{ color: isChannel ? "#34a4f1" : nameColor(m.sender) }}>{isChannel ? chat?.name : m.name ?? shortAddress(m.sender)}</span>
+                        {!isChannel && m.admin && <span className="ml-auto text-[12px] text-muted-foreground">{tr("Admin")}</span>}
+                      </span>
+                    )}
+                    {g ? (
+                      <span className="block">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={g} alt="GIF" loading="lazy" onLoad={() => { const l = list.current; if (l && i === msgs.length - 1) l.scrollTop = l.scrollHeight; }} className="max-h-[200px] max-w-[200px] rounded-2xl object-contain" />
+                        <span className="mt-0.5 flex justify-end"><span className="rounded-full bg-black/45 px-1.5 text-[11px] text-white">{m.views != null ? `${compact(m.views)} · ` : ""}{hhmm(m.at)}</span></span>
+                      </span>
+                    ) : (
+                      <>
+                        <span className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.35] [overflow-wrap:anywhere]">{m.text}</span>
+                        {rx.length === 0 && <span className="float-right mt-1.5">{meta}</span>}
+                        {rx.length > 0 && (
+                          <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            {rx.map(({ k, Icon, c }) => (
+                              <span key={k} onClick={(e) => { e.stopPropagation(); void react(m, k); }} className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[12.5px] font-semibold ${m.myReactions.includes(k) ? "bg-[#34a4f1] text-white" : right ? "bg-white/15" : "bg-muted"}`}>
+                                <Icon className={`size-3.5 ${m.myReactions.includes(k) ? "" : c}`} fill="currentColor" />{m.reactions[k]}
+                              </span>
+                            ))}
+                            {meta}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
             );
@@ -179,30 +287,55 @@ export function ChatRoom({ id }: { id: string }) {
       </div>
 
       {/* Bas : rejoindre, ou écrire (groupe), ou publier (admins d'une chaîne) */}
-      <div className="relative z-10 shrink-0 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">
+      <div className="relative z-10 shrink-0 border-t border-border bg-background/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
         {!chat ? null : !chat.role ? (
-          <button onClick={join} disabled={joining} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[15px] font-bold text-background disabled:opacity-50">
+          <button onClick={join} disabled={joining} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[16px] font-semibold text-[#34a4f1] hover:bg-muted disabled:opacity-50">
             {joining && <Mirage className="size-4" />}{tr(isChannel ? "Subscribe" : "Join the group")}
           </button>
         ) : !chat.canPost ? (
-          <p className="rounded-2xl bg-muted px-4 py-3 text-center text-[13px] text-muted-foreground">{tr("Only admins can post in this channel")}</p>
+          <p className="py-3 text-center text-[14px] text-muted-foreground">{tr("Only admins can post in this channel")}</p>
         ) : (
-          <div className="flex items-end gap-2 rounded-[26px] border border-border bg-card p-1.5">
-            <button onClick={() => setGifOpen(true)} aria-label="GIF" className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"><GifIcon /></button>
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value.slice(0, MAX))}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
-              rows={1}
-              placeholder={tr(isChannel ? "Broadcast" : "Message")}
-              className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 text-[16px] outline-none"
-            />
-            <button onClick={() => send()} disabled={!text.trim() || sending} aria-label={tr("Send")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background disabled:opacity-40">
-              {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-5" />}
+          <div className="flex items-end gap-1.5">
+            <div className="flex min-h-11 flex-1 items-end rounded-[22px] bg-muted">
+              <button onClick={() => setGifOpen(true)} aria-label={tr("Stickers")} className="flex size-11 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"><Smile className="size-6" /></button>
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value.slice(0, MAX))}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+                rows={1}
+                placeholder={tr(isChannel ? "Broadcast" : "Message")}
+                className="max-h-32 min-h-11 flex-1 resize-none bg-transparent py-2.5 pr-3 text-[16px] outline-none"
+              />
+            </div>
+            <button onClick={() => send()} disabled={!text.trim() || sending} aria-label={tr("Send")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#34a4f1] text-white disabled:opacity-40">
+              {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-5" strokeWidth={2.6} />}
             </button>
           </div>
         )}
       </div>
+
+      {/* Toucher un message : réactions, épingler, copier */}
+      {picked && (
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setPicked(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-t-[22px] bg-card p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:rounded-[22px]">
+            <div className="flex justify-around rounded-full bg-muted p-1.5">
+              {RX.map(({ k, Icon, c }) => (
+                <button key={k} onClick={() => react(picked, k)} aria-label={k} className={`flex size-11 items-center justify-center rounded-full transition-transform active:scale-90 ${picked.myReactions.includes(k) ? "bg-background" : ""}`}>
+                  <Icon className={`size-6 ${c}`} fill="currentColor" />
+                </button>
+              ))}
+            </div>
+            <div className="mt-2">
+              {isAdmin && (pinned?.id === picked.id
+                ? <button onClick={() => pin(null)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><PinOff className="size-5" />{tr("Unpin")}</button>
+                : <button onClick={() => pin(picked)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><Pin className="size-5" />{tr("Pin")}</button>)}
+              {!gifOf(picked.text) && (
+                <button onClick={() => { void navigator.clipboard?.writeText(picked.text); setPicked(null); toast.success(tr("Copied")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><Copy className="size-5" />{tr("Copy")}</button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       {gifOpen && <GifSheet giphy={gifsOn} onClose={() => setGifOpen(false)} onPick={(g) => { setGifOpen(false); void send(g); }} />}
     </div>
   );

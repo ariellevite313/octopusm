@@ -14,10 +14,18 @@ import { toast } from "sonner";
 import { useSafeBack } from "@/hooks/use-safe-back";
 import { ChatAvatar } from "./chat-room";
 
-type ChatItem = { id: string; kind: "group" | "channel"; name: string; member_count: number; last_message_at: string; last_text: string | null; unread: number };
+type ChatItem = { id: string; kind: "group" | "channel"; name: string; member_count: number; last_message_at: string; last_text: string | null; last_sender_name?: string | null; unread: number };
 type Tab = "chats" | "group" | "channel";
 
 type Item = { wallet: string; name: string | null; avatar: string | null; lastText: string | null; lastAt: string; mine: boolean; unread: number };
+
+/** Heure du jour, ou date courte (comme la liste de Telegram) */
+function clock(iso: string) {
+  const d = new Date(iso), now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (now.getTime() - d.getTime() < 6 * 86_400_000) return d.toLocaleDateString([], { weekday: "short" });
+  return d.toLocaleDateString([], { month: "short", day: "numeric" });
+}
 
 function ago(iso: string, tr: (s: string, v?: Record<string, string | number>) => string) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -100,7 +108,7 @@ export function MessagesList() {
   const tabs = (
     <div className="flex border-b border-border px-2">
       {(["chats", "group", "channel"] as Tab[]).map((k) => {
-        const n = k === "chats" ? (items ?? []).filter((c) => c.unread).length : (chats ?? []).filter((c) => c.kind === k && c.unread).length;
+        const n = k === "chats" ? (items ?? []).filter((c) => c.unread).length : (chats ?? []).filter((c) => c.kind === k && c.unread > 0).length;
         return (
           <button key={k} onClick={() => setTab(k)} className={`relative flex flex-1 items-center justify-center gap-1.5 py-3 text-[15px] font-bold ${tab === k ? "text-foreground" : "text-muted-foreground"}`}>
             {tr(k === "chats" ? "Chats" : k === "group" ? "Groups" : "Channels")}
@@ -131,17 +139,26 @@ export function MessagesList() {
           </div>
         ) : (
           <div>
+            {/* Lignes comme Telegram : nom et heure, puis « Nom : message » et le nombre de non-lus */}
             {shownChats.map((c) => (
-              <Link key={c.id} href={`/messages/c/${c.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
-                <ChatAvatar name={c.name} kind={c.kind} size={48} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-1.5">
-                    <p className={`truncate text-[15px] ${c.unread ? "font-extrabold" : "font-bold"}`}>{c.name}</p>
-                    <span className="shrink-0 text-[13px] text-muted-foreground">· {ago(c.last_message_at, tr)}</span>
+              <Link key={c.id} href={`/messages/c/${c.id}`} className="flex items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/40">
+                <ChatAvatar name={c.name} kind={c.kind} size={54} />
+                <div className="min-w-0 flex-1 border-b border-border/60 py-2">
+                  <div className="flex items-baseline gap-2">
+                    <p className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-[16px] font-semibold">
+                      {k === "channel" ? <Megaphone className="size-3.5 shrink-0 text-muted-foreground" /> : <Users className="size-3.5 shrink-0 text-muted-foreground" />}
+                      <span className="truncate">{c.name}</span>
+                    </p>
+                    <span className="shrink-0 text-[12.5px] text-muted-foreground">{clock(c.last_message_at)}</span>
                   </div>
-                  <p className={`truncate text-[14.5px] ${c.unread ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{c.last_text ?? tr(k === "group" ? "{n} members" : "{n} subscribers", { n: c.member_count })}</p>
+                  <div className="mt-0.5 flex items-center gap-2">
+                    <p className="min-w-0 flex-1 truncate text-[14.5px] text-muted-foreground">
+                      {c.last_text && c.last_sender_name && k === "group" && <span className="text-foreground">{c.last_sender_name === "me" ? tr("You") : c.last_sender_name}: </span>}
+                      {c.last_text ?? tr(k === "group" ? "{n} members" : "{n} subscribers", { n: c.member_count })}
+                    </p>
+                    {c.unread > 0 && <span className="min-w-[22px] shrink-0 rounded-full bg-[#34a4f1] px-1.5 text-center text-[12px] font-bold leading-[22px] text-white">{c.unread > 999 ? "999+" : c.unread}</span>}
+                  </div>
                 </div>
-                {c.unread > 0 && <span className="size-2.5 shrink-0 rounded-full bg-[#34a4f1]" />}
               </Link>
             ))}
           </div>

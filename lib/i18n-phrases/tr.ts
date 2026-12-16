@@ -3459,5 +3459,14 @@ const p: Record<string, string> = {
   "Could not join right now": "Şu anda katılınamadı",
   "This name is not allowed": "Bu ada izin verilmiyor",
   "This message goes against our rules": "Bu mesaj kurallarımıza aykırı",
+  "Pinned Message": "Sabitlenmiş mesaj",
+  "Subscribe to react": "Tepki vermek için abone ol",
+  "Join the group to react": "Tepki vermek için gruba katıl",
+  "Unsubscribe": "Abonelikten çık",
+  "Leave the group": "Gruptan ayrıl",
+  "{name} joined the group": "{name} gruba katıldı",
+  "Only admins can pin": "Yalnızca yöneticiler sabitleyebilir",
+  "Join to react": "Tepki vermek için katıl",
+  "Invalid reaction": "Geçersiz tepki",
 };
 export default p;

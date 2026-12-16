@@ -3631,5 +3631,14 @@ const p: Record<string, string> = {
   "Could not join right now": "Impossible de rejoindre pour l'instant",
   "This name is not allowed": "Ce nom n'est pas autorisé",
   "This message goes against our rules": "Ce message va contre nos règles",
+  "Pinned Message": "Message épinglé",
+  "Subscribe to react": "Abonne-toi pour réagir",
+  "Join the group to react": "Rejoins le groupe pour réagir",
+  "Unsubscribe": "Se désabonner",
+  "Leave the group": "Quitter le groupe",
+  "{name} joined the group": "{name} a rejoint le groupe",
+  "Only admins can pin": "Seuls les admins peuvent épingler",
+  "Join to react": "Rejoins pour réagir",
+  "Invalid reaction": "Réaction invalide",
 };
 export default p;
