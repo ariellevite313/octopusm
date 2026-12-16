@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, X, Plus, Trash2, CheckCircle, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { TokenLogo } from "@/components/shared/token-logo";
@@ -111,6 +111,8 @@ function ImageUpload({ value, onChange }: { value: string; onChange: (url: strin
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 export function CreatePoolModal({ onClose, onCreated, initial }: Props) {
+  // La page derrière ne défile plus pendant que la fenêtre est ouverte (sinon tout bouge sur téléphone)
+  useEffect(() => { const b = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = b; }; }, []);
   const { tr } = useT();
   const { walletAddress, walletType } = useAuth();
 
@@ -253,7 +255,7 @@ export function CreatePoolModal({ onClose, onCreated, initial }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center">
-      <div className="relative w-full max-w-lg rounded-t-2xl border border-border bg-card p-6 shadow-xl sm:rounded-2xl max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-lg overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-6 max-h-[90dvh]">
         <button
           onClick={onClose}
           className="absolute right-4 top-4 rounded-xl p-1.5 text-muted-foreground transition-colors hover:bg-muted"
@@ -280,7 +282,7 @@ export function CreatePoolModal({ onClose, onCreated, initial }: Props) {
               onChange={e => { resetError(); setTitle(e.target.value); }}
               placeholder={tr("e.g. Who will win the 2026 World Cup?")}
               maxLength={200}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-[16px] text-foreground sm:text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
             />
           </div>
 
@@ -295,7 +297,7 @@ export function CreatePoolModal({ onClose, onCreated, initial }: Props) {
               placeholder={tr("Add context or resolution criteria…")}
               rows={2}
               maxLength={1000}
-              className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-[16px] text-foreground sm:text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
             />
           </div>
 
@@ -336,7 +338,7 @@ export function CreatePoolModal({ onClose, onCreated, initial }: Props) {
                   onChange={e => updateOption(i, e.target.value)}
                   placeholder={tr("Option {n}", { n: i + 1 })}
                   maxLength={80}
-                  className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-[16px] text-foreground sm:text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                 />
                 {opt.image_url && (
                   <button
@@ -378,11 +380,12 @@ export function CreatePoolModal({ onClose, onCreated, initial }: Props) {
             </label>
             <input
               type="datetime-local"
+              // iPhone : sans min-w-0, ce champ dépasse et fait bouger la fenêtre de côté
               value={closesAt}
               min={new Date(Date.now() + 3_600_000).toISOString().slice(0, 16)}
               onChange={e => { resetError(); setClosesAt(e.target.value); }}
               disabled={!!match}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className="block w-full min-w-0 max-w-full appearance-none rounded-xl border border-border bg-background px-3 py-2.5 text-[16px] text-foreground sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
             />
             <p className="text-[10px] text-muted-foreground">{match ? tr("Predictions close at kick-off of the linked match.") : tr("Time is interpreted in your local timezone.")}</p>
           </div>
@@ -395,7 +398,7 @@ export function CreatePoolModal({ onClose, onCreated, initial }: Props) {
             <select
               value={category}
               onChange={e => setCategory(e.target.value as Category)}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 capitalize"
+              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-[16px] text-foreground sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 capitalize"
             >
               {CATEGORIES.map(c => (
                 <option key={c.slug} value={c.slug}>{tr(c.label)}</option>

@@ -1097,3 +1097,11 @@ html.om-splashed #om-splash { display: none; }
 .coins-spark2 { left: 6%; top: -6%; width: 24%; height: 24%; animation-delay: 1.1s; }
 @keyframes coins-twinkle { 0%, 60%, 100% { opacity: 0; transform: scale(.2) rotate(0); } 75% { opacity: 1; transform: scale(1) rotate(45deg); } 90% { opacity: .2; transform: scale(.5) rotate(90deg); } }
 @media (prefers-reduced-motion: reduce) { .coins-shine::before, .coins-spark { animation: none !important; } }
+/* iPhone : un champ en dessous de 16 px fait zoomer la page au toucher (tout se décale). Sur téléphone, 16 px minimum. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 640px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, select { font-size: max(16px, 1em) !important; }
+  }
+}
+/* Rien ne doit faire glisser la page de côté sur téléphone ("clip" garde les éléments collants qui marchent) */
+html, body { overflow-x: clip; }

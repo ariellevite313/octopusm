@@ -132,7 +132,7 @@ function MemeMaker({ img }: { img: HTMLImageElement | null }) {
     caption(ctx, top, 30, "top"); caption(ctx, bottom, SIZE - 30, "bottom");
   }, [img, pic, base, color, top, bottom]);
   useEffect(draw, [draw]);
-  const inp = "h-11 w-full rounded-xl bg-muted px-3 text-[15px] text-foreground outline-none";
+  const inp = "h-11 w-full rounded-xl bg-muted px-3 text-[16px] text-foreground outline-none";
   return (
     <section className="rounded-[28px] border border-border bg-card p-5">
       <h2 className="text-[18px] font-bold">{tr("Omero meme")}</h2>
@@ -227,7 +227,7 @@ export function Studio() {
         <h1 className="text-[28px] font-bold tracking-tight">{tr("Studio")}</h1>
         <p className="mt-1 text-[15px] text-muted-foreground">{tr("Make Omero memes, profile photos and banners. Everything happens in your browser.")}</p>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <ProfileMaker img={img} />
         <MemeMaker img={img} />
         <Gallery />
