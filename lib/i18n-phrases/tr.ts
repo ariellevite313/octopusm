@@ -3619,5 +3619,10 @@ const p: Record<string, string> = {
   "Total supply": "Toplam arz",
   "Tap to flip back": "Çevirmek için dokun",
   "The price chart could not load right now.": "Fiyat grafiği şu anda yüklenemedi.",
+  "Available balance": "Kullanılabilir bakiye",
+  "Hide amount": "Tutarı gizle",
+  "Show amount": "Tutarı göster",
+  "View all cards": "Tüm kartları gör",
+  "Collapse cards": "Kartları topla",
 };
 export default p;

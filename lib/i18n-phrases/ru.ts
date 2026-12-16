@@ -3619,5 +3619,10 @@ const p: Record<string, string> = {
   "Total supply": "Общее предложение",
   "Tap to flip back": "Нажмите, чтобы перевернуть",
   "The price chart could not load right now.": "График цены сейчас не загрузился.",
+  "Available balance": "Доступный баланс",
+  "Hide amount": "Скрыть сумму",
+  "Show amount": "Показать сумму",
+  "View all cards": "Все карты",
+  "Collapse cards": "Убрать карты",
 };
 export default p;

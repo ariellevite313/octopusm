@@ -3621,5 +3621,10 @@ const p: Record<string, string> = {
   "Total supply": "إجمالي العرض",
   "Tap to flip back": "اضغط لإعادة القلب",
   "The price chart could not load right now.": "تعذر تحميل مخطط السعر الآن.",
+  "Available balance": "الرصيد المتاح",
+  "Hide amount": "إخفاء المبلغ",
+  "Show amount": "إظهار المبلغ",
+  "View all cards": "عرض كل البطاقات",
+  "Collapse cards": "طي البطاقات",
 };
 export default p;

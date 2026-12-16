@@ -3617,5 +3617,10 @@ const p: Record<string, string> = {
   "Total supply": "Suprimento total",
   "Tap to flip back": "Toque para virar",
   "The price chart could not load right now.": "O gráfico de preço não carregou agora.",
+  "Available balance": "Saldo disponível",
+  "Hide amount": "Ocultar valor",
+  "Show amount": "Mostrar valor",
+  "View all cards": "Ver todos os cartões",
+  "Collapse cards": "Guardar cartões",
 };
 export default p;

@@ -3621,5 +3621,10 @@ const p: Record<string, string> = {
   "Total supply": "总供应",
   "Tap to flip back": "点击翻回",
   "The price chart could not load right now.": "价格图表暂时无法加载。",
+  "Available balance": "可用余额",
+  "Hide amount": "隐藏金额",
+  "Show amount": "显示金额",
+  "View all cards": "查看所有卡片",
+  "Collapse cards": "收起卡片",
 };
 export default p;

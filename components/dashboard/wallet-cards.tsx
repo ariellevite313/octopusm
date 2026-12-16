@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fetchCached, readCached } from "@/lib/wallet-cache";
 import Link from "next/link";
-import { X } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, EyeOff, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
 import type { WalletType } from "@/lib/wallet/adapters";
@@ -73,6 +73,11 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
   const [order, setOrder] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ key: string; dy: number } | null>(null);
+  // Les cartes rangées dans la pochette (par défaut) ou toutes sorties ; montants cachés ou non (gardé sur l'appareil)
+  const [expanded, setExpanded] = useState(false);
+  const [hideAmt, setHideAmt] = useState(false);
+  useLayoutEffect(() => { try { setHideAmt(localStorage.getItem("om-wallet-hide") === "1"); } catch { /* sans effet */ } }, []);
+  const toggleHide = () => setHideAmt((v) => { try { localStorage.setItem("om-wallet-hide", v ? "0" : "1"); } catch { /* sans effet */ } return !v; });
   const startY = useRef(0);
   const moved = useRef(false);
 
@@ -265,11 +270,15 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
   const N = ordered.length;
   const openCard = cards.find((c) => c.key === open) ?? null;
   // Carte ouverte : elle seule reste visible, les autres s'effacent (aucun mélange avec les détails)
-  const stackH = open ? Math.round(H * 1.03) + 6 : TOP + (N - 1) * STEP + H;
+  // Pochette : on voit le haut de chaque carte (nom et montant), le bas est rangé dans le portefeuille
+  const pocket = !open && !expanded;
+  const PEEK = 46, POCKET_H = 160;
+  const pocketTop = 6 + Math.max(0, N - 1) * PEEK + 38;
+  const stackH = open ? Math.round(H * 1.03) + 6 : pocket ? pocketTop + POCKET_H : TOP + (N - 1) * STEP + H;
 
   function save(next: string[]) { setOrder(next); try { localStorage.setItem(ORDER_KEY, JSON.stringify(next)); } catch { /* sans effet */ } }
   function down(key: string, e: React.PointerEvent) {
-    if (open) return;
+    if (open || pocket) return;
     startY.current = e.clientY; moved.current = false;
     try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* sans effet */ }
     setDrag({ key, dy: 0 });
@@ -296,28 +305,48 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
   if (!bags && !sum) return <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-[76px] animate-pulse rounded-[20px] bg-muted" />)}</div>;
 
   return (
-    <div>
+    <div className={`rounded-[28px] border border-border bg-card p-4 ${hideAmt ? "wc-hide" : ""}`}>
+      {/* Solde disponible et bouton pour cacher les montants */}
+      <div className="mb-3 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[12px] font-semibold text-muted-foreground">{tr("Available balance")}</p>
+          <p className="num truncate text-[26px] font-extrabold leading-tight tracking-tight">{hideAmt ? "$ •••••" : `$${n2(bags?.total ?? 0)}`}</p>
+        </div>
+        <button onClick={toggleHide} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-[12px] font-bold text-muted-foreground hover:text-foreground">
+          {hideAmt ? <Eye className="size-4" /> : <EyeOff className="size-4" />}{tr(hideAmt ? "Show amount" : "Hide amount")}
+        </button>
+      </div>
       <div className="relative transition-[height] duration-500" style={{ height: stackH }}>
+        {pocket && <span aria-hidden className="wc-pocket-back" style={{ top: 6 + PEEK, height: pocketTop - 6 - PEEK + 40 }} />}
         {ordered.map((key, pos) => {
           const c = cards.find((x) => x.key === key)!;
           const isOpen = open === key;
           const dragging = drag?.key === key;
           let top: number, scale = 1;
           const hidden = !!open && !isOpen;
-          if (!open) top = TOP + pos * STEP + (dragging ? drag!.dy : 0);
+          if (pocket) { top = 6 + pos * PEEK; scale = 0.9; }
+          else if (!open) top = TOP + pos * STEP + (dragging ? drag!.dy : 0);
           else if (isOpen) { top = 3; scale = 1.03; }
           else { top = 40; scale = 0.92; }
           if (dragging) scale = 1.03;
           return (
             <button key={key} type="button" aria-label={c.label} aria-expanded={isOpen}
               onClick={() => tap(key)} onPointerDown={(e) => down(key, e)} onPointerMove={(e) => move(key, e)} onPointerUp={() => up(key)} onPointerCancel={() => up(key)}
-              className={`absolute inset-x-0 block h-[214px] w-full touch-none select-none text-left ${hidden ? "pointer-events-none" : ""}`} tabIndex={hidden ? -1 : 0} aria-hidden={hidden || undefined}
-              style={{ top, transform: `scale(${scale})`, opacity: hidden ? 0 : 1, zIndex: dragging ? 50 : isOpen ? 40 : pos + 1, transition: dragging ? "transform .2s" : "top .5s cubic-bezier(.22,1,.36,1), transform .5s cubic-bezier(.22,1.3,.36,1), opacity .4s, filter .4s" }}>
+              className={`absolute inset-x-0 block h-[214px] w-full select-none text-left ${pocket ? "wc-peek" : "touch-none"} ${hidden ? "pointer-events-none" : ""}`} tabIndex={hidden ? -1 : 0} aria-hidden={hidden || undefined}
+              style={{ top, transform: `scale(${scale})`, transformOrigin: pocket ? "50% 0" : undefined, opacity: hidden ? 0 : 1, zIndex: dragging ? 50 : isOpen ? 40 : pos + 1, transition: dragging ? "transform .2s" : "top .5s cubic-bezier(.22,1,.36,1), transform .5s cubic-bezier(.22,1.3,.36,1), opacity .4s, filter .4s" }}>
               <div className={isOpen ? "wc-lit absolute inset-0 rounded-[20px]" : "absolute inset-0"}>{c.node}</div>
             </button>
           );
         })}
+        {pocket && (
+          <button type="button" onClick={() => setExpanded(true)} aria-label={tr("View all cards")} className="wc-pocket" style={{ top: pocketTop, height: POCKET_H }} />
+        )}
       </div>
+      {!open && N > 1 && (
+        <button onClick={() => setExpanded((v) => !v)} className="mx-auto mt-2 flex h-8 items-center gap-1 px-3 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
+          {expanded ? <>{tr("Collapse cards")}<ChevronDown className="size-4" /></> : <>{tr("View all cards")}<ChevronRight className="size-4" /></>}
+        </button>
+      )}
 
       {openCard ? (
         <div className="mt-4 space-y-2">
