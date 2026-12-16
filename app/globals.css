@@ -945,7 +945,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 
 /* ── $WARREN : carte façon carte bancaire, bandeau de réception ── */
 .wc-static { touch-action: auto; user-select: auto; -webkit-user-select: auto; }
-.wc-warren { background: repeating-radial-gradient(circle at 100% 0%, rgba(255,255,255,.10) 0 1px, transparent 1px 9px), radial-gradient(110% 90% at 0% 0%, #f6dc84 0%, rgba(246,220,132,0) 55%), radial-gradient(80% 90% at 100% 100%, #8a6414 0%, rgba(138,100,20,0) 60%), #c9a23c; color: #2e2104; }
+.wc-warren { background: repeating-linear-gradient(180deg, rgba(255,255,255,.09) 0 1px, rgba(0,0,0,.045) 1px 2px, transparent 2px 3px), linear-gradient(112deg, #a9832a 0%, #ecd28a 24%, #c7a03d 44%, #f6e4a8 62%, #b48d2c 80%, #8f6d1c 100%); color: #2e2104; }
 .wc-warren .wc-emb { text-shadow: 0 1px 0 rgba(255,255,255,.35), 0 -1px 0 rgba(0,0,0,.2); }
 .warren-pop { animation: warren-pop .6s cubic-bezier(.2,1.5,.4,1) both; }
 @keyframes warren-pop { from { transform: scale(.3); opacity: 0 } to { transform: scale(1); opacity: 1 } }
@@ -1046,3 +1046,25 @@ html.om-splashed #om-splash { display: none; }
 .wcard-flip > .wcard-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .wcard-flip > .wcard-back { position: absolute; inset: 0; transform: rotateY(180deg); }
 @media (prefers-reduced-motion: reduce) { .wcard-flip { transition: none; } }
+
+/* Cartes vivantes : aurore qui coule + grain, emblème gravé avec reflet holo (seules des transformations bougent) */
+.wc-card > .wc-aurora { inset: 0; overflow: hidden; border-radius: inherit; }
+.wc-aurora > .wc-blob { position: absolute; border-radius: 50%; will-change: transform; mix-blend-mode: screen; }
+.wc-blob1 { width: 95%; height: 150%; left: -25%; top: -55%; background: radial-gradient(closest-side, var(--a1), transparent); animation: wc-aur1 13s ease-in-out infinite alternate; }
+.wc-blob2 { width: 80%; height: 130%; right: -30%; bottom: -60%; background: radial-gradient(closest-side, var(--a2), transparent); animation: wc-aur2 16s ease-in-out infinite alternate; }
+.wc-blob3 { width: 70%; height: 110%; left: 30%; top: -10%; background: radial-gradient(closest-side, var(--a3), transparent); opacity: .8; animation: wc-aur3 11s ease-in-out infinite alternate; }
+@keyframes wc-aur1 { 0% { transform: translate(0,0) rotate(0) scale(1); } 50% { transform: translate(38%,22%) rotate(25deg) scale(1.15); } 100% { transform: translate(70%,8%) rotate(-10deg) scale(.95); } }
+@keyframes wc-aur2 { 0% { transform: translate(0,0) scale(1); } 50% { transform: translate(-45%,-25%) scale(1.2); } 100% { transform: translate(-80%,-5%) scale(1); } }
+@keyframes wc-aur3 { 0% { transform: translate(0,0) rotate(0); } 50% { transform: translate(-40%,35%) rotate(40deg); } 100% { transform: translate(20%,25%) rotate(0); } }
+.wc-aurora > .wc-grain { position: absolute; inset: 0; opacity: .22; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.wc-warren > .wc-aurora > .wc-grain { opacity: .3; }
+.wc-card > .wc-emblem { display: block; }
+.wc-emblem > .wc-emblem-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: sepia(.5) saturate(.7) contrast(.9) drop-shadow(0 1px 0 rgba(255,255,255,.6)) drop-shadow(0 -1px 0 rgba(60,40,0,.45)); mix-blend-mode: multiply; opacity: .38; }
+.wc-emblem > .wc-holo { position: absolute; inset: 0; overflow: hidden; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; opacity: .72; mix-blend-mode: hard-light; }
+.wc-holo > i { position: absolute; top: 0; bottom: 0; left: -150%; width: 400%; will-change: transform; background: linear-gradient(100deg, transparent 32%, rgba(167,139,250,.95) 40%, rgba(96,165,250,.95) 45%, rgba(52,211,153,.95) 50%, rgba(250,204,21,.6) 54%, rgba(167,139,250,.9) 58%, transparent 66%); animation: wc-holo 6s ease-in-out infinite alternate; }
+@keyframes wc-holo { from { transform: translateX(-22%); } to { transform: translateX(34%); } }
+@media (prefers-reduced-motion: reduce) { .wc-blob, .wc-holo > i { animation: none !important; } }
+/* Carte Warren du profil : entrée à plat, sans bascule 3D (fini les dérapages) */
+.wcard-rise { animation: wcard-rise .7s cubic-bezier(.2,1,.3,1) both; }
+@keyframes wcard-rise { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .wcard-rise { animation: none; } }

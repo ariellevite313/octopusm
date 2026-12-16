@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
 import { Mirage } from "@/components/shared/mirage";
+import { Aurora, HoloEmblem } from "@/components/shared/card-fx";
 import { PendingTipError, sendSplToken } from "@/lib/solana/send-spl";
 import { WARREN_MINT, WARREN_SUPPLY, WARREN_TIP_AMOUNTS } from "@/lib/warren";
 
@@ -247,14 +248,13 @@ export function WarrenCard({ wallet, reveal = false }: { wallet: string; reveal?
   const flip = () => setFlipped((v) => !v);
   return (
     <div className={reveal ? "wcard-stage" : "mt-3"}>
-    {/* L'animation bouge un calque à part (la carte elle-même ne se redessine pas : plus de saccades sur iPhone) */}
-    <div className={live ? "wcard-in wcard-float" : ""}>
+    {/* Entrée à plat (plus de bascule 3D qui dérapait) ; la vie vient du métal et du reflet holo */}
+    <div className={reveal ? "wcard-rise" : ""}>
     {/* Toucher la carte la retourne : les détails sont au dos */}
     <div role="button" tabIndex={0} aria-label={tr("Flip the card")} onClick={flip} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && flip()} className={`wcard-flip cursor-pointer ${flipped ? "is-flipped" : ""}`}>
     <div className={`wcard-face wc-card wc-warren wc-static !relative ${live ? "wcard-lit" : ""} ${reveal && !live ? "wcard-empty" : ""}`}>
-      {live && <><span aria-hidden className="wcard-shine absolute" />{[0, 1, 2, 3, 4, 5].map((k) => <span key={k} aria-hidden className={`wcard-spark absolute wcard-spark${k}`} />)}</>}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="wc-deco" src="/warren.png" alt="" style={{ right: -46, bottom: -54, width: 210, height: 210, opacity: .22, transform: "rotate(-12deg)" }} />
+      <Aurora colors={["rgba(255,250,225,.55)", "rgba(255,236,170,.4)", "rgba(255,255,255,.35)"]} />
+      <HoloEmblem src="/warren.png" style={{ right: -8, top: 46, width: 142, height: 142 }} />
       <svg className="wc-deco" width="42" height="32" viewBox="0 0 42 32" style={{ left: 18, top: 96 }} aria-hidden>
         <defs><linearGradient id="wr-chip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fbeec0" /><stop offset=".5" stopColor="#d9b85c" /><stop offset="1" stopColor="#f5e3a3" /></linearGradient></defs>
         <rect x="1" y="1" width="40" height="30" rx="6" fill="url(#wr-chip)" stroke="rgba(60,40,0,.35)" />
@@ -279,6 +279,7 @@ export function WarrenCard({ wallet, reveal = false }: { wallet: string; reveal?
     </div>
     {/* Dos de la carte : tous les détails */}
     <div className="wcard-face wcard-back wc-card wc-warren wc-static">
+      <Aurora colors={["rgba(255,250,225,.5)", "rgba(255,236,170,.35)", "rgba(255,255,255,.3)"]} />
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-2 text-[15px] font-bold"><WarrenLogo size={22} />{tr("Card details")}</span>
         <span className="font-mono text-[12px] font-semibold opacity-80">{wallet.slice(0, 4)}…{wallet.slice(-4)}</span>

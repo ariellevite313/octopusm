@@ -14,6 +14,7 @@ import { useAuth } from "@/providers/auth-provider";
 import type { WalletType } from "@/lib/wallet/adapters";
 import { ArcMark, SolanaMark } from "@/components/shared/solana-mark";
 import { prefersPhantomEvm } from "@/lib/wallet/evm-provider";
+import { Aurora, HoloEmblem } from "@/components/shared/card-fx";
 
 type Bag = { id: string; chain: "solana" | "arc"; symbol: string; name: string; logo: string | null; amount: number; value: number | null; change24h?: number | null; href: string | null };
 type Bags = { chain: "solana" | "arc"; main: Bag[]; small: Bag[]; total: number; change24h: number };
@@ -24,7 +25,7 @@ const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const SOL_MINT = "So11111111111111111111111111111111111111112";
 const WARREN_MINT = "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4";
 const ORDER_KEY = "om-wallet-order";
-const TOP = 0, STEP = 76, H = 214;
+const TOP = 0, STEP = 64, H = 214;
 
 /** Couleurs et logo de la carte Tokens selon le wallet connecté */
 const BRAND: Record<WalletType, { name: string; logo: string; bg: string }> = {
@@ -109,6 +110,7 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
     key: "omero", label: "Omero",
     node: (
       <div className="wc-card wc-omero">
+        <Aurora colors={["#ffc07a", "#ff4d1a", "#ffe2a8"]} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="wc-deco" src="/profile/omero-peek.png" alt="" style={{ right: -26, bottom: -58, width: 190, opacity: .28, transform: "rotate(-12deg)" }} />
         <Head logo="/octo-coin.png" label="Omero" right={om ? int(om.balance) : "-"} />
@@ -130,8 +132,8 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
     key: "warren", label: "Warren",
     node: (
       <div className="wc-card wc-warren">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="wc-deco" src="/warren.png" alt="" style={{ right: -46, bottom: -54, width: 210, height: 210, opacity: .22, transform: "rotate(-12deg)" }} />
+        <Aurora colors={["rgba(255,250,225,.55)", "rgba(255,236,170,.4)", "rgba(255,255,255,.35)"]} />
+        <HoloEmblem src="/warren.png" style={{ right: -8, top: 46, width: 142, height: 142 }} />
         <Chip />
         <Head logo="/warren.png" label="Warren" right={`$${n2(warren?.value ?? 0)}`} />
         <p className="num ml-[58px] mt-[30px] whitespace-nowrap text-[30px] font-extrabold leading-none tracking-tight">{int(warren?.amount ?? 0)}<span className="text-[15px] font-bold opacity-75">/21,000,000</span></p>
@@ -150,6 +152,7 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
     key: "sol", label: "Solana",
     node: (
       <div className="wc-card wc-sol">
+        <Aurora colors={["#7b3cf0", "#14c98a", "#3b3bd9"]} />
         <svg className="wc-deco" width="100%" height="214" viewBox="0 0 358 214" preserveAspectRatio="none" style={{ left: 0, top: 0 }} aria-hidden>
           <defs><linearGradient id="wc-solw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#9945ff" /><stop offset="1" stopColor="#14f195" /></linearGradient></defs>
           <g fill="none" stroke="url(#wc-solw)" strokeWidth="1.2" opacity=".55">
@@ -176,6 +179,7 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
     key: "usdc", label: "USDC",
     node: (
       <div className="wc-card wc-usdc">
+        <Aurora colors={["#7cc4ff", "#2563eb", "#a5b4fc"]} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="wc-deco" src="/usdc-coin.png" alt="" style={{ right: -40, top: -20, width: 190, height: 190, opacity: .16 }} />
         <Chip />
@@ -193,6 +197,7 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
     key: "tokens", label: tr("Tokens"),
     node: (
       <div className="wc-card" style={{ color: "#fff", background: `repeating-radial-gradient(circle at 100% 0%, rgba(255,255,255,.07) 0 1px, transparent 1px 9px), ${brand.bg}` }}>
+        <Aurora colors={["rgba(255,255,255,.32)", "rgba(255,255,255,.18)", "rgba(255,255,255,.22)"]} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="wc-deco rounded-[28px]" src={brand.logo} alt="" style={{ right: -38, bottom: -44, width: 180, height: 180, opacity: .22, transform: "rotate(-12deg)" }} />
         <Head logo={brand.logo} round={false} label={<>{tr("Tokens")}<span className="text-[12px] font-semibold opacity-80">· {brand.name}</span></>} right={`$${n2(tokensTotal)}`} />
