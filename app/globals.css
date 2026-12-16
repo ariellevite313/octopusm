@@ -1045,6 +1045,12 @@ html.om-splashed #om-splash { display: none; }
 .wcard-flip.is-flipped { transform: rotateY(180deg); }
 .wcard-flip > .wcard-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .wcard-flip > .wcard-back { position: absolute; inset: 0; transform: rotateY(180deg); }
+/* Safari (iPhone) ignore backface-visibility quand la face contient des calques animés ou des filtres :
+   on cache la face qui doit être derrière à mi-rotation, sans compter sur le navigateur */
+.wcard-flip > .wcard-face { transition: visibility 0s linear .3s; }
+.wcard-flip > .wcard-back { visibility: hidden; }
+.wcard-flip.is-flipped > .wcard-face:not(.wcard-back) { visibility: hidden; }
+.wcard-flip.is-flipped > .wcard-back { visibility: visible; }
 @media (prefers-reduced-motion: reduce) { .wcard-flip { transition: none; } }
 
 /* Cartes vivantes : aurore qui coule + grain, emblème gravé avec reflet holo (seules des transformations bougent) */
