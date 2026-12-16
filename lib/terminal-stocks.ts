@@ -9,6 +9,29 @@ import type { TerminalToken } from "@/lib/terminal";
 export const STOCK_ISSUERS = { xstocks: "xStocks", ondo: "Ondo", backpack: "Backpack" } as const;
 type Issuer = keyof typeof STOCK_ISSUERS;
 const QUERIES: [string, Issuer][] = [["xStock", "xstocks"], ["Ondo Tokenized", "ondo"], ["Backpack Securities", "backpack"]];
+/**
+ * La recherche Jupiter ne renvoie que 20 résultats par requête : sans cette liste, beaucoup d'actions manquaient
+ * (celles du portefeuille de Warren Buffett, par exemple). On cherche donc aussi chaque entreprise par son nom.
+ */
+const COMPANIES = [
+  // Portefeuille de Berkshire Hathaway (Warren Buffett)
+  "Berkshire", "Apple", "Bank of America", "American Express", "Coca-Cola", "Chevron", "Occidental", "Kraft Heinz", "Moody's", "Chubb",
+  "DaVita", "Kroger", "Visa", "Mastercard", "Amazon", "VeriSign", "Sirius", "Citigroup", "Capital One", "Ally", "Constellation Brands",
+  "Domino's", "Aon", "Nu Holdings", "Liberty", "UnitedHealth", "Lennar", "Nucor", "Charter", "HEICO",
+  // Les plus suivies
+  "Alphabet", "Microsoft", "Meta", "Netflix", "Nvidia", "Tesla", "Coinbase", "Robinhood", "Circle", "MicroStrategy", "Palantir", "GameStop",
+  "JPMorgan", "Goldman", "Morgan Stanley", "Exxon", "Walmart", "McDonald", "Pfizer", "Johnson", "Procter", "Home Depot", "Broadcom", "AMD",
+  "Intel", "Oracle", "Salesforce", "Adobe", "Uber", "Disney", "Nike", "Starbucks", "Boeing", "Eli Lilly", "Novo Nordisk", "Shopify",
+  "Spotify", "Airbnb", "Alibaba", "Micron", "Taiwan Semiconductor", "ASML", "Costco", "PepsiCo", "AbbVie", "Merck", "S&P 500", "Nasdaq",
+  "Dow Jones", "Russell", "Gold", "Silver", "Treasury", "Bitcoin",
+];
+
+/** Lance les recherches par petits groupes pour ne pas se faire limiter par Jupiter. */
+async function searchAll(qs: string[], n = 6): Promise<Jup[]> {
+  const out: Jup[] = [];
+  for (let i = 0; i < qs.length; i += n) out.push(...(await Promise.all(qs.slice(i, i + n).map(search))).flat());
+  return out;
+}
 
 type Jup = {
   id: string; name: string; symbol: string; icon?: string | null; usdPrice?: number | null; mcap?: number | null; fdv?: number | null;
@@ -53,9 +76,10 @@ function toToken(t: Jup, iss: Issuer): TerminalToken {
 export async function stocksList(q = ""): Promise<TerminalToken[]> {
   const key = q.toLowerCase();
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < 60_000) return hit.v;
-  const queries = q ? QUERIES.map(([w]) => `${q} ${w}`).concat([q]) : QUERIES.map(([w]) => w);
-  const found = (await Promise.all(queries.map(search))).flat();
+  // La liste complète demande beaucoup de recherches : gardée 10 min ; une recherche précise, 60 s
+  if (hit && Date.now() - hit.at < (q ? 60_000 : 600_000)) return hit.v;
+  const queries = q ? QUERIES.map(([w]) => `${q} ${w}`).concat([q]) : QUERIES.map(([w]) => w).concat(COMPANIES);
+  const found = await searchAll(queries);
   const seen = new Set<string>();
   const out: TerminalToken[] = [];
   for (const t of found) {
@@ -66,7 +90,23 @@ export async function stocksList(q = ""): Promise<TerminalToken[]> {
   }
   // Les plus liquides d'abord (prix plus fiables)
   out.sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0));
-  const v = out.slice(0, 80);
+  const v = out.slice(0, q ? 80 : 400);
+  if (!v.length && hit) return hit.v;
   if (v.length) { cache.set(key, { at: Date.now(), v }); if (cache.size > 200) cache.delete(cache.keys().next().value as string); }
+  return v;
+}
+
+export type PairedStock = { mint: string; name: string; symbol: string; logo: string | null; issuer: string };
+const pairCache = new Map<string, { at: number; v: PairedStock | null }>();
+
+/** L'action réelle derrière ce mint (xStocks, Ondo, Backpack), ou null : sert au « Paired with » d'un token. */
+export async function stockByMint(mint: string): Promise<PairedStock | null> {
+  const hit = pairCache.get(mint);
+  if (hit && Date.now() - hit.at < 3_600_000) return hit.v;
+  const t = (await search(mint)).find((x) => x.id === mint);
+  const iss = t ? issuerOf(t) : null;
+  const v = t && iss && t.isVerified ? (({ name, symbol, logo }) => ({ mint, name, symbol, logo, issuer: STOCK_ISSUERS[iss] }))(toToken(t, iss)) : null;
+  pairCache.set(mint, { at: Date.now(), v });
+  if (pairCache.size > 2000) pairCache.delete(pairCache.keys().next().value as string);
   return v;
 }

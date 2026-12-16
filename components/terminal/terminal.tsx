@@ -73,6 +73,26 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 // ── Favoris (préférence de ce navigateur) ─────────────────────────────────────
 const FAV_KEY = "om_terminal_favs";
+type PairedStock = { mint: string; name: string; symbol: string; logo: string | null; issuer: string };
+/** Action réelle avec laquelle le token est en paire (rien pour SOL ou USDC). */
+function usePairedStock(quote: string | null | undefined, chain: string | null | undefined) {
+  const [s, setS] = useState<PairedStock | null>(null);
+  useEffect(() => {
+    setS(null);
+    if (!quote || (chain && chain !== "solana")) return;
+    let off = false;
+    fetch(`/api/terminal/paired?quote=${encodeURIComponent(quote)}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (!off) setS(j?.stock ?? null); }).catch(() => {});
+    return () => { off = true; };
+  }, [quote, chain]);
+  return s;
+}
+function StockLogo({ s, size = 20 }: { s: PairedStock; size?: number }) {
+  return s.logo
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={s.logo} alt={s.name} title={s.name} className="shrink-0 rounded-full object-cover ring-1 ring-border" style={{ width: size, height: size }} />
+    : <span title={s.name} className="flex shrink-0 items-center justify-center rounded-full bg-muted text-[9px] font-bold" style={{ width: size, height: size }}>{s.symbol.slice(0, 2)}</span>;
+}
+
 /** Filtre de la barre du Terminal : texte simple, pastille grise quand il est choisi. */
 const CHIP = (on: boolean) => `flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[15px] font-semibold transition-colors ${on ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`;
 
@@ -490,6 +510,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
   const router = useRouter();
   const { walletAddress, walletType, isAuthenticated } = useAuth();
   const [t, setT] = useState<TerminalToken | null>(fromList);
+  const paired = usePairedStock(t?.quote, t?.chain ?? chain);
   const [info, setInfo] = useState<SwapToken | null>(null);
   const [range, setRangeRaw] = useState<TRange>("1D");
   // Les réglages du graphique restent après un rafraîchissement ou une reconnexion
@@ -648,7 +669,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
         <button onClick={() => router.push("/terminal")} aria-label={tr("Back")} className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground lg:hidden"><ChevronLeft className="size-6" /></button>
         <Logo src={logoFor(t.mint, t.logo ?? info?.logo ?? null)} sym={t.symbol} size="size-11" />
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[18px] font-bold text-foreground"><span className="truncate">{t.symbol}</span>{(t.verified || info?.verified) && <Tick className="size-5" />}{isRug(t) && <span className="shrink-0 rounded-md bg-[#dc2626] px-1.5 py-0.5 text-[10px] font-extrabold leading-none tracking-wide text-white">RUG</span>}</p>
+          <p className="flex items-center gap-1.5 text-[18px] font-bold text-foreground"><span className="truncate">{t.symbol}</span>{(t.verified || info?.verified) && <Tick className="size-5" />}{paired && <StockLogo s={paired} />}{isRug(t) && <span className="shrink-0 rounded-md bg-[#dc2626] px-1.5 py-0.5 text-[10px] font-extrabold leading-none tracking-wide text-white">RUG</span>}</p>
           <button onClick={() => navigator.clipboard.writeText(mint).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
             className="flex max-w-full items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
             <span className="truncate">{t.name}</span><CopyGlyph done={!!copied} className="size-3 shrink-0" />
@@ -1105,6 +1126,7 @@ function TokenFeed({ symbol }: { symbol: string }) {
 
 function About({ t, info }: { t: TerminalToken; info: SwapToken | null }) {
   const { tr } = useT();
+  const paired = usePairedStock(t.quote, t.chain);
   const items = useMemo(() => [
     [tr("Market cap"), compact(t.mcap, 2)], [tr("Volume 24h"), compact(t.volume24h, 2)], [tr("Liquidity"), compact(t.liquidity, 2)],
     [tr("Change 24h"), t.change24h != null ? `${t.change24h >= 0 ? "+" : "-"}${pct(t.change24h)}` : "-"],
@@ -1131,6 +1153,16 @@ function About({ t, info }: { t: TerminalToken; info: SwapToken | null }) {
               {t.dex.socials.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-border px-2.5 py-1 text-[12px] font-semibold capitalize text-muted-foreground hover:text-foreground">{s.type}</a>)}
             </div>
           )}
+        </div>
+      )}
+      {/* Token en paire avec une action réelle : son nom et son logo */}
+      {paired && (
+        <div className="mt-3 flex items-center gap-3 rounded-2xl bg-muted/40 p-3">
+          <StockLogo s={paired} size={36} />
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">{tr("Paired with")}</p>
+            <p className="truncate text-[15px] font-bold text-foreground">{paired.name} <span className="font-semibold text-muted-foreground">{paired.symbol} · {paired.issuer}</span></p>
+          </div>
         </div>
       )}
       <div className="mt-3 rounded-2xl bg-muted/40 p-3">

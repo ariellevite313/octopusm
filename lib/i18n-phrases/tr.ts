@@ -3637,5 +3637,6 @@ const p: Record<string, string> = {
   "From ${v} traded by your referrals": "Davet ettiklerinin ${v} işleminden itibaren",
   "From the start": "Baştan itibaren",
   "you are now an OMdotfun ambassador. You earn from 30% to 50% of the fees on your referrals, grade by grade.": "artık bir OMdotfun elçisisin. Davet ettiklerinden ücretlerin %30 ile %50 arasını, seviye seviye kazanırsın.",
+  "Paired with": "Eşleştiği varlık",
 };
 export default p;
