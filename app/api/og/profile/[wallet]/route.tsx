@@ -5,6 +5,7 @@
  * wide=1 : version 1200×630 pour l'aperçu des liens (X, Telegram, WhatsApp…).
  */
 import { limited } from "@/lib/limit";
+import { resolveProfileParam } from "@/lib/handles";
 import { getPublicProfile } from "@/services/profile-service";
 import { localImage, money, pnlCardResponse, remoteImage } from "@/lib/og/pnl-card";
 
@@ -12,7 +13,8 @@ const short = (w: string) => `${w.slice(0, 4)}…${w.slice(-4)}`;
 
 export async function GET(req: Request, { params }: { params: Promise<{ wallet: string }> }) {
   { const lim = await limited(req, "og-profile", 30); if (lim) return lim; }
-  const wallet = decodeURIComponent((await params).wallet);
+  // Adresse ou identifiant @ (les liens partagés utilisent l'identifiant)
+  const wallet = (await resolveProfileParam((await params).wallet)) ?? decodeURIComponent((await params).wallet);
   const url = new URL(req.url);
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(wallet) && !/^0x[0-9a-fA-F]{40}$/.test(wallet)) return new Response("Invalid wallet", { status: 400 });
 

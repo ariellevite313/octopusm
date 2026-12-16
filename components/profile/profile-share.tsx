@@ -4,11 +4,14 @@ import { useState } from "react";
 import { Share2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { ShareSheet, TOKEN_PERKS } from "@/components/shared/share-sheet";
+import { useHandle } from "@/components/profile/use-handle";
 
 /** Partage d'un profil : carte des gains (même style que la carte de trade) vers X, Telegram, WhatsApp, Facebook… */
-export function ProfileShareSheet({ wallet, name, open, onClose }: { wallet: string; name: string; open: boolean; onClose: () => void }) {
+export function ProfileShareSheet({ wallet, name, open, onClose, username }: { wallet: string; name: string; open: boolean; onClose: () => void; username?: string | null }) {
   const { tr } = useT();
-  const w = encodeURIComponent(wallet);
+  // Partagé avec l'identifiant @ (jamais l'adresse) quand le profil en a un
+  const handle = useHandle(wallet, username);
+  const w = handle ? `@${handle}` : encodeURIComponent(wallet);
   return (
     <ShareSheet
       open={open}

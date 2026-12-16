@@ -44,6 +44,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: "/", destination: "/launchpad" },
+      // Lien de profil partagé avec l'identifiant : omdot.fun/@nom
+      { source: "/@:handle", destination: "/profile/:handle" },
     ];
   },
 

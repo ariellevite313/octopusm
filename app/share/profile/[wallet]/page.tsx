@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { ShareCardView } from "@/components/share/share-card-view";
 import { getPublicProfile } from "@/services/profile-service";
+import { HANDLE_RE, resolveProfileParam } from "@/lib/handles";
 
 type Props = { params: Promise<{ wallet: string }>; searchParams: Promise<{ ref?: string }> };
 
 // Page de partage d'un profil : son aperçu (X, Telegram, WhatsApp…) est la carte des gains du profil.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const wallet = decodeURIComponent((await params).wallet);
+  const param = decodeURIComponent((await params).wallet);
+  const wallet = (await resolveProfileParam(param)) ?? param;
   const d = await getPublicProfile(wallet).catch(() => null);
   const total = d ? d.earnings.won_usd + d.earnings.launchpad_usd + d.earnings.market_fees_usd : 0;
   const name = d?.wallet?.display_name || `${wallet.slice(0, 4)}…${wallet.slice(-4)}`;
@@ -21,14 +23,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ShareProfilePage({ params, searchParams }: Props) {
-  const wallet = decodeURIComponent((await params).wallet);
+  const param = decodeURIComponent((await params).wallet);
+  const wallet = (await resolveProfileParam(param)) ?? param;
   const { ref } = await searchParams;
   return (
     <ShareCardView
       image={`/api/og/profile/${encodeURIComponent(wallet)}`}
       alt="Profile gains"
       primary={{ href: ref ? `/?ref=${encodeURIComponent(ref)}` : "/", label: "Open OMdot.fun" }}
-      secondary={{ href: `/profile/${encodeURIComponent(wallet)}`, label: "View profile" }}
+      secondary={{ href: HANDLE_RE.test(param.replace(/^@/, "")) ? `/@${param.replace(/^@/, "")}` : `/profile/${encodeURIComponent(wallet)}`, label: "View profile" }}
     />
   );
 }

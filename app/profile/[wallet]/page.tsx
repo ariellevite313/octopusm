@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Megaphone } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getPublicProfile } from "@/services/profile-service";
+import { HANDLE_RE, resolveProfileParam } from "@/lib/handles";
 import { ProfileWorth } from "@/components/profile/profile-worth";
 import { MessageButton, type ProfileStats } from "@/components/profile/profile-actions";
 import type { PinnedPost } from "@/components/profile/profile-pinned";
@@ -42,8 +43,9 @@ export async function generateMetadata({
 }: {
   params: Promise<{ wallet: string }>;
 }): Promise<Metadata> {
-  const { wallet } = await params;
-  const short = `${wallet.slice(0, 4)}…${wallet.slice(-4)}`;
+  const { wallet: raw } = await params;
+  const p = decodeURIComponent(raw).replace(/^@/, "");
+  const short = HANDLE_RE.test(p) ? `@${p}` : `${p.slice(0, 4)}…${p.slice(-4)}`;
   return {
     title: `Profile · ${short}`,
     description: `Public profile of ${short} on OMdotfun`,
@@ -247,7 +249,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
           style={bannerSrc ? { backgroundImage: `url(${bannerSrc})` } : undefined}
         >
           <ProfileTopBar name={displayName} posts={postCount} banner={bannerSrc} />
-          <ProfileMenu wallet={wallet} hasFeatured={!!featured} name={displayName} hasBanner={!!bannerSrc} />
+          <ProfileMenu wallet={wallet} username={data.wallet?.username ?? null} hasFeatured={!!featured} name={displayName} hasBanner={!!bannerSrc} />
           <BannerCamera wallet={wallet} />
         </div>
 
@@ -399,13 +401,9 @@ export default async function PublicProfilePage({
 }) {
   const { wallet: rawWallet } = await params;
 
-  // Adresse Solana (base58) ou Arc / EVM (0x + 40 hex, stockée en minuscules)
-  const isSolana = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(rawWallet);
-  const isEvm    = /^0x[0-9a-fA-F]{40}$/.test(rawWallet);
-  if (!isSolana && !isEvm) {
-    notFound();
-  }
-  const wallet = isEvm ? rawWallet.toLowerCase() : rawWallet;
+  // Adresse Solana (base58), Arc / EVM (0x…, en minuscules), ou identifiant @ (lien partagé : omdot.fun/@nom)
+  const wallet = await resolveProfileParam(rawWallet);
+  if (!wallet) notFound();
 
   return (
     <div className="min-h-screen bg-background">
