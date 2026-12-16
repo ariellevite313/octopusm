@@ -561,7 +561,9 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
   // Lien « vendre » (alerte stop-loss / take-profit) : ouvre directement la vente
   const sp2 = useSearchParams();
   const sellOpen = sp2.get("sell") === "1";
-  useEffect(() => { if (sellOpen && isSol) setSheet("swap"); }, [sellOpen, isSol]);
+  const buyOpen = sp2.get("buy") === "1";
+  // Depuis la recherche : boutons Acheter / Vendre qui ouvrent directement l'échange
+  useEffect(() => { if (sellOpen || buyOpen) setSheet("swap"); }, [sellOpen, buyOpen]);
 
   // Token sans pool connue (onglet Crypto, BAGS) : on cherche sa pool pour le graphique
   const needPool = !!t && !t.pool && !t.href && chain !== "arc";

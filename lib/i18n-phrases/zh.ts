@@ -3606,5 +3606,12 @@ const p: Record<string, string> = {
   "{n} years": "{n} 年",
   "{n} month": "{n} 个月",
   "{n} months": "{n} 个月",
+  "market cap": "市值",
+  "1 day": "1 天",
+  "1 wk.": "1 周",
+  "1 mo.": "1 个月",
+  "1 yr": "1 年",
+  "Posts about": "相关帖子",
+  "No chart for this token yet.": "该代币暂无图表。",
 };
 export default p;

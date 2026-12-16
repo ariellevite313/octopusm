@@ -3604,5 +3604,12 @@ const p: Record<string, string> = {
   "{n} years": "{n} yıl",
   "{n} month": "{n} ay",
   "{n} months": "{n} ay",
+  "market cap": "piyasa değeri",
+  "1 day": "1 gün",
+  "1 wk.": "1 hf.",
+  "1 mo.": "1 ay",
+  "1 yr": "1 yıl",
+  "Posts about": "Hakkındaki gönderiler",
+  "No chart for this token yet.": "Bu token için henüz grafik yok.",
 };
 export default p;

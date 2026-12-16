@@ -3604,5 +3604,12 @@ const p: Record<string, string> = {
   "{n} years": "{n} лет",
   "{n} month": "{n} мес.",
   "{n} months": "{n} мес.",
+  "market cap": "капитализация",
+  "1 day": "1 день",
+  "1 wk.": "1 нед.",
+  "1 mo.": "1 мес.",
+  "1 yr": "1 год",
+  "Posts about": "Посты о",
+  "No chart for this token yet.": "Графика для этого токена пока нет.",
 };
 export default p;

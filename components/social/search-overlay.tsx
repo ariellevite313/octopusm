@@ -8,8 +8,9 @@ import { Search, X, Clock, Hash } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { OctoBadge } from "@/components/leaderboard/octo-tier-badge";
 import { shortAddress } from "@/lib/format";
+import { TokenSearchPanel, type SearchToken } from "@/components/social/token-search-panel";
 
-type Token = { id: string; name: string; ticker: string; logo: string | null; chain: string; market_cap_usd: number | null; price_usd: number | null; href: string };
+type Token = SearchToken;
 type Post = { id: string; body: string; image: string | null; created_at: string; author: string; author_name: string | null; author_avatar: string | null; author_octo: number };
 type Account = { wallet: string; username: string | null; name: string | null; avatar: string | null; octo: number };
 type Res = { tokens: Token[]; posts: Post[]; accounts: Account[] };
@@ -59,6 +60,8 @@ export function SearchOverlay() {
   const [res, setRes] = useState<Res | null>(null);
   const [loading, setLoading] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
+  // Token ouvert dans la recherche (fiche avec graphique, Acheter / Vendre)
+  const [picked, setPicked] = useState<Token | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -66,7 +69,7 @@ export function SearchOverlay() {
     window.addEventListener("open-search", h);
     return () => window.removeEventListener("open-search", h);
   }, []);
-  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => { setOpen(false); setPicked(null); }, [pathname]);
   useEffect(() => {
     if (!open) return;
     setTimeout(() => input.current?.focus(), 30);
@@ -82,7 +85,14 @@ export function SearchOverlay() {
     setLoading(true);
     let off = false;
     const id = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(s)}&type=${tab}`).then((r) => r.json()).then((j) => { if (!off) { setRes({ tokens: j.tokens ?? [], posts: j.posts ?? [], accounts: j.accounts ?? [] }); setLoading(false); } })
+      fetch(`/api/search?q=${encodeURIComponent(s)}&type=${tab}`).then((r) => r.json()).then((j) => {
+        if (off) return;
+        setRes({ tokens: j.tokens ?? [], posts: j.posts ?? [], accounts: j.accounts ?? [] }); setLoading(false);
+        // Adresse collée d'un token : sa fiche s'ouvre tout de suite
+        const isAddr = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s) || /^0x[0-9a-fA-F]{40}$/.test(s);
+        const hit = isAddr ? ((j.tokens ?? []) as Token[]).find((x) => (x.mint ?? "").toLowerCase() === s.toLowerCase()) : null;
+        if (hit) setPicked(hit);
+      })
         .catch(() => { if (!off) { setRes({ tokens: [], posts: [], accounts: [] }); setLoading(false); } });
     }, 250);
     return () => { off = true; clearTimeout(id); };
@@ -96,7 +106,8 @@ export function SearchOverlay() {
 
   return createPortal(
     <div className="fixed inset-0 z-[95] flex justify-center bg-background md:bg-black/40 md:backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-      <div className="flex h-full w-full flex-col bg-background md:mt-[8vh] md:h-[80vh] md:max-w-xl md:overflow-hidden md:rounded-3xl md:border md:border-border md:shadow-2xl">
+      <div className="relative flex h-full w-full flex-col bg-background md:mt-[8vh] md:h-[80vh] md:max-w-xl md:overflow-hidden md:rounded-3xl md:border md:border-border md:shadow-2xl">
+        {picked ? <TokenSearchPanel token={picked} onBack={() => setPicked(null)} onDone={done} /> : <>
         <div className="flex items-center gap-2 px-3 pt-3" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
           <label className="glass-btn flex h-12 flex-1 items-center gap-3 rounded-full px-4">
             <Search className="size-[18px] shrink-0 text-muted-foreground" />
@@ -141,20 +152,26 @@ export function SearchOverlay() {
                 <section>
                   {tab === "all" && <p className="px-4 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">{tr("Tokens")}</p>}
                   {res.tokens.map((t) => (
-                    <Link key={t.id} href={t.href} onClick={done} className="flex items-center gap-3 border-b border-border px-4 py-3 hover:bg-muted/50">
-                      {t.logo ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={t.logo} alt="" className="size-11 rounded-xl object-cover" />
-                      ) : <span className="flex size-11 items-center justify-center rounded-xl bg-muted font-bold">{(t.ticker || "?")[0]}</span>}
+                    <button key={t.id} type="button" onClick={() => (t.mint ? setPicked(t) : (window.location.href = t.href))} className="flex w-full items-center gap-3 border-b border-border px-4 py-2.5 text-left hover:bg-muted/50">
+                      <span className="relative shrink-0">
+                        {t.logo ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={t.logo} alt="" className="size-10 rounded-full bg-muted object-cover" />
+                        ) : <span className="flex size-10 items-center justify-center rounded-full bg-muted text-xs font-bold">{(t.ticker || "?").slice(0, 3)}</span>}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={`/chains/${t.chain}.png`} alt="" className="absolute -bottom-0.5 -right-0.5 size-4 rounded-full border-2 border-background bg-background object-contain" />
+                      </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-bold"><Hl text={t.name} q={q} /></span>
-                        <span className="block text-[13px] text-muted-foreground">${t.ticker} · {CHAIN_NAME[t.chain] ?? t.chain}</span>
+                        <span className="flex items-baseline gap-2">
+                          <span className="min-w-0 flex-1 truncate text-[15px] font-bold"><Hl text={t.name} q={q} /></span>
+                          <span className="num shrink-0 text-[14px] font-semibold">{price(t.price_usd)}</span>
+                        </span>
+                        <span className="flex items-baseline gap-2">
+                          <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted-foreground">{t.ticker.toUpperCase()} · {CHAIN_NAME[t.chain] ?? t.chain} · {usd(t.market_cap_usd)}</span>
+                          {t.change24h != null && <span className={`num shrink-0 text-[12.5px] ${t.change24h >= 0 ? "text-up" : "text-down"}`}>{t.change24h >= 0 ? "+" : ""}{t.change24h.toFixed(2)}%</span>}
+                        </span>
                       </span>
-                      <span className="text-right">
-                        <span className="block text-[15px] font-bold">{price(t.price_usd)}</span>
-                        {t.market_cap_usd != null && <span className="block text-[13px] text-muted-foreground">MC {usd(t.market_cap_usd)}</span>}
-                      </span>
-                    </Link>
+                    </button>
                   ))}
                 </section>
               )}
@@ -208,6 +225,7 @@ export function SearchOverlay() {
             </>
           )}
         </div>
+        </>}
       </div>
     </div>,
     document.body,

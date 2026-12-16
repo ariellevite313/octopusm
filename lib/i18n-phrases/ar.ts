@@ -3606,5 +3606,12 @@ const p: Record<string, string> = {
   "{n} years": "{n} سنوات",
   "{n} month": "{n} شهر",
   "{n} months": "{n} أشهر",
+  "market cap": "القيمة السوقية",
+  "1 day": "يوم",
+  "1 wk.": "أسبوع",
+  "1 mo.": "شهر",
+  "1 yr": "سنة",
+  "Posts about": "منشورات عن",
+  "No chart for this token yet.": "لا يوجد رسم بياني لهذا الرمز بعد.",
 };
 export default p;

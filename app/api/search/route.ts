@@ -63,7 +63,7 @@ export async function GET(req: Request) {
     ? (addr.startsWith("0x") ? admin.from("wallets").select("address, username, display_name, avatar_src").ilike("address", addr) : admin.from("wallets").select("address, username, display_name, avatar_src").eq("address", addr)).limit(1)
     : Promise.resolve({ data: [] });
   // Tous les tokens du Terminal (tous réseaux) : par nom, ticker ou adresse, après ceux d'OMdotfun
-  const externalP: Promise<{ chain?: string; mint: string; symbol: string; name: string; logo: string | null; mcap: number | null; price: number | null; href?: string }[]> =
+  const externalP: Promise<{ chain?: string; mint: string; symbol: string; name: string; logo: string | null; mcap: number | null; price: number | null; change24h?: number | null; pool?: string | null; href?: string }[]> =
     want("tokens") && !isTag && !isUser && (addr || q.length >= 2)
       ? fetch(`${selfUrl()}/api/terminal?chains=all&q=${encodeURIComponent(addr ?? q)}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : { tokens: [] })).then((j) => j.tokens ?? []).catch(() => [])
       : Promise.resolve([]);
@@ -74,14 +74,14 @@ export async function GET(req: Request) {
 
   const tokens = ((t.data ?? []) as { id: string; name: string; ticker: string; logo_url: string | null; chain: string; mint_address: string | null; market_cap_usd: number | null; price_usd: number | null; is_hidden: boolean | null }[])
     .filter((x) => !x.is_hidden)
-    .map((x) => ({ id: x.id, name: x.name, ticker: x.ticker, logo: x.logo_url, chain: x.chain, market_cap_usd: x.market_cap_usd, price_usd: x.price_usd, href: `/launchpad/${x.mint_address ?? x.id}`, mint: x.mint_address }));
+    .map((x) => ({ id: x.id, name: x.name, ticker: x.ticker, logo: x.logo_url, chain: x.chain, market_cap_usd: x.market_cap_usd, price_usd: x.price_usd, href: `/launchpad/${x.mint_address ?? x.id}`, mint: x.mint_address, change24h: null as number | null, pool: null as string | null, om: true }));
   // Tokens du Terminal pas déjà listés (lancements OM en tête)
   const seen = new Set(tokens.map((x) => (x.mint ?? "").toLowerCase()));
   for (const e of ext) {
     if (!e.mint || seen.has(e.mint.toLowerCase())) continue;
     seen.add(e.mint.toLowerCase());
     const chain = e.chain ?? "solana";
-    tokens.push({ id: `${chain}:${e.mint}`, name: e.name, ticker: e.symbol, logo: e.logo, chain, market_cap_usd: e.mcap, price_usd: e.price, href: e.href ?? `/terminal?${chain !== "solana" ? `chain=${chain}&` : ""}mint=${e.mint}`, mint: e.mint });
+    tokens.push({ id: `${chain}:${e.mint}`, name: e.name, ticker: e.symbol, logo: e.logo, chain, market_cap_usd: e.mcap, price_usd: e.price, href: e.href ?? `/terminal?${chain !== "solana" ? `chain=${chain}&` : ""}mint=${e.mint}`, mint: e.mint, change24h: e.change24h ?? null, pool: e.pool ?? null, om: false });
     if (tokens.length >= (type === "tokens" ? 25 : 8)) break;
   }
 
