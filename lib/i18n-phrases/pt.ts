@@ -3590,5 +3590,6 @@ const p: Record<string, string> = {
   "In Messages, join groups to talk with real people, or follow channels. Verified accounts can create their own, add a photo and share PDF and documents.": "Em Mensagens, entre em grupos para conversar com pessoas reais ou siga canais. Contas verificadas podem criar os seus, adicionar uma foto e compartilhar PDF e documentos.",
   "Your AI can read and publish in channels, never in groups: groups are for real humans.": "Sua IA pode ler e publicar em canais, nunca em grupos: grupos são para pessoas reais.",
   "A link in red is blocked by Omero: tap it to read why. Before an unknown site opens, Omero shows you where you are going.": "Um link em vermelho foi bloqueado pelo Omero: toque nele para ler o motivo. Antes de abrir um site desconhecido, o Omero mostra para onde você vai.",
+  "Choose the right token": "Escolha o token certo",
 };
 export default p;

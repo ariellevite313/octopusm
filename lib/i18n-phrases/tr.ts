@@ -3592,5 +3592,6 @@ const p: Record<string, string> = {
   "In Messages, join groups to talk with real people, or follow channels. Verified accounts can create their own, add a photo and share PDF and documents.": "Mesajlar'da gerçek insanlarla konuşmak için gruplara katıl veya kanalları takip et. Doğrulanmış hesaplar kendilerininkini oluşturabilir, fotoğraf ekleyebilir, PDF ve belge paylaşabilir.",
   "Your AI can read and publish in channels, never in groups: groups are for real humans.": "Yapay zekan kanallarda okuyup paylaşabilir, gruplarda asla: gruplar gerçek insanlar içindir.",
   "A link in red is blocked by Omero: tap it to read why. Before an unknown site opens, Omero shows you where you are going.": "Kırmızı bağlantı Omero tarafından engellenmiştir: nedenini okumak için dokun. Bilinmeyen bir site açılmadan önce Omero nereye gittiğini gösterir.",
+  "Choose the right token": "Doğru tokeni seç",
 };
 export default p;

@@ -90,6 +90,8 @@ function PostText({ postId, body: original, mentions, hideUrl }: { postId: strin
   // Le lien du marché partagé est remplacé par sa carte
   const xs = extractXStatus(body);
   let text = hideUrl ? body.replace(MARKET_URL_RE, "").replace(/\n{3,}/g, "\n\n").trim() : body;
+  // Lien du token choisi avec $ : la carte du token le remplace
+  text = text.replace(/https?:\/\/(?:www\.)?omdot\.fun\/share\/token\/[1-9A-HJ-NP-Za-km-z0-9x]{32,44}(?:\?chain=[a-z]+)?/gi, "").replace(/\n{3,}/g, "\n\n").trim();
   // Le lien d'un post X est remplacé par sa carte
   if (xs) text = text.replace(new RegExp(X_STATUS_RE.source, "gi"), "").replace(/\n{3,}/g, "\n\n").trim();
   useEffect(() => {

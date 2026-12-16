@@ -3594,5 +3594,6 @@ const p: Record<string, string> = {
   "In Messages, join groups to talk with real people, or follow channels. Verified accounts can create their own, add a photo and share PDF and documents.": "在“消息”中加入群组与真人聊天，或关注频道。已认证账户可以创建自己的群组和频道、添加照片并分享 PDF 和文档。",
   "Your AI can read and publish in channels, never in groups: groups are for real humans.": "你的 AI 可以在频道中阅读和发布，但不能进入群组：群组是给真人的。",
   "A link in red is blocked by Omero: tap it to read why. Before an unknown site opens, Omero shows you where you are going.": "红色链接已被 Omero 拦截：点按查看原因。打开未知网站前，Omero 会显示你要去哪里。",
+  "Choose the right token": "选择正确的代币",
 };
 export default p;

@@ -19,6 +19,11 @@ import { GifIcon, GifSheet, type Gif } from "./thread-replies";
 
 type Comm = { slug: string; name: string; logo_src?: string | null; member_count?: number };
 type Suggest = { wallet: string; username: string; name: string | null; avatar: string | null };
+/** Token proposé quand on tape $mot : on choisit le vrai (logo, réseau, capitalisation) */
+type TokenSug = { mint: string; symbol: string; name: string; logo: string | null; mcap: number | null; change24h: number | null; chain: string; verified?: boolean };
+const usd = (n: number | null) => (n == null ? "" : n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(0)}`);
+/** Lien du token choisi, ajouté à la fin du post : il affiche la carte du bon token (adresse exacte), jamais un homonyme */
+const tokenLink = (t: { mint: string; chain: string }) => `https://omdot.fun/share/token/${t.mint}?chain=${t.chain}`;
 
 export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null, community = null }: { onClose: () => void; onPosted: (p: FeedPost) => void; initialBody?: string; quote?: QuotedPost | null; community?: Comm | null }) {
   const { tr } = useT();
@@ -61,10 +66,40 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
   const [sug, setSug] = useState<Suggest[]>([]);
   const area = useRef<HTMLTextAreaElement>(null);
 
+  // $mot : les cryptos qui correspondent, avec leur capitalisation, pour choisir la bonne
+  const [tokSug, setTokSug] = useState<TokenSug[]>([]);
+  const [picked, setPicked] = useState<TokenSug | null>(null);
+  const tokSeq = useRef(0);
+  function searchTokens(q: string) {
+    const seq = ++tokSeq.current;
+    const url = q.length >= 2 ? `/api/terminal?q=${encodeURIComponent(q)}` : "/api/terminal?list=trending";
+    fetch(url).then((r) => r.json()).then((j) => {
+      if (seq !== tokSeq.current) return;
+      const all = ((j.tokens ?? []) as TokenSug[]).filter((t) => t.mint && t.symbol && !(t as { soon?: boolean }).soon);
+      const qq = q.toLowerCase();
+      // Le symbole exact d'abord, puis par capitalisation
+      const list = all.filter((t) => t.symbol.toLowerCase().startsWith(qq) || t.name.toLowerCase().includes(qq))
+        .sort((a, b) => Number(b.symbol.toLowerCase() === qq) - Number(a.symbol.toLowerCase() === qq) || (b.mcap ?? 0) - (a.mcap ?? 0)).slice(0, 8);
+      setTokSug(list);
+    }).catch(() => { if (seq === tokSeq.current) setTokSug([]); });
+  }
+  function pickToken(t: TokenSug) {
+    const el = area.current;
+    const pos = el?.selectionStart ?? body.length;
+    const before = body.slice(0, pos).replace(/\$([A-Za-z0-9]{0,16})$/, `$${t.symbol.toUpperCase()} `);
+    setBody((before + body.slice(pos)).slice(0, MAX_BODY));
+    setPicked(t);
+    setTokSug([]);
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(before.length, before.length); });
+  }
+
   // Suggestions @ : mot en cours de frappe qui commence par @
   function onType(v: string) {
     setBody(v.slice(0, MAX_BODY));
     const pos = area.current?.selectionStart ?? v.length;
+    const cash = v.slice(0, pos).match(/(?:^|\s)\$([A-Za-z][A-Za-z0-9]{0,15})?$/);
+    if (cash) { setSug([]); searchTokens(cash[1] ?? ""); return; }
+    tokSeq.current++; setTokSug([]);
     const m = v.slice(0, pos).match(/(?:^|\s)@([A-Za-z0-9_]{1,30})$/);
     if (!m) { setSug([]); return; }
     fetch(`/api/users/search?q=${encodeURIComponent(m[1])}`).then((r) => r.json()).then((j) => setSug(j.users ?? [])).catch(() => setSug([]));
@@ -132,7 +167,10 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
   async function submit() {
     setSending(true);
     const fd = new FormData();
-    fd.append("body", body.trim());
+    // Token choisi dans la liste : son lien exact est ajouté (la carte du bon token s'affiche dans le post)
+    const withToken = picked && new RegExp(`\\$${picked.symbol.replace(/[^A-Za-z0-9]/g, "")}\\b`, "i").test(body) && !body.includes("omdot.fun/share/token/")
+      ? `${body.trim()}\n${tokenLink(picked)}`.slice(0, MAX_BODY) : body.trim();
+    fd.append("body", withToken);
     files.forEach((f) => fd.append("images", f));
     if (gif) fd.append("gif", gif.url);
     if (quote) fd.append("quote_of", quote.id);
@@ -187,6 +225,31 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
                   placeholder={quote ? tr("Add a comment") : tr("What's happening?")}
                   className="block w-full resize-none bg-transparent pt-1 text-[18px] leading-snug text-foreground outline-none placeholder:text-muted-foreground"
                 />
+                {tokSug.length > 0 && (
+                  <ul className="absolute inset-x-0 top-full z-10 mt-1 max-h-[320px] overflow-y-auto rounded-2xl border border-border bg-card shadow-xl">
+                    <li className="px-3 pb-1 pt-2 text-[12px] font-semibold text-muted-foreground">{tr("Choose the right token")}</li>
+                    {tokSug.map((t) => (
+                      <li key={`${t.chain}:${t.mint}`}>
+                        <button type="button" onClick={() => pickToken(t)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted">
+                          <span className="relative shrink-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            {t.logo ? <img src={t.logo} alt="" className="size-9 rounded-full bg-muted object-cover" /> : <span className="flex size-9 items-center justify-center rounded-full bg-muted text-[11px] font-bold">{t.symbol.slice(0, 3)}</span>}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={`/chains/${t.chain}.png`} alt={t.chain} className="absolute -bottom-0.5 -right-0.5 size-4 rounded-full border-2 border-card bg-card object-contain" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-bold text-foreground">${t.symbol.toUpperCase()} <span className="font-normal text-muted-foreground">{t.name}</span></span>
+                            <span className="block truncate font-mono text-[11px] text-muted-foreground">{t.mint.slice(0, 6)}…{t.mint.slice(-4)}</span>
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span className="num block text-sm font-semibold text-foreground">{usd(t.mcap)}</span>
+                            {t.change24h != null && <span className={`num block text-[11px] ${t.change24h >= 0 ? "text-up" : "text-down"}`}>{t.change24h >= 0 ? "+" : ""}{t.change24h.toFixed(1)}%</span>}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {sug.length > 0 && (
                   <ul className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
                     {sug.map((u) => (
