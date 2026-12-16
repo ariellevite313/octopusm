@@ -3429,5 +3429,8 @@ const p: Record<string, string> = {
   "One of your token accounts is frozen by the token issuer": "أحد حسابات التوكن لديك مجمّد من قبل المُصدر",
   "The swap took too long to sign, try again": "استغرق توقيع المبادلة وقتًا طويلًا، حاول مرة أخرى",
   "Stickers": "ملصقات",
+  "Omero gallery": "معرض Omero",
+  "Tap an image to download it. Use them in your posts, banners and memes.": "اضغط على صورة لتنزيلها. استخدمها في منشوراتك ولافتاتك والميمات.",
+  "Images": "صور",
 };
 export default p;

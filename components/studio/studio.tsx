@@ -11,6 +11,10 @@ import { Check, Copy, Download } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";
+import { OM_STICKERS } from "@/lib/stickers";
+
+/** Images Omero en grand (1024 px) pour les mèmes et la galerie */
+const hiRes = (id: string) => `/studio/omero/${id}.webp`;
 
 const SRC = "/octo-coin.png";
 const COLORS = ["#d10a12", "#f26a1b", "#f5c518", "#22a559", "#1d6bff", "#8a3ffc", "#ec4899", "#111111", "#ffffff"];
@@ -38,12 +42,24 @@ function useOmero() {
   return img;
 }
 
-function drawBase(c: HTMLCanvasElement, img: HTMLImageElement, color: string) {
+function drawBase(c: HTMLCanvasElement, img: HTMLImageElement, color: string | null) {
   c.width = SIZE; c.height = SIZE;
   const ctx = c.getContext("2d", { willReadFrequently: true })!;
   ctx.drawImage(img, 0, 0, SIZE, SIZE);
-  if (color.toLowerCase() !== "#d10a12") recolor(ctx, color);
+  if (color && color.toLowerCase() !== "#d10a12") recolor(ctx, color);
   return ctx;
+}
+
+/** Charge une image Omero de la galerie (ou null pendant le chargement) */
+function useImage(src: string | null) {
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    if (!src) { setImg(null); return; }
+    let off = false;
+    const i = new Image(); i.onload = () => { if (!off) setImg(i); }; i.src = src;
+    return () => { off = true; };
+  }, [src]);
+  return img;
 }
 
 function caption(ctx: CanvasRenderingContext2D, text: string, y: number, base: "top" | "bottom") {
@@ -106,11 +122,15 @@ function MemeMaker({ img }: { img: HTMLImageElement | null }) {
   const [color, setColor] = useState(COLORS[0]);
   const [top, setTop] = useState("");
   const [bottom, setBottom] = useState("");
+  // Fond du mème : la pièce Omero (couleur au choix) ou une image de la galerie Omero
+  const [base, setBase] = useState<string | null>(null);
+  const pic = useImage(base ? hiRes(base) : null);
   const draw = useCallback(() => {
-    if (!ref.current || !img) return;
-    const ctx = drawBase(ref.current, img, color);
+    const src = base ? pic : img;
+    if (!ref.current || !src) return;
+    const ctx = drawBase(ref.current, src, base ? null : color);
     caption(ctx, top, 30, "top"); caption(ctx, bottom, SIZE - 30, "bottom");
-  }, [img, color, top, bottom]);
+  }, [img, pic, base, color, top, bottom]);
   useEffect(draw, [draw]);
   const inp = "h-11 w-full rounded-xl bg-muted px-3 text-[15px] text-foreground outline-none";
   return (
@@ -118,11 +138,57 @@ function MemeMaker({ img }: { img: HTMLImageElement | null }) {
       <h2 className="text-[18px] font-bold">{tr("Omero meme")}</h2>
       <p className="mt-1 text-[14px] text-muted-foreground">{tr("Write a caption at the top and the bottom, then download and post it.")}</p>
       <div className="mt-4 flex justify-center"><canvas ref={ref} className="aspect-square w-full max-w-[320px] rounded-2xl bg-muted" /></div>
-      <div className="mt-4 space-y-3">
+      {/* Choix de l'image : la pièce, puis toute la galerie Omero */}
+      <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <button onClick={() => setBase(null)} aria-label="Omero" className={`size-14 shrink-0 overflow-hidden rounded-xl border-2 ${base === null ? "border-foreground" : "border-transparent"}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={SRC} alt="" className="size-full object-cover" />
+        </button>
+        {OM_STICKERS.map((x) => (
+          <button key={x.id} onClick={() => setBase(x.id)} aria-label={x.id} className={`size-14 shrink-0 overflow-hidden rounded-xl border-2 ${base === x.id ? "border-foreground" : "border-transparent"}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={x.url} alt="" loading="lazy" className="size-full object-cover" />
+          </button>
+        ))}
+      </div>
+      <div className="mt-3 space-y-3">
         <input className={inp} value={top} onChange={(e) => setTop(e.target.value.slice(0, 60))} placeholder={tr("Top text")} />
         <input className={inp} value={bottom} onChange={(e) => setBottom(e.target.value.slice(0, 60))} placeholder={tr("Bottom text")} />
-        <Swatches value={color} onChange={setColor} />
+        {base === null && <Swatches value={color} onChange={setColor} />}
         <button onClick={() => ref.current && save(ref.current, "omero-meme.png")} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[15px] font-bold text-background"><Download className="size-4" />{tr("Download")}</button>
+      </div>
+    </section>
+  );
+}
+
+/** Galerie Omero : chaque image en grand et en GIF animé, à télécharger */
+function Gallery() {
+  const { tr } = useT();
+  const [gif, setGif] = useState(false);
+  return (
+    <section className="rounded-[28px] border border-border bg-card p-5 lg:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[18px] font-bold">{tr("Omero gallery")}</h2>
+          <p className="mt-1 text-[14px] text-muted-foreground">{tr("Tap an image to download it. Use them in your posts, banners and memes.")}</p>
+        </div>
+        <div className="flex rounded-full bg-muted p-1">
+          {[false, true].map((g) => (
+            <button key={String(g)} onClick={() => setGif(g)} className={`h-8 rounded-full px-4 text-[13px] font-bold ${gif === g ? "bg-foreground text-background" : "text-muted-foreground"}`}>{g ? "GIF" : tr("Images")}</button>
+          ))}
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+        {OM_STICKERS.map((x) => {
+          const href = gif ? `/stickers/omero/a-${x.id}.webp` : hiRes(x.id);
+          return (
+            <a key={x.id} href={href} download={`omero-${x.id}${gif ? "-gif" : ""}.webp`} className="group relative aspect-square overflow-hidden rounded-2xl bg-muted">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={gif ? href : x.url} alt={x.id} loading="lazy" className="size-full object-cover transition-transform group-hover:scale-105" />
+              <span className="absolute bottom-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-black/55 text-white"><Download className="size-3.5" /></span>
+            </a>
+          );
+        })}
       </div>
     </section>
   );
@@ -177,6 +243,7 @@ export function Studio() {
       <div className="grid gap-4 lg:grid-cols-2">
         <ProfileMaker img={img} />
         <MemeMaker img={img} />
+        <Gallery />
         <Ideas />
       </div>
     </div>

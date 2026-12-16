@@ -3599,5 +3599,8 @@ const p: Record<string, string> = {
   "One of your token accounts is frozen by the token issuer": "Un de tes comptes de token est gelé par l'émetteur du token",
   "The swap took too long to sign, try again": "La signature du swap a pris trop de temps, réessaie",
   "Stickers": "Stickers",
+  "Omero gallery": "Galerie Omero",
+  "Tap an image to download it. Use them in your posts, banners and memes.": "Touche une image pour la télécharger. Utilise-les dans tes posts, bannières et mèmes.",
+  "Images": "Images",
 };
 export default p;
