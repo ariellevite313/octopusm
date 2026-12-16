@@ -12,6 +12,8 @@ import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
 import { avatarOr } from "@/lib/default-avatar";
+import { firstLink, Linkified } from "@/components/shared/linkified";
+import { LinkCard } from "@/components/social/link-card";
 import { FlairAvatar, type Flair } from "@/components/profile/flair-avatar";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/social/posts";
 import type { FeedPost } from "@/lib/social/posts";
@@ -488,8 +490,9 @@ function ReplyText({ id, body }: { id: string; body: string }) {
   if (!body) return null;
   return (
     <>
-      <p className="whitespace-pre-wrap break-words text-[15px] leading-snug text-foreground">{translation.text ?? body}</p>
+      <p className="whitespace-pre-wrap break-words text-[15px] leading-snug text-foreground"><Linkified text={translation.text ?? body} /></p>
       {translation.button}
+      {firstLink(body) && <LinkCard url={firstLink(body)!} variant="bubble" />}
     </>
   );
 }

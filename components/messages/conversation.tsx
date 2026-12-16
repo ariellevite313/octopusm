@@ -17,6 +17,8 @@ import { avatarOr } from "@/lib/default-avatar";
 import { isOnline, lastSeen } from "@/lib/last-seen";
 import { Mirage } from "@/components/shared/mirage";
 import { GifSheet, type Gif } from "@/components/social/thread-replies";
+import { firstLink, Linkified } from "@/components/shared/linkified";
+import { LinkCard } from "@/components/social/link-card";
 
 type Msg = { id: string; mine: boolean; text: string; at: string; read: boolean };
 type Peer = { wallet: string; name: string | null; username?: string | null; avatar: string | null; lastSeen?: string | null };
@@ -25,20 +27,6 @@ const MAX = 1000;
 const gifOf = (t: string) => (/^gif:(https:\/\/media\d*\.giphy\.com\/media\/\S+|\/stickers\/omero\/[a-z0-9-]+\.webp)$/.test(t) ? t.slice(4) : null);
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const dayKey = (iso: string) => new Date(iso).toDateString();
-const LINK_RE = /(https?:\/\/[^\s<>"']+|\b[a-z0-9-]+\.(?:fun|com|io|xyz|org|net|app|dev|so)(?:\/[^\s<>"']*)?)/gi;
-
-/** Texte avec les liens cliquables (soulignés), le reste tel quel */
-export function Linkified({ text, mine }: { text: string; mine: boolean }) {
-  const parts = text.split(LINK_RE);
-  return (
-    <>
-      {parts.map((p, i) => i % 2 === 1
-        ? <a key={i} href={/^https?:/i.test(p) ? p : `https://${p}`} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()} className={`underline underline-offset-2 ${mine ? "text-white" : "text-[#34a4f1]"}`}>{p}</a>
-        : <span key={i}>{p}</span>)}
-    </>
-  );
-}
-
 export function Conversation({ wallet }: { wallet: string }) {
   const { tr, lang } = useT();
   const { isAuthenticated } = useAuth();
@@ -180,7 +168,8 @@ export function Conversation({ wallet }: { wallet: string }) {
                       onClick={() => setPicked(m)}
                       className={`max-w-[min(82%,480px)] rounded-[18px] px-3 pb-1.5 pt-1.5 text-left shadow-sm ${m.mine ? `bg-[#2b5278] text-white ${lastOfRun ? "rounded-br-[6px]" : ""}` : `bg-card text-foreground ${lastOfRun ? "rounded-bl-[6px]" : ""}`}`}
                     >
-                      <span className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.35] [overflow-wrap:anywhere]"><Linkified text={m.text} mine={m.mine} /></span>
+                      <span className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.35] [overflow-wrap:anywhere]"><Linkified text={m.text} linkClass={m.mine ? "text-white" : "text-[#34a4f1]"} /></span>
+                      {firstLink(m.text) && <LinkCard url={firstLink(m.text)!} variant="bubble" mine={m.mine} />}
                       {/* Heure et coches dans la bulle, en bas à droite */}
                       <span className={`float-right ml-2.5 mt-1.5 flex translate-y-0.5 items-center gap-1 text-[11px] ${m.mine ? (m.read ? "text-[#7cc4ff]" : "text-white/65") : "text-muted-foreground"}`}>
                         <span className={m.mine ? "text-white/65" : ""}>{hhmm(m.at)}</span>{ticks}

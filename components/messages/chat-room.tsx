@@ -17,6 +17,8 @@ import { shortAddress } from "@/lib/format";
 import { avatarOr } from "@/lib/default-avatar";
 import { Mirage } from "@/components/shared/mirage";
 import { GifSheet, type Gif } from "@/components/social/thread-replies";
+import { firstLink, Linkified } from "@/components/shared/linkified";
+import { LinkCard } from "@/components/social/link-card";
 
 type Rx = "heart" | "fire" | "laugh" | "up";
 type Msg = { id: string; sender: string; name: string | null; avatar: string | null; admin?: boolean; mine: boolean; text: string; at: string; reactions: Partial<Record<Rx, number>>; myReactions: Rx[]; views?: number };
@@ -264,7 +266,8 @@ export function ChatRoom({ id }: { id: string }) {
                       </span>
                     ) : (
                       <>
-                        <span className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.35] [overflow-wrap:anywhere]">{m.text}</span>
+                        <span className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.35] [overflow-wrap:anywhere]"><Linkified text={m.text} linkClass={right ? "text-white" : "text-[#34a4f1]"} /></span>
+                        {firstLink(m.text) && <LinkCard url={firstLink(m.text)!} variant="bubble" mine={right} />}
                         {rx.length === 0 && <span className="float-right mt-1.5">{meta}</span>}
                         {rx.length > 0 && (
                           <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
