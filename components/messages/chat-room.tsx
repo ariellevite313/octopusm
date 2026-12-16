@@ -287,14 +287,12 @@ export function ChatRoom({ id }: { id: string }) {
       </div>
 
       {/* Bas : rejoindre, ou écrire (groupe), ou publier (admins d'une chaîne) */}
-      <div className="relative z-10 shrink-0 border-t border-border bg-background/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
+      <div className={`relative z-10 shrink-0 bg-background/95 backdrop-blur ${chat && chat.role && !chat.canPost ? "pb-[env(safe-area-inset-bottom)]" : "border-t border-border px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2"}`}>
         {!chat ? null : !chat.role ? (
           <button onClick={join} disabled={joining} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[16px] font-semibold text-[#34a4f1] hover:bg-muted disabled:opacity-50">
             {joining && <Mirage className="size-4" />}{tr(isChannel ? "Subscribe" : "Join the group")}
           </button>
-        ) : !chat.canPost ? (
-          <p className="py-3 text-center text-[14px] text-muted-foreground">{tr("Only admins can post in this channel")}</p>
-        ) : (
+        ) : !chat.canPost ? null : (
           <div className="flex items-end gap-1.5">
             <div className="flex min-h-11 flex-1 items-end rounded-[22px] bg-muted">
               <button onClick={() => setGifOpen(true)} aria-label={tr("Stickers")} className="flex size-11 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"><Smile className="size-6" /></button>
