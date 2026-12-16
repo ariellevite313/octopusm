@@ -1,7 +1,7 @@
 /**
  * GET  /api/chats/:id : le groupe ou la chaîne, ma place, et les 50 derniers messages (ou avant ?before=). Marque comme lu.
  *      Une chaîne se lit sans être abonné ; un groupe montre seulement sa fiche aux non-membres.
- * POST /api/chats/:id { action: "join" | "leave" | "send" | "edit" | "pin" | "react", text?, gif?, name?, description?, messageId?, kind? }
+ * POST /api/chats/:id { action: "join" | "leave" | "send" | "edit" | "pin" | "react" | "promote" | "demote" | "kick", wallet?, text?, gif?, name?, description?, messageId?, kind? }
  * Messages système (« X a rejoint le groupe ») : corps « sys:joined ».
  */
 import { NextResponse } from "next/server";
@@ -81,7 +81,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const db = createAdminClient() as any;
   const chat = await load(db, id);
   if (!chat) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const b = (await req.json().catch(() => ({}))) as { action?: string; text?: string; gif?: string; name?: string; description?: string; messageId?: string | null; kind?: string };
+  const b = (await req.json().catch(() => ({}))) as { action?: string; text?: string; gif?: string; name?: string; description?: string; messageId?: string | null; kind?: string; wallet?: string };
   const role = await myRole(db, id, s.wallet);
   const count = async () => {
     const { count: n } = await db.from("chat_members").select("wallet", { count: "exact", head: true }).eq("chat_id", id);
@@ -150,6 +150,23 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await db.from("chat_members").update({ last_read_at: msg.created_at }).eq("chat_id", id).eq("wallet", s.wallet);
     const me = (await getProfiles(db, [s.wallet])).get(s.wallet);
     return NextResponse.json({ ok: true, message: { id: msg.id, sender: s.wallet, name: me?.name ?? null, avatar: me?.avatar_src ?? null, admin: role === "owner" || role === "admin", mine: true, text, at: msg.created_at, reactions: {}, myReactions: [], views: chat.kind === "channel" ? 1 : undefined } });
+  }
+
+  // Le créateur nomme ou retire un admin ; le créateur et les admins retirent un membre
+  if (b.action === "promote" || b.action === "demote" || b.action === "kick") {
+    const target = String(b.wallet ?? "");
+    if (!target || target === s.wallet) return NextResponse.json({ error: "Invalid member" }, { status: 400 });
+    const tRole = await myRole(db, id, target);
+    if (!tRole) return NextResponse.json({ error: "Not a member" }, { status: 404 });
+    if (tRole === "owner") return NextResponse.json({ error: "The creator cannot be changed" }, { status: 403 });
+    if (b.action !== "kick" && role !== "owner") return NextResponse.json({ error: "Only the creator can choose admins" }, { status: 403 });
+    if (b.action === "kick" && !(role === "owner" || (role === "admin" && tRole === "member"))) return NextResponse.json({ error: "Only admins can remove members" }, { status: 403 });
+    if (b.action === "kick") {
+      await db.from("chat_members").delete().eq("chat_id", id).eq("wallet", target);
+      return NextResponse.json({ ok: true, members: await count() });
+    }
+    await db.from("chat_members").update({ role: b.action === "promote" ? "admin" : "member" }).eq("chat_id", id).eq("wallet", target);
+    return NextResponse.json({ ok: true });
   }
 
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });

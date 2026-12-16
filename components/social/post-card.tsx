@@ -32,6 +32,7 @@ import { TipSheet } from "./tip-sheet";
 import { WarrenTipButton } from "@/components/warren/warren";
 import { SupportersSheet } from "./supporters-sheet";
 import { FrameWrap } from "@/components/profile/profile-flair";
+import { FlairAvatar } from "@/components/profile/flair-avatar";
 import { ProfileAnim } from "@/components/profile/profile-anim";
 import { TradeBorderWrap } from "@/components/profile/trade-border";
 import { borderOf } from "@/lib/trade-borders";
@@ -527,7 +528,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
               <div className="flex w-10 shrink-0 flex-col items-center">
                 <span aria-hidden className="h-1.5" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={post.top_reply.avatar ?? "/omdot-icon.png"} alt="" className="relative z-10 size-8 rounded-full bg-muted object-cover" />
+                <span className="relative z-10 flex"><FlairAvatar src={post.top_reply.avatar} size={32} flair={post.top_reply.flair} /></span>
               </div>
               <div className="min-w-0 flex-1 pb-1 pt-1">
                 <div className="flex items-center gap-1.5 text-[14px]">

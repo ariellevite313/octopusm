@@ -1009,9 +1009,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .wcard-cap { animation: wcard-modal .6s ease-out .7s both; }
 @media (prefers-reduced-motion: reduce) { .wcard-float { animation: none !important; } }
 
-/* Défilement fluide : les animations en boucle s'arrêtent hors de l'écran et pendant le défilement */
+/* Les animations en boucle s'arrêtent seulement hors de l'écran ; elles continuent pendant le défilement */
 .oma.oma-off * { animation-play-state: paused !important; }
-html[data-scrolling] :is(.logo-bounce, .logo-ring, .oma *, .wtip-glint, .tok-fold-liq-fill) { animation-play-state: paused !important; }
 
 /* Messagerie : motif Omero en fond (traits pris dans un masque, couleur du texte très atténuée) */
 .chat-doodles {
@@ -1029,5 +1028,4 @@ html[data-scrolling] :is(.logo-bounce, .logo-ring, .oma *, .wtip-glint, .tok-fol
   animation: thread-flow 2.4s ease-in-out infinite alternate;
 }
 @keyframes thread-flow { from { background-position: 0 -60px; } to { background-position: 0 calc(100% + 60px); } }
-html[data-scrolling] .thread-flow { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .thread-flow { animation: none; } }

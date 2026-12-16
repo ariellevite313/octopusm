@@ -68,6 +68,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         author_name: profiles.get(r.author)?.name ?? null,
         author_username: profiles.get(r.author)?.username ?? null,
         author_avatar: profiles.get(r.author)?.avatar_src ?? null,
+        author_flair: (() => { const p = profiles.get(r.author); return p ? { frame: p.frame ?? null, anim: p.anim ?? null, crown: !!p.crown, border: p.border ?? null } : null; })(),
         author_token: profiles.get(r.author)?.token ?? null,
         author_octo: profiles.get(r.author)?.octo ?? 0,
       };

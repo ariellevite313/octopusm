@@ -12,6 +12,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
 import { avatarOr } from "@/lib/default-avatar";
+import { FlairAvatar, type Flair } from "@/components/profile/flair-avatar";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/social/posts";
 import type { FeedPost } from "@/lib/social/posts";
 import type { FeaturedToken } from "@/lib/social/featured-token";
@@ -26,7 +27,7 @@ import { Mirage } from "@/components/shared/mirage";
 import { OM_STICKERS } from "@/lib/stickers";
 
 type Reply = {
-  id: string; author: string; author_name: string | null; author_avatar: string | null; author_token?: FeaturedToken | null; author_octo?: number;
+  id: string; author: string; author_name: string | null; author_avatar: string | null; author_flair?: Flair | null; author_token?: FeaturedToken | null; author_octo?: number;
   body: string; created_at: string; parent_id?: string | null; parent_author?: string | null; parent_author_name?: string | null;
   like_count?: number; reply_count?: number; liked_by_me?: boolean; images?: string[]; following_author?: boolean; mine?: boolean;
   author_username?: string | null; warren_total?: number; warren_by_me?: boolean;
@@ -160,7 +161,7 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
     return (
       <div key={r.id} className="flex gap-3 px-4">
         <div className="flex w-10 shrink-0 flex-col items-center pt-3">
-          <Link href={`/profile/${r.author}`} className="relative block"><Pic src={r.author_avatar} size={40} />{followDot}</Link>
+          <Link href={`/profile/${r.author}`} className="relative block"><FlairAvatar src={r.author_avatar} size={40} flair={r.author_flair} />{followDot}</Link>
           {/* Fil vertical qui relie la réponse à la suite */}
           {line && <span aria-hidden className="mt-1.5 w-[2px] flex-1 rounded-full bg-border" />}
         </div>

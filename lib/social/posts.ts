@@ -45,7 +45,7 @@ export type FeedPost = {
   /** Le viewer a déjà envoyé des $WARREN sur ce post */
   warren_by_me?: boolean;
   /** Réponse la plus suivie (likes et réponses), montrée sous le post dans le fil comme sur X */
-  top_reply?: { id: string; author: string; name: string | null; avatar: string | null; body: string; like_count: number; reply_count: number; created_at: string } | null;
+  top_reply?: { id: string; author: string; name: string | null; avatar: string | null; flair?: import("@/components/profile/flair-avatar").Flair | null; body: string; like_count: number; reply_count: number; created_at: string } | null;
   /** Présent quand le post est un article long (le texte complet est sur /article/:id) */
   article: { title: string; cover_url: string | null; read_minutes: number } | null;
   /** « Chill ton sac » : token montré par l'auteur (achat / vente depuis le post) */
@@ -233,7 +233,7 @@ async function loadTopReplies(admin: any, ids: string[]) {
     const profiles = await getProfiles(admin, [...new Set([...best.values()].map((r) => r.author))]).catch(() => new Map());
     for (const [pid, r] of best) {
       const p = profiles.get(r.author);
-      map.set(pid, { id: r.id, author: r.author, name: p?.name ?? null, avatar: p?.avatar_src ?? null, body: r.body, like_count: r.like_count ?? 0, reply_count: r.reply_count ?? 0, created_at: r.created_at });
+      map.set(pid, { id: r.id, author: r.author, name: p?.name ?? null, avatar: p?.avatar_src ?? null, flair: p ? { frame: p.frame ?? null, anim: p.anim ?? null, crown: !!p.crown, border: p.border ?? null } : null, body: r.body, like_count: r.like_count ?? 0, reply_count: r.reply_count ?? 0, created_at: r.created_at });
     }
   } catch { /* fil sans réponses */ }
   return map;

@@ -168,11 +168,14 @@ export function ChatRoom({ id }: { id: string }) {
           <Link href="/messages" aria-label={tr("Back")} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-muted"><ArrowLeft className="size-[22px]" /></Link>
           {chat ? (
             <>
-              <ChatAvatar name={chat.name} kind={chat.kind} size={40} />
-              <div className="min-w-0 flex-1 pl-1">
-                <p className="truncate text-[17px] font-semibold leading-tight">{chat.name}</p>
-                <p className="truncate text-[13px] text-muted-foreground">{tr(isChannel ? "{n} subscribers" : "{n} members", { n: chat.member_count })}</p>
-              </div>
+              {/* Toucher le nom ouvre la fiche (membres, GIF, liens) */}
+              <Link href={`/messages/c/${id}/info`} className="flex min-w-0 flex-1 items-center gap-2">
+                <ChatAvatar name={chat.name} kind={chat.kind} size={40} />
+                <div className="min-w-0 flex-1 pl-1">
+                  <p className="truncate text-[17px] font-semibold leading-tight">{chat.name}</p>
+                  <p className="truncate text-[13px] text-muted-foreground">{tr(isChannel ? "{n} subscribers" : "{n} members", { n: chat.member_count })}</p>
+                </div>
+              </Link>
               <div className="relative">
                 <button onClick={() => setMenu((v) => !v)} aria-label={tr("More")} className="flex size-10 items-center justify-center rounded-full hover:bg-muted"><MoreVertical className="size-5" /></button>
                 {menu && (
