@@ -5,6 +5,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { notify } from "@/lib/social/notify";
 import { moderateImage, moderateText, sniffImage } from "@/lib/moderation";
+import { dangerousLinkIn } from "@/lib/link-safety-server";
 import { imageComplete, INCOMPLETE_IMAGE } from "@/lib/image-check";
 import { extractMarketRef, extractMentions, extractTags } from "@/lib/social/rich";
 import { enrichPosts, POST_COLUMNS, MAX_BODY, MAX_IMAGES, MAX_IMAGE_BYTES, IMAGE_TYPES, TICKER_RE, GIPHY_RE } from "@/lib/social/posts";
@@ -106,6 +107,8 @@ export async function createPost(wallet: string, bodyIn: string, files: PostFile
 
   // Contrôle du texte, puis des images (octets réels, type réel)
   if ((await moderateText(body)) === "blocked") return err(400, "This post goes against our rules");
+  // Lien dangereux (imitation, arnaque connue…) : refusé
+  if (await dangerousLinkIn(body)) return err(400, "Omero blocked a dangerous link in your message.");
   let allChecked = files.length > 0;
   const urls: string[] = [];
   for (const f of files) {

@@ -11,6 +11,7 @@ import { getProfiles } from "@/lib/profiles";
 import { GIPHY_RE, normWallet } from "@/lib/social/posts";
 import { DM_MAX, dmBlock, dmPair, validWallet } from "@/lib/dm";
 import { encodeFile, parseFile, type ChatFile } from "@/lib/chat-files";
+import { dangerousLinkIn } from "@/lib/link-safety-server";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ wallet:
   const text = file ? encodeFile(file) : gif ? `gif:${gif}` : String(body?.text ?? "").replace(/\r\n/g, "\n").trim();
   if (!text || text.startsWith("file:") && !file) return NextResponse.json({ error: "Write a message" }, { status: 400 });
   if (text.length > DM_MAX) return NextResponse.json({ error: `Messages are limited to ${DM_MAX} characters` }, { status: 400 });
+  if (!file && !gif && await dangerousLinkIn(text)) return NextResponse.json({ error: "Omero blocked a dangerous link in your message." }, { status: 400 });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
   const block = await dmBlock(db, s.wallet, other);

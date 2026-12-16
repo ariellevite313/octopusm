@@ -6,13 +6,14 @@
 import net from "node:net";
 import { lookup } from "node:dns/promises";
 import { isPrivateIp } from "@/lib/hackathon/apply";
+import { checkLinkDeep } from "@/lib/link-safety-server";
 
 export type LinkPreview = { url: string; host: string; title: string | null; description: string | null; image: string | null; site: string | null };
 
 const cache = new Map<string, { at: number; v: LinkPreview | null }>();
 const TTL = 6 * 3_600_000, MAX_BYTES = 600_000;
 
-async function safeUrl(raw: string): Promise<URL | null> {
+export async function safeUrl(raw: string): Promise<URL | null> {
   let u: URL;
   try { u = new URL(raw); } catch { return null; }
   if (u.protocol !== "https:" && u.protocol !== "http:") return null;
@@ -54,6 +55,8 @@ export function parsePreview(html: string, url: URL): LinkPreview {
 }
 
 export async function getLinkPreview(raw: string): Promise<LinkPreview | null> {
+  // Lien dangereux : pas d'aperçu (ni visite du serveur)
+  if ((await checkLinkDeep(raw)).level === "block") return null;
   const hit = cache.get(raw);
   if (hit && Date.now() - hit.at < TTL) return hit.v;
   let v: LinkPreview | null = null;

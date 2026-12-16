@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
 import { limited } from "@/lib/limit";
 import { extOf, FILE_BUCKET, FILE_MAX, FILE_TYPES, safeName, sniffDoc } from "@/lib/chat-files";
+import { scanDocument } from "@/lib/doc-scan";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,9 @@ export async function POST(req: Request) {
   if (!type) return NextResponse.json({ error: "Only PDF and documents (Word, Excel, PowerPoint, text)" }, { status: 400 });
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!sniffDoc(ext, bytes)) return NextResponse.json({ error: "This file does not match its type" }, { status: 400 });
+  // Pièges : code, macros, fichiers cachés, contenu chargé depuis Internet…
+  const trap = scanDocument(ext, bytes);
+  if (trap) return NextResponse.json({ error: trap }, { status: 400 });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
   const path = `${s.wallet}/${crypto.randomUUID()}/${name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 80)}`;

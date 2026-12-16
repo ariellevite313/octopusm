@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
 import { getProfiles } from "@/lib/profiles";
+import { dangerousLinkIn } from "@/lib/link-safety-server";
 import { UUID_RE } from "@/lib/social/posts";
 import { notify } from "@/lib/social/notify";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
@@ -97,6 +98,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
   if (parent_id != null && (typeof parent_id !== "string" || !UUID_RE.test(parent_id))) return NextResponse.json({ error: "Invalid parent_id" }, { status: 400 });
   const text = body.trim();
+  if (await dangerousLinkIn(text)) return NextResponse.json({ error: "Omero blocked a dangerous link in your message." }, { status: 400 });
   if (gif && !GIF_RE.test(gif)) return NextResponse.json({ error: "Invalid GIF" }, { status: 400 });
   if (files.length + (gif ? 1 : 0) > MAX_REPLY_IMAGES) return NextResponse.json({ error: `Max ${MAX_REPLY_IMAGES} images` }, { status: 400 });
   for (const f of files) {

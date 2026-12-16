@@ -26,6 +26,7 @@ import { cashtagsOf } from "@/lib/social/live-price";
 import { MARKET_URL_RE, X_STATUS_RE, extractXStatus } from "@/lib/social/rich";
 import { XCard } from "./x-card";
 import { LinkCard } from "./link-card";
+import { SafeLink } from "@/components/shared/safe-link";
 import { useContentTranslation } from "./translate-toggle";
 import { ShareSheet, POST_PERKS } from "@/components/shared/share-sheet";
 import { OmeroHeadIcon } from "@/components/shared/omero-head-icon";
@@ -103,7 +104,7 @@ function PostText({ postId, body: original, mentions, hideUrl }: { postId: strin
       {text && <>
       <div ref={ref} className={`whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground ${open ? "" : "line-clamp-4"}`}>
         {parts.map((p, i) => {
-          if (/^https?:\/\//.test(p)) return <a key={i} href={p} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()} className="font-semibold text-primary hover:underline">{p.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40)}{p.replace(/^https?:\/\/(www\.)?/, "").length > 40 ? "..." : ""}</a>;
+          if (/^https?:\/\//.test(p)) return <SafeLink key={i} href={p} className="font-semibold text-primary hover:underline">{p.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40)}{p.replace(/^https?:\/\/(www\.)?/, "").length > 40 ? "..." : ""}</SafeLink>;
           if (p.startsWith("$") && p.length > 2) return <Link key={i} href={`/?cashtag=${encodeURIComponent(p.slice(1).toUpperCase())}`} onClick={(e) => e.stopPropagation()} className="font-bold text-primary hover:underline">{p}</Link>;
           if (p.startsWith("#") && p.length > 2) return <Link key={i} href={`/?tag=${encodeURIComponent(p.slice(1).toLowerCase())}`} className="font-semibold text-primary hover:underline">{p}</Link>;
           if (p.startsWith("@") && p.length > 2) {

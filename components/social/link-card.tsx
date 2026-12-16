@@ -9,6 +9,8 @@
 import { useEffect, useState } from "react";
 import { Link2 } from "lucide-react";
 import type { LinkPreview } from "@/lib/link-preview";
+import { SafeLink } from "@/components/shared/safe-link";
+import { checkLink } from "@/lib/link-safety";
 import { extractXStatus } from "@/lib/social/rich";
 
 const memo = new Map<string, Promise<LinkPreview | null>>();
@@ -37,11 +39,11 @@ export function LinkCard({ url, variant = "post", mine = false }: { url: string;
     void load(url).then((v) => { if (!off) setP(v); });
     return () => { off = true; };
   }, [url]);
-  if (!p) return null;
+  if (!p || checkLink(url).level === "block") return null;
   const img = p.image && !badImg ? p.image : null;
 
   if (variant === "bubble") return (
-    <a href={url} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()} className={`mt-1.5 block overflow-hidden rounded-xl ${mine ? "bg-white/10" : "bg-muted/60"}`}>
+    <SafeLink href={url} className={`mt-1.5 block overflow-hidden rounded-xl ${mine ? "bg-white/10" : "bg-muted/60"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {img && <img src={img} alt="" loading="lazy" onError={() => setBadImg(true)} className="max-h-[280px] w-full object-cover" />}
       <span className="block px-3 pb-2.5 pt-2">
@@ -49,11 +51,11 @@ export function LinkCard({ url, variant = "post", mine = false }: { url: string;
         {p.description && <span className={`mt-1 line-clamp-4 text-[14px] leading-snug ${mine ? "text-white/75" : "text-muted-foreground"}`}>{p.description}</span>}
         <span className={`mt-1.5 flex items-center gap-1.5 text-[13.5px] ${mine ? "text-white/80" : "text-muted-foreground"}`}><Link2 className="size-4" />{p.host}</span>
       </span>
-    </a>
+    </SafeLink>
   );
 
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()} className="mt-2.5 block overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:bg-muted/50">
+    <SafeLink href={url} className="mt-2.5 block overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:bg-muted/50">
       {img ? (
         <span className="relative block">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -71,6 +73,6 @@ export function LinkCard({ url, variant = "post", mine = false }: { url: string;
         </span>
       )}
       {img && <span className="block truncate px-3 py-2 text-[13px] text-muted-foreground">{p.site ? `${p.site} · ` : ""}{p.host}</span>}
-    </a>
+    </SafeLink>
   );
 }

@@ -12,6 +12,7 @@ import { limited } from "@/lib/limit";
 import { moderateText } from "@/lib/moderation";
 import { GIPHY_RE } from "@/lib/social/posts";
 import { encodeFile, parseFile, type ChatFile } from "@/lib/chat-files";
+import { dangerousLinkIn } from "@/lib/link-safety-server";
 import { canPost, CHAT_DESC_MAX, CHAT_MSG_MAX, CHAT_NAME_MAX, GROUP_MAX, myRole, UUID_RE, type ChatKind } from "@/lib/chats";
 
 export const dynamic = "force-dynamic";
@@ -146,6 +147,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const text = file ? encodeFile(file) : gif ? `gif:${gif}` : String(b.text ?? "").replace(/\r\n/g, "\n").trim();
     if (!text || text.startsWith("sys:") || (text.startsWith("file:") && !file)) return NextResponse.json({ error: "Write a message" }, { status: 400 });
     if (text.length > CHAT_MSG_MAX) return NextResponse.json({ error: `Messages are limited to ${CHAT_MSG_MAX} characters` }, { status: 400 });
+    if (!file && !gif && await dangerousLinkIn(text)) return NextResponse.json({ error: "Omero blocked a dangerous link in your message." }, { status: 400 });
     if (!gif && !file && chat.kind === "channel" && (await moderateText(text).catch(() => "ok")) === "blocked") return NextResponse.json({ error: "This message goes against our rules" }, { status: 400 });
     const { data: msg, error } = await db.from("chat_messages").insert({ chat_id: id, sender: s.wallet, body: text }).select("id, created_at").single();
     if (error || !msg) { console.error("[chats]", error?.message); return NextResponse.json({ error: "Could not send right now" }, { status: 500 }); }
