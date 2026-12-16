@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Image from "next/image";
-import { Megaphone } from "lucide-react";
+
 import { notFound } from "next/navigation";
 import { getPublicProfile } from "@/services/profile-service";
 import { HANDLE_RE, resolveProfileParam } from "@/lib/handles";
@@ -21,6 +21,7 @@ import { getFeaturedTokens } from "@/lib/social/featured-token";
 import { FeaturedTokenControl } from "@/components/profile/featured-token";
 import { AvatarZoom } from "@/components/profile/avatar-zoom";
 import { AidoBadge } from "@/components/profile/aido-link";
+import { AmbassadorLine } from "@/components/profile/ambassador-line";
 import { ProfileBio, ProfileCommunity, type PinnedCommunity } from "@/components/profile/profile-community";
 import { memberFaces } from "@/lib/social/communities";
 import Link from "next/link";
@@ -323,21 +324,14 @@ async function ProfileContent({ wallet }: { wallet: string }) {
                 <JanusBadgeIcon size={18} />Janus <span className="font-medium opacity-80"><Tr>AI of</Tr></span> <Link href={`/profile/${aiOwner.wallet}`} className="underline">{aiOwner.name}</Link>
               </span>
             )}
-            {ambassador && <Link href="/ambassadors" className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 text-[12px] font-bold text-background"><Megaphone className="size-3.5" /><Tr>Ambassador</Tr></Link>}
             {!aiOwner && <AidoBadge wallet={wallet} aido={aido} handle={aidoHandle} />}
           </div>
 
-          {ambassador && ambInfo && (
-            <div className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-border bg-border">
-              <div className="bg-card px-3 py-2.5"><p className="num text-[18px] font-extrabold text-foreground">{ambInfo.referred.toLocaleString()}</p><p className="text-[11px] text-muted-foreground"><Tr>People referred</Tr></p></div>
-              <div className="bg-card px-3 py-2.5"><p className="num text-[18px] font-extrabold text-foreground">{ambInfo.since ? new Date(ambInfo.since).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "-"}</p><p className="text-[11px] text-muted-foreground"><Tr>Ambassador since</Tr></p></div>
-              {ambInfo.community
-                ? <Link href={`/c/${ambInfo.community.slug}`} className="min-w-0 bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"><p className="truncate text-[15px] font-extrabold text-foreground">{ambInfo.community.name}</p><p className="num text-[11px] text-muted-foreground">{ambInfo.community.members.toLocaleString()} <Tr>members</Tr></p></Link>
-                : <div className="bg-card px-3 py-2.5"><p className="text-[15px] font-extrabold text-foreground">-</p><p className="text-[11px] text-muted-foreground"><Tr>Community</Tr></p></div>}
-            </div>
-          )}
 
           <ProfileBio wallet={wallet} bio={bio} />
+
+          {/* Ambassadeur validé : ligne « Ambassadeur chez OMdotfun », comme les affiliations de X */}
+          {ambassador && ambInfo && <AmbassadorLine info={ambInfo} />}
 
           {/* Stats, inline, like followers / following */}
           <div className="num mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[15px]">

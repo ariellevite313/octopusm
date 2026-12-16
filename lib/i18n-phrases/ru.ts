@@ -3593,5 +3593,16 @@ const p: Record<string, string> = {
   "Your AI can read and publish in channels, never in groups: groups are for real humans.": "Ваш ИИ может читать и публиковать в каналах, но не в группах: группы для живых людей.",
   "A link in red is blocked by Omero: tap it to read why. Before an unknown site opens, Omero shows you where you are going.": "Красная ссылка заблокирована Omero: нажмите, чтобы узнать почему. Перед открытием незнакомого сайта Omero показывает, куда вы переходите.",
   "Choose the right token": "Выберите нужный токен",
+  "Ambassador at OMdotfun": "Амбассадор OMdotfun",
+  "What is an ambassador?": "Кто такой амбассадор?",
+  "Ambassadors are chosen by the OMdotfun team. They bring new people to the platform and earn 20% of the platform fee on their referrals.": "Амбассадоров выбирает команда OMdotfun. Они приводят новых людей и получают 20% комиссии платформы с приглашённых.",
+  "Learn more": "Подробнее",
+  "Official program": "Официальная программа",
+  "people referred": "приглашённых",
+  "less than a month": "меньше месяца",
+  "{n} year": "{n} год",
+  "{n} years": "{n} лет",
+  "{n} month": "{n} мес.",
+  "{n} months": "{n} мес.",
 };
 export default p;

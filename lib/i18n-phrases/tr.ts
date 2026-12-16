@@ -3593,5 +3593,16 @@ const p: Record<string, string> = {
   "Your AI can read and publish in channels, never in groups: groups are for real humans.": "Yapay zekan kanallarda okuyup paylaşabilir, gruplarda asla: gruplar gerçek insanlar içindir.",
   "A link in red is blocked by Omero: tap it to read why. Before an unknown site opens, Omero shows you where you are going.": "Kırmızı bağlantı Omero tarafından engellenmiştir: nedenini okumak için dokun. Bilinmeyen bir site açılmadan önce Omero nereye gittiğini gösterir.",
   "Choose the right token": "Doğru tokeni seç",
+  "Ambassador at OMdotfun": "OMdotfun Elçisi",
+  "What is an ambassador?": "Elçi nedir?",
+  "Ambassadors are chosen by the OMdotfun team. They bring new people to the platform and earn 20% of the platform fee on their referrals.": "Elçileri OMdotfun ekibi seçer. Platforma yeni insanlar getirir ve davet ettiklerinden platform ücretinin %20'sini kazanırlar.",
+  "Learn more": "Daha fazla",
+  "Official program": "Resmi program",
+  "people referred": "davet edilen kişi",
+  "less than a month": "bir aydan az",
+  "{n} year": "{n} yıl",
+  "{n} years": "{n} yıl",
+  "{n} month": "{n} ay",
+  "{n} months": "{n} ay",
 };
 export default p;

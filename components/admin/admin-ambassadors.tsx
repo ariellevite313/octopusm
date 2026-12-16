@@ -10,7 +10,7 @@ type App = {
   crypto_since: string | null; communities: string | null; events: string | null; content_links: string | null; other_programs: string | null;
   motivation: string | null; target_month: number | null; status: string; created_at: string;
 };
-type Amb = { wallet: string; active: boolean; community_id: string | null; approved_at: string };
+type Amb = { wallet: string; active: boolean; community_id: string | null; approved_at: string; name?: string | null; username?: string | null; avatar?: string | null };
 
 const short = (w: string) => `${w.slice(0, 6)}…${w.slice(-4)}`;
 
@@ -41,6 +41,28 @@ export function AdminAmbassadors() {
     toast.success("Session saved");
   }
   const active = ambs.filter((a) => a.active);
+  const former = ambs.filter((a) => !a.active);
+  const [adding, setAdding] = useState(""), [addCommunity, setAddCommunity] = useState("");
+  async function add() {
+    const who = adding.trim();
+    if (!who) return;
+    const r = await fetch("/api/admin/ambassadors", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wallet: who, action: "approve", community: addCommunity.trim() || undefined }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { toast.error(j.error ?? "Error"); return; }
+    toast.success("Ambassador added: the badge is now on their profile");
+    setAdding(""); setAddCommunity("");
+    load();
+  }
+  const who = (a: Amb) => (
+    <Link href={a.username ? `/@${a.username}` : `/profile/${a.wallet}`} className="flex min-w-0 items-center gap-2.5 hover:underline">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={a.avatar || "/omdot-icon.png"} alt="" className="size-9 shrink-0 rounded-full bg-muted object-cover" />
+      <span className="min-w-0">
+        <span className="block truncate font-semibold">{a.name ?? short(a.wallet)}</span>
+        <span className="block truncate text-xs text-muted-foreground">{a.username ? `@${a.username}` : short(a.wallet)}</span>
+      </span>
+    </Link>
+  );
   return (
     <div className="space-y-8">
       <div>
@@ -86,18 +108,40 @@ export function AdminAmbassadors() {
         </div>
       </section>
       <section>
-        <h2 className="mb-2 font-bold">Active ambassadors</h2>
+        <h2 className="mb-2 font-bold">Add an ambassador</h2>
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border p-4 text-sm">
+          <input value={adding} onChange={(e) => setAdding(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="@username or wallet address" className="h-10 min-w-[220px] flex-1 rounded-xl border border-border bg-transparent px-3" />
+          <input value={addCommunity} onChange={(e) => setAddCommunity(e.target.value)} placeholder="Community address (optional)" className="h-10 rounded-xl border border-border bg-transparent px-3" />
+          <button onClick={add} disabled={!adding.trim() || active.length >= max} className="h-10 rounded-xl bg-foreground px-4 font-bold text-background disabled:opacity-40">Add</button>
+          <p className="w-full text-muted-foreground">No application needed. The &quot;Ambassador at OMdotfun&quot; line appears on their profile at once.</p>
+        </div>
+      </section>
+      <section>
+        <h2 className="mb-2 font-bold">Active ambassadors ({active.length} / {max})</h2>
         <div className="divide-y divide-border rounded-2xl border border-border">
           {active.map((a) => (
             <div key={a.wallet} className="flex items-center gap-3 p-3 text-sm">
-              <Link href={`/profile/${a.wallet}`} className="font-mono font-semibold hover:underline">{short(a.wallet)}</Link>
-              <span className="text-muted-foreground">since {new Date(a.approved_at).toLocaleDateString()}</span>
-              <button onClick={() => act(a.wallet, "remove")} className="ml-auto h-8 rounded-xl border border-border px-3 font-bold">Remove</button>
+              {who(a)}
+              <span className="hidden shrink-0 text-muted-foreground sm:inline">since {new Date(a.approved_at).toLocaleDateString()}</span>
+              <button onClick={() => act(a.wallet, "remove")} className="ml-auto h-8 shrink-0 rounded-xl border border-down/40 px-3 font-bold text-down hover:bg-down/10">Remove</button>
             </div>
           ))}
           {!active.length && <p className="p-3 text-sm text-muted-foreground">No ambassador yet.</p>}
         </div>
       </section>
+      {former.length > 0 && (
+        <section>
+          <h2 className="mb-2 font-bold">Former ambassadors</h2>
+          <div className="divide-y divide-border rounded-2xl border border-border">
+            {former.map((a) => (
+              <div key={a.wallet} className="flex items-center gap-3 p-3 text-sm opacity-80">
+                {who(a)}
+                <button onClick={() => act(a.wallet, "approve")} disabled={active.length >= max} className="ml-auto h-8 shrink-0 rounded-xl border border-border px-3 font-bold disabled:opacity-40">Add back</button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

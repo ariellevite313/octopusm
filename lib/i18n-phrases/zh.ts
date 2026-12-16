@@ -3595,5 +3595,16 @@ const p: Record<string, string> = {
   "Your AI can read and publish in channels, never in groups: groups are for real humans.": "你的 AI 可以在频道中阅读和发布，但不能进入群组：群组是给真人的。",
   "A link in red is blocked by Omero: tap it to read why. Before an unknown site opens, Omero shows you where you are going.": "红色链接已被 Omero 拦截：点按查看原因。打开未知网站前，Omero 会显示你要去哪里。",
   "Choose the right token": "选择正确的代币",
+  "Ambassador at OMdotfun": "OMdotfun 大使",
+  "What is an ambassador?": "什么是大使？",
+  "Ambassadors are chosen by the OMdotfun team. They bring new people to the platform and earn 20% of the platform fee on their referrals.": "大使由 OMdotfun 团队挑选。他们为平台带来新用户，并从被邀请人处获得平台手续费的 20%。",
+  "Learn more": "了解更多",
+  "Official program": "官方计划",
+  "people referred": "位被邀请人",
+  "less than a month": "不到一个月",
+  "{n} year": "{n} 年",
+  "{n} years": "{n} 年",
+  "{n} month": "{n} 个月",
+  "{n} months": "{n} 个月",
 };
 export default p;
