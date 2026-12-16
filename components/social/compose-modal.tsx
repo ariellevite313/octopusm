@@ -59,6 +59,8 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
     const pre = body.slice(0, pos), sep = pre && !/\s$/.test(pre) ? " " : "";
     const next = (pre + sep + ch + body.slice(pos)).slice(0, MAX_BODY);
     setBody(next);
+    // Bouton $ : la liste des cryptos s'ouvre tout de suite
+    if (ch === "$") searchTokens("");
     const at = pre.length + sep.length + ch.length;
     requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(at, at); });
   }
