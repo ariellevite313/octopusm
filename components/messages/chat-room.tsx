@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUp, Copy, Eye, Flame, Heart, Laugh, Link2, LogOut, Megaphone, MoreVertical, Pin, PinOff, Smile, ThumbsUp, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Copy, Eye, Flame, Heart, Laugh, Link2, LogOut, MoreVertical, Pin, PinOff, Smile, ThumbsUp, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
@@ -41,11 +41,6 @@ export function ChatAvatar({ name, kind, size = 40 }: { name: string; kind: "gro
   return (
     <span style={{ width: size, height: size, background: `linear-gradient(160deg, hsl(${h} 75% 58%), hsl(${h} 70% 42%))` }} className="relative flex shrink-0 items-center justify-center rounded-full text-white">
       <span style={{ fontSize: size * 0.42 }} className="font-bold">{(name.trim()[0] ?? "?").toUpperCase()}</span>
-      {size >= 44 && (
-        <span className="absolute -bottom-0.5 -right-0.5 flex size-[18px] items-center justify-center rounded-full border-2 border-background bg-foreground text-background">
-          {kind === "channel" ? <Megaphone className="size-2.5" /> : <Users className="size-2.5" />}
-        </span>
-      )}
     </span>
   );
 }

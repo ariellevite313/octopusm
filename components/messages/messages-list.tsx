@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
 import { avatarOr } from "@/lib/default-avatar";
 import { Mirage } from "@/components/shared/mirage";
-import { ArrowLeft, MailPlus, Megaphone, Search, Settings, Users, X } from "lucide-react";
+import { ArrowLeft, MailPlus, Plus, Search, Settings, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useSafeBack } from "@/hooks/use-safe-back";
@@ -130,8 +130,7 @@ export function MessagesList() {
           <div className="flex justify-center py-12"><Mirage className="size-5 text-muted-foreground" /></div>
         ) : shownChats.length === 0 ? (
           <div className="px-6 pt-14 text-center">
-            <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-muted">{k === "group" ? <Users className="size-7" /> : <Megaphone className="size-7" />}</span>
-            <p className="mt-4 text-[22px] font-extrabold tracking-tight">{tr(k === "group" ? "Groups" : "Channels")}</p>
+            <p className="text-[22px] font-extrabold tracking-tight">{tr(k === "group" ? "Groups" : "Channels")}</p>
             <p className="mx-auto mt-2 max-w-sm text-[15px] leading-snug text-muted-foreground">
               {tr(k === "group" ? "Talk with up to 200 people. Join a group with its invite link." : "Broadcast to your followers: only admins post, everyone else reads. Join a channel with its link.")}
             </p>
@@ -146,7 +145,6 @@ export function MessagesList() {
                 <div className="min-w-0 flex-1 border-b border-border/60 py-2">
                   <div className="flex items-baseline gap-2">
                     <p className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-[16px] font-semibold">
-                      {k === "channel" ? <Megaphone className="size-3.5 shrink-0 text-muted-foreground" /> : <Users className="size-3.5 shrink-0 text-muted-foreground" />}
                       <span className="truncate">{c.name}</span>
                     </p>
                     <span className="shrink-0 text-[12.5px] text-muted-foreground">{clock(c.last_message_at)}</span>
@@ -164,7 +162,7 @@ export function MessagesList() {
           </div>
         )}
         <button onClick={() => create(k)} aria-label={tr(k === "group" ? "New group" : "New channel")} className="fixed bottom-[calc(env(safe-area-inset-bottom)+104px)] right-4 z-30 flex size-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg lg:bottom-8">
-          {k === "group" ? <Users className="size-6" /> : <Megaphone className="size-6" />}
+          <Plus className="size-6" />
         </button>
         {creating && <CreateChat kind={creating} onClose={() => setCreating(null)} />}
       </div>
