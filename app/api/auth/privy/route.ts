@@ -36,11 +36,14 @@ export async function POST(req: Request) {
     // Comptes sociaux acceptés : X, GitHub, Twitch (Privy vérifie le compte, on ne lit que son résultat)
     const x = user.linkedAccounts.find((a) => a.type === "twitter_oauth") as { subject?: string; username?: string | null } | undefined;
     const other = user.linkedAccounts.find((a) => ["github_oauth", "twitch_oauth"].includes(a.type));
-    if (!x?.subject && !other) return NextResponse.json({ error: "No social account linked" }, { status: 401 });
+    if (!x?.subject && !other) { console.warn("[auth/privy] no social account", user.linkedAccounts.map((a) => a.type)); return NextResponse.json({ error: "No social account linked" }, { status: 401 }); }
     // Wallet Solana embarque cree par Privy (jamais une adresse envoyee par le client)
     const w = user.linkedAccounts.find((a) => a.type === "wallet" && (a as { walletClientType?: string; chainType?: string }).walletClientType === "privy" && (a as { chainType?: string }).chainType === "solana") as { address?: string } | undefined;
     const address = w?.address;
-    if (!address || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) return NextResponse.json({ error: "Wallet not ready, try again" }, { status: 409 });
+    if (!address || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
+      console.warn("[auth/privy] solana wallet not ready", claims.userId, user.linkedAccounts.filter((a) => a.type === "wallet").map((a) => `${(a as { walletClientType?: string }).walletClientType}/${(a as { chainType?: string }).chainType}`));
+      return NextResponse.json({ error: "Wallet not ready, try again" }, { status: 409 });
+    }
 
     // Compte banni : pas de session
     if (await isBanned(address, true)) return NextResponse.json({ error: "This account has been suspended" }, { status: 403 });
@@ -91,7 +94,7 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ access_token: s.data.session.access_token, refresh_token: s.data.session.refresh_token, wallet: address });
   } catch (e) {
-    console.error("[auth/privy]", e);
+    console.error("[auth/privy]", e instanceof Error ? e.message : e);
     return NextResponse.json({ error: "Sign-in failed" }, { status: 401 });
   }
 }
