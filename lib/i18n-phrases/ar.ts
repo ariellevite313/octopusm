@@ -3526,5 +3526,11 @@ const p: Record<string, string> = {
   "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "اضغط على الإشارة أسفل المنشور لتجده هنا. أنت فقط ترى محفوظاتك.",
   "Show more": "عرض المزيد",
   "You reposted": "أعدت النشر",
+  "Attach a file": "إرفاق ملف",
+  "File too large (max 10 MB)": "الملف كبير جدًا (10 ميغابايت كحد أقصى)",
+  "Only PDF and documents (Word, Excel, PowerPoint, text)": "ملفات PDF والمستندات فقط (Word وExcel وPowerPoint ونص)",
+  "This file does not match its type": "هذا الملف لا يطابق نوعه",
+  "This file is empty": "هذا الملف فارغ",
+  "Invalid file": "ملف غير صالح",
 };
 export default p;

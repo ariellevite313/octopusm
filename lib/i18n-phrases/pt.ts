@@ -3522,5 +3522,11 @@ const p: Record<string, string> = {
   "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "Toque no marcador sob um post para encontrá-lo aqui. Só você vê seus salvos.",
   "Show more": "Ver mais",
   "You reposted": "Você repostou",
+  "Attach a file": "Anexar um arquivo",
+  "File too large (max 10 MB)": "Arquivo muito grande (máx. 10 MB)",
+  "Only PDF and documents (Word, Excel, PowerPoint, text)": "Apenas PDF e documentos (Word, Excel, PowerPoint, texto)",
+  "This file does not match its type": "Este arquivo não corresponde ao seu tipo",
+  "This file is empty": "Este arquivo está vazio",
+  "Invalid file": "Arquivo inválido",
 };
 export default p;

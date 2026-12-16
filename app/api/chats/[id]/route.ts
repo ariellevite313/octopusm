@@ -11,6 +11,7 @@ import { getProfiles } from "@/lib/profiles";
 import { limited } from "@/lib/limit";
 import { moderateText } from "@/lib/moderation";
 import { GIPHY_RE } from "@/lib/social/posts";
+import { encodeFile, parseFile, type ChatFile } from "@/lib/chat-files";
 import { canPost, CHAT_DESC_MAX, CHAT_MSG_MAX, CHAT_NAME_MAX, GROUP_MAX, myRole, UUID_RE, type ChatKind } from "@/lib/chats";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +63,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (role) await db.from("chat_members").update({ last_read_at: new Date().toISOString() }).eq("chat_id", id).eq("wallet", s.wallet);
   return NextResponse.json({
     chat: info,
-    pinned: pin ? { id: pin.id, text: String(pin.body).startsWith("gif:") ? "GIF" : pin.body } : null,
+    pinned: pin ? { id: pin.id, text: String(pin.body).startsWith("gif:") ? "GIF" : parseFile(String(pin.body))?.name ?? pin.body } : null,
     messages: list.map((m) => ({
       id: m.id, sender: m.sender, name: profiles.get(m.sender)?.name ?? null, avatar: profiles.get(m.sender)?.avatar_src ?? null,
       admin: ["owner", "admin"].includes(roleOf.get(m.sender) ?? ""), mine: m.sender === s.wallet, text: m.body, at: m.created_at,
@@ -81,7 +82,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const db = createAdminClient() as any;
   const chat = await load(db, id);
   if (!chat) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const b = (await req.json().catch(() => ({}))) as { action?: string; text?: string; gif?: string; name?: string; description?: string; messageId?: string | null; kind?: string; wallet?: string };
+  const b = (await req.json().catch(() => ({}))) as { action?: string; text?: string; gif?: string; name?: string; description?: string; messageId?: string | null; kind?: string; wallet?: string; file?: ChatFile };
   const role = await myRole(db, id, s.wallet);
   const count = async () => {
     const { count: n } = await db.from("chat_members").select("wallet", { count: "exact", head: true }).eq("chat_id", id);
@@ -140,13 +141,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!canPost(chat.kind, role)) return NextResponse.json({ error: chat.kind === "channel" ? "Only admins can post in this channel" : "Join the group to write" }, { status: 403 });
     const gif = String(b.gif ?? "").trim();
     if (gif && !GIPHY_RE.test(gif)) return NextResponse.json({ error: "Invalid GIF" }, { status: 400 });
-    const text = gif ? `gif:${gif}` : String(b.text ?? "").replace(/\r\n/g, "\n").trim();
-    if (!text || text.startsWith("sys:")) return NextResponse.json({ error: "Write a message" }, { status: 400 });
+    const file = b.file ? parseFile(encodeFile(b.file)) : null;
+    if (b.file && !file) return NextResponse.json({ error: "Invalid file" }, { status: 400 });
+    const text = file ? encodeFile(file) : gif ? `gif:${gif}` : String(b.text ?? "").replace(/\r\n/g, "\n").trim();
+    if (!text || text.startsWith("sys:") || (text.startsWith("file:") && !file)) return NextResponse.json({ error: "Write a message" }, { status: 400 });
     if (text.length > CHAT_MSG_MAX) return NextResponse.json({ error: `Messages are limited to ${CHAT_MSG_MAX} characters` }, { status: 400 });
-    if (!gif && chat.kind === "channel" && (await moderateText(text).catch(() => "ok")) === "blocked") return NextResponse.json({ error: "This message goes against our rules" }, { status: 400 });
+    if (!gif && !file && chat.kind === "channel" && (await moderateText(text).catch(() => "ok")) === "blocked") return NextResponse.json({ error: "This message goes against our rules" }, { status: 400 });
     const { data: msg, error } = await db.from("chat_messages").insert({ chat_id: id, sender: s.wallet, body: text }).select("id, created_at").single();
     if (error || !msg) { console.error("[chats]", error?.message); return NextResponse.json({ error: "Could not send right now" }, { status: 500 }); }
-    await db.from("chats").update({ last_message_at: msg.created_at, last_text: gif ? "GIF" : text.slice(0, 140), last_sender: s.wallet }).eq("id", id);
+    await db.from("chats").update({ last_message_at: msg.created_at, last_text: file ? `File: ${file.name}`.slice(0, 140) : gif ? "GIF" : text.slice(0, 140), last_sender: s.wallet }).eq("id", id);
     await db.from("chat_members").update({ last_read_at: msg.created_at }).eq("chat_id", id).eq("wallet", s.wallet);
     const me = (await getProfiles(db, [s.wallet])).get(s.wallet);
     return NextResponse.json({ ok: true, message: { id: msg.id, sender: s.wallet, name: me?.name ?? null, avatar: me?.avatar_src ?? null, admin: role === "owner" || role === "admin", mine: true, text, at: msg.created_at, reactions: {}, myReactions: [], views: chat.kind === "channel" ? 1 : undefined } });

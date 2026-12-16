@@ -3524,5 +3524,11 @@ const p: Record<string, string> = {
   "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "Нажмите на закладку под постом, чтобы найти его здесь. Ваши закладки видите только вы.",
   "Show more": "Показать ещё",
   "You reposted": "Вы сделали репост",
+  "Attach a file": "Прикрепить файл",
+  "File too large (max 10 MB)": "Файл слишком большой (макс. 10 МБ)",
+  "Only PDF and documents (Word, Excel, PowerPoint, text)": "Только PDF и документы (Word, Excel, PowerPoint, текст)",
+  "This file does not match its type": "Файл не соответствует своему типу",
+  "This file is empty": "Файл пуст",
+  "Invalid file": "Неверный файл",
 };
 export default p;

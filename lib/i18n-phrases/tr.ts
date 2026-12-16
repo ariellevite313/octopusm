@@ -3524,5 +3524,11 @@ const p: Record<string, string> = {
   "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "Burada bulmak için gönderinin altındaki yer imine dokun. Yer imlerini yalnızca sen görürsün.",
   "Show more": "Daha fazla",
   "You reposted": "Yeniden paylaştın",
+  "Attach a file": "Dosya ekle",
+  "File too large (max 10 MB)": "Dosya çok büyük (en fazla 10 MB)",
+  "Only PDF and documents (Word, Excel, PowerPoint, text)": "Yalnızca PDF ve belgeler (Word, Excel, PowerPoint, metin)",
+  "This file does not match its type": "Bu dosya türüyle eşleşmiyor",
+  "This file is empty": "Bu dosya boş",
+  "Invalid file": "Geçersiz dosya",
 };
 export default p;

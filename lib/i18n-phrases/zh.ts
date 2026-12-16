@@ -3526,5 +3526,11 @@ const p: Record<string, string> = {
   "Tap the bookmark under a post to find it here. Only you can see your bookmarks.": "点击帖子下方的书签即可在这里找到它。只有你能看到你的书签。",
   "Show more": "显示更多",
   "You reposted": "你转发了",
+  "Attach a file": "附加文件",
+  "File too large (max 10 MB)": "文件过大（最大 10 MB）",
+  "Only PDF and documents (Word, Excel, PowerPoint, text)": "仅限 PDF 和文档（Word、Excel、PowerPoint、文本）",
+  "This file does not match its type": "此文件与其类型不符",
+  "This file is empty": "此文件为空",
+  "Invalid file": "无效文件",
 };
 export default p;

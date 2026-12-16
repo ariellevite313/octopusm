@@ -19,6 +19,8 @@ import { Mirage } from "@/components/shared/mirage";
 import { GifSheet, type Gif } from "@/components/social/thread-replies";
 import { firstLink, Linkified } from "@/components/shared/linkified";
 import { LinkCard } from "@/components/social/link-card";
+import { AttachButton, FileBubble } from "@/components/messages/file-bubble";
+import { parseFile, type ChatFile } from "@/lib/chat-files";
 
 type Msg = { id: string; mine: boolean; text: string; at: string; read: boolean };
 type Peer = { wallet: string; name: string | null; username?: string | null; avatar: string | null; lastSeen?: string | null };
@@ -75,15 +77,15 @@ export function Conversation({ wallet }: { wallet: string }) {
     if (msgs && msgs.length !== count.current) { const first = count.current === 0; count.current = msgs.length; if (first || !away) toBottom(); }
   }, [msgs, away]);
 
-  async function send(g?: Gif) {
+  async function send(g?: Gif, file?: ChatFile) {
     const t = text.trim();
-    if ((!t && !g) || sending) return;
+    if ((!t && !g && !file) || sending) return;
     setSending(true);
-    const r = await fetch(`/api/messages/${encodeURIComponent(wallet)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(g ? { gif: g.url } : { text: t }) }).catch(() => null);
+    const r = await fetch(`/api/messages/${encodeURIComponent(wallet)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(file ? { file } : g ? { gif: g.url } : { text: t }) }).catch(() => null);
     const j = await r?.json().catch(() => ({}));
     setSending(false);
     if (!r?.ok) { toast.error(tr(j?.error ?? "Could not send right now")); return; }
-    if (!g) setText("");
+    if (!g && !file) setText("");
     setAway(false);
     setMsgs((m) => [...(m ?? []), j.message]);
   }
@@ -168,8 +170,8 @@ export function Conversation({ wallet }: { wallet: string }) {
                       onClick={() => setPicked(m)}
                       className={`max-w-[min(82%,480px)] rounded-[18px] px-3 pb-1.5 pt-1.5 text-left shadow-sm ${m.mine ? `bg-[#2b5278] text-white ${lastOfRun ? "rounded-br-[6px]" : ""}` : `bg-card text-foreground ${lastOfRun ? "rounded-bl-[6px]" : ""}`}`}
                     >
-                      <span className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.35] [overflow-wrap:anywhere]"><Linkified text={m.text} linkClass={m.mine ? "text-white" : "text-[#34a4f1]"} /></span>
-                      {firstLink(m.text) && <LinkCard url={firstLink(m.text)!} variant="bubble" mine={m.mine} />}
+                      {parseFile(m.text) ? <FileBubble f={parseFile(m.text)!} mine={m.mine} /> : <span className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.35] [overflow-wrap:anywhere]"><Linkified text={m.text} linkClass={m.mine ? "text-white" : "text-[#34a4f1]"} /></span>}
+                      {!parseFile(m.text) && firstLink(m.text) && <LinkCard url={firstLink(m.text)!} variant="bubble" mine={m.mine} />}
                       {/* Heure et coches dans la bulle, en bas à droite */}
                       <span className={`float-right ml-2.5 mt-1.5 flex translate-y-0.5 items-center gap-1 text-[11px] ${m.mine ? (m.read ? "text-[#7cc4ff]" : "text-white/65") : "text-muted-foreground"}`}>
                         <span className={m.mine ? "text-white/65" : ""}>{hhmm(m.at)}</span>{ticks}
@@ -207,8 +209,9 @@ export function Conversation({ wallet }: { wallet: string }) {
                 onFocus={() => setTimeout(() => { if (!away) toBottom(); }, 300)}
                 rows={1}
                 placeholder={tr("Message")}
-                className="max-h-32 min-h-12 flex-1 resize-none bg-transparent py-3 pr-4 text-[16px] outline-none"
+                className="max-h-32 min-h-12 flex-1 resize-none bg-transparent py-3 pr-1 text-[16px] outline-none"
               />
+              <AttachButton onFile={(f) => send(undefined, f)} className="size-12" />
             </div>
             <button onClick={() => send()} disabled={!text.trim() || sending} aria-label={tr("Send")} className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#34a4f1] text-white shadow-sm disabled:opacity-40">
               {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-[22px]" strokeWidth={2.6} />}
