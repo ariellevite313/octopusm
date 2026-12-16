@@ -3,6 +3,7 @@
  * Chiffres d'un token pour l'onglet « À propos » du Terminal : prix, capitalisation, volume 24 h,
  * liquidité, variation 24 h, date de création de la pool. DexScreener d'abord, GeckoTerminal en repli.
  */
+import { realCapOf } from "@/lib/terminal";
 import { NextResponse } from "next/server";
 import { GT_NET, type TerminalChain } from "@/lib/terminal";
 import { SOL_MINT } from "@/lib/swap/core";
@@ -84,5 +85,7 @@ export async function GET(req: Request) {
   };
   // SOL : la « capitalisation » des pools de SOL enveloppé ne veut rien dire, la liste CoinGecko donne la vraie
   if (mint === SOL_MINT) s.mcap = await coinMarketCap("solana");
+  // Pareil pour PEPE, DOGE et les autres grandes cryptos wrappées : la vraie capitalisation de l'actif
+  else { const real = await realCapOf(mint).catch(() => null); if (real) s.mcap = real; }
   return NextResponse.json({ stats: s }, { headers: { "Cache-Control": "public, s-maxage=60" } });
 }

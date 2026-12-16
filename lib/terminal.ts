@@ -289,3 +289,48 @@ export function mergeLists(all: TerminalToken[][], kind: ListKind, max = 60): Te
   for (let i = 0; out.length < max && lists.some((l) => i < l.length); i++) for (const l of lists) if (l[i] && out.length < max) out.push(l[i]);
   return out;
 }
+
+/**
+ * Vraie capitalisation des grandes cryptos (offre en circulation × prix, CoinGecko). Sur Solana, SOL, PEPE ou DOGE sont des
+ * versions « wrappées » : GeckoTerminal calcule leur capitalisation avec la petite offre du token wrappé (SOL à 765 M au lieu de
+ * dizaines de milliards). On remplace donc par celle de l'actif réel.
+ */
+const REAL_CAP_IDS: Record<string, string> = {
+  So11111111111111111111111111111111111111112: "solana",
+  PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m: "pepe",
+  DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R: "dogecoin",
+  "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs": "ethereum",
+  "0x4200000000000000000000000000000000000006": "ethereum",
+  "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c": "binancecoin",
+};
+let realCapCache: { at: number; v: Record<string, number> } | null = null;
+
+async function realCapsById(): Promise<Record<string, number>> {
+  if (realCapCache && Date.now() - realCapCache.at < 5 * 60_000) return realCapCache.v;
+  try {
+    const ids = [...new Set(Object.values(REAL_CAP_IDS))].join(",");
+    const r = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_market_cap=true`, { signal: AbortSignal.timeout(5000), cache: "no-store" });
+    const j = (await r.json()) as Record<string, { usd_market_cap?: number }>;
+    const v: Record<string, number> = {};
+    for (const [id, x] of Object.entries(j)) if (x?.usd_market_cap && x.usd_market_cap > 0) v[id] = x.usd_market_cap;
+    if (Object.keys(v).length) realCapCache = { at: Date.now(), v };
+    return v;
+  } catch { return realCapCache?.v ?? {}; }
+}
+
+/** Capitalisation réelle d'un mint majeur wrappé, ou null. */
+export async function realCapOf(mint: string): Promise<number | null> {
+  const id = REAL_CAP_IDS[mint] ?? REAL_CAP_IDS[mint.toLowerCase()];
+  if (!id) return null;
+  return (await realCapsById())[id] ?? null;
+}
+
+/** Remplace la capitalisation des cryptos majeures wrappées par la vraie (sur place). */
+export async function applyRealCaps(tokens: TerminalToken[]): Promise<void> {
+  if (!tokens.some((t) => REAL_CAP_IDS[t.mint] ?? REAL_CAP_IDS[t.mint.toLowerCase()])) return;
+  const caps = await realCapsById();
+  for (const t of tokens) {
+    const id = REAL_CAP_IDS[t.mint] ?? REAL_CAP_IDS[t.mint.toLowerCase()];
+    if (id && caps[id]) t.mcap = caps[id];
+  }
+}

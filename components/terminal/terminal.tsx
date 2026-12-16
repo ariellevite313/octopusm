@@ -594,7 +594,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
       const found = (j.tokens ?? []).find((x: TerminalToken) => x.mint.toLowerCase() === mint.toLowerCase());
       // SOL est presque toujours le token de cotation : on prend la grande pool SOL/USDC de Raydium pour son graphique
       const sol = mint === SOL_MINT ? { mint, symbol: "SOL", name: "Solana", logo: "/chains/solana.png", price: null, change24h: null, volume24h: null, mcap: null, liquidity: null, pool: SOL_USDC_POOL, createdAt: null, chain: "solana" as const, verified: true } : null;
-      setT(sol ? { ...sol, ...(found ?? {}), mcap: null, pool: SOL_USDC_POOL, logo: found?.logo ?? sol.logo } : found ? { ...found, logo: found.logo ?? null } : { mint, symbol: short(mint), name: short(mint), logo: null, price: null, change24h: null, volume24h: null, mcap: null, liquidity: null, pool: "", createdAt: null });
+      setT(sol ? { ...sol, ...(found ?? {}), pool: SOL_USDC_POOL, logo: found?.logo ?? sol.logo } : found ? { ...found, logo: found.logo ?? null } : { mint, symbol: short(mint), name: short(mint), logo: null, price: null, change24h: null, volume24h: null, mcap: null, liquidity: null, pool: "", createdAt: null });
     }).catch(() => {});
   }, [mint, fromList]);
   // Chiffres complets (capitalisation, liquidité, volume, date de la pool) : DexScreener puis GeckoTerminal

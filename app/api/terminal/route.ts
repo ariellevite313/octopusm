@@ -2,6 +2,7 @@
  * GET /api/terminal?list=trending|new|volume|crypto  ou  ?q=…  &chains=solana,base (absent ou « all » : tous les réseaux)
  * (ou &chain=… pour un seul réseau). Tokens pour le Terminal OM.
  */
+import { applyRealCaps } from "@/lib/terminal";
 import { PAIR_QUOTES } from "@/lib/solana/quotes";
 import { DOGE_MINT } from "@/lib/solana/doge";
 import { stocksList } from "@/lib/terminal-stocks";
@@ -65,6 +66,7 @@ export async function GET(req: Request) {
   // PSOL-20 (paire PEPE) et CLT-20 (paire ClawdTrust)
   if (l === "psol20" || l === "clt20") {
     const tokens = await pairList(createAdminClient(), PAIR_QUOTES[l === "psol20" ? "pepe" : "clt"].mint, q, l === "psol20" ? "/pepe.png" : "/clawdtrust-coin.png").catch(() => [] as TerminalToken[]);
+    await applyRealCaps(tokens).catch(() => {});
     return NextResponse.json({ tokens }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=10, stale-while-revalidate=30" } });
   }
   // Stocks : actions et ETF tokenisés (xStocks, Ondo, Backpack), Solana
@@ -74,6 +76,7 @@ export async function GET(req: Request) {
   }
   if (l === "dsol20") {
     const tokens = await dsolList(createAdminClient(), q).catch(() => [] as TerminalToken[]);
+    await applyRealCaps(tokens).catch(() => {});
     return NextResponse.json({ tokens }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=10, stale-while-revalidate=30" } });
   }
   const kind = q.length >= 2 ? "search" : list;
@@ -116,6 +119,8 @@ export async function GET(req: Request) {
   // Suivi des wallets d'OM (KOLs, smart money, top 10) : chiffres déjà calculés par le cron
   await attachTrack(tokens).catch(() => {});
   // Omero (pas encore lancé) juste après ClawdTrust et SOL dans les listes Solana
+  // Vraie capitalisation de SOL, PEPE, DOGE… (pas celle de leur version wrappée)
+  await applyRealCaps(tokens).catch(() => {});
   if (pinned) tokens.splice(Math.min(2, tokens.length), 0, OMERO_SOON);
   return NextResponse.json({ tokens }, { status: tokens.length || chains.length === 0 ? 200 : 200, headers: { "Cache-Control": "public, max-age=0, s-maxage=10, stale-while-revalidate=30" } });
 }
