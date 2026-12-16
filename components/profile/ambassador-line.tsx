@@ -25,15 +25,15 @@ export function AmbassadorLine({ info }: { info: AmbInfo }) {
   const [open, setOpen] = useState(false);
   const [why, setWhy] = useState(false);
   const since = info.since ? new Date(info.since).toLocaleDateString(lang || undefined, { month: "short", year: "numeric" }) : null;
-  const logo = (size: string) => (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src="/omdot-icon.png" alt="OMdotfun" className={`${size} shrink-0 rounded-[22%] bg-black object-contain p-[12%]`} />
+  // Le logo OMdotfun (le chat), à sa vraie forme et à taille fixe : rien d'autre ne peut l'agrandir
+  const logo = (px: number) => (
+    <span role="img" aria-label="OMdotfun" className="inline-block shrink-0 bg-contain bg-center bg-no-repeat" style={{ width: px, height: px, minWidth: px, backgroundImage: "url(/omdot-icon.png)" }} />
   );
   return (
     <div className="mt-3">
       <div className="flex items-center gap-2 text-[15px] text-muted-foreground">
         <button onClick={() => setOpen((v) => !v)} className="flex min-w-0 items-center gap-2" aria-expanded={open}>
-          {logo("size-6")}
+          {logo(20)}
           <span className="truncate">{tr("Ambassador at OMdotfun")}</span>
           <ChevronDown className={`size-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
@@ -42,7 +42,7 @@ export function AmbassadorLine({ info }: { info: AmbInfo }) {
       {why && <p className="mt-2 rounded-xl bg-muted/60 px-3 py-2 text-[13px] text-muted-foreground">{tr("Ambassadors are chosen by the OMdotfun team. They bring new people to the platform and earn 20% of the platform fee on their referrals.")} <Link href="/ambassadors" className="font-semibold text-foreground underline">{tr("Learn more")}</Link></p>}
       {open && (
         <div className="mt-3 flex gap-3">
-          {logo("size-14")}
+          {logo(40)}
           <div className="min-w-0 text-[15px] leading-snug">
             <p className="font-bold text-foreground">{tr("Ambassador")}</p>
             <p className="text-muted-foreground">OMdotfun · {tr("Official program")}</p>
