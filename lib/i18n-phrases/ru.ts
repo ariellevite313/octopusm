@@ -3501,5 +3501,7 @@ const p: Record<string, string> = {
   "Only admins can remove members": "Только админы могут удалять участников",
   "Up to {n} images per post": "До {n} изображений в посте",
   "Max 8 images": "Максимум 8 изображений",
+  "Yesterday": "Вчера",
+  "Scroll to bottom": "Вниз",
 };
 export default p;

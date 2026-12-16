@@ -3503,5 +3503,7 @@ const p: Record<string, string> = {
   "Only admins can remove members": "المشرفون وحدهم يمكنهم إزالة الأعضاء",
   "Up to {n} images per post": "حتى {n} صور في المنشور",
   "Max 8 images": "8 صور كحد أقصى",
+  "Yesterday": "أمس",
+  "Scroll to bottom": "انتقل إلى الأسفل",
 };
 export default p;

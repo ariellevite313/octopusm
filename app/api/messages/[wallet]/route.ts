@@ -22,21 +22,25 @@ export async function GET(req: Request, { params }: { params: Promise<{ wallet: 
   const db = createAdminClient() as any;
   const [a, b] = dmPair(s.wallet, other);
   const before = new URL(req.url).searchParams.get("before");
-  const [{ data: conv }, block, profiles] = await Promise.all([
+  const [{ data: conv }, block, profiles, { data: seenRow }] = await Promise.all([
     db.from("dm_conversations").select("id").eq("a", a).eq("b", b).maybeSingle(),
     dmBlock(db, s.wallet, other),
     getProfiles(db, [other]),
+    db.from("wallets").select("last_connected_at, latest_activity_at").eq("address", other).maybeSingle(),
   ]);
   const p = profiles.get(other);
-  const peer = { wallet: other, name: p?.name ?? null, avatar: p?.avatar_src ?? null };
+  // « vu à » : sa dernière connexion ou activité, ou la dernière fois qu'il a lu un de mes messages
+  const seenAt = (more: (string | null | undefined)[] = []) => [seenRow?.last_connected_at, seenRow?.latest_activity_at, ...more].filter(Boolean).sort().pop() ?? null;
+  const peer = { wallet: other, name: p?.name ?? null, username: p?.username ?? null, avatar: p?.avatar_src ?? null, lastSeen: seenAt() as string | null };
   if (!conv) return NextResponse.json({ peer, canMessage: !block, block, messages: [] });
   let q = db.from("dm_messages").select("id, sender, body, created_at, read_at").eq("conversation_id", conv.id).order("created_at", { ascending: false }).limit(50);
   if (before && !Number.isNaN(Date.parse(before))) q = q.lt("created_at", before);
   const { data: rows } = await q;
   // Mes messages reçus deviennent lus
   await db.from("dm_messages").update({ read_at: new Date().toISOString() }).eq("conversation_id", conv.id).neq("sender", s.wallet).is("read_at", null);
-  const messages = ((rows ?? []) as { id: string; sender: string; body: string; created_at: string; read_at: string | null }[]).reverse()
-    .map((m) => ({ id: m.id, mine: m.sender === s.wallet, text: m.body, at: m.created_at, read: !!m.read_at }));
+  const list = ((rows ?? []) as { id: string; sender: string; body: string; created_at: string; read_at: string | null }[]).reverse();
+  peer.lastSeen = seenAt(list.filter((m) => m.sender === s.wallet).map((m) => m.read_at));
+  const messages = list.map((m) => ({ id: m.id, mine: m.sender === s.wallet, text: m.body, at: m.created_at, read: !!m.read_at }));
   return NextResponse.json({ peer, canMessage: !block, block, messages });
 }
 

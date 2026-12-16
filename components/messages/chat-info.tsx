@@ -18,6 +18,7 @@ import { avatarOr } from "@/lib/default-avatar";
 import { Mirage } from "@/components/shared/mirage";
 import { ChatAvatar } from "@/components/messages/chat-room";
 import { CHAT_DESC_MAX, CHAT_NAME_MAX } from "@/lib/chats";
+import { lastSeen, ONLINE_MS } from "@/lib/last-seen";
 
 type Tab = "members" | "gifs" | "links";
 type Chat = { id: string; kind: "group" | "channel"; name: string; description: string | null; member_count: number; owner: string };
@@ -25,7 +26,6 @@ type Member = { wallet: string; role: string; name: string | null; username: str
 type GifItem = { id: string; url: string; at: string };
 type LinkItem = { id: string; url: string; host: string; sender: string; name: string | null; at: string };
 
-const ONLINE_MS = 3 * 60_000;
 
 export function ChatInfo({ id }: { id: string }) {
   const { tr, lang } = useT();
@@ -78,18 +78,7 @@ export function ChatInfo({ id }: { id: string }) {
     toast.success(tr(action === "promote" ? "Now an admin" : action === "demote" ? "No longer an admin" : "Removed"));
   }
 
-  const seen = (iso: string | null) => {
-    if (!iso) return tr("last seen recently");
-    const d = new Date(iso), ms = Date.now() - d.getTime();
-    if (ms < ONLINE_MS) return tr("online");
-    if (ms < 3_600_000) return tr("last seen {n} min ago", { n: Math.max(1, Math.round(ms / 60_000)) });
-    const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const today = new Date(), yest = new Date(Date.now() - 86_400_000);
-    if (d.toDateString() === today.toDateString()) return tr("last seen today at {time}", { time });
-    if (d.toDateString() === yest.toDateString()) return tr("last seen yesterday at {time}", { time });
-    if (ms < 30 * 86_400_000) return tr("last seen {date}", { date: d.toLocaleDateString(lang || undefined, { month: "short", day: "numeric" }) });
-    return tr("last seen a long time ago");
-  };
+  const seen = (iso: string | null) => lastSeen(iso, tr, lang);
 
   if (!isAuthenticated) {
     return <div className="py-16 text-center"><button onClick={() => window.dispatchEvent(new CustomEvent("open-wallet-connect"))} className="btn-primary h-12 rounded-2xl px-6 text-[15px]">{tr("Connect Wallet")}</button></div>;

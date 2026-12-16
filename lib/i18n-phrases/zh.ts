@@ -3503,5 +3503,7 @@ const p: Record<string, string> = {
   "Only admins can remove members": "只有管理员可以移除成员",
   "Up to {n} images per post": "每条帖子最多 {n} 张图片",
   "Max 8 images": "最多 8 张图片",
+  "Yesterday": "昨天",
+  "Scroll to bottom": "滚动到底部",
 };
 export default p;

@@ -1,25 +1,46 @@
 "use client";
 
-/** Une conversation privée (texte), rafraîchie toutes les 5 s. Messages gardés par OM, pas sur la blockchain. */
+/**
+ * Une conversation privée, présentée comme Telegram, rafraîchie toutes les 5 s. Messages gardés par OM, pas sur la blockchain.
+ * - En-tête : retour, photo, nom, « en ligne » ou « vu à », menu.
+ * - Bulles avec l'heure et les coches dedans (une coche : envoyé, deux : lu), jours en pastilles, liens cliquables.
+ * - Bouton pour redescendre quand on remonte ; barre de saisie arrondie avec stickers et GIF.
+ */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUp } from "lucide-react";
+import { ArrowLeft, ArrowUp, Check, CheckCheck, ChevronDown, Copy, MoreVertical, Smile, User, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
 import { avatarOr } from "@/lib/default-avatar";
+import { isOnline, lastSeen } from "@/lib/last-seen";
 import { Mirage } from "@/components/shared/mirage";
-import { GifIcon, GifSheet, type Gif } from "@/components/social/thread-replies";
+import { GifSheet, type Gif } from "@/components/social/thread-replies";
 
 type Msg = { id: string; mine: boolean; text: string; at: string; read: boolean };
-type Peer = { wallet: string; name: string | null; avatar: string | null };
+type Peer = { wallet: string; name: string | null; username?: string | null; avatar: string | null; lastSeen?: string | null };
 const MAX = 1000;
-/** Un GIF ou un sticker GIPHY est gardé comme « gif:<lien> » */
+/** Un GIF ou un sticker est gardé comme « gif:<lien> » */
 const gifOf = (t: string) => (/^gif:(https:\/\/media\d*\.giphy\.com\/media\/\S+|\/stickers\/omero\/[a-z0-9-]+\.webp)$/.test(t) ? t.slice(4) : null);
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const dayKey = (iso: string) => new Date(iso).toDateString();
+const LINK_RE = /(https?:\/\/[^\s<>"']+|\b[a-z0-9-]+\.(?:fun|com|io|xyz|org|net|app|dev|so)(?:\/[^\s<>"']*)?)/gi;
+
+/** Texte avec les liens cliquables (soulignés), le reste tel quel */
+export function Linkified({ text, mine }: { text: string; mine: boolean }) {
+  const parts = text.split(LINK_RE);
+  return (
+    <>
+      {parts.map((p, i) => i % 2 === 1
+        ? <a key={i} href={/^https?:/i.test(p) ? p : `https://${p}`} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()} className={`underline underline-offset-2 ${mine ? "text-white" : "text-[#34a4f1]"}`}>{p}</a>
+        : <span key={i}>{p}</span>)}
+    </>
+  );
+}
 
 export function Conversation({ wallet }: { wallet: string }) {
-  const { tr } = useT();
+  const { tr, lang } = useT();
   const { isAuthenticated } = useAuth();
   const [peer, setPeer] = useState<Peer | null>(null);
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
@@ -28,12 +49,13 @@ export function Conversation({ wallet }: { wallet: string }) {
   const [sending, setSending] = useState(false);
   const [gifOpen, setGifOpen] = useState(false);
   const [gifsOn, setGifsOn] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [picked, setPicked] = useState<Msg | null>(null);
+  const [away, setAway] = useState(false);
   // GIF disponibles seulement si le serveur a une clé GIPHY
   useEffect(() => { fetch("/api/gifs?q=").then((r) => r.json()).then((j) => setGifsOn(!!j.enabled)).catch(() => {}); }, []);
-  const end = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  // Écran de discussion fixe (comme X) : la page ne bouge plus, seule la liste des messages défile.
-  // Sur téléphone, la hauteur suit la zone visible : la barre de saisie reste juste au-dessus du clavier.
+  // Écran fixe : seule la liste défile ; sur téléphone la barre de saisie reste au-dessus du clavier
   const [vv, setVv] = useState<{ h: number; top: number } | null>(null);
   useEffect(() => {
     const v = window.visualViewport;
@@ -59,10 +81,11 @@ export function Conversation({ wallet }: { wallet: string }) {
     return () => { off = true; clearInterval(t); };
   }, [wallet, isAuthenticated]);
 
-  // Descend en bas quand un message arrive (dans la liste seulement)
+  const toBottom = (smooth = false) => { const l = list.current; if (l) l.scrollTo({ top: l.scrollHeight, behavior: smooth ? "smooth" : "auto" }); };
+  // Descend en bas quand un message arrive, sauf si on est en train de relire plus haut
   useEffect(() => {
-    if (msgs && msgs.length !== count.current) { count.current = msgs.length; const l = list.current; if (l) l.scrollTop = l.scrollHeight; }
-  }, [msgs]);
+    if (msgs && msgs.length !== count.current) { const first = count.current === 0; count.current = msgs.length; if (first || !away) toBottom(); }
+  }, [msgs, away]);
 
   async function send(g?: Gif) {
     const t = text.trim();
@@ -73,6 +96,7 @@ export function Conversation({ wallet }: { wallet: string }) {
     setSending(false);
     if (!r?.ok) { toast.error(tr(j?.error ?? "Could not send right now")); return; }
     if (!g) setText("");
+    setAway(false);
     setMsgs((m) => [...(m ?? []), j.message]);
   }
 
@@ -81,76 +105,139 @@ export function Conversation({ wallet }: { wallet: string }) {
   }
 
   const name = peer?.name ?? shortAddress(wallet);
+  const online = isOnline(peer?.lastSeen);
+  const day = (iso: string) => {
+    const d = new Date(iso);
+    if (d.toDateString() === new Date().toDateString()) return tr("Today");
+    if (d.toDateString() === new Date(Date.now() - 86_400_000).toDateString()) return tr("Yesterday");
+    return d.toLocaleDateString(lang || undefined, { month: "long", day: "numeric" });
+  };
+
   return (
     <div
       style={vv ? ({ "--vvh": `${vv.h}px`, "--vvt": `${vv.top}px` } as React.CSSProperties) : undefined}
       className="fixed inset-x-0 top-[var(--vvt,0px)] z-[60] flex h-[var(--vvh,100dvh)] flex-col overflow-hidden bg-background md:relative md:inset-auto md:top-auto md:z-auto md:h-[calc(100dvh-6rem)] md:rounded-2xl md:border md:border-border"
     >
-      {/* Fond à motifs : Omero et petits dessins d'OM, en traits discrets (suit le thème clair / sombre) */}
+      {/* Fond à motifs Omero, en traits discrets */}
       <div aria-hidden className="chat-doodles pointer-events-none absolute inset-0" />
 
-      {/* En-tête fixe */}
-      <div className="relative z-10 flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[max(10px,env(safe-area-inset-top))] backdrop-blur">
-        <Link href="/messages" aria-label={tr("Back")} className="flex size-10 items-center justify-center rounded-full hover:bg-muted"><ArrowLeft className="size-5" /></Link>
-        <Link href={`/profile/${encodeURIComponent(wallet)}`} className="flex min-w-0 items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={avatarOr(peer?.avatar ?? null)} alt="" className="size-10 shrink-0 rounded-full object-cover" />
-          <span className="truncate text-[16px] font-bold">{name}</span>
+      {/* En-tête comme Telegram */}
+      <div className="relative z-10 flex shrink-0 items-center gap-2 border-b border-border bg-background/95 px-2 pb-2 pt-[max(8px,env(safe-area-inset-top))] backdrop-blur">
+        <Link href="/messages" aria-label={tr("Back")} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-muted"><ArrowLeft className="size-[22px]" /></Link>
+        <Link href={`/profile/${encodeURIComponent(wallet)}`} className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="relative shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={avatarOr(peer?.avatar ?? null)} alt="" className="size-11 rounded-full object-cover" />
+            {online && <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-background bg-[#2fbf71]" />}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[17px] font-semibold leading-tight">{name}</span>
+            <span className={`block truncate text-[13.5px] ${online ? "text-[#34a4f1]" : "text-muted-foreground"}`}>{peer ? lastSeen(peer.lastSeen, tr, lang) : " "}</span>
+          </span>
         </Link>
-      </div>
-
-      {/* Seule cette liste défile, et seulement si les messages dépassent ; jamais de gauche à droite */}
-      <div ref={list} className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden overscroll-contain px-4">
-        <div className="flex min-h-full flex-col justify-end space-y-2 py-4">
-          {msgs === null ? (
-            <div className="flex justify-center py-12"><Mirage className="size-5 text-muted-foreground" /></div>
-          ) : msgs.length === 0 ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">{tr("Say hello to {name}.", { name })}</p>
-          ) : msgs.map((m, i) => {
-            const last = i === msgs.length - 1;
-            return (
-              <div key={m.id} className={`flex flex-col ${m.mine ? "items-end" : "items-start"}`}>
-                {gifOf(m.text) ? (
-                  // GIF ou sticker : affiché tel quel, sans bulle (comme Telegram)
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={gifOf(m.text)!} alt="GIF" loading="lazy" onLoad={() => { const l = list.current; if (l && last) l.scrollTop = l.scrollHeight; }} className="max-h-[220px] max-w-[70%] rounded-2xl object-contain" />
-                ) : (
-                  <p className={`max-w-[80%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[22px] px-4 py-2.5 text-[15px] ${m.mine ? "rounded-br-md bg-foreground text-background" : "rounded-bl-md bg-muted text-foreground"}`}>{m.text}</p>
-                )}
-                {last && m.mine && <span className="mt-1 text-[11px] text-muted-foreground">{m.read ? tr("Seen") : tr("Sent")}</span>}
-              </div>
-            );
-          })}
-          <div ref={end} />
+        <div className="relative">
+          <button onClick={() => setMenu((v) => !v)} aria-label={tr("More")} className="flex size-10 items-center justify-center rounded-full hover:bg-muted"><MoreVertical className="size-5" /></button>
+          {menu && (
+            <div className="absolute right-0 top-11 z-30 w-52 overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-xl">
+              <Link href={`/profile/${encodeURIComponent(wallet)}`} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] hover:bg-muted"><User className="size-[18px]" />{tr("View profile")}</Link>
+              <button onClick={() => { setMenu(false); void navigator.clipboard?.writeText(wallet); toast.success(tr("Address copied")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14.5px] hover:bg-muted"><Copy className="size-[18px]" />{tr("Copy address")}</button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Barre de saisie fixe en bas (au-dessus du clavier) */}
-      <div className="relative z-10 shrink-0 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">
+      {/* Seule cette liste défile */}
+      <div
+        ref={list}
+        onClick={() => menu && setMenu(false)}
+        onScroll={(e) => { const l = e.currentTarget; setAway(l.scrollHeight - l.scrollTop - l.clientHeight > 240); }}
+        className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden overscroll-contain px-2.5"
+      >
+        <div className="flex min-h-full flex-col justify-end gap-[3px] py-3">
+          {msgs === null ? (
+            <div className="flex justify-center py-12"><Mirage className="size-5 text-muted-foreground" /></div>
+          ) : msgs.length === 0 ? (
+            <p className="mx-auto my-12 rounded-full bg-card/90 px-4 py-2 text-center text-[13px] text-muted-foreground">{tr("Say hello to {name}.", { name })}</p>
+          ) : msgs.map((m, i) => {
+            const prev = msgs[i - 1], next = msgs[i + 1];
+            const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
+            const lastOfRun = !next || next.mine !== m.mine || dayKey(next.at) !== dayKey(m.at);
+            const g = gifOf(m.text);
+            const ticks = m.mine && (m.read ? <CheckCheck className="size-[15px]" /> : <Check className="size-[15px]" />);
+            return (
+              <div key={m.id}>
+                {newDay && <div className="sticky top-1 z-[1] my-2 flex justify-center"><span className="rounded-full bg-card/90 px-3 py-1 text-[12.5px] font-semibold text-muted-foreground shadow-sm backdrop-blur">{day(m.at)}</span></div>}
+                <div className={`flex ${m.mine ? "justify-end" : "justify-start"} ${lastOfRun ? "mb-1.5" : ""}`}>
+                  {g ? (
+                    // GIF ou sticker : sans bulle, l'heure posée dessus (comme Telegram)
+                    <button onClick={() => setPicked(m)} className="relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={g} alt="GIF" loading="lazy" onLoad={() => { if (i === msgs.length - 1 && !away) toBottom(); }} className="max-h-[200px] max-w-[200px] rounded-2xl object-contain" />
+                      <span className="absolute bottom-1 right-1 flex items-center gap-0.5 rounded-full bg-black/50 px-1.5 text-[11px] text-white">{hhmm(m.at)}{ticks}</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => setPicked(m)}
+                      className={`max-w-[min(82%,480px)] rounded-[18px] px-3 pb-1.5 pt-1.5 text-left shadow-sm ${m.mine ? `bg-[#2b5278] text-white ${lastOfRun ? "rounded-br-[6px]" : ""}` : `bg-card text-foreground ${lastOfRun ? "rounded-bl-[6px]" : ""}`}`}
+                    >
+                      <span className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.35] [overflow-wrap:anywhere]"><Linkified text={m.text} mine={m.mine} /></span>
+                      {/* Heure et coches dans la bulle, en bas à droite */}
+                      <span className={`float-right ml-2.5 mt-1.5 flex translate-y-0.5 items-center gap-1 text-[11px] ${m.mine ? (m.read ? "text-[#7cc4ff]" : "text-white/65") : "text-muted-foreground"}`}>
+                        <span className={m.mine ? "text-white/65" : ""}>{hhmm(m.at)}</span>{ticks}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Redescendre en bas */}
+      {away && (
+        <button onClick={() => { setAway(false); toBottom(true); }} aria-label={tr("Scroll to bottom")} className="absolute bottom-[calc(max(8px,env(safe-area-inset-bottom))+68px)] right-3 z-20 flex size-11 items-center justify-center rounded-full border border-border bg-card shadow-lg">
+          <ChevronDown className="size-6 text-muted-foreground" />
+        </button>
+      )}
+
+      {/* Barre de saisie */}
+      <div className="relative z-10 shrink-0 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
         {block ? (
-          <p className="rounded-2xl bg-muted px-4 py-3 text-center text-[13px] text-muted-foreground">
+          <p className="rounded-2xl bg-card px-4 py-3 text-center text-[13px] text-muted-foreground">
             {block === "closed" ? tr("This person does not accept messages") : tr("You can only message people who follow you back")}
           </p>
         ) : (
-          <div className="flex items-end gap-2 rounded-[26px] border border-border bg-card p-1.5">
-            {(
-              <button onClick={() => setGifOpen(true)} aria-label="GIF" className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"><GifIcon /></button>
-            )}
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value.slice(0, MAX))}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-              onFocus={() => setTimeout(() => { const l = list.current; if (l) l.scrollTop = l.scrollHeight; }, 300)}
-              rows={1}
-              placeholder={tr("Write a message")}
-              className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[16px] outline-none"
-            />
-            <button onClick={() => send()} disabled={!text.trim() || sending} aria-label={tr("Send")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background disabled:opacity-40">
-              {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-5" />}
+          <div className="flex items-end gap-1.5">
+            <div className="flex min-h-12 flex-1 items-end rounded-[24px] border border-border bg-card shadow-sm">
+              <button onClick={() => setGifOpen(true)} aria-label={tr("Stickers")} className="flex size-12 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"><Smile className="size-[26px]" /></button>
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value.slice(0, MAX))}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+                onFocus={() => setTimeout(() => { if (!away) toBottom(); }, 300)}
+                rows={1}
+                placeholder={tr("Message")}
+                className="max-h-32 min-h-12 flex-1 resize-none bg-transparent py-3 pr-4 text-[16px] outline-none"
+              />
+            </div>
+            <button onClick={() => send()} disabled={!text.trim() || sending} aria-label={tr("Send")} className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#34a4f1] text-white shadow-sm disabled:opacity-40">
+              {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-[22px]" strokeWidth={2.6} />}
             </button>
           </div>
         )}
       </div>
+
+      {/* Toucher un message : copier */}
+      {picked && (
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setPicked(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-t-[22px] bg-card p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:rounded-[22px]">
+            <p className="px-3 pb-2 pt-1 text-[13px] text-muted-foreground">{new Date(picked.at).toLocaleString(lang || undefined, { dateStyle: "medium", timeStyle: "short" })}{picked.mine ? ` · ${tr(picked.read ? "Seen" : "Sent")}` : ""}</p>
+            {!gifOf(picked.text) && <button onClick={() => { void navigator.clipboard?.writeText(picked.text); setPicked(null); toast.success(tr("Copied")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><Copy className="size-5" />{tr("Copy")}</button>}
+            <button onClick={() => setPicked(null)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><X className="size-5" />{tr("Close")}</button>
+          </div>
+        </div>
+      )}
       {gifOpen && <GifSheet giphy={gifsOn} onClose={() => setGifOpen(false)} onPick={(g) => { setGifOpen(false); void send(g); }} />}
     </div>
   );

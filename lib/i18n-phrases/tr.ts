@@ -3501,5 +3501,7 @@ const p: Record<string, string> = {
   "Only admins can remove members": "Üyeleri yalnızca yöneticiler çıkarabilir",
   "Up to {n} images per post": "Gönderi başına en fazla {n} görsel",
   "Max 8 images": "En fazla 8 görsel",
+  "Yesterday": "Dün",
+  "Scroll to bottom": "En alta in",
 };
 export default p;
