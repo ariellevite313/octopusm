@@ -15,9 +15,10 @@ import { T } from "@/lib/i18n-mark";
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const TOKENS: { key: LeaderboardToken; label: string; logo: string; unit: string; prefix: string }[] = [
-  { key: "usdc", label: "USDC",  logo: "/usdc-coin.png",        unit: "USDC", prefix: "+$" },
-  { key: "clt",  label: "ClawdTrust", logo: "/clawdtrust-coin.png", unit: "CLT", prefix: "+" },
+  // Omero en premier, puis ClawdTrust, puis USDC
   { key: "octo", label: "OMERO",  logo: "/octo-coin.png",        unit: "OMERO", prefix: "+"  },
+  { key: "clt",  label: "ClawdTrust", logo: "/clawdtrust-coin.png", unit: "CLT", prefix: "+" },
+  { key: "usdc", label: "USDC",  logo: "/usdc-coin.png",        unit: "USDC", prefix: "+$" },
 ];
 
 const PERIODS: { key: LeaderboardPeriod; label: string }[] = [
@@ -50,7 +51,7 @@ function walletGradient(addr: string) {
 
 export function LeaderboardTabs() {
   const { tr } = useT();
-  const [token,   setToken]   = useState<LeaderboardToken>("usdc");
+  const [token,   setToken]   = useState<LeaderboardToken>("octo");
   const [period,  setPeriod]  = useState<LeaderboardPeriod>("all");
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
