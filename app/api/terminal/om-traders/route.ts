@@ -24,6 +24,11 @@ export async function GET(req: Request) {
   const wallets = [...new Set(rows.map((r) => r.wallet))].slice(0, 200);
   const { data: ps } = wallets.length ? await db.from("wallets").select("address, username, display_name, avatar_src").in("address", wallets) : { data: [] };
   const prof = new Map(((ps ?? []) as { address: string; username: string | null; display_name: string | null; avatar_src: string | null }[]).map((p) => [p.address, p]));
+  // Ceux qui ont choisi de cacher leurs trades sur les graphiques (paramètre ; colonne de la migration 20270133)
+  if (wallets.length) {
+    const { data: hid, error: he } = await db.from("wallets").select("address").in("address", wallets).eq("hide_chart_trades", true);
+    if (!he) for (const h of (hid ?? []) as { address: string }[]) prof.delete(h.address);
+  }
   const v = {
     trades: rows.filter((r) => prof.has(r.wallet)).map((r) => {
       const p = prof.get(r.wallet)!;

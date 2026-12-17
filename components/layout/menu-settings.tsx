@@ -120,6 +120,7 @@ export function MenuSettingsPanel({ onBack, onClose }: { onBack: () => void; onC
       </nav>
       {isAuthenticated && (
         <div className="border-t border-border p-3">
+          <ChartTradesSwitch />
           <Link href="/settings/apps" onClick={onClose} className={`${row} ${isOn("/settings/apps", pathname) ? "bg-muted text-foreground" : "text-muted-foreground"}`}>
             {tr("Connected apps")}
             <ChevronRight className="size-4" />
@@ -131,5 +132,30 @@ export function MenuSettingsPanel({ onBack, onClose }: { onBack: () => void; onC
         </div>
       )}
     </>
+  );
+}
+
+/** Paramètre : montrer mes trades sur les graphiques (bulle avec ma photo et mon nom), ou les garder privés. */
+function ChartTradesSwitch() {
+  const { tr } = useT();
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => { fetch("/api/profile/privacy").then((r) => (r.ok ? r.json() : null)).then((j) => setOn(j?.chartTrades ?? true)).catch(() => setOn(true)); }, []);
+  async function flip() {
+    if (on === null) return;
+    const next = !on;
+    setOn(next);
+    const r = await fetch("/api/profile/privacy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chartTrades: next }) }).catch(() => null);
+    if (!r?.ok) setOn(!next);
+  }
+  return (
+    <button type="button" role="switch" aria-checked={!!on} onClick={flip} disabled={on === null} className={`${row} text-left text-muted-foreground`}>
+      <span className="min-w-0">
+        <span className="block text-foreground">{tr("Show my trades on charts")}</span>
+        <span className="block text-[12px] font-normal">{tr("Your photo and name appear on the chart when you buy or sell.")}</span>
+      </span>
+      <span className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${on ? "bg-foreground" : "bg-muted-foreground/30"}`}>
+        <span className={`absolute top-0.5 size-5 rounded-full bg-background transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
+      </span>
+    </button>
   );
 }

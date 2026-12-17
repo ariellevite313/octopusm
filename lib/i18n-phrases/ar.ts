@@ -3641,5 +3641,7 @@ const p: Record<string, string> = {
   "you are now an OMdotfun ambassador. You earn from 30% to 50% of the fees on your referrals, grade by grade.": "أصبحت الآن سفيراً لـ OMdotfun. تكسب من 30% إلى 50% من الرسوم على من دعوتهم، درجة بعد درجة.",
   "Paired with": "مقترن بـ",
   "sent you {v} in USDC for your ambassador earnings": "أرسل لك {v} بعملة USDC عن أرباحك كسفير",
+  "Show my trades on charts": "إظهار صفقاتي على الرسوم البيانية",
+  "Your photo and name appear on the chart when you buy or sell.": "تظهر صورتك واسمك على الرسم البياني عند الشراء أو البيع.",
 };
 export default p;
