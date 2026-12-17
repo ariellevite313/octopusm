@@ -1105,3 +1105,7 @@ html.om-splashed #om-splash { display: none; }
 }
 /* Rien ne doit faire glisser la page de côté sur téléphone ("clip" garde les éléments collants qui marchent) */
 html, body { overflow-x: clip; }
+/* Carte « nouveaux messages » qui descend du haut */
+.dm-alert { animation: dm-alert-in .45s cubic-bezier(.2,1,.3,1) both; }
+@keyframes dm-alert-in { from { opacity: 0; transform: translateY(-120%) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dm-alert { animation: none; } }

@@ -1,4 +1,5 @@
 import { MainShell, FooterSlot } from "@/components/desktop/main-shell";
+import { MessageAlert } from "@/components/messages/message-alert";
 import type { Metadata, Viewport } from "next";
 import { COLOR_MODE_BOOT } from "@/lib/color-mode";
 import { CARD_STYLE_BOOT } from "@/lib/card-style";
@@ -90,6 +91,7 @@ export default async function RootLayout({
           <AgeGate />
           <WeeklyBoxPopup />
           <Celebrations />
+          <MessageAlert />
           <CoachTour />
           <ChillLauncher />
           <ComposeLauncher />

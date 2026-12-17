@@ -3641,5 +3641,7 @@ const p: Record<string, string> = {
   "sent you {v} in USDC for your ambassador earnings": "отправил тебе {v} в USDC за доход амбассадора",
   "Show my trades on charts": "Показывать мои сделки на графиках",
   "Your photo and name appear on the chart when you buy or sell.": "Твоё фото и имя появляются на графике, когда ты покупаешь или продаёшь.",
+  "{n} new messages": "Новых сообщений: {n}",
+  "New message": "Новое сообщение",
 };
 export default p;
