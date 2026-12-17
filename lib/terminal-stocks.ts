@@ -99,6 +99,23 @@ export async function stocksList(q = ""): Promise<TerminalToken[]> {
 export type PairedStock = { mint: string; name: string; symbol: string; logo: string | null; issuer: string };
 const pairCache = new Map<string, { at: number; v: PairedStock | null }>();
 
+/** Secours DexScreener : nom, ticker et logo d'une action tokenisée quand Jupiter ne répond pas. */
+async function dexFallback(mint: string): Promise<PairedStock | null> {
+  const iss: Issuer | null = mint.startsWith("Xs") ? "xstocks" : /ondo$/i.test(mint) ? "ondo" : null;
+  if (!iss) return null;
+  try {
+    const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`, { signal: AbortSignal.timeout(8000), cache: "no-store" });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { pairs?: { baseToken?: { address?: string; name?: string; symbol?: string }; info?: { imageUrl?: string } }[] };
+    const mine = (j.pairs ?? []).filter((p) => p.baseToken?.address === mint);
+    const b = mine[0]?.baseToken;
+    // Le nom doit porter la mention de l'émetteur : écarte les copies qui reprennent seulement un nom d'entreprise
+    if (!b?.name || !(iss === "xstocks" ? /xstock/i.test(b.name) : /ondo/i.test(b.name))) return null;
+    const name = b.name.replace(/\s*\(Ondo Tokenized\+?\)|\s+Ondo Tokenized\+?|\s+xStock/gi, "").slice(0, 40);
+    return { mint, name, symbol: (b.symbol ?? "").slice(0, 16), logo: mine.find((p) => p.info?.imageUrl)?.info?.imageUrl ?? null, issuer: STOCK_ISSUERS[iss] };
+  } catch { return null; }
+}
+
 /** L'action réelle derrière ce mint (xStocks, Ondo, Backpack), ou null : sert au « Paired with » d'un token. */
 export async function stockByMint(mint: string): Promise<PairedStock | null> {
   const hit = pairCache.get(mint);
@@ -106,7 +123,12 @@ export async function stockByMint(mint: string): Promise<PairedStock | null> {
   // Un échec de Jupiter (limite, délai) ne doit pas être gardé comme « pas une action » : on réessaie une fois, sans mettre en cache
   let list = await search(mint);
   if (!list.length) { await new Promise((r) => setTimeout(r, 700)); list = await search(mint); }
-  if (!list.length) return null;
+  if (!list.length) {
+    // Jupiter ne répond pas : secours DexScreener, seulement pour les adresses typiques des émetteurs (xStocks « Xs… », Ondo « …ondo »)
+    const v = await dexFallback(mint);
+    if (v) pairCache.set(mint, { at: Date.now(), v });
+    return v;
+  }
   const t = list.find((x) => x.id === mint);
   const iss = t ? issuerOf(t) : null;
   const v = t && iss && t.isVerified ? (({ name, symbol, logo }) => ({ mint, name, symbol, logo, issuer: STOCK_ISSUERS[iss] }))(toToken(t, iss)) : null;
