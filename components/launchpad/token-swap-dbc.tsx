@@ -5,6 +5,7 @@
  * Supports both BUY (SOL → token) and SELL (token → SOL).
  */
 
+import { browserRpc } from "@/lib/solana/browser-rpc";
 import { SolanaMark } from "@/components/shared/solana-mark";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
@@ -106,7 +107,7 @@ async function waitDogeIn(wallet: string, before: number, mint: string = DOGE_MI
 
 /** Signe et envoie une transaction (versionnée ou ancienne) avec le wallet injecté. */
 async function signSend(provider: NonNullable<ReturnType<typeof getProviderByType>>, raw: Uint8Array, wallet: string): Promise<string> {
-  const rpc = process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
+  const rpc = browserRpc();
   let tx: VersionedTransaction | Transaction;
   try { tx = VersionedTransaction.deserialize(raw); } catch { const t = Transaction.from(raw); t.feePayer = new PublicKey(wallet); tx = t; }
   if (provider.signAndSendTransaction) return (await provider.signAndSendTransaction(tx, { skipPreflight: false, maxRetries: 3 })).signature;
@@ -429,7 +430,7 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
         } else if (provider.signTransaction) {
           const signed = await provider.signTransaction(vtx);
           const { Connection } = await import("@solana/web3.js");
-          const conn = new Connection(process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com", "confirmed");
+          const conn = new Connection(browserRpc(), "confirmed");
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           signature = await conn.sendRawTransaction((signed as any).serialize(), { skipPreflight: false, maxRetries: 3 });
         } else throw new Error(tr("Wallet does not support signing"));
@@ -441,7 +442,7 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
           signature = r.signature;
         } else if (provider.signTransaction) {
           const { Connection } = await import("@solana/web3.js");
-          const conn = new Connection(process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com", "confirmed");
+          const conn = new Connection(browserRpc(), "confirmed");
           const { blockhash } = await conn.getLatestBlockhash("confirmed");
           tx.recentBlockhash = blockhash;
           const signed = await provider.signTransaction(tx);

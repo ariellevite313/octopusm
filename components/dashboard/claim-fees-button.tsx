@@ -1,5 +1,6 @@
 "use client";
 
+import { browserRpc } from "@/lib/solana/browser-rpc";
 import { useState, useEffect } from "react";
 import { Transaction, PublicKey } from "@solana/web3.js";
 import { createWalletClient, custom, type WalletClient } from "viem";
@@ -197,7 +198,7 @@ export function ClaimFeesButton({
       } else {
         const signed = await wallet.signTransaction(tx);
         const { Connection } = await import("@solana/web3.js");
-        const conn = new Connection("https://api.mainnet-beta.solana.com", "confirmed");
+        const conn = new Connection(browserRpc(), "confirmed");
         sig = await conn.sendRawTransaction(signed.serialize(), { maxRetries: 3 });
       }
 

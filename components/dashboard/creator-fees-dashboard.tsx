@@ -9,6 +9,7 @@
  *   3. Per-token list, fees earned (historical) + pending
  */
 
+import { browserRpc } from "@/lib/solana/browser-rpc";
 import { BagsPanel } from "./bags-panel";
 import { useEffect, useState, useCallback, useRef } from "react";
 import Image from "next/image";
@@ -229,7 +230,7 @@ export function CreatorFeesDashboard({ walletAddress, displayName = null, avatar
       } else {
         const signed = await phantom.signTransaction(tx);
         const { Connection } = await import("@solana/web3.js");
-        const conn = new Connection(process.env.NEXT_PUBLIC_SOLANA_RPC ?? "https://api.mainnet-beta.solana.com", "confirmed");
+        const conn = new Connection(browserRpc(), "confirmed");
         sig = await conn.sendRawTransaction(signed.serialize(), { maxRetries: 3 });
       }
 

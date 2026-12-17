@@ -1,5 +1,6 @@
 "use client";
 /** Navigateur : demande la transaction au serveur, la fait signer par le portefeuille, puis la fait enregistrer. */
+import { browserRpc } from "@/lib/solana/browser-rpc";
 import { VersionedTransaction } from "@solana/web3.js";
 import { getProviderByType, type WalletType } from "@/lib/wallet/adapters";
 import { currentPath, feePayerOf, signWithoutProvider } from "@/lib/wallet/sign-fallback";
@@ -53,7 +54,7 @@ export async function executeSwap(req: SwapReq, walletType: WalletType): Promise
   } else if (provider.signTransaction) {
     const signed = await provider.signTransaction(vtx);
     const { Connection } = await import("@solana/web3.js");
-    const conn = new Connection(process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com", "confirmed");
+    const conn = new Connection(browserRpc(), "confirmed");
     signature = await conn.sendRawTransaction((signed as { serialize(): Uint8Array }).serialize(), { skipPreflight: false, maxRetries: 3 });
   } else throw new Error("Wallet does not support signing");
 

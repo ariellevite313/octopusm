@@ -5,6 +5,7 @@
  * Design: Market / Limit / Orders tabs, Sell/Buy boxes, % shortcuts, slippage
  */
 
+import { browserRpc } from "@/lib/solana/browser-rpc";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Connection, PublicKey, VersionedTransaction } from "@solana/web3.js";
 import { Settings2, CheckCircle2, RotateCcw } from "lucide-react";
@@ -17,7 +18,6 @@ import { Mirage } from "@/components/shared/mirage";
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const SOL_MINT = "So11111111111111111111111111111111111111112";
-const RPC_URL  = process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
 
 const SLIP_OPTIONS  = [{ label: "0.5%", bps: 50 }, { label: "1%", bps: 100 }, { label: "3%", bps: 300 }];
 const PCT_SHORTCUTS = [25, 50, 75, 100];
@@ -97,7 +97,7 @@ export function TokenSwap({ mintAddress, ticker }: { mintAddress: string; ticker
   // ── Fetch real SOL balance ────────────────────────────────────────────────
   useEffect(() => {
     if (!walletAddress) { setSolBalance(null); return; }
-    const conn = new Connection(RPC_URL, "confirmed");
+    const conn = new Connection(browserRpc(), "confirmed");
     conn.getBalance(new PublicKey(walletAddress))
       .then(lamports => setSolBalance(lamports / 1e9))
       .catch(() => setSolBalance(null));
@@ -159,7 +159,7 @@ export function TokenSwap({ mintAddress, ticker }: { mintAddress: string; ticker
         signature = r.signature;
       } else if (provider.signTransaction) {
         const signed = await provider.signTransaction(tx);
-        const conn   = new Connection(RPC_URL, "confirmed");
+        const conn   = new Connection(browserRpc(), "confirmed");
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         signature = await conn.sendRawTransaction((signed as any).serialize(), { skipPreflight: false, maxRetries: 3 });
       } else {

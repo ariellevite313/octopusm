@@ -97,7 +97,8 @@ function SolanaSend({ wallet, onDone }: { wallet: string; onDone: () => void }) 
       const provider = walletType ? getProviderByType(walletType) : null;
       if (!provider) throw new Error("Wallet not found. Please disconnect and reconnect your wallet, then try again.");
       const web3 = await import("@solana/web3.js");
-      const conn = new web3.Connection(RPC, "confirmed");
+      // Relais du site : le RPC public refuse les appels directs du navigateur (403)
+      const conn = new web3.Connection(typeof window !== "undefined" ? `${window.location.origin}/api/solana/rpc` : RPC, "confirmed");
       const me = new web3.PublicKey(wallet), dest = new web3.PublicKey(to.trim());
       const tx = new web3.Transaction();
       if (tok.id === "native") {
