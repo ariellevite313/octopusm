@@ -88,28 +88,41 @@ export function BottomNav() {
     return () => { ro.disconnect(); window.removeEventListener("resize", measure); window.visualViewport?.removeEventListener("resize", measure); root.style.removeProperty("--om-nav-top"); };
   }, [mounted, section]);
 
-  if (!mounted) return null;
-
   const cls = (active: boolean) =>
     `relative z-[1] flex h-14 flex-1 items-center justify-center rounded-full transition-colors ${active ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`;
   // Pastille qui glisse jusqu'à l'onglet actif (UI Moments, Tab Bar)
   const n = NAV[section].length;
   const activeIdx = NAV[section].findIndex((it) => it.active(pathname));
+  // Pastille « liquide » : le bord qui part en avant bouge d'abord, l'autre suit (elle s'étire puis se resserre)
+  const prevIdx = useRef(activeIdx);
+  const dir = activeIdx > prevIdx.current ? 1 : activeIdx < prevIdx.current ? -1 : 0;
+  useEffect(() => { prevIdx.current = activeIdx; }, [activeIdx]);
+  const seg = `((100% - 12px - ${(n - 1) * 4}px) / ${n})`;
+  const ease = "cubic-bezier(.3,1.25,.4,1)";
+  const lead = `.34s ${ease}`, follow = `.34s ${ease} .1s`;
+  if (!mounted) return null;
   const tourId = (href: string) => (href === "/" ? "feed" : href === "/terminal" ? "terminal" : href === "/prediction" ? "markets" : "leaderboard");
 
   // Comme Trust Wallet : les onglets dans une pilule, et le bouton Menu rond à part (le profil est dans le menu)
   return (
     <nav ref={navRef} className="chrome-bottom fixed inset-x-4 bottom-4 z-40 flex items-center gap-3 md:hidden" style={{ marginBottom: android ? "0px" : "env(safe-area-inset-bottom, 0px)" }}>
-      <div className="nav-pill relative flex flex-1 gap-1 p-1.5">
+      <div className="nav-pill nav-tabs relative flex flex-1 gap-1 p-1.5">
         {activeIdx >= 0 && (
-          <span aria-hidden className="nav-pill-active pointer-events-none absolute bottom-1.5 top-1.5 rounded-full transition-transform duration-[420ms]"
-            style={{ left: 6, width: `calc((100% - 12px - ${(n - 1) * 4}px) / ${n})`, transform: `translateX(calc(${activeIdx} * (100% + 4px)))`, transitionTimingFunction: "cubic-bezier(.2,.9,.3,1.12)" }} />
+          <span aria-hidden className="nav-pill-active pointer-events-none absolute bottom-1.5 top-1.5 rounded-full"
+            style={{
+              left: `calc(6px + ${activeIdx} * (${seg} + 4px))`, right: `calc(6px + ${n - 1 - activeIdx} * (${seg} + 4px))`,
+              transition: `left ${dir > 0 ? follow : lead}, right ${dir < 0 ? follow : lead}`,
+            }} />
         )}
         {NAV[section].map(({ label, href, icon: Icon, active }) => {
           const on = active(pathname);
+          // Onglet actif : icône pleine qui rebondit, avec une petite ombre décalée aux couleurs d'OM
+          const filled = href === "/" || href === "/leaderboard";
           return (
             <Link key={href} href={href} data-tour={tourId(href)} className={cls(on)}>
-              <Icon className="size-[26px]" strokeWidth={on ? 2.25 : 1.75} />
+              <span key={on ? "on" : "off"} className={on ? "nav-ico-on" : "nav-ico"}>
+                <Icon className="size-[25px]" strokeWidth={on ? 2.1 : 1.6} {...(on && filled ? { fill: "currentColor", fillOpacity: 1 } : {})} />
+              </span>
               <span className="sr-only">{tr(label)}</span>
             </Link>
           );
@@ -118,7 +131,7 @@ export function BottomNav() {
       {/* Recherche dans le bouton rond (le menu s'ouvre depuis la photo de profil en haut) */}
       <button data-tour="search" onClick={() => window.dispatchEvent(new CustomEvent("open-search"))} aria-label={tr("Search")}
         className="nav-pill relative flex size-[68px] shrink-0 items-center justify-center rounded-full text-foreground">
-        <Search className="size-[26px]" strokeWidth={1.9} />
+        <Search className="size-[25px]" strokeWidth={1.7} />
       </button>
     </nav>
   );
