@@ -3779,5 +3779,6 @@ const p: Record<string, string> = {
   "Manage": "Yönet",
   "Updates": "Güncellemeler",
   "This feature is being set up, try again later.": "Bu özellik kuruluyor, daha sonra tekrar dene.",
+  "Replied to your status": "Durumuna yanıt verdi",
 };
 export default p;

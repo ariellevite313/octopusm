@@ -221,6 +221,8 @@ function Viewer({ groups, start, me, onClose }: { groups: StatusGroup[]; start: 
   const [paused, setPaused] = useState(false);
   const [ready, setReady] = useState(false);
   const [viewers, setViewers] = useState<null | { wallet: string; name: string | null; username: string | null; avatar: string | null; at: string }[]>(null);
+  const [reply, setReply] = useState("");
+  const [typing, setTyping] = useState(false);
   const [dragY, setDragY] = useState(0);
   const item = g?.items[ii];
   const mineG = g?.wallet === me;
@@ -248,7 +250,7 @@ function Viewer({ groups, start, me, onClose }: { groups: StatusGroup[]; start: 
   }, [item, ready, mineG, isAuthenticated]);
   // Minuteur
   useEffect(() => {
-    if (!ready || paused || viewers) return;
+    if (!ready || paused || viewers || typing) return;
     let raf = 0, last = performance.now();
     const tick = (now: number) => {
       const dt = now - last; last = now;
@@ -257,7 +259,7 @@ function Viewer({ groups, start, me, onClose }: { groups: StatusGroup[]; start: 
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [ready, paused, viewers, next]);
+  }, [ready, paused, viewers, typing, next]);
 
   const press = useRef<{ x: number; y: number; at: number } | null>(null);
   const onDown = (e: React.PointerEvent) => { press.current = { x: e.clientX, y: e.clientY, at: Date.now() }; setPaused(true); };
@@ -275,6 +277,17 @@ function Viewer({ groups, start, me, onClose }: { groups: StatusGroup[]; start: 
     if (!item) return;
     const r = await fetch(`/api/statuses/${item.id}`, { method: "DELETE" }).catch(() => null);
     if (r?.ok) { toast.success(tr("Status deleted")); onClose(); } else toast.error(tr("Something went wrong"));
+  }
+  async function answer(text: string) {
+    const t = text.trim();
+    if (!t || !item) return;
+    const what = item.kind === "text" ? item.body : item.body || tr("Photo");
+    const msg = `${tr("Replied to your status")}: « ${what.slice(0, 80)}${what.length > 80 ? "…" : ""} »\n${t}`;
+    const r = await fetch(`/api/messages/${encodeURIComponent(g.wallet)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: msg }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (!r?.ok) { toast.error(tr((j as { error?: string }).error ?? "Something went wrong")); return; }
+    setReply(""); (document.activeElement as HTMLElement | null)?.blur?.();
+    toast.success(tr("Sent"));
   }
   async function showViewers() {
     if (!item) return;
@@ -321,6 +334,16 @@ function Viewer({ groups, start, me, onClose }: { groups: StatusGroup[]; start: 
         {/* Légende et vues */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-[max(18px,env(safe-area-inset-bottom))] pt-10 text-center">
           {item.kind === "image" && item.body && <p className="mb-3 whitespace-pre-wrap text-[15px] font-medium">{item.body}</p>}
+          {/* Répondre ou réagir comme sur WhatsApp : le message part en privé à l'auteur */}
+          {!mineG && isAuthenticated && (
+            <form onSubmit={(e) => { e.preventDefault(); void answer(reply); }} className="pointer-events-auto mx-auto flex max-w-md items-center gap-2">
+              <input value={reply} onChange={(e) => setReply(e.target.value.slice(0, 500))} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} placeholder={tr("Reply")}
+                className="h-11 min-w-0 flex-1 rounded-full border border-white/30 bg-black/40 px-4 text-[16px] text-white outline-none placeholder:text-white/60" />
+              {reply.trim()
+                ? <button type="submit" aria-label={tr("Send")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-black"><Send className="size-5" /></button>
+                : ["❤️", "😂", "🔥"].map((em) => <button key={em} type="button" onClick={() => void answer(em)} aria-label={em} className="flex size-11 shrink-0 items-center justify-center rounded-full text-[24px] active:scale-90">{em}</button>)}
+            </form>
+          )}
           {mineG && <button onClick={showViewers} className="pointer-events-auto mx-auto flex h-10 items-center gap-2 rounded-full bg-white/15 px-4 text-[14px] font-bold"><Eye className="size-4" />{tr("Viewed by")}</button>}
         </div>
       </div>

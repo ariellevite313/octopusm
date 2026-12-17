@@ -3781,5 +3781,6 @@ const p: Record<string, string> = {
   "Manage": "إدارة",
   "Updates": "المستجدات",
   "This feature is being set up, try again later.": "هذه الميزة قيد الإعداد، حاول لاحقًا.",
+  "Replied to your status": "ردّ على حالتك",
 };
 export default p;

@@ -3779,5 +3779,6 @@ const p: Record<string, string> = {
   "Manage": "Управлять",
   "Updates": "Обновления",
   "This feature is being set up, try again later.": "Эта функция ещё настраивается, попробуйте позже.",
+  "Replied to your status": "Ответ на ваш статус",
 };
 export default p;
