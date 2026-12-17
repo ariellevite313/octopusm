@@ -602,9 +602,9 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
           <div className="mx-auto max-w-[560px] space-y-3 px-4">
             <div className="flex items-center justify-center gap-2.5">
               {LAYOUTS.map((l) => (
-                <button key={l.id} onClick={() => setLayoutKeep(l.id)} aria-label={l.id} className={`relative size-14 shrink-0 rounded-xl border-2 p-1 ${layout === l.id ? "border-white" : "border-white/25"}`}>
+                <button key={l.id} onClick={() => setLayoutKeep(l.id)} aria-label={l.id} className="relative size-12 shrink-0 active:opacity-70">
                   <span className="relative block size-full">
-                    {l.cells.map(([x, y, w, h], i) => <span key={i} className={`absolute ${layout === l.id ? "bg-white" : "bg-white/45"}`} style={{ left: `calc(${x * 100}% + 1px)`, top: `calc(${y * 100}% + 1px)`, width: `calc(${w * 100}% - 2px)`, height: `calc(${h * 100}% - 2px)` }} />)}
+                    {l.cells.map(([x, y, w, h], i) => <span key={i} className={`absolute rounded-[2px] ${layout === l.id ? "bg-white" : "bg-white/35"}`} style={{ left: `calc(${x * 100}% + 1px)`, top: `calc(${y * 100}% + 1px)`, width: `calc(${w * 100}% - 2px)`, height: `calc(${h * 100}% - 2px)` }} />)}
                   </span>
                 </button>
               ))}
