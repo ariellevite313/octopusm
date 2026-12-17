@@ -5,6 +5,7 @@
  * page d'un token avec graphique en ligne, Détenteurs / Fil / À propos et barre d'achat.
  * Frais OM 0,3 % (0 % sur les tokens OM), toujours signé par le portefeuille de l'utilisateur.
  */
+import { useSwipe } from "@/lib/use-swipe";
 import { HoldersBubbles } from "@/components/launchpad/holders-bubbles";
 import { ARC_FEE_TIERS } from "@/lib/arc-launchpad";
 import { TokenHolders } from "@/components/launchpad/token-holders";
@@ -261,6 +262,10 @@ function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }
     const c = t?.chain ?? "solana";
     router.push(`/terminal?${c !== "solana" ? `chain=${c}&` : ""}mint=${m}`, { scroll: true });
   };
+  // Glisser de gauche à droite pour changer d'onglet (Favoris, Tokens, Positions, Up/Down)
+  const TAB_ORDER = ["favs", "tokens", "positions", "updown"] as const;
+  const swipeTab = useCallback((d: 1 | -1) => setTab((t) => TAB_ORDER[Math.min(TAB_ORDER.length - 1, Math.max(0, TAB_ORDER.indexOf(t as typeof TAB_ORDER[number]) + d))]), []);
+  useSwipe(swipeTab, !wide);
   const rows = tab === "favs" ? favs.favs : list && list.filter(adv.pass);
   // Ordinateur : la liste en tableau plein écran, avec toutes les infos (comme GMGN)
   const closeWide = useCallback(() => onWide?.(false), [onWide]);
@@ -280,8 +285,9 @@ function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }
       {/* Admin seulement : publier un Top 10 */}
       <div className="mt-3 flex justify-end empty:hidden"><TopPublisher /></div>
 
-      {/* Onglets et une seule ligne de filtres, bien rangée ; ils défilent avec la page (rien ne saute) */}
-      <div className="relative z-20 -mx-4 mt-4 bg-background px-4 lg:mx-0 lg:px-0">
+      {/* Onglets et une seule ligne de filtres : ils restent fixés en haut une fois atteints, la liste glisse dessous.
+          Glisser de côté sur la liste change d'onglet. */}
+      <div className="tabs-stick sticky top-[64px] z-20 -mx-4 mt-4 bg-background px-4 lg:top-0 lg:mx-0 lg:px-0">
         <div className="flex border-b border-border">
           {([["favs", tr("Favorites")], ["tokens", tr("Tokens")], ["positions", tr("Positions")], ["updown", "Up/Down"]] as const).map(([k, label]) => (
             <button key={k} onClick={() => setTab(k)} className={`flex flex-1 items-center justify-center gap-1.5 border-b-2 py-3 text-[16px] font-bold ${tab === k ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}>

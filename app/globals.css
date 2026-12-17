@@ -1109,9 +1109,9 @@ html, body { overflow-x: clip; }
 .dm-alert { animation: dm-alert-in .45s cubic-bezier(.2,1,.3,1) both; }
 @keyframes dm-alert-in { from { opacity: 0; transform: translateY(-120%) scale(.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .dm-alert { animation: none; } }
-/* Menu du bas : icône active pleine qui rebondit, petite ombre décalée orange (comme la référence, couleurs d'OM) */
+/* Menu du bas : icône active pleine qui rebondit (noir et blanc, sans couleur) */
 .nav-ico { display: inline-flex; transition: transform .2s ease; }
-.nav-ico-on { display: inline-flex; filter: drop-shadow(1.6px 1.8px 0 #ff8a3d); animation: nav-pop .42s cubic-bezier(.3,1.5,.5,1) both; }
+.nav-ico-on { display: inline-flex; animation: nav-pop .42s cubic-bezier(.3,1.5,.5,1) both; }
 @keyframes nav-pop { 0% { transform: scale(.78) rotate(-6deg); } 60% { transform: scale(1.12) rotate(2deg); } 100% { transform: none; } }
 a:active > .nav-ico, a:active > .nav-ico-on { transform: scale(.88); }
 /* En descendant : les onglets se replient dans le bouton rond avant que le menu parte ; ils ressortent en remontant */
@@ -1121,3 +1121,6 @@ a:active > .nav-ico, a:active > .nav-ico-on { transform: scale(.88); }
   html[data-chrome="hidden"] .chrome-bottom { transition-delay: .14s; }
 }
 @media (prefers-reduced-motion: reduce) { .nav-ico-on { animation: none; } .nav-tabs { transition: none; } }
+/* Onglets du Terminal : collés sous l'en-tête ; quand l'en-tête part, ils remontent tout en haut (seulement une fois collés) */
+.tabs-stick { transition: top .28s cubic-bezier(.2,.8,.2,1); }
+@media (max-width: 1023px) { html[data-chrome="hidden"] .tabs-stick { top: 0; } }

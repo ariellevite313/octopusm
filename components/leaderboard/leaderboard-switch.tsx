@@ -1,7 +1,9 @@
 "use client";
 /** Un seul « Leaderboard » : on choisit ici entre traders, créateurs (launchpad), prédictions et squads. */
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback } from "react";
+import { useSwipe } from "@/lib/use-swipe";
 import { useT } from "@/lib/i18n";
 
 const ITEMS = [
@@ -14,6 +16,11 @@ const ITEMS = [
 export function LeaderboardSwitch() {
   const { tr } = useT();
   const p = usePathname();
+  const router = useRouter();
+  // Glisser de gauche à droite pour passer d'une section à l'autre
+  const idx = ITEMS.findIndex((it) => it.on(p));
+  const swipe = useCallback((d: 1 | -1) => { const n = ITEMS[idx + d]; if (idx >= 0 && n) router.push(n.href); }, [idx, router]);
+  useSwipe(swipe, idx >= 0);
   if (p.startsWith("/leaderboard/referrals")) return null;
   return (
     <div className="sticky top-0 z-20 pt-[calc(env(safe-area-inset-top)+10px)] lg:pt-2.5 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur lg:top-0">

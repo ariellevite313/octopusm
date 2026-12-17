@@ -116,7 +116,7 @@ export function BottomNav() {
         )}
         {NAV[section].map(({ label, href, icon: Icon, active }) => {
           const on = active(pathname);
-          // Onglet actif : icône pleine qui rebondit, avec une petite ombre décalée aux couleurs d'OM
+          // Onglet actif : icône pleine qui rebondit
           const filled = href === "/" || href === "/leaderboard";
           return (
             <Link key={href} href={href} data-tour={tourId(href)} className={cls(on)}>
