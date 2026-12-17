@@ -177,7 +177,7 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
           <div className="flex items-center gap-1.5">
             <Link href={`/profile/${r.author}`} className="flex min-w-0 items-center gap-1 text-[15px] font-semibold text-foreground hover:underline">
               <span className="truncate">{name(r)}</span>
-              <OctoBadge totalOcto={r.author_octo ?? 0} size={14} />
+              <OctoBadge totalOcto={r.author_octo ?? 0} size={14} wallet={r.author} />
             </Link>
             <TokenPill token={r.author_token} size={14} />
             {/* Comme X : @identifiant · temps */}

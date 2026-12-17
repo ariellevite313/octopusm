@@ -33,7 +33,7 @@ export async function getProfiles(admin: any, addresses: string[]): Promise<Map<
 
   const [walletsRes, octoRes, featured] = await Promise.all([
     admin.from("wallets").select("address, username, display_name, avatar_src").in("address", addrs),
-    admin.from("leaderboard_octo").select("wallet_address, total_octo").in("wallet_address", addrs),
+    admin.from("leaderboard_octo").select("wallet_address, total_octo, peak_octo").in("wallet_address", addrs),
     getFeaturedTokens(admin, addrs),
   ]);
 
@@ -45,9 +45,10 @@ export async function getProfiles(admin: any, addresses: string[]): Promise<Map<
       octo: 0,
     });
   }
-  for (const o of (octoRes.data ?? []) as { wallet_address: string; total_octo: number }[]) {
+  for (const o of (octoRes.data ?? []) as { wallet_address: string; total_octo: number; peak_octo?: number }[]) {
     const p = map.get(o.wallet_address) ?? { name: null, avatar_src: DEFAULT_AVATAR, octo: 0 };
-    p.octo = Number(o.total_octo ?? 0);
+    // La certification garde le plus haut niveau atteint, même après des dépenses
+    p.octo = Math.max(Number(o.total_octo ?? 0), Number(o.peak_octo ?? 0));
     map.set(o.wallet_address, p);
   }
   // Animation de profil : un contour de niveau n'est plus porté si le niveau est redescendu (colonne de 20261221_profile_cosmetics)

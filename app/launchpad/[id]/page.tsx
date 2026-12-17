@@ -71,7 +71,7 @@ async function getInitialComments(tokenId: string, wallet: string | null): Promi
 
   // Run all enrichment queries in parallel
   const [omeroResult, likeCountsResult, userLikesResult] = await Promise.all([
-    admin.from("leaderboard_octo").select("wallet_address, total_octo").in("wallet_address", uniqueWallets),
+    admin.from("leaderboard_octo").select("wallet_address, total_octo, peak_octo").in("wallet_address", uniqueWallets),
     admin.from("launchpad_comment_likes").select("comment_id").in("comment_id", commentIds),
     wallet
       ? admin.from("launchpad_comment_likes").select("comment_id").eq("wallet_address", wallet).in("comment_id", commentIds)
@@ -80,8 +80,8 @@ async function getInitialComments(tokenId: string, wallet: string | null): Promi
 
   // Build lookup maps
   const octoMap: Record<string, number> = {};
-  for (const row of (omeroResult.data ?? []) as { wallet_address: string; total_octo: number }[]) {
-    octoMap[row.wallet_address] = Number(row.total_octo ?? 0);
+  for (const row of (omeroResult.data ?? []) as { wallet_address: string; total_octo: number; peak_octo?: number }[]) {
+    octoMap[row.wallet_address] = Math.max(Number(row.total_octo ?? 0), Number(row.peak_octo ?? 0));
   }
 
   const likeCountMap: Record<string, number> = {};

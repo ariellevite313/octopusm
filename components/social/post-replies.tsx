@@ -146,7 +146,7 @@ export function PostReplies({ postId, onCount, page = false }: { postId: string;
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <Link href={`/profile/${r.author}`} className="text-[14px] font-bold text-foreground">{name(r)}</Link>
-                    <OctoBadge totalOcto={r.author_octo ?? 0} size={14} />
+                    <OctoBadge totalOcto={r.author_octo ?? 0} size={14} wallet={r.author} />
                     <TokenPill token={r.author_token} size={14} />
                   </div>
                   {child && replyingTo(r)}
@@ -181,7 +181,7 @@ export function PostReplies({ postId, onCount, page = false }: { postId: string;
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <Link href={`/profile/${r.author}`} className="text-[13px] font-bold text-foreground">{name(r)}</Link>
-                    <OctoBadge totalOcto={r.author_octo ?? 0} size={13} />
+                    <OctoBadge totalOcto={r.author_octo ?? 0} size={13} wallet={r.author} />
                     <TokenPill token={r.author_token} size={13} />
                   </div>
                   {child && replyingTo(r)}

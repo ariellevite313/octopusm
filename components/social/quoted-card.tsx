@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
 import { avatarOr } from "@/lib/default-avatar";
+import { OctoBadge } from "@/components/leaderboard/octo-tier-badge";
 import type { QuotedPost } from "@/lib/social/posts";
 
 /** Âge court comme sur X : 5m, 3h, 2j, puis la date */
@@ -27,6 +28,7 @@ export function QuotedCard({ q, link = true }: { q: QuotedPost; link?: boolean }
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={avatarOr(q.author_avatar)} alt="" className="size-5 shrink-0 rounded-full object-cover" />
           <span className="truncate font-bold text-foreground">{name}</span>
+          <OctoBadge totalOcto={q.author_octo ?? 0} size={14} wallet={q.author} />
           {q.author_username && <span className="min-w-0 truncate text-muted-foreground">@{q.author_username}</span>}
           <span className="shrink-0 text-muted-foreground">· {age(q.created_at)}</span>
         </div>
