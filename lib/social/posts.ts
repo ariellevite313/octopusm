@@ -62,7 +62,7 @@ export type FeedPost = {
   /** Clé unique dans le fil (un même post peut apparaître une fois en direct et une fois en repost) */
   feed_key: string;
   /** Présent quand cette entrée du fil est un repost : qui a republié */
-  reposted_by: { wallet: string; name: string | null } | null;
+  reposted_by: { wallet: string; name: string | null; octo?: number } | null;
   /** Post cité (citation) */
   quoted: QuotedPost | null;
   /** Communauté où le post a été publié */
@@ -185,7 +185,7 @@ export async function enrichPosts(admin: any, rowsIn: Row[], viewer: string | nu
     const p = profiles.get(r.author);
     return {
       feed_key: by ? `repost:${by.id}` : r.id,
-      reposted_by: by ? { wallet: by.author, name: profiles.get(by.author)?.name ?? null } : null,
+      reposted_by: by ? { wallet: by.author, name: profiles.get(by.author)?.name ?? null, octo: profiles.get(by.author)?.octo ?? 0 } : null,
       quoted: r.quote_of ? quoted.get(r.quote_of) ?? null : null,
       community: communities.get(r.id) ?? null,
       repost_count: r.repost_count ?? 0,

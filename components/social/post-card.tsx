@@ -508,6 +508,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
         <Link href={`/profile/${post.reposted_by.wallet}`} onClick={(e) => e.stopPropagation()} className={`mb-1 flex items-center gap-3 text-[13px] font-bold text-muted-foreground hover:underline ${detail ? "" : "-ml-[52px]"}`}>
           <span className="flex w-10 shrink-0 justify-end"><Repeat2 className="size-4" strokeWidth={2.2} /></span>
           <span className="truncate">{walletAddress && post.reposted_by.wallet === walletAddress ? tr("You reposted") : tr("{name} reposted", { name: post.reposted_by.name ?? shortAddress(post.reposted_by.wallet) })}</span>
+          <OctoBadge totalOcto={post.reposted_by.octo ?? 0} size={14} wallet={post.reposted_by.wallet} />
         </Link>
       )}
     </>

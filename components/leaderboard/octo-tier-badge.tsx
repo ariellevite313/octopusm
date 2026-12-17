@@ -47,7 +47,7 @@ export const isOfficialWallet = (w?: string | null) => !!w && OFFICIAL_WALLETS.i
 
 /** Puce de vérification du niveau OMERO (une couleur par niveau). Grise pour un compte officiel. */
 export function OctoBadge({ totalOcto, size = 14, wallet }: { totalOcto: number; size?: number; wallet?: string | null }) {
-  if (isOfficialWallet(wallet)) return <BadgeImg src="/badges/omero-official.svg" size={size} title="Official OMdotfun account" />;
+  if (isOfficialWallet(wallet)) return <BadgeImg src="/badges/omero-official.png" size={size} title="Official OMdotfun account" />;
   const tier = getOctoTier(totalOcto);
   if (!tier) return null;
   return <BadgeImg src={BADGE_IMG[tier.label]} size={size} title={`${tier.label}, ${totalOcto.toLocaleString()} OMERO`} />;

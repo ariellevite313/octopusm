@@ -35,7 +35,8 @@ import { isRug } from "@/lib/terminal-rug";
 import { LiveTrades } from "./live-trades";
 import { TokenInsights } from "./token-insights";
 import { BoostTokenSheet } from "@/components/social/boost-token-sheet";
-import { ChartAlerts } from "./chart-alerts";
+import { SecurityCard } from "@/components/terminal/security-card";
+import { DevAlert } from "@/components/terminal/dev-alert";
 import { PulseView } from "./pulse";
 import { Positions } from "./positions";
 import { AlertSheet } from "./alert-sheet";
@@ -807,7 +808,6 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
                 : <SoonTrade chain={chain} />
             ) : (
               <>
-                <Verified info={info} />
                 <div className="mt-2 flex gap-2">
                   <button onClick={() => toggleSheet("swap")} className={`h-14 flex-1 rounded-2xl text-[17px] font-bold ${sheet === "swap" ? "border border-border text-foreground" : "bg-foreground text-background"}`}>{tr("Buy")} / {tr("Sell")}</button>
                   <button onClick={() => (isAuthenticated && walletAddress && !walletAddress.startsWith("0x") ? toggleSheet("quick") : window.dispatchEvent(new CustomEvent("open-wallet-connect")))} aria-pressed={sheet === "quick"}
@@ -827,7 +827,6 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
             </div>
           )}
           {/* Un seul bouton sous le graphique : sécurité et activité du dev */}
-          <ChartAlerts chain={chain} mint={mint} withSecurity={mint !== SOL_MINT} withDev={isSol} />
 
           {/* Détenteurs | Fil | À propos */}
           <div className="scrollbar-none mt-2 flex overflow-x-auto border-b border-border px-2">
@@ -847,7 +846,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
             {tab === "feed" && <TokenFeed symbol={t.symbol} />}
             {tab === "chill" && <ChillBagsTab mint={mint} pool={t.pool} network={GT_NET[chain] ?? chain} mcapPerPrice={t.mcap && t.price ? t.mcap / t.price : null} mcNow={t.mcap ?? null} />}
             {tab === "predict" && <TokenPredictions mint={mint} symbol={t.symbol} mcap={t.mcap ?? null} logo={logoFor(t.mint, t.logo)} chain={chain} />}
-            {tab === "about" && <About t={t} info={info} />}
+            {tab === "about" && <About t={t} info={info} chain={chain} mint={mint} isSol={isSol} />}
           </div>
         </div>
 
@@ -860,7 +859,6 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
                     ? <div className="rounded-2xl border border-border p-4"><LimitSheet mint={mint} symbol={t.symbol} mcap={t.mcap ?? null} walletType={walletType} preset={preset} activity /></div>
                     : <button onClick={() => window.dispatchEvent(new CustomEvent("open-wallet-connect"))} className="h-12 w-full rounded-2xl bg-foreground text-[15px] font-bold text-background">{tr("Connect a Solana wallet")}</button>)
                 : <SwapBox mint={mint} />}
-              <Verified info={info} />
             </> : isEvmChain(chain) ? <EvmSwapBox chain={chain} token={mint} /> : chain === "arc" ? <ArcTradeBox token={mint} symbol={t.symbol} /> : <SoonTrade chain={chain} />}
           </div>
         </aside>
@@ -1130,7 +1128,7 @@ function TokenFeed({ symbol }: { symbol: string }) {
   return <div className="-mx-4 divide-y divide-border">{posts.map((p) => <PostCard key={p.id} post={p} />)}</div>;
 }
 
-function About({ t, info }: { t: TerminalToken; info: SwapToken | null }) {
+function About({ t, info, chain, mint, isSol }: { t: TerminalToken; info: SwapToken | null; chain: string; mint: string; isSol: boolean }) {
   const { tr } = useT();
   const paired = usePairedStock(t.quote, t.chain);
   const items = useMemo(() => [
@@ -1141,6 +1139,12 @@ function About({ t, info }: { t: TerminalToken; info: SwapToken | null }) {
   ], [t, info, tr]);
   return (
     <div>
+      {/* Sécurité et alertes du token (avant dans la fiche « Important » sous le graphique) */}
+      <div className="mb-3 rounded-2xl bg-muted/40 p-3">
+        <Verified info={info} />
+        {isSol && <div className="mt-3"><DevAlert mint={mint} bare /></div>}
+        {mint !== SOL_MINT && <div className="mt-3"><p className="mb-2 text-[13px] font-semibold">{tr("Security")}</p><SecurityCard chain={chain} mint={mint} bare /></div>}
+      </div>
       <div className="grid grid-cols-2 gap-2">
         {items.map(([k, v]) => (
           <div key={k} className="rounded-2xl bg-muted/40 p-3">
