@@ -1,5 +1,4 @@
 /** Wallets retirés des classements par un admin (table leaderboard_hidden). Sans la table : personne n'est retiré. */
-import "server-only";
 import { createAdminClient } from "@/lib/supabase/server";
 
 let cache: { at: number; v: Set<string> } | null = null;
