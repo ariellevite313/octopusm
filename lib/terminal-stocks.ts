@@ -96,6 +96,8 @@ export async function stocksList(q = ""): Promise<TerminalToken[]> {
   return v;
 }
 
+/** Logos posés à la main (priorité sur Jupiter / DexScreener) : action reconnue, icône officielle */
+const STOCK_LOGO_OVERRIDE: Record<string, string> = { Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x: "/stocks/brk-b.png" };
 export type PairedStock = { mint: string; name: string; symbol: string; logo: string | null; issuer: string };
 const pairCache = new Map<string, { at: number; v: PairedStock | null }>();
 
@@ -112,7 +114,7 @@ async function dexFallback(mint: string): Promise<PairedStock | null> {
     // Le nom doit porter la mention de l'émetteur : écarte les copies qui reprennent seulement un nom d'entreprise
     if (!b?.name || !(iss === "xstocks" ? /xstock/i.test(b.name) : /ondo/i.test(b.name))) return null;
     const name = b.name.replace(/\s*\(Ondo Tokenized\+?\)|\s+Ondo Tokenized\+?|\s+xStock/gi, "").slice(0, 40);
-    return { mint, name, symbol: (b.symbol ?? "").slice(0, 16), logo: mine.find((p) => p.info?.imageUrl)?.info?.imageUrl ?? null, issuer: STOCK_ISSUERS[iss] };
+    return { mint, name, symbol: (b.symbol ?? "").slice(0, 16), logo: STOCK_LOGO_OVERRIDE[mint] ?? mine.find((p) => p.info?.imageUrl)?.info?.imageUrl ?? null, issuer: STOCK_ISSUERS[iss] };
   } catch { return null; }
 }
 
@@ -131,7 +133,7 @@ export async function stockByMint(mint: string): Promise<PairedStock | null> {
   }
   const t = list.find((x) => x.id === mint);
   const iss = t ? issuerOf(t) : null;
-  const v = t && iss && t.isVerified ? (({ name, symbol, logo }) => ({ mint, name, symbol, logo, issuer: STOCK_ISSUERS[iss] }))(toToken(t, iss)) : null;
+  const v = t && iss && t.isVerified ? (({ name, symbol, logo }) => ({ mint, name, symbol, logo: STOCK_LOGO_OVERRIDE[mint] ?? logo, issuer: STOCK_ISSUERS[iss] }))(toToken(t, iss)) : null;
   pairCache.set(mint, { at: Date.now(), v });
   if (pairCache.size > 2000) pairCache.delete(pairCache.keys().next().value as string);
   return v;
