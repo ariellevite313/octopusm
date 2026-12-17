@@ -3692,5 +3692,18 @@ const p: Record<string, string> = {
   "Apply filters": "Применить",
   "Remove from leaderboards (admin)": "Убрать из рейтингов (админ)",
   "Remove this account from all leaderboards?": "Убрать этот аккаунт из всех рейтингов?",
+  "Select or paste address": "Выберите или вставьте адрес",
+  "Paste": "Вставить",
+  "Scan QR code": "Сканировать QR-код",
+  "This is your own address.": "Это ваш собственный адрес.",
+  "Address": "Адрес",
+  "OM users": "Пользователи OM",
+  "No match. Paste a full address.": "Ничего не найдено. Вставьте полный адрес.",
+  "Paste an address, scan a QR code or search @username.": "Вставьте адрес, отсканируйте QR или найдите @имя.",
+  "Camera unavailable": "Камера недоступна",
+  "Point at a wallet QR code": "Наведите на QR-код кошелька",
+  "Rename": "Переименовать",
+  "Send to": "Кому",
+  "Recent addresses": "Недавние адреса",
 };
 export default p;

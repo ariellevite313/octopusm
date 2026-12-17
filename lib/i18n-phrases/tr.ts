@@ -3692,5 +3692,18 @@ const p: Record<string, string> = {
   "Apply filters": "Uygula",
   "Remove from leaderboards (admin)": "Sıralamalardan kaldır (yönetici)",
   "Remove this account from all leaderboards?": "Bu hesap tüm sıralamalardan kaldırılsın mı?",
+  "Select or paste address": "Adres seç veya yapıştır",
+  "Paste": "Yapıştır",
+  "Scan QR code": "QR kodu tara",
+  "This is your own address.": "Bu senin kendi adresin.",
+  "Address": "Adres",
+  "OM users": "OM kullanıcıları",
+  "No match. Paste a full address.": "Sonuç yok. Tam bir adres yapıştır.",
+  "Paste an address, scan a QR code or search @username.": "Bir adres yapıştır, QR tara veya @kullanıcı ara.",
+  "Camera unavailable": "Kamera kullanılamıyor",
+  "Point at a wallet QR code": "Bir cüzdan QR koduna tut",
+  "Rename": "Yeniden adlandır",
+  "Send to": "Alıcı",
+  "Recent addresses": "Son adresler",
 };
 export default p;

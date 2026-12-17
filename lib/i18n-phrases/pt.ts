@@ -3690,5 +3690,18 @@ const p: Record<string, string> = {
   "Apply filters": "Aplicar",
   "Remove from leaderboards (admin)": "Remover dos rankings (admin)",
   "Remove this account from all leaderboards?": "Remover esta conta de todos os rankings?",
+  "Select or paste address": "Escolha ou cole um endereço",
+  "Paste": "Colar",
+  "Scan QR code": "Escanear QR code",
+  "This is your own address.": "Este é o seu próprio endereço.",
+  "Address": "Endereço",
+  "OM users": "Usuários do OM",
+  "No match. Paste a full address.": "Nenhum resultado. Cole um endereço completo.",
+  "Paste an address, scan a QR code or search @username.": "Cole um endereço, escaneie um QR ou busque um @usuário.",
+  "Camera unavailable": "Câmera indisponível",
+  "Point at a wallet QR code": "Aponte para o QR de uma carteira",
+  "Rename": "Renomear",
+  "Send to": "Para",
+  "Recent addresses": "Endereços recentes",
 };
 export default p;

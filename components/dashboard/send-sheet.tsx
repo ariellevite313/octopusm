@@ -14,6 +14,23 @@ import { Mirage } from "@/components/shared/mirage";
 import { Segmented } from "@/components/motion/moments";
 import { getProviderByType } from "@/lib/wallet/adapters";
 import type { EvmProvider } from "@/lib/wallet/evm-provider";
+import { Avatar, RecipientStep, rememberRecipient, short, type Recipient } from "@/components/dashboard/send-recipient";
+
+/** Destinataire choisi, en haut de l'étape montant (comme Phantom) : touché, on revient au choix. */
+function ToChip({ r, onChange }: { r: Recipient; onChange: () => void }) {
+  const { tr } = useT();
+  return (
+    <button onClick={onChange} className="flex w-full items-center gap-3 rounded-2xl border border-border p-3 text-left active:bg-muted">
+      <span className="text-[13px] font-semibold text-muted-foreground">{tr("Send to")}</span>
+      <Avatar r={r} size={36} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-bold">{r.name || short(r.address)}</span>
+        {r.name && <span className="num block text-[12px] text-muted-foreground">{short(r.address)}</span>}
+      </span>
+      <span className="text-[13px] font-bold">{tr("Change")}</span>
+    </button>
+  );
+}
 
 type Bag = { chain: string; id: string; symbol: string; logo: string | null; amount: number };
 const SOL_RESERVE = 0.003; // frais réseau et loyers gardés quand on envoie tout son SOL
@@ -61,7 +78,8 @@ function SolanaSend({ wallet, onDone }: { wallet: string; onDone: () => void }) 
   const { walletType } = useAuth();
   const [bags, setBags] = useState<Bag[] | null>(null);
   const [pick, setPick] = useState("native");
-  const [to, setTo] = useState("");
+  const [rcpt, setRcpt] = useState<Recipient | null>(null);
+  const to = rcpt?.address ?? "";
   const [amt, setAmt] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -103,16 +121,19 @@ function SolanaSend({ wallet, onDone }: { wallet: string; onDone: () => void }) 
       else if (provider.signTransaction) sig = await conn.sendRawTransaction((await provider.signTransaction(tx) as { serialize(): Uint8Array }).serialize());
       else throw new Error("Wallet does not support signing");
       await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed").catch(() => {});
+      rememberRecipient("solana", rcpt!);
       toast.success(tr("Sent"), { action: { label: "Solscan", onClick: () => window.open(`https://solscan.io/tx/${sig}`, "_blank", "noopener") } });
       onDone();
     } catch (e) { if (!/reject|cancel|denied/i.test(String((e as Error)?.message))) toast.error(tr((e as Error).message)); }
     setBusy(false);
   }
 
+  if (!rcpt) return <RecipientStep chain="solana" self={wallet} onPick={setRcpt} />;
   if (bags === null) return <div className="flex justify-center py-10"><Mirage className="size-5 text-muted-foreground" /></div>;
   if (!bags.length) return <p className="py-8 text-center text-sm text-muted-foreground">{tr("Nothing to send in this wallet.")}</p>;
   return (
     <div className="space-y-3">
+      <ToChip r={rcpt} onChange={() => setRcpt(null)} />
       <div className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1">
         {bags.map((b) => (
           <button key={b.id} onClick={() => { setPick(b.id); setAmt(""); }} className={`flex h-10 shrink-0 items-center gap-2 rounded-full border pl-1.5 pr-3 text-[13px] font-bold ${pick === b.id ? "border-foreground bg-foreground text-background" : "border-border"}`}>
@@ -120,7 +141,6 @@ function SolanaSend({ wallet, onDone }: { wallet: string; onDone: () => void }) 
           </button>
         ))}
       </div>
-      <input value={to} onChange={(e) => setTo(e.target.value.trim())} placeholder={tr("Recipient Solana address")} className="h-12 w-full rounded-2xl border border-border bg-background px-4 font-mono text-[13px] outline-none focus:border-foreground" />
       <div className="flex items-center gap-2">
         <input value={amt} onChange={(e) => setAmt(e.target.value)} inputMode="decimal" placeholder="0.00" className="num h-12 min-w-0 flex-1 rounded-2xl border border-border bg-background px-4 text-[16px] font-semibold outline-none focus:border-foreground" />
         <button onClick={() => setAmt(String(Math.floor(max * 1e6) / 1e6))} className="h-12 rounded-2xl bg-muted px-4 text-[13px] font-bold">Max</button>
@@ -137,7 +157,8 @@ function EvmSend({ from, onDone }: { from: string; onDone: () => void }) {
   const { tr } = useT();
   const [net, setNet] = useState(EVM_NETS[0]);
   const [bal, setBal] = useState<bigint | null>(null);
-  const [to, setTo] = useState("");
+  const [rcpt, setRcpt] = useState<Recipient | null>(null);
+  const to = rcpt?.address ?? "";
   const [amt, setAmt] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => { setBal(null); rpcBalance(net.rpc, from).then(setBal).catch(() => setBal(0n)); }, [net, from]);
@@ -154,14 +175,17 @@ function EvmSend({ from, onDone }: { from: string; onDone: () => void }) {
       if (!p) throw new Error("Your OM wallet is not ready. Sign in again with X, GitHub or Twitch.");
       await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: `0x${net.id.toString(16)}` }] });
       const hash = (await p.request({ method: "eth_sendTransaction", params: [{ from, to, value: `0x${wei.toString(16)}` }] })) as string;
+      rememberRecipient("evm", rcpt!);
       toast.success(tr("Sent"), { description: `${hash.slice(0, 10)}…` });
       onDone();
     } catch (e) { if (!/reject|cancel|denied/i.test(String((e as Error)?.message))) toast.error(tr((e as Error).message)); }
     setBusy(false);
   }
 
+  if (!rcpt) return <RecipientStep chain="evm" self={from} onPick={setRcpt} />;
   return (
     <div className="space-y-3">
+      <ToChip r={rcpt} onChange={() => setRcpt(null)} />
       <div className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1">
         {EVM_NETS.map((x) => (
           <button key={x.id} onClick={() => { setNet(x); setAmt(""); }} className={`flex h-10 shrink-0 items-center gap-2 rounded-full border pl-1.5 pr-3 text-[13px] font-bold ${net.id === x.id ? "border-foreground bg-foreground text-background" : "border-border"}`}>
@@ -169,7 +193,6 @@ function EvmSend({ from, onDone }: { from: string; onDone: () => void }) {
           </button>
         ))}
       </div>
-      <input value={to} onChange={(e) => setTo(e.target.value.trim())} placeholder={tr("Recipient address (0x…)")} className="h-12 w-full rounded-2xl border border-border bg-background px-4 font-mono text-[13px] outline-none focus:border-foreground" />
       <div className="flex items-center gap-2">
         <input value={amt} onChange={(e) => setAmt(e.target.value)} inputMode="decimal" placeholder={`0.00 ${net.coin}`} className="num h-12 min-w-0 flex-1 rounded-2xl border border-border bg-background px-4 text-[16px] font-semibold outline-none focus:border-foreground" />
         <button onClick={() => setAmt(String(Math.floor(fromWei(max) * 1e6) / 1e6))} className="h-12 rounded-2xl bg-muted px-4 text-[13px] font-bold">Max</button>

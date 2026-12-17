@@ -3694,5 +3694,18 @@ const p: Record<string, string> = {
   "Apply filters": "تطبيق",
   "Remove from leaderboards (admin)": "إزالة من التصنيفات (مشرف)",
   "Remove this account from all leaderboards?": "هل تريد إزالة هذا الحساب من كل التصنيفات؟",
+  "Select or paste address": "اختر عنوانًا أو الصقه",
+  "Paste": "لصق",
+  "Scan QR code": "مسح رمز QR",
+  "This is your own address.": "هذا عنوانك أنت.",
+  "Address": "العنوان",
+  "OM users": "مستخدمو OM",
+  "No match. Paste a full address.": "لا نتائج. الصق عنوانًا كاملًا.",
+  "Paste an address, scan a QR code or search @username.": "الصق عنوانًا أو امسح رمز QR أو ابحث عن ‎@اسم.",
+  "Camera unavailable": "الكاميرا غير متاحة",
+  "Point at a wallet QR code": "وجّه الكاميرا إلى رمز QR لمحفظة",
+  "Rename": "إعادة التسمية",
+  "Send to": "إلى",
+  "Recent addresses": "العناوين الأخيرة",
 };
 export default p;

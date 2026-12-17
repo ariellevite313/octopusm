@@ -3694,5 +3694,18 @@ const p: Record<string, string> = {
   "Apply filters": "应用",
   "Remove from leaderboards (admin)": "从排行榜移除（管理员）",
   "Remove this account from all leaderboards?": "要将此账户从所有排行榜移除吗？",
+  "Select or paste address": "选择或粘贴地址",
+  "Paste": "粘贴",
+  "Scan QR code": "扫描二维码",
+  "This is your own address.": "这是你自己的地址。",
+  "Address": "地址",
+  "OM users": "OM 用户",
+  "No match. Paste a full address.": "没有结果。请粘贴完整地址。",
+  "Paste an address, scan a QR code or search @username.": "粘贴地址、扫描二维码或搜索 @用户名。",
+  "Camera unavailable": "相机不可用",
+  "Point at a wallet QR code": "对准钱包二维码",
+  "Rename": "重命名",
+  "Send to": "发送至",
+  "Recent addresses": "最近地址",
 };
 export default p;
