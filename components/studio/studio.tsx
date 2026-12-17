@@ -146,12 +146,12 @@ function MemeMaker({ img }: { img: HTMLImageElement | null }) {
       <div className="mt-4 flex justify-center"><canvas ref={ref} className="aspect-square w-full max-w-[320px] rounded-2xl bg-muted" /></div>
       {/* Choix de l'image : la pièce, puis toute la galerie Omero */}
       <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <button onClick={() => setBase(null)} aria-label="Omero" className={`size-14 shrink-0 overflow-hidden rounded-xl border-2 ${base === null ? "border-foreground" : "border-transparent"}`}>
+        <button onClick={() => setBase(null)} aria-label="Omero" className={`size-14 shrink-0 overflow-hidden rounded-md border-2 ${base === null ? "border-foreground" : "border-transparent"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={SRC} alt="" className="size-full object-cover" />
         </button>
         {OM_STICKERS.map((x) => (
-          <button key={x.id} onClick={() => setBase(x.id)} aria-label={x.id} className={`size-14 shrink-0 overflow-hidden rounded-xl border-2 ${base === x.id ? "border-foreground" : "border-transparent"}`}>
+          <button key={x.id} onClick={() => setBase(x.id)} aria-label={x.id} className={`size-14 shrink-0 overflow-hidden rounded-md border-2 ${base === x.id ? "border-foreground" : "border-transparent"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={x.url} alt="" loading="lazy" className="size-full object-cover" />
           </button>
