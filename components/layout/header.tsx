@@ -57,7 +57,15 @@ export function Header() {
   const { isAuthenticated, walletAddress, isAdmin } = useAuth();
   const { tr } = useT();
   const [drag, setDrag] = useState(0);
-  const dragX = useRef<number | null>(null);
+  const dragX = useRef<{ x: number; y: number; mode: "?" | "x" | "y" } | null>(null);
+  // Menu ouvert : la page derrière ne défile plus (sinon le fil bougeait sous le menu)
+  useEffect(() => {
+    if (!open) return;
+    const h = document.documentElement, b = document.body;
+    const prev = [h.style.overflow, b.style.overflow];
+    h.style.overflow = "hidden"; b.style.overflow = "hidden";
+    return () => { h.style.overflow = prev[0]; b.style.overflow = prev[1]; };
+  }, [open]);
   const { data: counts } = useQuery({
     queryKey: ["follow-counts", walletAddress],
     queryFn: () => fetch(`/api/follow?wallet=${encodeURIComponent(walletAddress ?? "")}`, { cache: "no-store" }).then((r) => r.json()) as Promise<{ followers: number; following: number }>,
@@ -151,13 +159,21 @@ export function Header() {
           />
           <div
             aria-hidden={!open}
-            onTouchStart={(e) => { dragX.current = e.touches[0].clientX; }}
-            onTouchMove={(e) => { if (dragX.current != null) setDrag(Math.max(0, e.touches[0].clientX - dragX.current)); }}
+            onTouchStart={(e) => { dragX.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: "?" }; }}
+            onTouchMove={(e) => {
+              // Glisser vers la droite pour fermer, seulement si le geste est d'abord horizontal (défiler ne déplace plus le menu)
+              const d = dragX.current; if (!d) return;
+              const dx = e.touches[0].clientX - d.x, dy = e.touches[0].clientY - d.y;
+              if (d.mode === "?" && Math.hypot(dx, dy) > 10) d.mode = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.5 ? "x" : "y";
+              if (d.mode === "x") setDrag(Math.max(0, dx));
+            }}
             onTouchEnd={() => { if (drag > 80) setOpen(false); dragX.current = null; setDrag(0); }}
-            className={`fixed inset-y-0 right-0 z-[60] flex w-[300px] max-w-[85vw] flex-col rounded-l-3xl border-l border-border bg-card shadow-xl ${open ? "" : "pointer-events-none"}`}
+            className={`fixed inset-y-0 right-0 z-[60] flex w-[300px] max-w-[85vw] flex-col overflow-hidden overscroll-contain rounded-l-3xl border-l border-border bg-card shadow-xl ${open ? "" : "pointer-events-none"}`}
             style={{ transform: open ? `translateX(${drag}px)` : "translateX(105%)", transition: drag ? "none" : "transform .42s cubic-bezier(.2,.9,.25,1)", visibility: open || drag ? "visible" : undefined }}
           >
             {settings ? <MenuSettingsPanel onBack={() => setSettings(false)} onClose={() => setOpen(false)} /> : (<>
+            {/* Une seule zone qui défile (en-tête, wallet et liens) : plus de liens qui passent sous « Mon wallet » */}
+            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
             {/* En-tête façon X : photo, nom, @pseudo, abonnements et abonnés */}
             <div className="px-5 pb-1 pt-5">
               <div className="flex items-start justify-between">
@@ -205,7 +221,7 @@ export function Header() {
                 </button>
               )}
             </div>
-            <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto p-3">
+            <nav className="flex flex-col gap-1 p-3">
               <NotificationMenuLink active={pathname.startsWith("/notifications")} onClick={() => setOpen(false)} />
               <MessagesMenuLink active={pathname.startsWith("/messages")} onClick={() => setOpen(false)} />
               {isAuthenticated && <Link href="/bookmarks" onClick={() => setOpen(false)} className={`flex items-center justify-between rounded-2xl px-4 py-3.5 text-[15px] font-semibold transition-colors hover:bg-muted hover:text-foreground ${pathname.startsWith("/bookmarks") ? "bg-muted text-foreground" : "text-muted-foreground"}`}>{tr("Bookmarks")}</Link>}
@@ -250,7 +266,8 @@ export function Header() {
                 </Link>
               )}
             </nav>
-            <div className="mt-auto"><MenuFooter onSettings={() => setSettings(true)} /></div>
+            </div>
+            <div className="shrink-0"><MenuFooter onSettings={() => setSettings(true)} /></div>
             </>)}
           </div>
         </>

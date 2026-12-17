@@ -141,7 +141,10 @@ function Media({ post, full = false, onOpen }: { post: FeedPost; full?: boolean;
     <div className={`flex snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${full ? "-mx-4 scroll-px-4 px-4" : "-mr-4 pr-4"}`} data-hscroll onClick={(e) => e.stopPropagation()}>
       {post.images.map((u, i) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={u} src={u} alt="" loading="lazy" decoding="async" draggable={false} onClick={open(i)} className="h-[240px] w-auto min-w-[120px] max-w-[80%] shrink-0 snap-start cursor-zoom-in rounded-xl border border-border/60 bg-muted object-cover lg:h-[300px]" />
+        // Chaque image prend presque toute la largeur (on voit le bord de la suivante) ; une image cassée disparaît
+        <img key={u} src={u} alt="" loading="lazy" decoding="async" draggable={false} onClick={open(i)}
+          onError={(e) => { e.currentTarget.style.display = "none"; }}
+          className="aspect-[4/3] w-[88%] shrink-0 snap-start cursor-zoom-in rounded-2xl border border-border/60 bg-muted object-cover" />
       ))}
     </div>
   );

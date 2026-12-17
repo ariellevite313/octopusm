@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AtSign, BarChart3, Check, ChevronDown, Globe, Hash, ImagePlus, X } from "lucide-react";
+import { AtSign, BarChart3, Check, ChevronDown, Globe, Hash, ImagePlus, SlidersHorizontal, X } from "lucide-react";
+import { useImageEditor } from "@/components/shared/image-editor";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/providers/auth-provider";
 import { getWalletProfile } from "@/services/wallet-service";
@@ -142,6 +143,9 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refKey]);
   const [files, setFiles] = useState<File[]>([]);
+  const editor = useImageEditor();
+  // Retouche d'une image déjà ajoutée (recadrer, filtres, texte)
+  const editAt = async (i: number) => { const f = files[i]; if (!f) return; const out = await editor.edit(f); if (out) setFiles((l) => l.map((x, j) => (j === i ? out : x))); };
   const [previews, setPreviews] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -326,6 +330,7 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={u} alt="" className={previews.length > 1 ? "h-56 w-auto max-w-[70vw] object-cover" : "max-h-80 w-full object-cover"} />
                       <button onClick={() => setFiles((l) => l.filter((_, j) => j !== i))} aria-label={tr("Remove")} className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-black/60 text-white"><X className="size-4" /></button>
+                      {files[i]?.type !== "image/gif" && <button onClick={() => void editAt(i)} className="absolute bottom-2 left-2 flex h-8 items-center gap-1.5 rounded-full bg-black/60 px-3 text-[13px] font-bold text-white"><SlidersHorizontal className="size-3.5" />{tr("Edit")}</button>}
                     </div>
                   ))}
                 </div>
@@ -398,6 +403,7 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
           </div>
         </div>
       )}
+      {editor.node}
       {gifOpen && <div onClick={(e) => e.stopPropagation()}><GifSheet giphy={gifsOn} onClose={() => setGifOpen(false)} onPick={(g) => { setGif(g); setFiles((l) => l.slice(0, MAX_IMAGES - 1)); setGifOpen(false); }} /></div>}
     </div>
   );
