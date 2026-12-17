@@ -13,6 +13,7 @@ import type { SolanaProvider } from "@/lib/wallet/adapters";
 import { arbitrum, avalanche, base, bsc, mainnet, polygon } from "viem/chains";
 import { defineChain } from "viem";
 import { arc } from "@/lib/arc-chain";
+import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 
 /** Réseaux EVM du wallet OM (envoi de fonds) : ceux qu'OM gère */
 const hyperEvm = defineChain({ id: 999, name: "HyperEVM", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: ["https://rpc.hyperliquid.xyz/evm"] } }, blockExplorers: { default: { name: "HyperEVMScan", url: "https://hyperevmscan.io" } } });
@@ -99,6 +100,15 @@ function Bridge() {
   return null;
 }
 
+/** Privy exige un RPC par chaîne pour signer : le relais du site (le RPC public refuse les navigateurs). */
+const SOL_RPCS = {
+  "solana:mainnet": {
+    rpc: createSolanaRpc(typeof window !== "undefined" ? `${window.location.origin}/api/solana/rpc` : RPC),
+    rpcSubscriptions: createSolanaRpcSubscriptions("wss://api.mainnet-beta.solana.com"),
+    blockExplorerUrl: "https://solscan.io",
+  },
+};
+
 export default function PrivyWalletBridge() {
   const appId = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
   if (!appId) return null;
@@ -107,6 +117,7 @@ export default function PrivyWalletBridge() {
       loginMethods: ["twitter", "github", "twitch"],
       appearance: { theme: "dark" },
       embeddedWallets: { ethereum: { createOnLogin: "all-users" }, solana: { createOnLogin: "all-users" } },
+      solana: { rpcs: SOL_RPCS },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       supportedChains: EVM_NETS as any,
     }}>
