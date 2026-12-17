@@ -103,7 +103,11 @@ const pairCache = new Map<string, { at: number; v: PairedStock | null }>();
 export async function stockByMint(mint: string): Promise<PairedStock | null> {
   const hit = pairCache.get(mint);
   if (hit && Date.now() - hit.at < 3_600_000) return hit.v;
-  const t = (await search(mint)).find((x) => x.id === mint);
+  // Un échec de Jupiter (limite, délai) ne doit pas être gardé comme « pas une action » : on réessaie une fois, sans mettre en cache
+  let list = await search(mint);
+  if (!list.length) { await new Promise((r) => setTimeout(r, 700)); list = await search(mint); }
+  if (!list.length) return null;
+  const t = list.find((x) => x.id === mint);
   const iss = t ? issuerOf(t) : null;
   const v = t && iss && t.isVerified ? (({ name, symbol, logo }) => ({ mint, name, symbol, logo, issuer: STOCK_ISSUERS[iss] }))(toToken(t, iss)) : null;
   pairCache.set(mint, { at: Date.now(), v });

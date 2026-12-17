@@ -12,5 +12,5 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams.get("quote") ?? "";
   if (!MINT.test(q) || PLAIN.has(q)) return NextResponse.json({ stock: null });
   const stock = await stockByMint(q).catch(() => null);
-  return NextResponse.json({ stock }, { headers: { "Cache-Control": "public, max-age=3600" } });
+  return NextResponse.json({ stock }, { headers: { "Cache-Control": stock ? "public, max-age=3600" : "no-store" } });
 }
