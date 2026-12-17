@@ -1,4 +1,4 @@
--- Les Omeros gagnés avec les packs comptent aussi dans le total accumulé (classement, niveaux, profil).
+-- Les packs jouent sur le total Omero (classement, niveaux, profil) : un gain l'augmente, un pack payé le baisse (jamais sous 0).
 CREATE OR REPLACE FUNCTION public.open_omero_pack(p_wallet text, p_pack text, p_cost integer, p_rarity text, p_reward integer, p_roll integer, p_free boolean, p_free_need integer)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -21,10 +21,12 @@ BEGIN
 
   IF NOT p_free AND p_cost > 0 THEN
     INSERT INTO octo_transactions (wallet_address, type, amount, label) VALUES (p_wallet, 'pack', -p_cost, 'pack:' || p_pack);
+    UPDATE leaderboard_octo SET total_octo = GREATEST(0, total_octo - p_cost), updated_at = now()
+      WHERE wallet_address = (SELECT wallet_address FROM leaderboard_octo WHERE same_wallet(wallet_address, p_wallet) ORDER BY total_octo DESC LIMIT 1);
   END IF;
   IF p_reward > 0 THEN
     INSERT INTO octo_transactions (wallet_address, type, amount, label) VALUES (p_wallet, 'pack', p_reward, 'pack_win:' || p_pack || ':' || p_rarity);
-    -- Gagné : ajouté au total accumulé (le coût du pack ne le baisse pas)
+    -- Gagné : ajouté au total
     SELECT wallet_address INTO v_lb FROM leaderboard_octo WHERE same_wallet(wallet_address, p_wallet) ORDER BY total_octo DESC LIMIT 1;
     PERFORM add_leaderboard_octo(coalesce(v_lb, p_wallet), p_reward);
   END IF;
@@ -34,7 +36,7 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.open_omero_pack(text, text, integer, text, integer, integer, boolean, integer) FROM public, anon, authenticated;
 
--- Rattrapage des gains de packs passés, une seule fois
+-- Rattrapage des packs passés (gains moins coûts), une seule fois
 CREATE TABLE IF NOT EXISTS public.schema_marks (name text PRIMARY KEY, at timestamptz NOT NULL DEFAULT now());
 ALTER TABLE public.schema_marks ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.schema_marks FROM anon, authenticated;
@@ -42,9 +44,13 @@ DO $$
 DECLARE r record; v_lb text;
 BEGIN
   IF EXISTS (SELECT 1 FROM public.schema_marks WHERE name = 'pack_wins_backfill') THEN RETURN; END IF;
-  FOR r IN SELECT wallet, sum(reward) AS total FROM public.pack_openings WHERE reward > 0 GROUP BY wallet LOOP
+  FOR r IN SELECT wallet, sum(reward) - sum(cost) AS total FROM public.pack_openings GROUP BY wallet LOOP
     SELECT wallet_address INTO v_lb FROM public.leaderboard_octo WHERE same_wallet(wallet_address, r.wallet) ORDER BY total_octo DESC LIMIT 1;
-    PERFORM public.add_leaderboard_octo(coalesce(v_lb, r.wallet), r.total);
+    IF r.total >= 0 THEN
+      PERFORM public.add_leaderboard_octo(coalesce(v_lb, r.wallet), r.total);
+    ELSIF v_lb IS NOT NULL THEN
+      UPDATE public.leaderboard_octo SET total_octo = GREATEST(0, total_octo + r.total), updated_at = now() WHERE wallet_address = v_lb;
+    END IF;
   END LOOP;
   INSERT INTO public.schema_marks (name) VALUES ('pack_wins_backfill');
 END $$;
