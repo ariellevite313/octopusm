@@ -36,7 +36,7 @@ export function PostView({ id }: { id: string }) {
 
   return (
     <div className="mx-auto max-w-xl pb-6 md:pb-0 lg:border-x lg:border-border">
-      <div className="sticky top-16 z-10 flex items-center gap-4 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur lg:top-0">
+      <div className="sticky top-16 z-10 flex items-center gap-4 border-b border-border bg-background px-4 py-2.5 lg:top-0">
         <button onClick={back} aria-label={tr("Back")} className="flex size-9 shrink-0 items-center justify-center"><ArrowLeft className="size-6" /></button>
         <div className="min-w-0 flex-1 leading-tight">
           {post && <p className="num text-[14px] text-muted-foreground">{tr("{n} views", { n: views.toLocaleString() })}</p>}

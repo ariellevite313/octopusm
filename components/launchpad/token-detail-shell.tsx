@@ -38,7 +38,7 @@ export function TokenDetailShell({
         {/* Chart + tabs */}
         <div className="min-w-0">
           {chart && <div className="mb-4 space-y-4">{chart}</div>}
-          <div className="sticky top-16 z-20 -mx-4 flex border-b border-border bg-background/95 px-4 md:static md:mx-0 md:px-0">
+          <div className="sticky top-16 z-20 -mx-4 flex border-b border-border bg-background px-4 md:static md:mx-0 md:px-0">
             {TABS.map((t) => (
               <button
                 key={t.id}

@@ -55,7 +55,7 @@ export function CommunityMembers({ slug }: { slug: string }) {
 
   return (
     <div className="mx-auto max-w-xl pb-32 lg:border-x lg:border-border">
-      <div className="sticky top-16 z-10 border-b border-border bg-background/90 px-3 pt-2 backdrop-blur lg:top-0">
+      <div className="sticky top-16 z-10 border-b border-border bg-background px-3 pt-2 lg:top-0">
         <div className="flex items-center gap-3">
           <Link href={`/c/${slug}`} aria-label={tr("Back")} className="flex size-9 items-center justify-center rounded-full hover:bg-muted"><ArrowLeft className="size-5" /></Link>
           <div className="min-w-0">

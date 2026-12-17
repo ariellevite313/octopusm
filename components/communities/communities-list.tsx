@@ -39,7 +39,7 @@ export function CommunitiesList() {
 
   return (
     <div className="mx-auto max-w-xl pb-32 lg:border-x lg:border-border">
-      <div className="sticky top-16 z-10 border-b border-border bg-background/90 px-4 pb-0 pt-3 backdrop-blur lg:top-0">
+      <div className="sticky top-16 z-10 border-b border-border bg-background px-4 pb-0 pt-3 lg:top-0">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-xl font-bold text-foreground">{tr("Communities")}</h1>
           <button

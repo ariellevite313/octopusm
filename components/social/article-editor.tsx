@@ -154,7 +154,7 @@ export function ArticleEditor() {
   return (
     <div className="mx-auto max-w-2xl pb-40 lg:border-x lg:border-border">
       {/* Barre du haut + barre de mise en forme */}
-      <div className="sticky top-16 z-20 border-b border-border bg-background/95 backdrop-blur lg:top-0">
+      <div className="sticky top-16 z-20 border-b border-border bg-background lg:top-0">
         <div className="flex items-center gap-2 px-3 py-2.5">
           <button onClick={() => router.back()} aria-label={tr("Back")} className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-muted"><ArrowLeft className="size-5" /></button>
           <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[13px] font-bold text-foreground">{tr("Draft")}</span>

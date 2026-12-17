@@ -672,7 +672,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
         perks={TOKEN_PERKS}
       />
       {/* En-tête */}
-      <div className="sticky top-16 z-20 flex items-center gap-2 bg-background/95 px-3 py-2 backdrop-blur lg:top-0">
+      <div className="sticky top-16 z-20 flex items-center gap-2 bg-background px-3 py-2 lg:top-0">
         <button onClick={() => router.push("/terminal")} aria-label={tr("Back")} className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground lg:hidden"><ChevronLeft className="size-6" /></button>
         <Logo src={logoFor(t.mint, t.logo ?? info?.logo ?? null)} sym={t.symbol} size="size-11" />
         <div className="min-w-0 flex-1">

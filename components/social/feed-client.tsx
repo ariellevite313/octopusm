@@ -166,7 +166,7 @@ export function FeedClient() {
   return (
     <div className="mx-auto max-w-xl overflow-x-clip pb-40">
       {/* Onglets façon Threads : deux moitiés, le trait sous l'onglet actif sur toute sa moitié */}
-      <div className="sticky top-16 z-10 border-b border-border bg-background/95 backdrop-blur lg:top-0">
+      <div className="sticky top-16 z-10 border-b border-border bg-background lg:top-0">
         <div ref={tabBar} className="flex touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {[["foryou", tr("For you"), null] as const, ["following", tr("Following"), null] as const, ...squads.map((q) => [`${q.kind === "token" ? "tsquad" : "squad"}:${q.id}`, q.name, q] as const)].map(([k, label, q]) => (
           <button

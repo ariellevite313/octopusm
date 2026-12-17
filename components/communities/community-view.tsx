@@ -105,7 +105,7 @@ export function CommunityView({ slug }: { slug: string }) {
   return (
     <div className="mx-auto max-w-xl pb-32 lg:border-x lg:border-border">
       {/* Barre du haut */}
-      <div className="sticky top-16 z-10 flex items-center gap-3 border-b border-border bg-background/90 px-3 py-2 backdrop-blur lg:top-0">
+      <div className="sticky top-16 z-10 flex items-center gap-3 border-b border-border bg-background px-3 py-2 lg:top-0">
         <Link href="/communities" aria-label={tr("Back")} className="flex size-9 items-center justify-center rounded-full hover:bg-muted"><ArrowLeft className="size-5" /></Link>
         <p className="min-w-0 flex-1 truncate text-[17px] font-bold text-foreground">{c.name}</p>
         {viewer?.role === "admin" && member && <button onClick={() => setEdit(true)} aria-label={tr("Edit community")} className="flex size-9 items-center justify-center rounded-full hover:bg-muted"><Settings className="size-5" /></button>}
