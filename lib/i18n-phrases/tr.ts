@@ -3690,5 +3690,7 @@ const p: Record<string, string> = {
   "Edit image": "Görseli düzenle",
   "File too large. Max 6MB.": "Dosya çok büyük. En fazla 6 MB.",
   "Apply filters": "Uygula",
+  "Remove from leaderboards (admin)": "Sıralamalardan kaldır (yönetici)",
+  "Remove this account from all leaderboards?": "Bu hesap tüm sıralamalardan kaldırılsın mı?",
 };
 export default p;

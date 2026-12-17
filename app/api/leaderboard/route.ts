@@ -6,6 +6,7 @@
  * Ranking compares both in USD (SOL converted at the live SOL price).
  * Data comes from creator_fee_claims (confirmed on-chain claims only).
  */
+import { withoutHidden } from "@/lib/leaderboard-hidden";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -143,7 +144,8 @@ export async function GET(req: Request) {
     });
 
     return NextResponse.json({
-      entries,
+      // Wallets retirés par un admin (ex. ancien enregistrement d'un projet relancé)
+      entries: await withoutHidden(entries, (e) => e.walletAddress),
       updatedAt: new Date().toISOString(),
     } satisfies LeaderboardResponse);
   } catch (err) {

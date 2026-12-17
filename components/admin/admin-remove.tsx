@@ -11,10 +11,10 @@ import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
 
-type Kind = "hackathon" | "squad" | "store";
-const TITLE: Record<Kind, string> = { hackathon: "Remove this project from the hackathon?", squad: "Remove this squad?", store: "Remove this app from the OM Store?" };
+type Kind = "hackathon" | "squad" | "store" | "wallet";
+const TITLE: Record<Kind, string> = { hackathon: "Remove this project from the hackathon?", squad: "Remove this squad?", store: "Remove this app from the OM Store?", wallet: "Remove this account from all leaderboards?" };
 
-export function AdminRemove({ kind, id, name, compact = false, onDone, className = "" }: { kind: Kind; id: string; name?: string; compact?: boolean; onDone?: () => void; className?: string }) {
+export function AdminRemove({ kind, id, name, compact = false, onDone, className = "", label }: { kind: Kind; id: string; name?: string; compact?: boolean; onDone?: () => void; className?: string; label?: string }) {
   const { isAdmin } = useAuth();
   const { tr } = useT();
   const [ask, setAsk] = useState(false);
@@ -35,7 +35,7 @@ export function AdminRemove({ kind, id, name, compact = false, onDone, className
       {compact ? (
         <button onClick={(e) => { stop(e); setAsk(true); }} aria-label={tr("Remove")} title={tr("Remove")} className={`flex size-8 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur hover:bg-down ${className}`}><Trash2 className="size-4" /></button>
       ) : (
-        <button onClick={(e) => { stop(e); setAsk(true); }} className={`flex h-10 items-center gap-2 rounded-full border border-down/40 px-4 text-[14px] font-semibold text-down hover:bg-down/10 ${className}`}><Trash2 className="size-4" />{tr("Remove (admin)")}</button>
+        <button onClick={(e) => { stop(e); setAsk(true); }} className={`flex h-10 items-center gap-2 rounded-full border border-down/40 px-4 text-[14px] font-semibold text-down hover:bg-down/10 ${className}`}><Trash2 className="size-4" />{tr(label ?? "Remove (admin)")}</button>
       )}
       {ask && (
         <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/60 sm:items-center" onClick={(e) => { stop(e); setAsk(false); }}>

@@ -3690,5 +3690,7 @@ const p: Record<string, string> = {
   "Edit image": "Изменить изображение",
   "File too large. Max 6MB.": "Файл слишком большой. Макс. 6 МБ.",
   "Apply filters": "Применить",
+  "Remove from leaderboards (admin)": "Убрать из рейтингов (админ)",
+  "Remove this account from all leaderboards?": "Убрать этот аккаунт из всех рейтингов?",
 };
 export default p;

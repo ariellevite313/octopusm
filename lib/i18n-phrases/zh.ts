@@ -3692,5 +3692,7 @@ const p: Record<string, string> = {
   "Edit image": "编辑图片",
   "File too large. Max 6MB.": "文件过大，最大 6MB。",
   "Apply filters": "应用",
+  "Remove from leaderboards (admin)": "从排行榜移除（管理员）",
+  "Remove this account from all leaderboards?": "要将此账户从所有排行榜移除吗？",
 };
 export default p;

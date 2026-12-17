@@ -3,6 +3,7 @@
  * Classement des traders d'OM (gains réalisés), squads mises en avant, rang de la personne connectée
  * et les wallets qu'elle suit (onglet « Abonnements »).
  */
+import { withoutHidden } from "@/lib/leaderboard-hidden";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
@@ -37,7 +38,9 @@ export async function GET(req: Request) {
     const { data } = await db.from("follows").select("following").eq("follower", me).limit(5000);
     following = ((data ?? []) as { following: string }[]).map((r) => r.following);
   }
-  const mine = me ? hit.v.find((e) => e.wallet === me) ?? null : null;
+  // Wallets retirés par un admin
+  const entries = await withoutHidden(hit.v.map((e) => ({ ...e })), (e) => e.wallet);
+  const mine = me ? entries.find((e) => e.wallet === me) ?? null : null;
   const meProfile = me ? (await getProfiles(db, [me]).catch(() => new Map())).get(me) : null;
-  return NextResponse.json({ entries: hit.v, clans: clans.v, following, me: me ? { wallet: me, rank: mine?.rank ?? null, pnlUsd: mine?.pnlUsd ?? 0, avatar: avatarOr(meProfile?.avatar_src ?? null) } : null });
+  return NextResponse.json({ entries, clans: clans.v, following, me: me ? { wallet: me, rank: mine?.rank ?? null, pnlUsd: mine?.pnlUsd ?? 0, avatar: avatarOr(meProfile?.avatar_src ?? null) } : null });
 }

@@ -2,6 +2,7 @@
  * GET /api/terminal/top-traders : ceux qui ont le plus gagné sur OM, en $ (chill, frais créateur, prédictions ; OMERO exclu),
  * mélangés avec les meilleurs traders du Terminal (gains déjà réalisés sur leurs ventes, 30 derniers jours).
  */
+import { withoutHidden } from "@/lib/leaderboard-hidden";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getProfiles } from "@/lib/profiles";
@@ -33,7 +34,7 @@ export async function GET() {
   // Les deux listes défilent ensemble, une carte sur deux
   const traders: (typeof earn[number] | typeof trade[number])[] = [];
   for (let i = 0; i < Math.max(earn.length, trade.length); i++) { if (earn[i]) traders.push(earn[i]); if (trade[i]) traders.push(trade[i]); }
-  const v = { traders };
+  const v = { traders: await withoutHidden(traders, (t) => t.wallet) };
   cache = { at: Date.now(), v };
   return NextResponse.json(v);
 }

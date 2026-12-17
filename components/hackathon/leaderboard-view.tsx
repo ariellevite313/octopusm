@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminRemove } from "@/components/admin/admin-remove";
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useT } from "@/lib/i18n";
@@ -28,6 +29,7 @@ export function LeaderboardView() {
   const [voting, setVoting] = useState<BoardRow | null>(null);
   const live = hackathonPhase() === "live";
 
+  const [gone, setGone] = useState<Set<string>>(new Set());
   const myBy = useMemo(() => new Map((mine?.items ?? []).map((i) => [i.projectId, i])), [mine]);
   const rows = useMemo(() => {
     const r = [...(board?.rows ?? [])];
@@ -58,7 +60,7 @@ export function LeaderboardView() {
       {board && rows.length === 0 && <p className="mt-6 text-[15px] text-muted-foreground">{tr("No project yet. Be the first to apply.")}</p>}
 
       <div className="mt-2">
-        {rows.map((r) => {
+        {rows.filter((r) => !gone.has(r.projectId)).map((r) => {
           const my = myBy.get(r.projectId);
           const isOpen = open === r.projectId;
           return (
@@ -88,6 +90,8 @@ export function LeaderboardView() {
                     </button>
                     {r.mint && <a href={`/launchpad/${r.mint}`} className="flex h-11 items-center justify-center rounded-2xl bg-muted px-5 text-[15px] font-bold text-foreground hover:bg-muted/70">{tr("Token page")}</a>}
                   </div>
+                  {/* Admin : retirer ce projet du classement (ex. ancien enregistrement d'un projet relancé) */}
+                  <AdminRemove kind="hackathon" id={r.projectId} name={r.name} className="mt-3" onDone={() => setGone((g) => new Set(g).add(r.projectId))} />
                   {!live && <p className="mt-2 text-[12px] text-muted-foreground">{tr("Votes open on {date}.", { date: HACKATHON.startsAt.slice(0, 10) })}</p>}
                 </div>
               )}

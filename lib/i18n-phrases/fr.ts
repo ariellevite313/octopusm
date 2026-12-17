@@ -3862,5 +3862,7 @@ const p: Record<string, string> = {
   "Edit image": "Modifier l'image",
   "File too large. Max 6MB.": "Fichier trop lourd. 6 Mo max.",
   "Apply filters": "Appliquer",
+  "Remove from leaderboards (admin)": "Retirer des classements (admin)",
+  "Remove this account from all leaderboards?": "Retirer ce compte de tous les classements ?",
 };
 export default p;

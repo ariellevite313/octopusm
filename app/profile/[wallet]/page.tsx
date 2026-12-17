@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminRemove } from "@/components/admin/admin-remove";
 import { referredVolume } from "@/lib/trade-rewards";
 import { Suspense } from "react";
 import Image from "next/image";
@@ -334,6 +335,8 @@ async function ProfileContent({ wallet }: { wallet: string }) {
 
           {/* Ambassadeur validé : ligne « Ambassadeur chez OMdotfun », comme les affiliations de X */}
           {ambassador && ambInfo && <AmbassadorLine info={ambInfo} />}
+          {/* Admin seulement : retirer ce compte de tous les classements */}
+          <AdminRemove kind="wallet" id={wallet} name={displayName} label="Remove from leaderboards (admin)" className="mt-3" />
 
           {/* Stats, inline, like followers / following */}
           <div className="num mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[15px]">
