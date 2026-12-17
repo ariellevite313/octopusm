@@ -104,8 +104,10 @@ const KEY = (mint: string) => `om-draw:${mint}`;
 function readDrawings(mint: string): Drawing[] { try { const v = JSON.parse(localStorage.getItem(KEY(mint)) ?? "[]"); return Array.isArray(v) ? v.slice(-60) : []; } catch { return []; } }
 function writeDrawings(mint: string, d: Drawing[]) { try { localStorage.setItem(KEY(mint), JSON.stringify(d.slice(-60))); } catch { /* stockage indisponible */ } }
 
-export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, onLevel, title, compact = false, showMc = false, extra = null }: {
+export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, onLevel, title, logo = null, compact = false, showMc = false, extra = null }: {
   mint: string; pool: string; network?: string;
+  /** logo du token (montré dans le replay vidéo) */
+  logo?: string | null;
   /** bouton ajouté au bout des intervalles (choix du type de graphique) */
   extra?: React.ReactNode;
   /** mobile : sans barre d'outils de dessin, intervalles rares dans « Plus » */
@@ -608,7 +610,7 @@ export function ProChart({ mint, pool, network = "solana", chain, mcapPerPrice, 
           {state === "ok" && showOm && omTrades.length > 0 && <OmBubbles trades={omTrades} api={api} xOf={xOf} yOf={yOf} onPick={setReplayOf} />}
           {state === "ok" && showDev && dev && dev.trades.length > 0 && <DevBubbles trades={dev.trades} api={api} xOf={xOf} yOf={yOf} onPick={() => setDevSheet(true)} />}
           {devSheet && dev && <DevSheet dev={dev} bars={(api.current?.bars ?? []) as Bar[]} mcapPerPrice={mcapPerPrice} onClose={() => setDevSheet(false)} />}
-          {replayOf && <TradeReplay input={{ mint, pool, network, symbol: title ?? "", name: title, mcapPerPrice, wallet: replayOf }} onClose={() => setReplayOf(null)} />}
+          {replayOf && <TradeReplay input={{ mint, pool, network, symbol: title ?? "", name: title, logo, mcapPerPrice, wallet: replayOf }} onClose={() => setReplayOf(null)} />}
           {state === "ok" && (
             <svg className="absolute inset-0 h-full w-full" style={{ zIndex: 5, pointerEvents: tool === "cursor" ? "none" : "all", cursor: tool === "cursor" ? "default" : "crosshair", touchAction: tool === "cursor" ? "auto" : "none" }}
               onClick={onOverlay} onPointerMove={onMove} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onUp}>

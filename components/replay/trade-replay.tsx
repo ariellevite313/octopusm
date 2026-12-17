@@ -67,6 +67,8 @@ async function loadBars(net: string, pool: string, from: number, to: number): Pr
 /** Image sans « teinter » le canvas (sinon pas de téléchargement) : null si le site ne l'autorise pas. */
 function loadImg(src: string | null | undefined): Promise<HTMLImageElement | null> {
   if (!src) return Promise.resolve(null);
+  // Image d'un autre site (logo du token) : passe par notre domaine, sinon le canvas refuse de la dessiner
+  if (/^(https?|ipfs):\/\//i.test(src) && typeof window !== "undefined" && !src.startsWith(window.location.origin)) src = `/api/img?u=${encodeURIComponent(src)}`;
   return new Promise((res) => {
     const i = new Image();
     i.crossOrigin = "anonymous";

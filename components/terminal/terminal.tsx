@@ -764,7 +764,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
           {/* Graphique */}
           {desk && t.pool ? (
             <div className="mt-4 h-[560px] overflow-hidden">
-              <ProChart showMc={showMc} mint={mint} chain={chain} pool={t.pool} title={`${t.symbol}`} network={GT_NET[chain] ?? chain} mcapPerPrice={t.mcap && t.price ? t.mcap / t.price : null}
+              <ProChart showMc={showMc} mint={mint} chain={chain} pool={t.pool} title={`${t.symbol}`} logo={logoFor(t.mint, t.logo)} network={GT_NET[chain] ?? chain} mcapPerPrice={t.mcap && t.price ? t.mcap / t.price : null}
                 onLevel={(p, label) => {
                   if (!isSol) { toast.error(tr("Limit orders are available on Solana tokens.")); return; }
                   const cur = live ?? t.price ?? 0;
@@ -779,7 +779,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
             </div>
           ) : mode === "candle" && t.pool ? (
             <div className="mt-3 h-[540px] overflow-hidden">
-              <ProChart compact extra={<ChartMenu mode={mode} onMode={(m) => m !== mode && toggleMode()} />} showMc={showMc} mint={mint} chain={chain} pool={t.pool} title={`${t.symbol}`} network={GT_NET[chain] ?? chain} mcapPerPrice={t.mcap && t.price ? t.mcap / t.price : null} />
+              <ProChart compact extra={<ChartMenu mode={mode} onMode={(m) => m !== mode && toggleMode()} />} showMc={showMc} mint={mint} chain={chain} pool={t.pool} title={`${t.symbol}`} logo={logoFor(t.mint, t.logo)} network={GT_NET[chain] ?? chain} mcapPerPrice={t.mcap && t.price ? t.mcap / t.price : null} />
             </div>
           ) : <div className="mt-4">{t.pool || t.price ? <TerminalLineChart mint={mint} chain={chain} pool={t.pool} range={range} mode={mode} marks={showTrades ? marks : null} onChange={onChart} onHover={onHover} network={GT_NET[chain] ?? chain} fallbackPrice={t.price} /> : <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">{tr("Chart unavailable")}</div>}</div>}
           <div className={`items-center justify-center gap-1 px-4 py-2 ${(desk && t.pool) || (mode === "candle" && t.pool) ? "hidden" : "flex"}`}>
