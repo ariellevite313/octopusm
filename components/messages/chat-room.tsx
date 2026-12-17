@@ -89,6 +89,7 @@ export function ChatRoom({ id }: { id: string }) {
       const j = await r.json();
       if (off || j.error) return;
       setChat(j.chat); setMsgs(j.messages ?? []); setPinned(j.pinned ?? null);
+      window.dispatchEvent(new CustomEvent("messages-read"));
     }).catch(() => { if (!off) setMsgs((m) => m ?? []); });
     load();
     const t = setInterval(load, 5_000);

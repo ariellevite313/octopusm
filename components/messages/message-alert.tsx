@@ -39,6 +39,12 @@ export function MessageAlert() {
       const j = (await (await fetch("/api/messages", { cache: "no-store" })).json()) as { items?: Conv[] };
       const convs = (j.items ?? []).filter((c) => c.unread > 0 && !c.mine);
       if (convs.length) setA({ total: count, convs });
+      else {
+        // Seulement des groupes non lus : une carte vers la messagerie
+        const g = (await (await fetch("/api/chats", { cache: "no-store" })).json()) as { items?: { id: string; kind: string; name: string; avatar_url?: string | null; unread: number; last_text: string | null }[] };
+        const gs = (g.items ?? []).filter((c) => c.kind === "group" && c.unread > 0);
+        if (gs.length) setA({ total: count, convs: gs.map((c) => ({ wallet: `chat:${c.id}`, name: c.name, avatar: c.avatar_url ?? null, lastText: c.last_text, mine: false, unread: c.unread })) });
+      }
     } catch { /* sans effet */ } finally { busy.current = false; }
   }, []);
 
@@ -58,7 +64,7 @@ export function MessageAlert() {
   const first = a.convs[0];
   const who = (c: Conv) => c.name ?? `${c.wallet.slice(0, 4)}…${c.wallet.slice(-4)}`;
   const one = a.convs.length === 1;
-  const open = () => { setA(null); router.push(one ? `/messages/${first.wallet}` : "/messages"); };
+  const open = () => { setA(null); router.push(one ? (first.wallet.startsWith("chat:") ? `/messages/c/${first.wallet.slice(5)}` : `/messages/${first.wallet}`) : "/messages"); };
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[190] flex justify-center px-3 pt-[calc(env(safe-area-inset-top)+10px)]">
