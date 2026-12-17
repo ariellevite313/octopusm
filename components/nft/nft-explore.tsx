@@ -6,7 +6,7 @@
  *  - collections en tendance (prix plancher, variation, petite courbe) ;
  *  - ventes en direct ;
  *  - plus fortes hausses du jour.
- * Données réelles d'OM dès qu'une collection a des NFT en vente ou des ventes ; sinon la démo Omero (marquée « Demo »).
+ * Données réelles d'OM seulement : sans collection, la vitrine n'apparaît pas.
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -17,17 +17,6 @@ type Col = { id: string; name: string; image: string | null; floor: number | nul
 type Sale = { mint: string; name: string; image: string | null; price: number; currency: string; buyer: string; time: number };
 const BGS = ["#F7A866", "#93C5FD", "#FCD34D", "#C4B5FD", "#86EFAC", "#FCA5A5"];
 const DEMO_IMG = "/nft/omero-demo.png";
-const DEMO_COLS: Col[] = [
-  { id: "demo-1", name: "Omero Inu", image: null, floor: 1, listed: 214, vol24: 42, volAll: 1200, change24h: 12.4, spark: [0.9, 0.92, 0.95, 0.93, 0.97, 1, 0.98, 1.02, 1] },
-  { id: "demo-2", name: "Omero Genesis", image: null, floor: 2.4, listed: 88, vol24: 31, volAll: 640, change24h: 8.1, spark: [2, 2.1, 2.05, 2.2, 2.3, 2.25, 2.4] },
-  { id: "demo-3", name: "Omero Pixels", image: null, floor: 0.45, listed: 302, vol24: 18, volAll: 210, change24h: -4.2, spark: [0.5, 0.49, 0.48, 0.47, 0.46, 0.47, 0.45] },
-  { id: "demo-4", name: "Omero Army", image: null, floor: 0.8, listed: 140, vol24: 12, volAll: 160, change24h: 21.5, spark: [0.6, 0.62, 0.65, 0.7, 0.72, 0.78, 0.8] },
-];
-const DEMO_SALES: Sale[] = [
-  { mint: "d1", name: "Omero #412", image: null, price: 1, currency: "SOL", buyer: "7xKp…3fQa", time: 0 },
-  { mint: "d2", name: "Omero #7731", image: null, price: 1.02, currency: "SOL", buyer: "Gh2w…9LmT", time: 0 },
-  { mint: "d3", name: "Omero #95", image: null, price: 1.1, currency: "SOL", buyer: "4tYb…Qe8s", time: 0 },
-];
 const sol = (n: number | null) => (n == null ? "-" : `${n >= 100 ? n.toFixed(0) : n >= 1 ? n.toFixed(2) : n.toFixed(3)} SOL`);
 const ago = (t: number) => { if (!t) return "1m"; const d = Date.now() / 1000 - t; return d < 3600 ? `${Math.max(1, Math.floor(d / 60))}m` : d < 86400 ? `${Math.floor(d / 3600)}h` : `${Math.floor(d / 86400)}d`; };
 const short = (w: string) => (w.includes("…") ? w : `${w.slice(0, 4)}…${w.slice(-4)}`);
@@ -64,14 +53,16 @@ export function NftExplore({ onDemo }: { onDemo?: () => void }) {
   const [data, setData] = useState<{ collections: Col[]; sales: Sale[] } | null>(null);
   const [slide, setSlide] = useState(0);
   useEffect(() => { fetch("/api/nft/explore").then((r) => (r.ok ? r.json() : null)).then((j) => setData(j ?? { collections: [], sales: [] })).catch(() => setData({ collections: [], sales: [] })); }, []);
-  const demo = !data || data.collections.length === 0;
-  const cols = demo ? DEMO_COLS : data!.collections;
-  const sales = demo || !data!.sales.length ? DEMO_SALES : data!.sales;
+  // Plus de démo : la vitrine n'apparaît qu'avec de vraies collections
+  const demo = false;
+  const cols = data?.collections ?? [];
+  const sales = data?.sales ?? [];
   const hero = cols.slice(0, 3);
   // Le bandeau avance tout seul toutes les 5 secondes
   useEffect(() => { if (hero.length < 2) return; const t = setInterval(() => setSlide((s) => (s + 1) % hero.length), 5000); return () => clearInterval(t); }, [hero.length]);
   const movers = [...cols].filter((c) => c.change24h != null).sort((a, b) => Math.abs(b.change24h!) - Math.abs(a.change24h!)).slice(0, 6);
   const w = { demo, onDemo };
+  if (!cols.length) return null;
 
   return (
     <div className="mb-2">

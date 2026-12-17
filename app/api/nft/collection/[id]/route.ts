@@ -30,6 +30,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     db.from("nft_collections").select("anim").eq("collection", id).maybeSingle().then((r: { data: unknown }) => r, () => ({ data: null })),
   ]);
   const rules = await getRules(id).catch(() => null);
+  // Collection lancée sur OM : nombre maximum (fixe), déjà créés, bannière
+  const { data: launch } = await db.from("nft_launches").select("collection, creator, name, image, banner, max_supply, minted, reserved, description").eq("collection", id).maybeSingle().then((r: unknown) => r, () => ({ data: null }));
 
   type L = { mint: string; price: number; currency: string };
   type S = { price: number; currency: string; created_at: string };
@@ -65,5 +67,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     holders: info.holders,
     anim: (col as { anim?: string } | null)?.anim ?? null,
     canEdit: !!me && info.authorities.includes(me),
+    launch: launch ? { collection: launch.collection, name: launch.name, image: launch.image, banner: launch.banner, max_supply: launch.max_supply, minted: launch.minted, reserved: launch.reserved, mine: !!me && launch.creator === me } : null,
   });
 }

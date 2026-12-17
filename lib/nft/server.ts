@@ -34,6 +34,28 @@ export async function notifyNft(wallet: string, actor: string, data: { event: "o
   try { await nftDb().from("notifications").insert({ wallet, kind: "nft", actor, data }); } catch { /* sans effet */ }
 }
 
+/** NFT créé : enregistré une fois ; dans une collection lancée sur OM, sa place réservée devient « créé ». */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function recordMint(p: any, wallet: string, signature: string) {
+  const db = nftDb();
+  const pl = p.payload ?? {};
+  const { error } = await db.from("nft_created").insert({
+    mint: p.mint, creator: wallet, name: pl.name ?? "NFT", image: pl.image, uri: pl.uri, royalty_bps: pl.royaltyBps ?? 0, sig: signature,
+    ...(pl.collection ? { collection: pl.collection, serial: pl.serial ?? null, attributes: pl.attributes ?? null } : {}),
+  });
+  if (pl.collection && !error) await db.rpc("nft_launch_settle", { p_collection: pl.collection, p_ok: true }).then(() => {}, () => {});
+}
+
+/** Collection lancée sur OM : enregistrée avec son nombre maximum (fixé pour toujours). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function recordLaunch(p: any, wallet: string, signature: string) {
+  const pl = p.payload ?? {};
+  await nftDb().from("nft_launches").upsert({
+    collection: p.mint, creator: wallet, name: pl.name, description: pl.description ?? "", image: pl.image ?? null, banner: pl.banner ?? null,
+    uri: pl.uri, max_supply: pl.maxSupply, royalty_bps: pl.royaltyBps ?? 0, sig: signature,
+  }, { onConflict: "collection", ignoreDuplicates: true }).then(() => {}, () => {});
+}
+
 /**
  * Ménage des créations et transactions NFT en attente de plus d'une heure (appelé par un cron) :
  *  - un NFT dont la transaction est passée mais n'a pas été enregistrée est ajouté à « nft_created » ;
@@ -48,16 +70,23 @@ export async function cleanupNftPending(): Promise<number> {
   const { solanaConnection } = await import("@/lib/solana/rpc");
   for (const r of rows) {
     // Vente ou achat envoyé mais pas encore enregistré : on garde la ligne (elle ne contient aucune clé)
-    if (r.kind !== "mint" && r.used && r.payload?.sig && !r.payload?.applied) continue;
-    if (r.kind === "mint" && r.mint && !r.payload?.applied) {
+    if (r.kind !== "mint" && r.kind !== "collection" && r.used && r.payload?.sig && !r.payload?.applied) continue;
+    if ((r.kind === "mint" || r.kind === "collection") && r.mint && !r.payload?.applied) {
       let landed = false;
       if (r.used && r.payload?.sig) {
         const st = await solanaConnection().getSignatureStatus(r.payload.sig, { searchTransactionHistory: true }).catch(() => null);
         landed = !st?.value?.err && (st?.value?.confirmationStatus === "confirmed" || st?.value?.confirmationStatus === "finalized");
       }
-      if (landed && r.payload?.image && r.payload?.uri) {
-        await db.from("nft_created").upsert({ mint: r.mint, creator: r.wallet, name: r.payload.name ?? "NFT", image: r.payload.image, uri: r.payload.uri, royalty_bps: r.payload.royaltyBps ?? 0, sig: r.payload.sig }, { onConflict: "mint", ignoreDuplicates: true }).then(() => {}, () => {});
-      } else if (!landed) {
+      const col = (r.payload as { collection?: string } | null)?.collection;
+      if (landed && r.kind === "collection") {
+        await recordLaunch(r, r.wallet, r.payload!.sig!);
+      } else if (landed && r.payload?.image && r.payload?.uri) {
+        await recordMint(r, r.wallet, r.payload.sig!);
+      } else if (!landed && col) {
+        // NFT d'une collection jamais créé : sa place est rendue (l'image peut servir à d'autres copies, on la garde)
+        await db.rpc("nft_launch_settle", { p_collection: col, p_ok: false }).then(() => {}, () => {});
+        await db.storage.from("nft-media").remove([`${r.wallet}/c/${col}/${r.mint}.json`]).then(() => {}, () => {});
+      } else if (!landed && r.kind === "mint") {
         const ext = r.payload?.image?.split(".").pop()?.split("?")[0];
         await db.storage.from("nft-media").remove([`${r.wallet}/${r.mint}.json`, ...(ext ? [`${r.wallet}/${r.mint}.${ext}`] : [])]).then(() => {}, () => {});
       }

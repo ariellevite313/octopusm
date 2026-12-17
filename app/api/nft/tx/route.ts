@@ -10,7 +10,7 @@ import { limited } from "@/lib/limit";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { getNftAsset, marketKeypair, marketPubkey, nftTokenAccount, sameInstructions } from "@/lib/nft/market";
 import { applyBuy, applyCancel, applyList } from "@/lib/nft/apply";
-import { fail, isUuid, nftDb, solanaSession } from "@/lib/nft/server";
+import { fail, isUuid, nftDb, recordLaunch, recordMint, solanaSession } from "@/lib/nft/server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -63,7 +63,7 @@ async function handle(req: Request) {
 
   // La clé du marché signe seulement un achat préparé par le serveur
   // Création d'un NFT : le nouveau compte du NFT signe aussi (sa clé n'a servi qu'à préparer cette transaction)
-  if (p.kind === "mint") {
+  if (p.kind === "mint" || p.kind === "collection") {
     const kp = Keypair.fromSecretKey(bs58.decode(String(p.payload.assetSecret ?? "")));
     if (kp.publicKey.toBase58() !== p.mint || !posted.signatures.some((x) => x.publicKey.equals(kp.publicKey))) return fail("Invalid transaction");
     posted.partialSign(kp);
@@ -125,7 +125,11 @@ async function effect(p: any, wallet: string, signature: string) {
   }
   if (p.kind === "cancel") { await applyCancel(p.payload.listingId); return NextResponse.json({ signature }); }
   if (p.kind === "mint") {
-    await db.from("nft_created").insert({ mint: p.mint, creator: wallet, name: p.payload.name, image: p.payload.image, uri: p.payload.uri, royalty_bps: p.payload.royaltyBps ?? 0, sig: signature }).then(() => {}, () => {});
+    await recordMint(p, wallet, signature);
+    return NextResponse.json({ signature, mint: p.mint });
+  }
+  if (p.kind === "collection") {
+    await recordLaunch(p, wallet, signature);
     return NextResponse.json({ signature, mint: p.mint });
   }
   await applyBuy(wallet, signature, { ...p.payload, mint: p.mint });

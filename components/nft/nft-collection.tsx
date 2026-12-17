@@ -4,6 +4,7 @@
  * Page d'une collection : bannière, avatar animé, stats du marché d'OM, onglets Items, Analytics, Offers, Activity, Holders,
  * et la barre « Buy floor » pour acheter les moins chers un par un.
  */
+import { AddNfts } from "@/components/nft/nft-launch";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,6 +28,7 @@ type Data = {
   info: { id: string; name: string; image: string | null; description: string | null; total: number; owners: number };
   stats: { floorSol: number | null; floorUsdc: number | null; listed: number; vol24Sol: number; volSol: number; sales: number; topOffer: { price: number; currency: string } | null };
   listings: Listing[]; sales: Sale[]; offers: Offer[]; holders: { owner: string; count: number }[]; anim: AnimId | null; canEdit: boolean;
+  launch: { collection: string; name: string; image: string | null; banner: string | null; max_supply: number; minted: number; reserved: number; mine: boolean } | null;
   rules?: { payMint: string | null; paySymbol: string | null; floorSol: number | null; growthPct: number; floorNow: number | null } | null;
 };
 type Tab = "Items" | "Analytics" | "Offers" | "Activity" | "Holders";
@@ -109,7 +111,8 @@ export function NftCollection({ id }: { id: string }) {
     <div className="pb-28">
       {/* Bannière */}
       <div className="relative -mx-4 h-44 overflow-hidden bg-muted sm:mx-0 sm:rounded-[28px] lg:h-56">
-        {info.image && <img src={info.image} alt="" className="size-full scale-125 object-cover opacity-80 blur-2xl" />}
+        {d.launch?.banner ? <img src={d.launch.banner} alt="" className="size-full object-cover" />
+          : info.image && <img src={info.image} alt="" className="size-full scale-125 object-cover opacity-80 blur-2xl" />}
         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/90" />
         <button onClick={() => router.back()} aria-label={tr("Back")} className="absolute left-3 top-3 flex size-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md"><ArrowLeft className="size-5" /></button>
       </div>
@@ -119,7 +122,7 @@ export function NftCollection({ id }: { id: string }) {
         <ProfileAnim anim={d.anim} size={84}>{avatar}</ProfileAnim>
         <div className="min-w-0 flex-1 pb-1">
           <h1 className="truncate text-[26px] font-bold leading-tight tracking-tight">{info.name}</h1>
-          <p className="num text-[13px] text-muted-foreground">{num(info.total)} {tr("items")}</p>
+          <p className="num text-[13px] text-muted-foreground">{d.launch ? `${num(d.launch.minted)} / ${num(d.launch.max_supply)}` : num(info.total)} {tr("items")}</p>
         </div>
         {d.canEdit && (
           <button onClick={() => setRulesOpen(true)} className="mb-1 h-11 rounded-full border border-border px-4 text-[13px] font-bold">{tr("Rules")}</button>
@@ -129,6 +132,13 @@ export function NftCollection({ id }: { id: string }) {
         )}
       </div>
       {info.description && <p className="mt-3 line-clamp-3 max-w-3xl px-1 text-[14px] text-muted-foreground">{info.description}</p>}
+      {/* Créateur : ajouter des NFT jusqu'au maximum */}
+      {d.launch?.mine && d.launch.minted < d.launch.max_supply && (
+        <details className="mt-4 rounded-[24px] border border-border bg-card p-4">
+          <summary className="cursor-pointer text-[15px] font-bold">{tr("Add NFTs")} <span className="num font-semibold text-muted-foreground">· {num(d.launch.max_supply - d.launch.minted - d.launch.reserved)} {tr("left")}</span></summary>
+          <div className="mt-3"><AddNfts launch={d.launch} onDone={() => setTimeout(() => window.location.reload(), 1500)} /></div>
+        </details>
+      )}
 
       {/* Stats */}
       <div className="mt-5 grid grid-cols-3 gap-x-3 gap-y-4 px-1 lg:grid-cols-6">

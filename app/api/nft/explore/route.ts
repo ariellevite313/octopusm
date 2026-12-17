@@ -3,7 +3,7 @@
  *   collections : les collections qui ont des NFT en vente ou des ventes sur OM, avec prix plancher (SOL), nombre en vente,
  *                 volume 24 h et total, variation 24 h (prix moyen des ventes du jour comparé à la veille) et derniers prix
  *   sales       : les 12 dernières ventes
- * Vide tant qu'aucune collection n'a de vente ni d'annonce : la page montre alors la démo.
+ * Les collections lancées sur OM (nft_launches) y sont aussi, même sans vente. Vide sinon : la vitrine n'apparaît pas.
  */
 import { NextResponse } from "next/server";
 import { nftDb } from "@/lib/nft/server";
@@ -18,9 +18,10 @@ export async function GET() {
   if (cache && Date.now() - cache.at < 60_000) return NextResponse.json(cache.body);
   const db = nftDb();
   const since = new Date(Date.now() - 30 * 86400_000).toISOString();
-  const [{ data: ls }, { data: ss }] = await Promise.all([
+  const [{ data: ls }, { data: ss }, { data: launches }] = await Promise.all([
     db.from("nft_listings").select("collection, collection_name, price, currency, image").eq("status", "active").limit(5000),
     db.from("nft_sales").select("collection, name, image, price, currency, buyer, mint, created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(3000),
+    db.from("nft_launches").select("collection, name, image, minted").gt("minted", 0).order("created_at", { ascending: false }).limit(40).then((r: unknown) => r, () => ({ data: [] })),
   ]);
   const listings = (ls ?? []) as L[], sales = (ss ?? []) as S[];
   type C = { id: string; name: string; image: string | null; floor: number | null; listed: number; vol24: number; volAll: number; today: number[]; yday: number[]; spark: number[] };
@@ -33,6 +34,11 @@ export async function GET() {
     if (!c.image && l.image) c.image = l.image;
     c.listed++;
     if (l.currency === "SOL" && (c.floor == null || Number(l.price) < c.floor)) c.floor = Number(l.price);
+  }
+  // Collections lancées sur OM (avec au moins un NFT) : leur vrai nom et leur image
+  for (const l of (launches ?? []) as { collection: string; name: string; image: string | null }[]) {
+    const c = get(l.collection);
+    c.name = l.name; c.image = l.image ?? c.image;
   }
   const now = Date.now();
   for (const s of sales) {

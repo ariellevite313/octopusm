@@ -51,3 +51,45 @@ export async function nftTx(kind: "list" | "cancel" | "buy" | "create", body: Re
   }
   return { ...res, mint: res.mint ?? prep.mint };
 }
+
+/**
+ * Plusieurs créations d'un coup (collection, ou jusqu'à 10 NFT) : le serveur prépare une transaction par élément,
+ * le wallet les signe toutes en une fois (si il sait le faire), puis chacune est envoyée. Renvoie les NFT créés.
+ */
+export async function nftBatch(url: string, body: FormData, walletType: WalletType | null, onProgress?: (done: number, total: number) => void): Promise<{ mints: string[]; pending: number; failed: number }> {
+  const provider = walletType ? getProviderByType(walletType) : null;
+  if (!provider || typeof provider.signTransaction !== "function") {
+    if (walletType && openInWalletBrowser(walletType)) return new Promise((_, reject) => setTimeout(() => reject(new Error(OPEN_IN_WALLET_MSG)), 15_000));
+    throw new Error(OPEN_IN_WALLET_MSG);
+  }
+  const r = await fetch(url, { method: "POST", body });
+  const j = (await r.json().catch(() => ({}))) as { items?: { id: string; tx: string; mint: string }[]; id?: string; tx?: string; mint?: string; error?: string };
+  if (!r.ok) throw new Error(j.error ?? "Something went wrong, please try again");
+  const items = j.items ?? (j.id && j.tx && j.mint ? [{ id: j.id, tx: j.tx, mint: j.mint }] : []);
+  if (!items.length) throw new Error("Something went wrong, please try again");
+  const txs = items.map((it) => Transaction.from(Buffer.from(it.tx, "base64")));
+  let signed: Transaction[];
+  try {
+    const p = provider as { signAllTransactions?: (t: Transaction[]) => Promise<Transaction[]>; signTransaction: (t: Transaction) => Promise<unknown> };
+    signed = txs.length > 1 && typeof p.signAllTransactions === "function"
+      ? await p.signAllTransactions(txs)
+      : await txs.reduce<Promise<Transaction[]>>(async (acc, t) => [...(await acc), (await p.signTransaction(t)) as Transaction], Promise.resolve([]));
+  } catch (e) {
+    const m = String((e as { message?: string })?.message ?? e);
+    if ((e as { code?: number })?.code === 4001 || /reject|cancel|denied|declined/i.test(m)) throw new Error("Transaction cancelled");
+    throw e;
+  }
+  const mints: string[] = [];
+  let pending = 0, failed = 0;
+  for (let i = 0; i < items.length; i++) {
+    const raw = Buffer.from(signed[i].serialize({ requireAllSignatures: false, verifySignatures: false })).toString("base64");
+    try {
+      let res = await post<NftTxResult>("/api/nft/tx", { id: items[i].id, tx: raw });
+      for (let k = 0; res.pending && k < 6; k++) { await new Promise((ok) => setTimeout(ok, 4000)); res = await post<NftTxResult>("/api/nft/tx", { id: items[i].id, tx: raw }).catch(() => res); }
+      if (res.pending) pending++; else mints.push(items[i].mint);
+    } catch { failed++; }
+    onProgress?.(i + 1, items.length);
+  }
+  if (!mints.length && !pending) throw new Error("The transaction was rejected by the network, please try again");
+  return { mints, pending, failed };
+}

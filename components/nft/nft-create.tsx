@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 /**
  * Onglet « Créer » des NFT : créer son propre NFT (image, nom, description, royalties) directement dans son wallet,
- * et un aperçu de démo de ce que sera une collection lancée sur OM (bientôt).
+ * et lancer une collection (étape par étape) puis y ajouter ses NFT.
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -12,7 +12,8 @@ import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
 import { nftTx } from "@/lib/nft/client";
-import { NftCollectionDemo } from "@/components/nft/nft-collection-demo";
+import { prepNftImage } from "@/lib/nft/prep-image";
+import { NftLaunch } from "@/components/nft/nft-launch";
 
 export function NftCreate({ onCreated }: { onCreated?: () => void }) {
   const { tr } = useT();
@@ -30,11 +31,12 @@ export function NftCreate({ onCreated }: { onCreated?: () => void }) {
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const solana = isAuthenticated && !!walletAddress && !walletAddress.startsWith("0x");
 
-  function pick(f: File | null) {
+  async function pick(raw: File | null) {
     if (input.current) input.current.value = ""; // pour pouvoir rechoisir le même fichier
-    if (!f) return;
-    if (!/^image\/(jpeg|png|webp|gif)$/.test(f.type)) { toast.error(tr("Use a JPG, PNG, WEBP or GIF image")); return; }
-    if (f.size > 8 * 1024 * 1024) { toast.error(tr("File too large. Max 8MB.")); return; }
+    if (!raw) return;
+    // Photo d'iPhone (HEIC) ou trop lourde : convertie au lieu d'être refusée
+    let f: File;
+    try { f = await prepNftImage(raw); } catch (e) { toast.error(tr((e as Error).message)); return; }
     setMade(null);
     setFile(f);
     setPreview(URL.createObjectURL(f));
@@ -87,14 +89,8 @@ export function NftCreate({ onCreated }: { onCreated?: () => void }) {
         {made && <Link href={`/nft/${made}`} className="mt-3 block text-center text-[14px] font-bold underline">{tr("See my NFT")}</Link>}
       </div>
 
-      {/* Aperçu : une collection sur OM (démo) */}
-      <div>
-        <div className="flex items-center justify-between px-1">
-          <p className="text-[18px] font-bold">{tr("Launch a collection")}</p>
-          <span className="rounded-full bg-muted px-3 py-1 text-[12px] font-bold text-muted-foreground">{tr("Soon")}</span>
-        </div>
-        <div className="mt-3"><NftCollectionDemo /></div>
-      </div>
+      {/* Lancer une collection, puis y ajouter ses NFT */}
+      <NftLaunch />
     </div>
   );
 }
