@@ -3,6 +3,8 @@
  * Visionneuse plein écran des images d'un post (comme sur X) : les images glissent de côté,
  * un appui masque ou montre les infos, glisser vers le bas ferme. En bas : auteur, texte, actions et réponse.
  */
+import { Star } from "lucide-react";
+import { isSavableSticker, saveSticker } from "@/components/social/sticker-save";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft } from "lucide-react";
@@ -49,6 +51,8 @@ export function MediaViewer({ images, start, onClose, author, text, actions, rep
       <div className={`absolute inset-x-0 top-0 z-10 flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top)+10px)] transition-opacity ${ui ? "opacity-100" : "pointer-events-none opacity-0"}`}>
         <button onClick={onClose} aria-label={tr("Back")} className="flex size-10 items-center justify-center rounded-full bg-white/10 backdrop-blur hover:bg-white/20"><ArrowLeft className="size-5" /></button>
         {images.length > 1 && <span className="num rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold backdrop-blur">{i + 1} / {images.length}</span>}
+        {/* Sticker ou GIF : l'ajouter à ses favoris */}
+        {isSavableSticker(images[i] ?? "") ? <button onClick={() => void saveSticker(images[i], tr)} aria-label={tr("Add to favorite stickers")} className="flex size-10 items-center justify-center rounded-full bg-white/10 backdrop-blur hover:bg-white/20"><Star className="size-5" /></button> : <span className="size-10" />}
       </div>
 
       {/* Images qui glissent de côté */}

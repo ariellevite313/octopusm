@@ -7,6 +7,7 @@ import { POST as predict } from "@/app/api/pools/predict/route";
 import { runAsAgent } from "@/lib/social/session";
 import { SOL_ADDR, pErr, pJson, pOk, pdb, requirePartner } from "@/lib/v1/partner";
 import { publicMarket } from "@/lib/v1/markets";
+import { memoProof } from "@/lib/v1/memo-proof";
 
 export const dynamic = "force-dynamic";
 export async function OPTIONS() { return pOk(); }
@@ -22,6 +23,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { data: m } = await pdb().from("mutuel_markets").select("id, slug, title, options").eq("id", /^[0-9a-f-]{36}$/i.test(id) ? id : "00000000-0000-0000-0000-000000000000").maybeSingle();
   if (!m) return pErr("Market not found", 404);
   const opt = publicMarket(m).options.find((o) => o.id === b.option_id);
+  // Le wallet n'est jamais cru sur parole : la note signée de la transaction doit nommer ce wallet, ce marché et ce choix
+  const proof = await memoProof(b.signature, wallet, ["kind=pool_prediction", `marketId=${m.id}`, `optionId=${b.option_id}`, `wallet=${wallet}`, `partner=${a.partner.id.slice(0, 8)}`]);
+  if (proof === "pending") return pErr("Transaction not visible yet, retry in a few seconds", 503);
+  if (proof === "bad") return pErr("This transaction is not a prediction signed by this wallet for this market", 400);
   // Le contrôle est celui du site, exécuté au nom de ce wallet (la transaction signée prouve qu'il l'a voulu)
   const res = await runAsAgent(wallet, () => predict(new Request("http://internal/", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -33,5 +38,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   })));
   const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) return pErr(String(j.error ?? "Could not record the prediction"), res.status);
+  // La mise compte pour l'app seulement une fois payée et enregistrée
+  await pdb().from("partner_bets").upsert({ market_id: m.id, bettor: wallet, partner_id: a.partner.id }, { onConflict: "market_id,bettor", ignoreDuplicates: true }).then(() => {}, () => {});
   return pJson({ ok: true, ...j });
 }

@@ -45,6 +45,23 @@ const KEY = "om_nav_section";
 
 export function BottomNav() {
   const [mounted, setMounted] = useState(false);
+  // Une feuille ou une fenêtre ouverte (fond noir plein écran) : le menu se cache pour ne pas couvrir ses boutons
+  const [overlay, setOverlay] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const check = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+      const shown = [...document.querySelectorAll<HTMLElement>('[aria-modal="true"], .fixed.inset-0[class*="bg-black/"]')].some((el) => {
+        if (el.classList.contains("pointer-events-none")) return false;
+        const cs = getComputedStyle(el);
+        return cs.display !== "none" && cs.visibility !== "hidden" && Number(cs.opacity) > 0.05;
+      });
+      setOverlay(shown);
+    }); };
+    const mo = new MutationObserver(check);
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "aria-modal"] });
+    check();
+    return () => { mo.disconnect(); cancelAnimationFrame(raf); };
+  }, []);
   const [last, setLast] = useState<Section>("launchpad");
   const { isAuthenticated, walletAddress } = useAuth();
   const { tr } = useT();
@@ -101,6 +118,7 @@ export function BottomNav() {
   const ease = "cubic-bezier(.3,1.25,.4,1)";
   const lead = `.34s ${ease}`, follow = `.34s ${ease} .1s`;
   if (!mounted) return null;
+  if (overlay) return null;
   const tourId = (href: string) => (href === "/" ? "feed" : href === "/terminal" ? "terminal" : href === "/prediction" ? "markets" : "leaderboard");
 
   // Comme Trust Wallet : les onglets dans une pilule, et le bouton Menu rond à part (le profil est dans le menu)

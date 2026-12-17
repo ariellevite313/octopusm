@@ -27,6 +27,7 @@ import { TokenPill } from "./token-pill";
 import { shortAgo } from "./post-card";
 import { Mirage } from "@/components/shared/mirage";
 import { OM_STICKERS } from "@/lib/stickers";
+import { StickerMaker } from "./sticker-maker";
 
 type Reply = {
   id: string; author: string; author_name: string | null; author_avatar: string | null; author_flair?: Flair | null; author_token?: FeaturedToken | null; author_octo?: number;
@@ -405,6 +406,26 @@ export function GifSheet({ onClose, onPick, giphy = true }: { onClose: () => voi
   // Lot OM (stickers Omero, sans service extérieur), puis GIF et stickers GIPHY si la clé est là
   const [kind, setKind] = useState<"omero" | "gifs" | "stickers">("omero");
   const [gifs, setGifs] = useState<Gif[] | null>(null);
+  // Mes stickers (créés) et mes favoris (enregistrés depuis un message ou un post)
+  const { isAuthenticated } = useAuth();
+  const [mine, setMine] = useState<{ id: string; url: string }[]>([]);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [maker, setMaker] = useState(false);
+  const [manage, setManage] = useState(false);
+  const loadMine = useCallback(() => {
+    if (!isAuthenticated) return;
+    fetch("/api/stickers", { cache: "no-store" }).then((r) => r.json()).then((j) => { setMine(j.stickers ?? []); setSaved(j.saved ?? []); }).catch(() => {});
+  }, [isAuthenticated]);
+  useEffect(() => { loadMine(); }, [loadMine]);
+  const asGif = (url: string, id = url): Gif => ({ id, url, preview: url, w: 512, h: 512, sticker: true });
+  async function removeMine(id: string) {
+    setMine((l) => l.filter((x) => x.id !== id));
+    await fetch(`/api/stickers/${id}`, { method: "DELETE" }).catch(() => {});
+  }
+  async function removeSaved(url: string) {
+    setSaved((l) => l.filter((x) => x !== url));
+    await fetch(`/api/stickers/save?url=${encodeURIComponent(url)}`, { method: "DELETE" }).catch(() => {});
+  }
   useEffect(() => {
     let off = false;
     if (kind === "omero") {
@@ -438,6 +459,49 @@ export function GifSheet({ onClose, onPick, giphy = true }: { onClose: () => voi
           {gifs === null ? <div className="flex justify-center py-10"><Mirage className="size-5 text-muted-foreground" /></div> : gifs.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">{tr("No results")}</p>
           ) : kind === "omero" ? (
+            <>
+            {/* Favoris et mes stickers, comme WhatsApp (pas pendant une recherche) */}
+            {!q.trim() && isAuthenticated && (
+              <div className="mb-3 space-y-3 px-2">
+                {saved.length > 0 && (
+                  <div>
+                    <p className="mb-1.5 px-1 text-[13px] font-semibold text-muted-foreground">{tr("Favorites")}</p>
+                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                      {saved.map((u) => (
+                        <div key={u} className="relative">
+                          <button onClick={() => (manage ? void removeSaved(u) : onPick(asGif(u)))} className="aspect-square w-full overflow-hidden rounded-2xl transition-transform active:scale-95">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={u} alt="" loading="lazy" className="size-full object-contain" />
+                          </button>
+                          {manage && <span className="pointer-events-none absolute -right-1 -top-1 flex size-6 items-center justify-center rounded-full bg-foreground text-background"><X className="size-3.5" /></span>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between px-1">
+                    <p className="text-[13px] font-semibold text-muted-foreground">{tr("My stickers")}</p>
+                    {(mine.length > 0 || saved.length > 0) && <button onClick={() => setManage((m) => !m)} className="text-[13px] font-bold">{tr(manage ? "Done" : "Manage")}</button>}
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                    <button onClick={() => setMaker(true)} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl bg-muted text-[11px] font-bold leading-tight active:scale-95">
+                      <Plus className="size-6" />{tr("Create a sticker")}
+                    </button>
+                    {mine.map((m) => (
+                      <div key={m.id} className="relative">
+                        <button onClick={() => (manage ? void removeMine(m.id) : onPick(asGif(m.url, m.id)))} className="aspect-square w-full overflow-hidden rounded-2xl transition-transform active:scale-95">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={m.url} alt="" loading="lazy" className="size-full object-contain" />
+                        </button>
+                        {manage && <span className="pointer-events-none absolute -right-1 -top-1 flex size-6 items-center justify-center rounded-full bg-foreground text-background"><X className="size-3.5" /></span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <p className="px-1 text-[13px] font-semibold text-muted-foreground">Omero</p>
+              </div>
+            )}
             <div className="grid grid-cols-3 gap-2 px-2 sm:grid-cols-4">
               {gifs.map((g) => (
                 <button key={g.id} onClick={() => onPick(g)} className="aspect-square overflow-hidden rounded-2xl bg-muted transition-transform active:scale-95">
@@ -446,6 +510,7 @@ export function GifSheet({ onClose, onPick, giphy = true }: { onClose: () => voi
                 </button>
               ))}
             </div>
+            </>
           ) : kind === "stickers" ? (
             <div className="grid grid-cols-4 gap-2 px-2">
               {gifs.map((g) => (
@@ -467,6 +532,7 @@ export function GifSheet({ onClose, onPick, giphy = true }: { onClose: () => voi
           )}
         </div>
         <p className="pb-[max(8px,env(safe-area-inset-bottom))] text-center text-[11px] text-muted-foreground">{kind === "omero" ? "OMdotfun" : "Powered by GIPHY"}</p>
+        {maker && <StickerMaker onClose={() => setMaker(false)} onCreated={(st) => { setMaker(false); setMine((l) => [{ id: st.id, url: st.url }, ...l]); }} />}
       </div>
     </div>
   );

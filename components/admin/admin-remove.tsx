@@ -5,6 +5,7 @@
  * après confirmation. `compact` : petit rond posé sur une carte.
  */
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
@@ -37,8 +38,9 @@ export function AdminRemove({ kind, id, name, compact = false, onDone, className
       ) : (
         <button onClick={(e) => { stop(e); setAsk(true); }} className={`flex h-10 items-center gap-2 rounded-full border border-down/40 px-4 text-[14px] font-semibold text-down hover:bg-down/10 ${className}`}><Trash2 className="size-4" />{tr(label ?? "Remove (admin)")}</button>
       )}
-      {ask && (
-        <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/60 sm:items-center" onClick={(e) => { stop(e); setAsk(false); }}>
+      {/* Dans le body : sinon un parent (transform, z-index) le faisait passer sous le menu du bas */}
+      {ask && typeof document !== "undefined" && createPortal(
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[120] flex items-end justify-center bg-black/60 sm:items-center" onClick={(e) => { stop(e); setAsk(false); }}>
           <div onClick={stop} className="w-full max-w-sm rounded-t-[22px] bg-card p-4 pb-[max(16px,env(safe-area-inset-bottom))] sm:rounded-[22px]">
             <div className="flex items-start justify-between gap-3">
               <p className="text-[17px] font-bold leading-snug">{tr(TITLE[kind])}</p>
@@ -51,7 +53,8 @@ export function AdminRemove({ kind, id, name, compact = false, onDone, className
               <button onClick={go} disabled={busy} className="flex h-11 items-center justify-center gap-2 rounded-full bg-down text-[15px] font-bold text-white disabled:opacity-50">{busy && <Mirage className="size-4" />}{tr("Remove")}</button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

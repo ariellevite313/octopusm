@@ -200,6 +200,12 @@ serve(async (req: Request) => {
           if (!found?.users?.length || found.users.length < 1000) break;
         }
         if (!match) throw new Error("User not found.");
+        // Compte au nom de ce wallet que nous n'avons pas lié nous-mêmes (ex. e-mail changé par quelqu'un) :
+        // on coupe toutes ses sessions avant de le reprendre, sinon son créateur garderait l'accès au wallet
+        if (match.app_metadata?.wallet_address !== walletAddress) {
+          await admin.rpc("auth_revoke_user_sessions", { p_user: match.id }).then(() => {}, () => {});
+          await admin.from("security_events").insert({ kind: "auth_user_adopted", wallet: walletAddress, ip }).then(() => {}, () => {});
+        }
         await admin.auth.admin.updateUserById(match.id, { password });
         const r = await anon.auth.signInWithPassword({ email: fakeEmail, password });
         if (!r.data?.session) throw new Error(`Sign in failed after update: ${r.error?.message}`);
@@ -357,7 +363,7 @@ serve(async (req: Request) => {
   } catch (err) {
     console.error("[wallet-auth]", err);
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : "Internal error." }),
+      JSON.stringify({ error: "Sign-in failed. Please try again." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

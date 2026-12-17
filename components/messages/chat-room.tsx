@@ -7,6 +7,7 @@
  * - Chaîne : publications avec le nom de la chaîne, réactions, vues et heure ; seuls les admins publient.
  * - Toucher un message : réactions, épingler (admins), copier.
  */
+import { SaveStickerRow } from "@/components/social/sticker-save";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUp, Copy, Eye, Flame, Heart, Laugh, Link2, LogOut, MoreVertical, Pin, PinOff, Smile, ThumbsUp, X } from "lucide-react";
@@ -30,7 +31,7 @@ const RX: { k: Rx; Icon: typeof Heart; c: string }[] = [
   { k: "heart", Icon: Heart, c: "text-[#ff4d6d]" }, { k: "fire", Icon: Flame, c: "text-[#ff8a00]" },
   { k: "laugh", Icon: Laugh, c: "text-[#f5c518]" }, { k: "up", Icon: ThumbsUp, c: "text-[#34a4f1]" },
 ];
-const gifOf = (t: string) => (/^gif:(https:\/\/media\d*\.giphy\.com\/media\/\S+|\/stickers\/omero\/[a-z0-9-]+\.webp)$/.test(t) ? t.slice(4) : null);
+const gifOf = (t: string) => (/^gif:(https:\/\/media\d*\.giphy\.com\/media\/\S+|\/stickers\/omero\/[a-z0-9-]+\.webp|\/api\/stickers\/[0-9a-f-]{36}\/img)$/.test(t) ? t.slice(4) : null);
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const dayKey = (iso: string) => new Date(iso).toDateString();
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}K` : String(n));
@@ -333,6 +334,7 @@ export function ChatRoom({ id }: { id: string }) {
               {isAdmin && (pinned?.id === picked.id
                 ? <button onClick={() => pin(null)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><PinOff className="size-5" />{tr("Unpin")}</button>
                 : <button onClick={() => pin(picked)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><Pin className="size-5" />{tr("Pin")}</button>)}
+              {gifOf(picked.text) && <SaveStickerRow url={gifOf(picked.text)!} onDone={() => setPicked(null)} />}
               {!gifOf(picked.text) && (
                 <button onClick={() => { void navigator.clipboard?.writeText(picked.text); setPicked(null); toast.success(tr("Copied")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><Copy className="size-5" />{tr("Copy")}</button>
               )}

@@ -75,14 +75,17 @@ function lzw(px: Uint8Array, o: Bytes) {
   o.byte(0);
 }
 
-export function encodeGif(frames: Uint8Array[], w: number, h: number, delayCs: number): Blob {
+/** Index de palette libre (252 couleurs utilisées) qui sert de couleur transparente pour les stickers */
+export const GIF_CLEAR = 255;
+export function encodeGif(frames: Uint8Array[], w: number, h: number, delayCs: number, transparent = false): Blob {
   const o = new Bytes();
   o.str("GIF89a"); o.word(w); o.word(h);
   o.byte(0xf7); o.byte(0); o.byte(0); // palette globale de 256 couleurs
   o.bytes(PALETTE);
   o.byte(0x21); o.byte(0xff); o.byte(11); o.str("NETSCAPE2.0"); o.byte(3); o.byte(1); o.word(0); o.byte(0); // en boucle
   for (const f of frames) {
-    o.byte(0x21); o.byte(0xf9); o.byte(4); o.byte(0); o.word(delayCs); o.byte(0); o.byte(0);
+    // Transparence : effacer l'image précédente (disposition 2) et marquer GIF_CLEAR comme transparent
+    o.byte(0x21); o.byte(0xf9); o.byte(4); o.byte(transparent ? 0x09 : 0); o.word(delayCs); o.byte(transparent ? GIF_CLEAR : 0); o.byte(0);
     o.byte(0x2c); o.word(0); o.word(0); o.word(w); o.word(h); o.byte(0);
     lzw(f, o);
   }
@@ -91,7 +94,7 @@ export function encodeGif(frames: Uint8Array[], w: number, h: number, delayCs: n
 }
 
 // ── Lecture de la vidéo ────────────────────────────────────────────────────
-function loadVideo(file: File): Promise<{ v: HTMLVideoElement; url: string }> {
+export function loadVideo(file: File): Promise<{ v: HTMLVideoElement; url: string }> {
   return new Promise((ok, ko) => {
     const url = URL.createObjectURL(file);
     const v = document.createElement("video");
@@ -108,7 +111,7 @@ function loadVideo(file: File): Promise<{ v: HTMLVideoElement; url: string }> {
     setTimeout(() => { if (!done) { done = true; URL.revokeObjectURL(url); ko(new Error("This video cannot be read")); } }, 15_000);
   });
 }
-const seek = (v: HTMLVideoElement, t: number) => new Promise<void>((ok) => {
+export const seek = (v: HTMLVideoElement, t: number) => new Promise<void>((ok) => {
   const done = () => { v.removeEventListener("seeked", done); ok(); };
   v.addEventListener("seeked", done);
   v.currentTime = t;

@@ -19,7 +19,6 @@ import { solanaConnection } from "@/lib/solana/rpc";
 import { Connection, Keypair, PublicKey, Transaction } from "@solana/web3.js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
-import { getPlatformWallet } from "@/lib/solana/dbc";
 import { ensureLaunchFeePaid } from "@/lib/launch/fee-check";
 
 // Programmes que certains wallets (Phantom : Lighthouse) ajoutent eux-mêmes comme garde-fous.
@@ -84,6 +83,15 @@ export async function POST(req: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Wallet signature missing" }, { status: 400 });
     }
 
+    // 1b. Le créateur paie toujours les frais, et les instructions ajoutées par le wallet (Lighthouse, frais de priorité)
+    // ne peuvent faire signer que lui : sinon une clé du serveur paierait ou signerait pour autre chose.
+    if (!tx.feePayer || !tx.feePayer.equals(creator)) return NextResponse.json({ error: "The fee payer must be your wallet" }, { status: 400 });
+    for (const ix of tx.instructions) {
+      if (WALLET_GUARD_PROGRAMS.has(ix.programId.toBase58()) && ix.keys.some((k) => k.isSigner && !k.pubkey.equals(creator))) {
+        return NextResponse.json({ error: "Transaction does not match the prepared one, click Retry" }, { status: 400 });
+      }
+    }
+
     // 2. Add the mint signature if the mint is a required signer.
     const mintKeypair = Keypair.fromSecretKey(Uint8Array.from(Buffer.from(token.vanity_secret_key as string, "base64")));
     if (token.mint_address && mintKeypair.publicKey.toBase58() !== token.mint_address) {
@@ -102,10 +110,8 @@ export async function POST(req: Request, { params }: RouteParams) {
         const cfgSecret = token.dbc_config_secret as string | null;
         if (!cfgSecret) return NextResponse.json({ error: "Config key missing, click Retry" }, { status: 409 });
         const configKeypair = Keypair.fromSecretKey(Uint8Array.from(Buffer.from(cfgSecret, "base64")));
-        const platform = getPlatformWallet();
-        for (const kp of [platform, configKeypair]) {
-          if (tx.signatures.some((sg) => sg.publicKey.equals(kp.publicKey))) tx.partialSign(kp);
-        }
+        // Plus jamais la clé de la plateforme ici (elle ne doit signer aucune transaction envoyée par le client)
+        if (tx.signatures.some((sg) => sg.publicKey.equals(configKeypair.publicKey))) tx.partialSign(configKeypair);
       } else if (prepC && sameInstructions(tx, prepC)) {
         // TX C (createPool) : signature de la mint
         if (tx.signatures.some((sg) => sg.publicKey.equals(mintKeypair.publicKey))) tx.partialSign(mintKeypair);

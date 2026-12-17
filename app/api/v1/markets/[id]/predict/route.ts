@@ -32,7 +32,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!options.some((o) => o.id === b.option_id)) return pErr("Invalid option_id", 400);
 
   const reference = `POOL-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
-  const memo = ["om?v=1", "kind=pool_prediction", `ref=${reference}`, `marketId=${m.id}`, `optionId=${b.option_id}`, "token=usdc", `wallet=${wallet}`].join("&");
+  const memo = ["om?v=1", "kind=pool_prediction", `ref=${reference}`, `marketId=${m.id}`, `optionId=${b.option_id}`, "token=usdc", `wallet=${wallet}`, `partner=${a.partner.id.slice(0, 8)}`].join("&");
   const me = new PublicKey(wallet);
   const conn = solanaConnection();
   const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
@@ -43,7 +43,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     new TransactionInstruction({ programId: MEMO, keys: [{ pubkey: me, isSigner: true, isWritable: false }], data: Buffer.from(memo) }),
     createTransferCheckedInstruction(getAssociatedTokenAddressSync(USDC, me, true), USDC, toAta, me, BigInt(Math.round(amount * 1e6)), 6),
   );
-  // L'app partenaire est notée pour cette mise (la première app gagne si la personne revient par une autre)
-  await pdb().from("partner_bets").upsert({ market_id: m.id, bettor: wallet, partner_id: a.partner.id }, { onConflict: "market_id,bettor", ignoreDuplicates: true }).then(() => {}, () => {});
+  // L'app partenaire n'est notée qu'au /confirm, une fois la mise payée et prouvée (plus ici : on pouvait s'attribuer les mises des autres)
   return pJson({ tx: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64"), reference, next: `POST /api/v1/markets/${m.id}/confirm { wallet, option_id, amount_usdc, reference, signature }` });
 }

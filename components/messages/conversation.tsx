@@ -6,6 +6,7 @@
  * - Bulles avec l'heure et les coches dedans (une coche : envoyé, deux : lu), jours en pastilles, liens cliquables.
  * - Bouton pour redescendre quand on remonte ; barre de saisie arrondie avec stickers et GIF.
  */
+import { SaveStickerRow } from "@/components/social/sticker-save";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUp, Check, CheckCheck, ChevronDown, Copy, MoreVertical, Smile, User, X } from "lucide-react";
@@ -26,7 +27,7 @@ type Msg = { id: string; mine: boolean; text: string; at: string; read: boolean 
 type Peer = { wallet: string; name: string | null; username?: string | null; avatar: string | null; lastSeen?: string | null };
 const MAX = 1000;
 /** Un GIF ou un sticker est gardé comme « gif:<lien> » */
-const gifOf = (t: string) => (/^gif:(https:\/\/media\d*\.giphy\.com\/media\/\S+|\/stickers\/omero\/[a-z0-9-]+\.webp)$/.test(t) ? t.slice(4) : null);
+const gifOf = (t: string) => (/^gif:(https:\/\/media\d*\.giphy\.com\/media\/\S+|\/stickers\/omero\/[a-z0-9-]+\.webp|\/api\/stickers\/[0-9a-f-]{36}\/img)$/.test(t) ? t.slice(4) : null);
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const dayKey = (iso: string) => new Date(iso).toDateString();
 export function Conversation({ wallet }: { wallet: string }) {
@@ -225,6 +226,7 @@ export function Conversation({ wallet }: { wallet: string }) {
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setPicked(null)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-t-[22px] bg-card p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:rounded-[22px]">
             <p className="px-3 pb-2 pt-1 text-[13px] text-muted-foreground">{new Date(picked.at).toLocaleString(lang || undefined, { dateStyle: "medium", timeStyle: "short" })}{picked.mine ? ` · ${tr(picked.read ? "Seen" : "Sent")}` : ""}</p>
+            {gifOf(picked.text) && <SaveStickerRow url={gifOf(picked.text)!} onDone={() => setPicked(null)} />}
             {!gifOf(picked.text) && <button onClick={() => { void navigator.clipboard?.writeText(picked.text); setPicked(null); toast.success(tr("Copied")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><Copy className="size-5" />{tr("Copy")}</button>}
             <button onClick={() => setPicked(null)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><X className="size-5" />{tr("Close")}</button>
           </div>
