@@ -28,6 +28,7 @@ export default function GlobalError({
         <p className="text-sm text-muted-foreground max-w-xs">
           {tr("An unexpected error occurred. Please try again or go back to the home page.")}
         </p>
+        {error.message && <p className="max-w-xs break-words text-xs text-muted-foreground/70">{error.message.slice(0, 200)}</p>}
         {error.digest && (
           <p className="text-xs text-muted-foreground/60 font-mono">ref: {error.digest}</p>
         )}
