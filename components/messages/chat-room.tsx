@@ -10,7 +10,7 @@
 import { SaveStickerRow } from "@/components/social/sticker-save";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUp, Copy, Eye, Flame, Heart, Laugh, Link2, LogOut, MoreVertical, Pin, PinOff, Smile, ThumbsUp, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Copy, CornerUpLeft, Eye, Flame, Heart, Laugh, Link2, LogOut, MoreVertical, Pin, PinOff, Smile, ThumbsUp, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
@@ -22,9 +22,12 @@ import { firstLink, Linkified } from "@/components/shared/linkified";
 import { LinkCard } from "@/components/social/link-card";
 import { AttachButton, FileBubble } from "@/components/messages/file-bubble";
 import { parseFile, type ChatFile } from "@/lib/chat-files";
+import { parseAudio, type ChatAudio } from "@/lib/chat-extras";
+import { QuotedBlock, ReplyBar, SwipeRow, type Quote } from "@/components/messages/reply";
+import { AudioBubble, MicButton, VoiceBar } from "@/components/messages/voice";
 
 type Rx = "heart" | "fire" | "laugh" | "up";
-type Msg = { id: string; sender: string; name: string | null; avatar: string | null; admin?: boolean; mine: boolean; text: string; at: string; reactions: Partial<Record<Rx, number>>; myReactions: Rx[]; views?: number };
+type Msg = { id: string; sender: string; name: string | null; avatar: string | null; admin?: boolean; mine: boolean; text: string; at: string; reactions: Partial<Record<Rx, number>>; myReactions: Rx[]; views?: number; reply?: { id: string; name: string | null; sender: string; text: string } };
 type Chat = { id: string; kind: "group" | "channel"; name: string; description: string | null; avatar_url: string | null; member_count: number; role: string | null; canPost: boolean };
 const MAX = 2000;
 const RX: { k: Rx; Icon: typeof Heart; c: string }[] = [
@@ -58,6 +61,8 @@ export function ChatRoom({ id }: { id: string }) {
   const [chat, setChat] = useState<Chat | null>(null);
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
   const [pinned, setPinned] = useState<{ id: string; text: string } | null>(null);
+  const [replyTo, setReplyTo] = useState<Quote | null>(null);
+  const [recording, setRecording] = useState(false);
   const [missing, setMissing] = useState(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -106,14 +111,16 @@ export function ChatRoom({ id }: { id: string }) {
     if (!r?.ok) { toast.error(tr(j?.error ?? "Something went wrong")); return null; }
     return j;
   }
-  async function send(g?: Gif, file?: ChatFile) {
+  async function send(g?: Gif, file?: ChatFile, audio?: ChatAudio) {
     const t = text.trim();
-    if ((!t && !g && !file) || sending) return;
+    if ((!t && !g && !file && !audio) || sending) return;
     setSending(true);
-    const j = await act(file ? { action: "send", file } : g ? { action: "send", gif: g.url } : { action: "send", text: t });
+    const rt = replyTo?.id;
+    const j = await act({ action: "send", replyTo: rt, ...(audio ? { audio } : file ? { file } : g ? { gif: g.url } : { text: t }) });
     setSending(false);
     if (!j) return;
-    if (!g && !file) setText("");
+    setReplyTo(null);
+    if (!g && !file && !audio) setText("");
     setMsgs((m) => [...(m ?? []), j.message]);
   }
   async function join() {
@@ -142,8 +149,9 @@ export function ChatRoom({ id }: { id: string }) {
   }
   async function pin(m: Msg | null) {
     setPicked(null);
-    if (await act({ action: "pin", messageId: m?.id ?? null })) setPinned(m ? { id: m.id, text: gifOf(m.text) ? "GIF" : m.text } : null);
+    if (await act({ action: "pin", messageId: m?.id ?? null })) setPinned(m ? { id: m.id, text: quoteOf(m).text } : null);
   }
+  const quoteOf = (m: Msg): Quote => ({ id: m.id, name: m.mine ? tr("You") : m.name ?? shortAddress(m.sender), text: m.text.startsWith("gif:") ? "GIF" : m.text.startsWith("aud:") ? "Voice message" : parseFile(m.text)?.name ?? m.text.replace(/\s+/g, " ").slice(0, 120) });
   function goTo(mid: string) {
     const el = document.getElementById(`m-${mid}`);
     el?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -247,6 +255,7 @@ export function ChatRoom({ id }: { id: string }) {
             return (
               <div key={m.id}>
                 {dateChip}
+                <SwipeRow onReply={() => chat?.canPost && setReplyTo(quoteOf(m))}>
                 <div id={`m-${m.id}`} className={`flex items-end gap-1.5 rounded-xl ${right ? "justify-end" : "justify-start"} ${lastOfRun ? "mb-1.5" : ""}`}>
                   {/* Photo en bas de chaque série (groupe) */}
                   {!right && !isChannel && (lastOfRun
@@ -262,6 +271,7 @@ export function ChatRoom({ id }: { id: string }) {
                         {!isChannel && m.admin && <span className="ml-auto text-[12px] text-muted-foreground">{tr("Admin")}</span>}
                       </span>
                     )}
+                    {m.reply && !g && <QuotedBlock q={{ id: m.reply.id, name: m.reply.sender === "" ? tr("Message") : m.reply.name ?? shortAddress(m.reply.sender), text: m.reply.text }} mine={right} color={m.reply.sender ? nameColor(m.reply.sender) : undefined} onGo={goTo} />}
                     {g ? (
                       <span className="block">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -270,8 +280,8 @@ export function ChatRoom({ id }: { id: string }) {
                       </span>
                     ) : (
                       <>
-                        {parseFile(m.text) ? <FileBubble f={parseFile(m.text)!} mine={right} /> : <span className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.35] [overflow-wrap:anywhere]"><Linkified text={m.text} linkClass={right ? "text-white" : "text-[#34a4f1]"} /></span>}
-                        {!parseFile(m.text) && firstLink(m.text) && <LinkCard url={firstLink(m.text)!} variant="bubble" mine={right} />}
+                        {parseAudio(m.text) ? <AudioBubble a={parseAudio(m.text)!} mine={right} /> : parseFile(m.text) ? <FileBubble f={parseFile(m.text)!} mine={right} /> : <span className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.35] [overflow-wrap:anywhere]"><Linkified text={m.text} linkClass={right ? "text-white" : "text-[#34a4f1]"} /></span>}
+                        {!parseAudio(m.text) && !parseFile(m.text) && firstLink(m.text) && <LinkCard url={firstLink(m.text)!} variant="bubble" mine={right} />}
                         {rx.length === 0 && <span className="float-right mt-1.5">{meta}</span>}
                         {rx.length > 0 && (
                           <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -287,6 +297,7 @@ export function ChatRoom({ id }: { id: string }) {
                     )}
                   </button>
                 </div>
+                </SwipeRow>
               </div>
             );
           })}
@@ -300,23 +311,32 @@ export function ChatRoom({ id }: { id: string }) {
             {joining && <Mirage className="size-4" />}{tr(isChannel ? "Subscribe" : "Join the group")}
           </button>
         ) : !chat.canPost ? null : (
-          <div className="flex items-end gap-1.5">
-            <div className="flex min-h-11 flex-1 items-end rounded-[22px] bg-muted">
-              <button onClick={() => setGifOpen(true)} aria-label={tr("Stickers")} className="flex size-11 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"><Smile className="size-6" /></button>
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value.slice(0, MAX))}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
-                rows={1}
-                placeholder={tr(isChannel ? "Broadcast" : "Message")}
-                className="max-h-32 min-h-11 flex-1 resize-none bg-transparent py-2.5 pr-1 text-[16px] outline-none"
-              />
-              <AttachButton onFile={(f) => send(undefined, f)} className="size-11" />
-            </div>
-            <button onClick={() => send()} disabled={!text.trim() || sending} aria-label={tr("Send")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#34a4f1] text-white disabled:opacity-40">
-              {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-5" strokeWidth={2.6} />}
-            </button>
-          </div>
+          <>
+            {replyTo && <ReplyBar q={replyTo} onClose={() => setReplyTo(null)} />}
+            {recording ? (
+              <VoiceBar size="size-11" onCancel={() => setRecording(false)} onSend={async (a) => { await send(undefined, undefined, a); setRecording(false); }} />
+            ) : (
+              <div className="flex items-end gap-1.5">
+                <div className="flex min-h-11 flex-1 items-end rounded-[22px] bg-muted">
+                  <button onClick={() => setGifOpen(true)} aria-label={tr("Stickers")} className="flex size-11 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"><Smile className="size-6" /></button>
+                  <textarea
+                    value={text}
+                    onChange={(e) => setText(e.target.value.slice(0, MAX))}
+                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+                    rows={1}
+                    placeholder={tr(isChannel ? "Broadcast" : "Message")}
+                    className="max-h-32 min-h-11 flex-1 resize-none bg-transparent py-2.5 pr-1 text-[16px] outline-none"
+                  />
+                  <AttachButton onFile={(f) => send(undefined, f)} className="size-11" />
+                </div>
+                {text.trim() ? (
+                  <button onClick={() => send()} disabled={sending} aria-label={tr("Send")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#34a4f1] text-white disabled:opacity-40">
+                    {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-5" strokeWidth={2.6} />}
+                  </button>
+                ) : <MicButton onClick={() => setRecording(true)} className="size-11" />}
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -332,11 +352,12 @@ export function ChatRoom({ id }: { id: string }) {
               ))}
             </div>
             <div className="mt-2">
+              {chat?.canPost && <button onClick={() => { setReplyTo(quoteOf(picked)); setPicked(null); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><CornerUpLeft className="size-5" />{tr("Reply")}</button>}
               {isAdmin && (pinned?.id === picked.id
                 ? <button onClick={() => pin(null)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><PinOff className="size-5" />{tr("Unpin")}</button>
                 : <button onClick={() => pin(picked)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><Pin className="size-5" />{tr("Pin")}</button>)}
               {gifOf(picked.text) && <SaveStickerRow url={gifOf(picked.text)!} onDone={() => setPicked(null)} />}
-              {!gifOf(picked.text) && (
+              {!gifOf(picked.text) && !parseAudio(picked.text) && (
                 <button onClick={() => { void navigator.clipboard?.writeText(picked.text); setPicked(null); toast.success(tr("Copied")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><Copy className="size-5" />{tr("Copy")}</button>
               )}
             </div>

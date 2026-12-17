@@ -3784,5 +3784,14 @@ const p: Record<string, string> = {
   "Replied to your status": "回复了你的状态",
   "Circulating supply": "流通量",
   "After about ${v} earned in total": "累计赚取约 ${v} 后",
+  "Voice message": "语音消息",
+  "Message not available": "消息不可用",
+  "Recording…": "录音中…",
+  "Allow the microphone to send a voice message": "请允许使用麦克风以发送语音消息",
+  "Voice message too long": "语音消息太长",
+  "Unsupported audio format": "不支持的音频格式",
+  "Invalid voice message": "无效的语音消息",
+  "Invalid reply": "无效的回复",
+  "The message you reply to no longer exists": "你回复的消息已不存在",
 };
 export default p;

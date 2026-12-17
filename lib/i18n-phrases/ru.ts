@@ -3782,5 +3782,14 @@ const p: Record<string, string> = {
   "Replied to your status": "Ответ на ваш статус",
   "Circulating supply": "В обращении",
   "After about ${v} earned in total": "После заработка около ${v} в сумме",
+  "Voice message": "Голосовое сообщение",
+  "Message not available": "Сообщение недоступно",
+  "Recording…": "Запись…",
+  "Allow the microphone to send a voice message": "Разрешите микрофон, чтобы отправить голосовое сообщение",
+  "Voice message too long": "Голосовое сообщение слишком длинное",
+  "Unsupported audio format": "Формат аудио не поддерживается",
+  "Invalid voice message": "Недопустимое голосовое сообщение",
+  "Invalid reply": "Недопустимый ответ",
+  "The message you reply to no longer exists": "Сообщение, на которое вы отвечаете, больше не существует",
 };
 export default p;

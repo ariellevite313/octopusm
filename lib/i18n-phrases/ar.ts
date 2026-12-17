@@ -3784,5 +3784,14 @@ const p: Record<string, string> = {
   "Replied to your status": "ردّ على حالتك",
   "Circulating supply": "المعروض المتداول",
   "After about ${v} earned in total": "بعد ربح حوالي ${v} في المجموع",
+  "Voice message": "رسالة صوتية",
+  "Message not available": "الرسالة غير متاحة",
+  "Recording…": "جارٍ التسجيل…",
+  "Allow the microphone to send a voice message": "اسمح باستخدام الميكروفون لإرسال رسالة صوتية",
+  "Voice message too long": "الرسالة الصوتية طويلة جدًا",
+  "Unsupported audio format": "صيغة الصوت غير مدعومة",
+  "Invalid voice message": "رسالة صوتية غير صالحة",
+  "Invalid reply": "رد غير صالح",
+  "The message you reply to no longer exists": "الرسالة التي ترد عليها لم تعد موجودة",
 };
 export default p;

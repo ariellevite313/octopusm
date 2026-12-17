@@ -9,7 +9,7 @@
 import { SaveStickerRow } from "@/components/social/sticker-save";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUp, Check, CheckCheck, ChevronDown, Copy, MoreVertical, Smile, User, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Check, CheckCheck, ChevronDown, Copy, CornerUpLeft, MoreVertical, Smile, User, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
@@ -22,8 +22,11 @@ import { firstLink, Linkified } from "@/components/shared/linkified";
 import { LinkCard } from "@/components/social/link-card";
 import { AttachButton, FileBubble } from "@/components/messages/file-bubble";
 import { parseFile, type ChatFile } from "@/lib/chat-files";
+import { parseAudio, type ChatAudio } from "@/lib/chat-extras";
+import { QuotedBlock, ReplyBar, SwipeRow, type Quote } from "@/components/messages/reply";
+import { AudioBubble, MicButton, VoiceBar } from "@/components/messages/voice";
 
-type Msg = { id: string; mine: boolean; text: string; at: string; read: boolean };
+type Msg = { id: string; mine: boolean; text: string; at: string; read: boolean; reply?: { id: string; mine: boolean; text: string } };
 type Peer = { wallet: string; name: string | null; username?: string | null; avatar: string | null; lastSeen?: string | null };
 const MAX = 1000;
 /** Un GIF ou un sticker est gardé comme « gif:<lien> » */
@@ -43,6 +46,8 @@ export function Conversation({ wallet }: { wallet: string }) {
   const [menu, setMenu] = useState(false);
   const [picked, setPicked] = useState<Msg | null>(null);
   const [away, setAway] = useState(false);
+  const [replyTo, setReplyTo] = useState<Quote | null>(null);
+  const [recording, setRecording] = useState(false);
   // GIF disponibles seulement si le serveur a une clé GIPHY
   useEffect(() => { fetch("/api/gifs?q=").then((r) => r.json()).then((j) => setGifsOn(!!j.enabled)).catch(() => {}); }, []);
   const list = useRef<HTMLDivElement>(null);
@@ -78,24 +83,32 @@ export function Conversation({ wallet }: { wallet: string }) {
     if (msgs && msgs.length !== count.current) { const first = count.current === 0; count.current = msgs.length; if (first || !away) toBottom(); }
   }, [msgs, away]);
 
-  async function send(g?: Gif, file?: ChatFile) {
+  async function send(g?: Gif, file?: ChatFile, audio?: ChatAudio) {
     const t = text.trim();
-    if ((!t && !g && !file) || sending) return;
+    if ((!t && !g && !file && !audio) || sending) return;
     setSending(true);
-    const r = await fetch(`/api/messages/${encodeURIComponent(wallet)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(file ? { file } : g ? { gif: g.url } : { text: t }) }).catch(() => null);
+    const r = await fetch(`/api/messages/${encodeURIComponent(wallet)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ replyTo: replyTo?.id, ...(audio ? { audio } : file ? { file } : g ? { gif: g.url } : { text: t }) }) }).catch(() => null);
     const j = await r?.json().catch(() => ({}));
     setSending(false);
     if (!r?.ok) { toast.error(tr(j?.error ?? "Could not send right now")); return; }
-    if (!g && !file) setText("");
+    if (!g && !file && !audio) setText("");
+    setReplyTo(null);
     setAway(false);
     setMsgs((m) => [...(m ?? []), j.message]);
   }
+
+  const goTo = (mid: string) => {
+    const el = document.getElementById(`m-${mid}`);
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    el?.animate([{ background: "rgba(52,164,241,.25)" }, { background: "transparent" }], { duration: 1200 });
+  };
 
   if (!isAuthenticated) {
     return <div className="py-16 text-center"><button onClick={() => window.dispatchEvent(new CustomEvent("open-wallet-connect"))} className="btn-primary h-12 rounded-2xl px-6 text-[15px]">{tr("Connect Wallet")}</button></div>;
   }
 
   const name = peer?.name ?? shortAddress(wallet);
+  const quoteOf = (m: Msg): Quote => ({ id: m.id, name: m.mine ? tr("You") : name, text: m.text.startsWith("gif:") ? "GIF" : m.text.startsWith("aud:") ? "Voice message" : parseFile(m.text)?.name ?? m.text.replace(/\s+/g, " ").slice(0, 120) });
   const online = isOnline(peer?.lastSeen);
   const day = (iso: string) => {
     const d = new Date(iso);
@@ -158,7 +171,8 @@ export function Conversation({ wallet }: { wallet: string }) {
             return (
               <div key={m.id}>
                 {newDay && <div className="sticky top-1 z-[1] my-2 flex justify-center"><span className="rounded-full bg-card/90 px-3 py-1 text-[12.5px] font-semibold text-muted-foreground shadow-sm backdrop-blur">{day(m.at)}</span></div>}
-                <div className={`flex ${m.mine ? "justify-end" : "justify-start"} ${lastOfRun ? "mb-1.5" : ""}`}>
+                <SwipeRow onReply={() => !block && setReplyTo(quoteOf(m))}>
+                <div id={`m-${m.id}`} className={`flex rounded-xl ${m.mine ? "justify-end" : "justify-start"} ${lastOfRun ? "mb-1.5" : ""}`}>
                   {g ? (
                     // GIF ou sticker : sans bulle, l'heure posée dessus (comme Telegram)
                     <button onClick={() => setPicked(m)} className="relative">
@@ -171,8 +185,9 @@ export function Conversation({ wallet }: { wallet: string }) {
                       onClick={() => setPicked(m)}
                       className={`max-w-[min(82%,480px)] rounded-[18px] px-3 pb-1.5 pt-1.5 text-left shadow-sm ${m.mine ? `bg-[#2b5278] text-white ${lastOfRun ? "rounded-br-[6px]" : ""}` : `bg-card text-foreground ${lastOfRun ? "rounded-bl-[6px]" : ""}`}`}
                     >
-                      {parseFile(m.text) ? <FileBubble f={parseFile(m.text)!} mine={m.mine} /> : <span className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.35] [overflow-wrap:anywhere]"><Linkified text={m.text} linkClass={m.mine ? "text-white" : "text-[#34a4f1]"} /></span>}
-                      {!parseFile(m.text) && firstLink(m.text) && <LinkCard url={firstLink(m.text)!} variant="bubble" mine={m.mine} />}
+                      {m.reply && <QuotedBlock q={{ id: m.reply.id, name: m.reply.text ? (m.reply.mine ? tr("You") : name) : tr("Message"), text: m.reply.text }} mine={m.mine} onGo={goTo} />}
+                      {parseAudio(m.text) ? <AudioBubble a={parseAudio(m.text)!} mine={m.mine} /> : parseFile(m.text) ? <FileBubble f={parseFile(m.text)!} mine={m.mine} /> : <span className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.35] [overflow-wrap:anywhere]"><Linkified text={m.text} linkClass={m.mine ? "text-white" : "text-[#34a4f1]"} /></span>}
+                      {!parseAudio(m.text) && !parseFile(m.text) && firstLink(m.text) && <LinkCard url={firstLink(m.text)!} variant="bubble" mine={m.mine} />}
                       {/* Heure et coches dans la bulle, en bas à droite */}
                       <span className={`float-right ml-2.5 mt-1.5 flex translate-y-0.5 items-center gap-1 text-[11px] ${m.mine ? (m.read ? "text-[#7cc4ff]" : "text-white/65") : "text-muted-foreground"}`}>
                         <span className={m.mine ? "text-white/65" : ""}>{hhmm(m.at)}</span>{ticks}
@@ -180,6 +195,7 @@ export function Conversation({ wallet }: { wallet: string }) {
                     </button>
                   )}
                 </div>
+                </SwipeRow>
               </div>
             );
           })}
@@ -200,24 +216,33 @@ export function Conversation({ wallet }: { wallet: string }) {
             {block === "closed" ? tr("This person does not accept messages") : tr("You can only message people who follow you back")}
           </p>
         ) : (
-          <div className="flex items-end gap-1.5">
-            <div className="flex min-h-12 flex-1 items-end rounded-[24px] border border-border bg-card shadow-sm">
-              <button onClick={() => setGifOpen(true)} aria-label={tr("Stickers")} className="flex size-12 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"><Smile className="size-[26px]" /></button>
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value.slice(0, MAX))}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
-                onFocus={() => setTimeout(() => { if (!away) toBottom(); }, 300)}
-                rows={1}
-                placeholder={tr("Message")}
-                className="max-h-32 min-h-12 flex-1 resize-none bg-transparent py-3 pr-1 text-[16px] outline-none"
-              />
-              <AttachButton onFile={(f) => send(undefined, f)} className="size-12" />
-            </div>
-            <button onClick={() => send()} disabled={!text.trim() || sending} aria-label={tr("Send")} className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#34a4f1] text-white shadow-sm disabled:opacity-40">
-              {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-[22px]" strokeWidth={2.6} />}
-            </button>
-          </div>
+          <>
+            {replyTo && <ReplyBar q={replyTo} onClose={() => setReplyTo(null)} />}
+            {recording ? (
+              <VoiceBar onCancel={() => setRecording(false)} onSend={async (a) => { await send(undefined, undefined, a); setRecording(false); }} />
+            ) : (
+              <div className="flex items-end gap-1.5">
+                <div className="flex min-h-12 flex-1 items-end rounded-[24px] border border-border bg-card shadow-sm">
+                  <button onClick={() => setGifOpen(true)} aria-label={tr("Stickers")} className="flex size-12 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"><Smile className="size-[26px]" /></button>
+                  <textarea
+                    value={text}
+                    onChange={(e) => setText(e.target.value.slice(0, MAX))}
+                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+                    onFocus={() => setTimeout(() => { if (!away) toBottom(); }, 300)}
+                    rows={1}
+                    placeholder={tr("Message")}
+                    className="max-h-32 min-h-12 flex-1 resize-none bg-transparent py-3 pr-1 text-[16px] outline-none"
+                  />
+                  <AttachButton onFile={(f) => send(undefined, f)} className="size-12" />
+                </div>
+                {text.trim() ? (
+                  <button onClick={() => send()} disabled={sending} aria-label={tr("Send")} className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#34a4f1] text-white shadow-sm disabled:opacity-40">
+                    {sending ? <Mirage className="size-4" /> : <ArrowUp className="size-[22px]" strokeWidth={2.6} />}
+                  </button>
+                ) : <MicButton onClick={() => setRecording(true)} className="size-12 shadow-sm" />}
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -226,8 +251,9 @@ export function Conversation({ wallet }: { wallet: string }) {
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setPicked(null)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-t-[22px] bg-card p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:rounded-[22px]">
             <p className="px-3 pb-2 pt-1 text-[13px] text-muted-foreground">{new Date(picked.at).toLocaleString(lang || undefined, { dateStyle: "medium", timeStyle: "short" })}{picked.mine ? ` · ${tr(picked.read ? "Seen" : "Sent")}` : ""}</p>
+            {!block && <button onClick={() => { setReplyTo(quoteOf(picked)); setPicked(null); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><CornerUpLeft className="size-5" />{tr("Reply")}</button>}
             {gifOf(picked.text) && <SaveStickerRow url={gifOf(picked.text)!} onDone={() => setPicked(null)} />}
-            {!gifOf(picked.text) && <button onClick={() => { void navigator.clipboard?.writeText(picked.text); setPicked(null); toast.success(tr("Copied")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><Copy className="size-5" />{tr("Copy")}</button>}
+            {!gifOf(picked.text) && !parseAudio(picked.text) && <button onClick={() => { void navigator.clipboard?.writeText(picked.text); setPicked(null); toast.success(tr("Copied")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><Copy className="size-5" />{tr("Copy")}</button>}
             <button onClick={() => setPicked(null)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><X className="size-5" />{tr("Close")}</button>
           </div>
         </div>

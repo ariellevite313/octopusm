@@ -3782,5 +3782,14 @@ const p: Record<string, string> = {
   "Replied to your status": "Durumuna yanıt verdi",
   "Circulating supply": "Dolaşımdaki arz",
   "After about ${v} earned in total": "Toplamda yaklaşık ${v} kazandıktan sonra",
+  "Voice message": "Sesli mesaj",
+  "Message not available": "Mesaj kullanılamıyor",
+  "Recording…": "Kaydediliyor…",
+  "Allow the microphone to send a voice message": "Sesli mesaj göndermek için mikrofona izin verin",
+  "Voice message too long": "Sesli mesaj çok uzun",
+  "Unsupported audio format": "Desteklenmeyen ses biçimi",
+  "Invalid voice message": "Geçersiz sesli mesaj",
+  "Invalid reply": "Geçersiz yanıt",
+  "The message you reply to no longer exists": "Yanıtladığınız mesaj artık yok",
 };
 export default p;
