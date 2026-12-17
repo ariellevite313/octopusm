@@ -3779,5 +3779,7 @@ const p: Record<string, string> = {
   "You have too many favorite stickers. Remove some first.": "收藏贴纸太多，请先移除一些。",
   "You have too many stickers. Delete some first.": "贴纸太多，请先删除一些。",
   "Manage": "管理",
+  "Updates": "动态",
+  "This feature is being set up, try again later.": "此功能正在部署中，请稍后再试。",
 };
 export default p;

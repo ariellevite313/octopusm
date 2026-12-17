@@ -1,6 +1,7 @@
 "use client";
 
 /** Mes conversations privées, et le réglage « J'accepte les messages ». */
+import { StatusRow } from "@/components/social/status-row";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/providers/auth-provider";
@@ -112,7 +113,7 @@ export function MessagesList() {
         const n = k === "chats" ? (items ?? []).filter((c) => c.unread).length : (chats ?? []).filter((c) => c.kind === k && c.unread > 0).length;
         return (
           <button key={k} onClick={() => setTab(k)} className={`relative flex flex-1 items-center justify-center gap-1.5 py-3 text-[15px] font-bold ${tab === k ? "text-foreground" : "text-muted-foreground"}`}>
-            {tr(k === "chats" ? "Chats" : k === "group" ? "Groups" : "Channels")}
+            {tr(k === "chats" ? "Chats" : k === "group" ? "Groups" : "Updates")}
             {n > 0 && <span className="rounded-full bg-[#34a4f1] px-1.5 text-[11px] font-bold text-white">{n}</span>}
             {tab === k && <span aria-hidden className="absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-foreground" />}
           </button>
@@ -127,10 +128,13 @@ export function MessagesList() {
       <div className="mx-auto max-w-xl pb-28">
         {top}
         {tabs}
+        {/* Actus comme WhatsApp : les statuts en haut, puis les chaînes */}
+        {k === "channel" && <StatusRow />}
+        {k === "channel" && <p className="px-4 pb-1 pt-4 text-[17px] font-extrabold">{tr("Channels")}</p>}
         {chats === null ? (
           <div className="flex justify-center py-12"><Mirage className="size-5 text-muted-foreground" /></div>
         ) : shownChats.length === 0 ? (
-          <div className="px-6 pt-14 text-center">
+          <div className={`px-6 text-center ${k === "channel" ? "pt-6" : "pt-14"}`}>
             <p className="text-[22px] font-extrabold tracking-tight">{tr(k === "group" ? "Groups" : "Channels")}</p>
             <p className="mx-auto mt-2 max-w-sm text-[15px] leading-snug text-muted-foreground">
               {tr(k === "group" ? "Talk with up to 200 people. Join a group with its invite link." : "Broadcast to your followers: only admins post, everyone else reads. Join a channel with its link.")}

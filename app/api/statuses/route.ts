@@ -66,12 +66,14 @@ export async function POST(req: Request) {
     if ((await moderateImage(bytes, real)) === "blocked") return NextResponse.json({ error: "This image goes against our rules" }, { status: 400 });
     const path = `status/${s.wallet}/${crypto.randomUUID()}.${real.split("/")[1].replace("jpeg", "jpg")}`;
     const { error } = await admin.storage.from("post-images").upload(path, bytes, { contentType: real });
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    // Table pas encore créée sur le serveur (migration à lancer) : message clair au lieu de l'erreur brute
+  if (error) return NextResponse.json({ error: /schema cache|does not exist/i.test(error.message) ? "This feature is being set up, try again later." : "Something went wrong" }, { status: /schema cache|does not exist/i.test(error.message) ? 503 : 500 });
     media_url = admin.storage.from("post-images").getPublicUrl(path).data.publicUrl;
   }
   const bgIn = String(form.get("bg") ?? "");
   const bg = kind === "text" ? ((STATUS_BGS as readonly string[]).includes(bgIn) ? bgIn : STATUS_BGS[0]) : null;
   const { data, error } = await admin.from("statuses").insert({ wallet: s.wallet, kind, media_url, body, bg }).select("id").single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  // Table pas encore créée sur le serveur (migration à lancer) : message clair au lieu de l'erreur brute
+  if (error) return NextResponse.json({ error: /schema cache|does not exist/i.test(error.message) ? "This feature is being set up, try again later." : "Something went wrong" }, { status: /schema cache|does not exist/i.test(error.message) ? 503 : 500 });
   return NextResponse.json({ id: data.id });
 }

@@ -3777,5 +3777,7 @@ const p: Record<string, string> = {
   "You have too many favorite stickers. Remove some first.": "Слишком много избранных стикеров. Сначала удалите часть.",
   "You have too many stickers. Delete some first.": "Слишком много стикеров. Сначала удалите часть.",
   "Manage": "Управлять",
+  "Updates": "Обновления",
+  "This feature is being set up, try again later.": "Эта функция ещё настраивается, попробуйте позже.",
 };
 export default p;

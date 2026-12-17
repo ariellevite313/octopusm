@@ -26,7 +26,16 @@ export async function safeUrl(raw: string): Promise<URL | null> {
   return u;
 }
 
-const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/\s+/g, " ").trim();
+const NAMED: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", eacute: "é", egrave: "è", ecirc: "ê", agrave: "à", acirc: "â", ccedil: "ç", ocirc: "ô", ucirc: "û", icirc: "î", iuml: "ï", euml: "ë", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", hellip: "…", mdash: "-", ndash: "-", laquo: "«", raquo: "»", middot: "·", copy: "©", reg: "®", trade: "™" };
+const cp = (n: number) => (Number.isFinite(n) && n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : "");
+/** Décode les entités HTML (décimales, hexadécimales comme &#x442; de Facebook, nommées), même doublement encodées (&amp;#x442;) */
+export const decode = (s: string) => {
+  let out = s;
+  for (let i = 0; i < 3 && /&(#\d+|#x[0-9a-f]+|[a-z]+);/i.test(out); i++) {
+    out = out.replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m, e: string) => (e[0] === "#" ? cp(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) || m : NAMED[e.toLowerCase()] ?? m));
+  }
+  return out.replace(/\s+/g, " ").trim();
+};
 
 /** Valeur d'une balise <meta property|name="key" content="..."> (dans n'importe quel ordre d'attributs) */
 export function metaOf(html: string, keys: string[]): string | null {

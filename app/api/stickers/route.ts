@@ -50,6 +50,7 @@ export async function POST(req: Request) {
   const { error: up } = await admin.storage.from("post-images").upload(path, bytes, { contentType: real, cacheControl: "31536000" });
   if (up) return NextResponse.json({ error: up.message }, { status: 500 });
   const { data, error } = await admin.from("user_stickers").insert({ wallet: s.wallet, path, animated: real === "image/gif" }).select("id, animated").single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  // Table pas encore créée sur le serveur (migration à lancer) : message clair au lieu de l'erreur brute
+  if (error) return NextResponse.json({ error: /schema cache|does not exist/i.test(error.message) ? "This feature is being set up, try again later." : "Something went wrong" }, { status: /schema cache|does not exist/i.test(error.message) ? 503 : 500 });
   return NextResponse.json({ id: data.id, url: `/api/stickers/${data.id}/img`, animated: data.animated });
 }

@@ -3779,5 +3779,7 @@ const p: Record<string, string> = {
   "You have too many favorite stickers. Remove some first.": "لديك ملصقات مفضلة كثيرة. أزل بعضها أولًا.",
   "You have too many stickers. Delete some first.": "لديك ملصقات كثيرة. احذف بعضها أولًا.",
   "Manage": "إدارة",
+  "Updates": "المستجدات",
+  "This feature is being set up, try again later.": "هذه الميزة قيد الإعداد، حاول لاحقًا.",
 };
 export default p;

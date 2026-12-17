@@ -3777,5 +3777,7 @@ const p: Record<string, string> = {
   "You have too many favorite stickers. Remove some first.": "Çok fazla favori çıkartman var. Önce bazılarını kaldır.",
   "You have too many stickers. Delete some first.": "Çok fazla çıkartman var. Önce bazılarını sil.",
   "Manage": "Yönet",
+  "Updates": "Güncellemeler",
+  "This feature is being set up, try again later.": "Bu özellik kuruluyor, daha sonra tekrar dene.",
 };
 export default p;

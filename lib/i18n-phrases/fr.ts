@@ -3949,5 +3949,7 @@ const p: Record<string, string> = {
   "You have too many favorite stickers. Remove some first.": "Tu as trop de stickers favoris. Retires-en d'abord.",
   "You have too many stickers. Delete some first.": "Tu as trop de stickers. Supprimes-en d'abord.",
   "Manage": "Gérer",
+  "Updates": "Actus",
+  "This feature is being set up, try again later.": "Cette fonction est en cours d'installation, réessaie plus tard.",
 };
 export default p;
