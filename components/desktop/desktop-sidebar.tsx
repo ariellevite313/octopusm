@@ -37,7 +37,7 @@ function items(pathname: string) {
     { href: "/janus",                  label: T("Janus"),       icon: JanusIcon,  match: (p: string) => p.startsWith("/janus") },
     { href: "/packs",                  label: T("Packs"),       icon: Package,    match: (p: string) => p.startsWith("/packs") },
     { href: "/support",                label: T("Support OM"),  icon: HeartHandshake, match: (p: string) => p.startsWith("/support") },
-    { href: "/nft",                    label: T("NFT"),         icon: Gem,        match: (p: string) => p.startsWith("/nft"), disabled: true },
+    { href: "/nft",                    label: T("NFT"),         icon: Gem,        match: (p: string) => p.startsWith("/nft") },
     { href: "/studio",                 label: T("Studio"),      icon: Palette,    match: (p: string) => p.startsWith("/studio") },
     { href: "/ambassadors",            label: T("Ambassadors"), icon: Megaphone,      match: (p: string) => p.startsWith("/ambassadors") },
     // Un seul Leaderboard : créateurs, prédictions et squads au choix en haut de la page

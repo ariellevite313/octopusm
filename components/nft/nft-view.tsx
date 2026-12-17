@@ -29,6 +29,8 @@ export function NftView() {
   const { tr } = useT();
   const { walletAddress, isAuthenticated, walletType } = useAuth();
   const [tab, setTab] = useState<Tab>("market");
+  // Lien direct vers un onglet (/nft?tab=create depuis le menu Créer)
+  useEffect(() => { const t = new URLSearchParams(window.location.search).get("tab"); if (t === "create" || t === "mine" || t === "hot") setTab(t); }, []);
   const [sort, setSort] = useState<"new" | "low" | "high">("new");
   const [market, setMarket] = useState<Listing[] | null>(null);
   const [mine, setMine] = useState<Mine[] | null>(null);
