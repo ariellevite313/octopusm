@@ -7,12 +7,15 @@
  *  - Rogner : format d'origine, 16:9, carré, rotation d'un quart de tour ; glisser et pincer pour placer ;
  *  - Filtre : vignettes nommées ;
  *  - Texte : ajouter, glisser, couleur et taille ;
- *  - Dessiner : au doigt, couleur et épaisseur, annuler le dernier trait.
+ *  - Texte : quatre styles (Basique, Fort, Machine à écrire, Auteur), fond plein, 12 couleurs, emojis ;
+ *  - Dessiner : au doigt, couleur et épaisseur, gomme, annuler le dernier trait ;
+ *  - Flouter : passer le doigt sur une zone pour la pixeliser (adresse, visage…) ;
+ *  - Collage : 2, 3 ou 4 photos dans une grille, couleur du fond au choix.
  * Tout se fait dans le navigateur ; renvoie un JPEG (2048 px au plus sur le grand côté). Les GIF ne passent pas ici.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Contrast, Crop, Droplet, Paintbrush, RectangleHorizontal, RotateCw, SlidersHorizontal, Square, Sun, Thermometer, Trash2, Type, Undo2, Wand2, X, Cloud, Smartphone } from "lucide-react";
+import { Contrast, Crop, Droplet, Paintbrush, RectangleHorizontal, RotateCw, SlidersHorizontal, Square, Sun, Thermometer, Trash2, Type, Undo2, Wand2, X, Cloud, Smartphone, Eraser, Grid2x2, Keyboard, Palette, Plus, Smile, Pipette, Droplets } from "lucide-react";
 import { useT } from "@/lib/i18n";
 
 type Adj = { b: number; c: number; s: number; warm: number; fade: number; sepia: number; gray: number };
@@ -34,12 +37,36 @@ const ADJ_TOOLS = [
   { k: "warm", label: "Warmth", icon: Thermometer },
   { k: "fade", label: "Fade", icon: Cloud },
 ] as const;
-const COLORS = ["#ffffff", "#000000", "#ff6a00", "#ffd60a", "#ff3b30", "#34c759", "#0a84ff"];
+const COLORS = ["#ffffff", "#000000", "#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#63e6be", "#32ade6", "#0a84ff", "#af52de", "#ff2d92", "#ff6a00"];
+const FONTS = {
+  basic: { label: "Basic", css: '700 {px}px system-ui, -apple-system, "Segoe UI", sans-serif', style: { fontWeight: 700 } },
+  strong: { label: "Strong", css: 'italic 900 {px}px system-ui, -apple-system, "Segoe UI", sans-serif', style: { fontWeight: 900, fontStyle: "italic" } },
+  mono: { label: "Typewriter", css: '600 {px}px ui-monospace, "SF Mono", Menlo, Consolas, monospace', style: { fontWeight: 600, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace' } },
+  serif: { label: "Post author", css: '700 {px}px Georgia, "Times New Roman", serif', style: { fontWeight: 700, fontFamily: 'Georgia, "Times New Roman", serif' } },
+} as const;
+type FontId = keyof typeof FONTS;
+const EMOJIS = ["😀","😂","🤣","😍","🥰","😎","🤩","🥳","😭","😡","🤯","🫡","🙏","👏","🔥","💯","🚀","💰","💎","📈","📉","🎯","❤️","💛","💚","💙","🖤","👀","✨","⭐","🌙","☀️","🎉","🏆","👑","🐶","🐱","🦊","🐸","🦄","🍀","🍕","☕","⚡","💥","✅","❌","❓"];
+/** Texte lisible sur un fond de cette couleur */
+const ink4 = (hex: string) => { const n = parseInt(hex.slice(1), 16); const l = 0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255); return l > 150 ? "#000000" : "#ffffff"; };
+const LAYOUTS: { id: string; cells: [number, number, number, number][] }[] = [
+  { id: "v2", cells: [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]] },
+  { id: "h2", cells: [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]] },
+  { id: "l3", cells: [[0, 0, 0.5, 1], [0.5, 0, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] },
+  { id: "c3", cells: [[0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1]] },
+  { id: "g4", cells: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] },
+];
+type Img = HTMLImageElement | HTMLCanvasElement;
+const dims = (i: Img) => ("naturalWidth" in i ? { w: i.naturalWidth, h: i.naturalHeight } : { w: i.width, h: i.height });
+/** Image posée en « cover » dans un rectangle */
+function cover(ctx: CanvasRenderingContext2D, img: Img, x: number, y: number, w: number, h: number) {
+  const d = dims(img), k = Math.max(w / d.w, h / d.h), sw = w / k, sh = h / k;
+  ctx.drawImage(img, (d.w - sw) / 2, (d.h - sh) / 2, sw, sh, x, y, w, h);
+}
 const MAX_ZOOM = 4, OUT_MAX = 2048;
-type Txt = { id: number; text: string; x: number; y: number; size: number; color: string };
-type Stroke = { color: string; w: number; pts: [number, number][] };
-type Tool = "home" | "adjust" | "crop" | "filter" | "text" | "draw";
-type Edits = { rot: number; aspectId: string; filter: string; adj: Adj; texts: Txt[]; strokes: Stroke[]; zoom: number; pos: { x: number; y: number } };
+type Txt = { id: number; text: string; x: number; y: number; size: number; color: string; font: FontId; bg: boolean; emoji?: boolean };
+type Stroke = { color: string; w: number; pts: [number, number][]; erase?: boolean };
+type Tool = "home" | "adjust" | "crop" | "filter" | "text" | "draw" | "blur" | "collage";
+type Edits = { rot: number; aspectId: string; filter: string; adj: Adj; texts: Txt[]; strokes: Stroke[]; blurs: Stroke[]; zoom: number; pos: { x: number; y: number } };
 
 const sum = (a: Adj, f: Partial<Adj>): Adj => ({ b: a.b + (f.b ?? 0), c: a.c + (f.c ?? 0), s: a.s + (f.s ?? 0), warm: a.warm + (f.warm ?? 0), fade: a.fade + (f.fade ?? 0), sepia: a.sepia + (f.sepia ?? 0), gray: a.gray + (f.gray ?? 0) });
 /** Fondu = moins de contraste, noirs relevés */
@@ -69,26 +96,52 @@ function pixels(ctx: CanvasRenderingContext2D, w: number, h: number, raw: Adj) {
 }
 function drawText(ctx: CanvasRenderingContext2D, t: Txt, w: number, h: number) {
   const px = Math.round(t.size * w);
+  const lines = t.text.split("\n"), lh = px * 1.15;
   ctx.save();
-  ctx.font = `800 ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  ctx.font = FONTS[t.font].css.replace("{px}", String(px));
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.shadowColor = t.color === "#000000" ? "rgba(255,255,255,.55)" : "rgba(0,0,0,.55)";
-  ctx.shadowBlur = px * 0.18;
-  ctx.fillStyle = t.color;
-  t.text.split("\n").forEach((line, i, all) => ctx.fillText(line, t.x * w, t.y * h + (i - (all.length - 1) / 2) * px * 1.15));
+  if (t.bg && !t.emoji) {
+    // Fond plein arrondi, comme sur X
+    const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)), pad = px * 0.35;
+    const bw = tw + pad * 2, bh = lines.length * lh + pad * 1.2, bx = t.x * w - bw / 2, by = t.y * h - bh / 2, r = Math.min(px * 0.45, bh / 2);
+    ctx.fillStyle = t.color;
+    ctx.beginPath(); ctx.moveTo(bx + r, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, r); ctx.arcTo(bx + bw, by + bh, bx, by + bh, r); ctx.arcTo(bx, by + bh, bx, by, r); ctx.arcTo(bx, by, bx + bw, by, r); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = ink4(t.color);
+  } else {
+    if (!t.emoji) { ctx.shadowColor = t.color === "#000000" ? "rgba(255,255,255,.55)" : "rgba(0,0,0,.55)"; ctx.shadowBlur = px * 0.18; }
+    ctx.fillStyle = t.color;
+  }
+  lines.forEach((line, i) => ctx.fillText(line, t.x * w, t.y * h + (i - (lines.length - 1) / 2) * lh));
   ctx.restore();
 }
 function drawStrokes(ctx: CanvasRenderingContext2D, strokes: Stroke[], w: number, h: number) {
   ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
   for (const s of strokes) {
     if (!s.pts.length) continue;
-    ctx.strokeStyle = s.color; ctx.lineWidth = s.w * w;
+    ctx.globalCompositeOperation = s.erase ? "destination-out" : "source-over";
+    ctx.strokeStyle = s.erase ? "#000" : s.color; ctx.lineWidth = s.w * w;
     ctx.beginPath(); ctx.moveTo(s.pts[0][0] * w, s.pts[0][1] * h);
     for (const [x, y] of s.pts.slice(1)) ctx.lineTo(x * w, y * h);
     if (s.pts.length === 1) ctx.lineTo(s.pts[0][0] * w + 0.1, s.pts[0][1] * h);
     ctx.stroke();
   }
   ctx.restore();
+}
+/** Zones floutées : l'image pixelisée, gardée seulement sous les traits */
+function drawBlur(ctx: CanvasRenderingContext2D, source: CanvasImageSource, blurs: Stroke[], W: number, H: number) {
+  if (!blurs.length) return;
+  const cell = Math.max(6, Math.round(Math.max(W, H) / 45));
+  const small = document.createElement("canvas"); small.width = Math.max(1, Math.round(W / cell)); small.height = Math.max(1, Math.round(H / cell));
+  small.getContext("2d")!.drawImage(source, 0, 0, small.width, small.height);
+  const pix = document.createElement("canvas"); pix.width = W; pix.height = H;
+  const p = pix.getContext("2d")!;
+  p.imageSmoothingEnabled = false;
+  p.drawImage(small, 0, 0, W, H);
+  const mask = document.createElement("canvas"); mask.width = W; mask.height = H;
+  drawStrokes(mask.getContext("2d")!, blurs.map((b) => ({ ...b, color: "#000", erase: false })), W, H);
+  p.globalCompositeOperation = "destination-in";
+  p.drawImage(mask, 0, 0);
+  ctx.drawImage(pix, 0, 0);
 }
 
 function ToolBtn({ icon: Icon, label, on, onClick }: { icon: React.ElementType; label: string; on?: boolean; onClick: () => void }) {
@@ -100,9 +153,20 @@ function ToolBtn({ icon: Icon, label, on, onClick }: { icon: React.ElementType; 
   );
 }
 
+function CellImg({ img }: { img: Img }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current; if (!c) return;
+    const r = c.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr));
+    cover(c.getContext("2d")!, img, 0, 0, c.width, c.height);
+  }, [img]);
+  return <canvas ref={ref} className="block size-full" />;
+}
+
 export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { file: File; onCancel: () => void; onDone: (f: File) => void; title?: string }) {
   const { tr } = useT();
-  const [src, setSrc] = useState<HTMLImageElement | null>(null);
+  const [src, setSrc] = useState<Img | null>(null);
   const [tool, setTool] = useState<Tool>("home");
   const [rot, setRot] = useState(0);
   const [aspectId, setAspectId] = useState("orig");
@@ -111,7 +175,16 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
   const [adjKey, setAdjKey] = useState<(typeof ADJ_TOOLS)[number]["k"]>("b");
   const [texts, setTexts] = useState<Txt[]>([]);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
-  const [pen, setPen] = useState({ color: "#ff6a00", w: 0.012 });
+  const [pen, setPen] = useState({ color: "#ff3b30", w: 0.012, erase: false });
+  const [blurs, setBlurs] = useState<Stroke[]>([]);
+  const [blurW, setBlurW] = useState(0.06);
+  const [txtTab, setTxtTab] = useState<"kb" | "color" | "font" | "emoji">("kb");
+  const [layout, setLayout] = useState("v2");
+  const [cells, setCells] = useState<(Img | null)[]>([]);
+  const [cellBg, setCellBg] = useState("#000000");
+  const cellPick = useRef<HTMLInputElement>(null);
+  const cellAt = useRef(0);
+  const blurEl = useRef<HTMLCanvasElement>(null);
   const [sel, setSel] = useState<number | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pos, setPos] = useState({ x: 0, y: 0 });
@@ -134,7 +207,7 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
   // Image tournée, dessinée une fois par rotation
   const oriented = useMemo(() => {
     if (!src) return null;
-    const sw = src.naturalWidth, sh = src.naturalHeight;
+    const { w: sw, h: sh } = dims(src);
     const k = Math.min(1, (OUT_MAX * 1.5) / Math.max(sw, sh));
     const w = Math.round(sw * k), h = Math.round(sh * k);
     const c = document.createElement("canvas");
@@ -147,6 +220,14 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
     return c;
   }, [src, rot]);
 
+  // Petite vignette (pour les filtres), déjà tournée
+  const thumb = useMemo(() => {
+    if (!oriented) return "";
+    const k = 200 / Math.max(oriented.width, oriented.height), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(oriented.width * k)); c.height = Math.max(1, Math.round(oriented.height * k));
+    c.getContext("2d")!.drawImage(oriented, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.8);
+  }, [oriented]);
   const aspect = aspectId === "169" ? 16 / 9 : aspectId === "1" ? 1 : aspectId === "916" ? 9 / 16 : oriented ? oriented.width / oriented.height : 1;
   useLayoutEffect(() => {
     const el = area.current; if (!el) return;
@@ -191,6 +272,14 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
     ctx.clearRect(0, 0, fw, fh);
     drawStrokes(ctx, strokes, fw, fh);
   }, [strokes, fw, fh]);
+  // Flou par-dessus l'aperçu (même filtre CSS que l'image)
+  useEffect(() => {
+    const c = blurEl.current, v = view.current; if (!c || !v || !fw) return;
+    c.width = v.width; c.height = v.height;
+    const ctx = c.getContext("2d")!;
+    ctx.clearRect(0, 0, c.width, c.height);
+    drawBlur(ctx, v, blurs, c.width, c.height);
+  }, [blurs, fw, fh, pos, dw, dh, oriented]);
 
   const zoomTo = useCallback((z: number, cx = fw / 2, cy = fh / 2) => {
     if (!oriented) return;
@@ -203,17 +292,47 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
   }, [oriented, base, scale, fw, fh, clamp]);
 
   // Ouvrir un outil garde une copie ; X la remet, Terminé la garde
-  const open = (t: Tool) => { snap.current = { rot, aspectId, filter, adj, texts, strokes, zoom, pos }; setTool(t); if (t === "text" && !texts.length) addText(); };
+  const open = (t: Tool) => {
+    snap.current = { rot, aspectId, filter, adj, texts, strokes, blurs, zoom, pos };
+    setTool(t);
+    if (t === "text") { setTxtTab("kb"); if (!texts.length) addText(); }
+    if (t === "collage") { setLayout("v2"); setCells([oriented, null]); }
+  };
   const cancelTool = () => {
     const s = snap.current;
     if (s) {
       // Format ou rotation changés : le recentrage automatique ne doit pas écraser la position remise
       keepPos.current = s.rot !== rot || s.aspectId !== aspectId;
-      setRot(s.rot); setAspectId(s.aspectId); setFilter(s.filter); setAdj(s.adj); setTexts(s.texts); setStrokes(s.strokes); setZoom(s.zoom); setPos(s.pos);
+      setRot(s.rot); setAspectId(s.aspectId); setFilter(s.filter); setAdj(s.adj); setTexts(s.texts); setStrokes(s.strokes); setBlurs(s.blurs); setZoom(s.zoom); setPos(s.pos);
     }
     setSel(null); setTool("home");
   };
-  const doneTool = () => { setSel(null); setTool("home"); };
+  const doneTool = () => {
+    if (tool === "collage") { buildCollage(); return; }
+    setSel(null); setTool("home");
+  };
+  // Collage : chaque case en « cover », marges de la couleur choisie ; le résultat devient la nouvelle image
+  const lay = LAYOUTS.find((l) => l.id === layout)!;
+  function setLayoutKeep(id: string) {
+    const n = LAYOUTS.find((l) => l.id === id)!.cells.length;
+    setLayout(id); setCells((c) => Array.from({ length: n }, (_, i) => c[i] ?? null));
+  }
+  function buildCollage() {
+    const S = 1800, gap = 14;
+    const c = document.createElement("canvas"); c.width = S; c.height = S;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = cellBg; ctx.fillRect(0, 0, S, S);
+    lay.cells.forEach(([x, y, w, h], i) => { const img = cells[i]; if (img) cover(ctx, img, x * S + gap / 2 + (x === 0 ? gap / 2 : 0), y * S + gap / 2 + (y === 0 ? gap / 2 : 0), w * S - gap - (x === 0 || x + w >= 0.999 ? gap / 2 : 0), h * S - gap - (y === 0 || y + h >= 0.999 ? gap / 2 : 0)); });
+    setRot(0); setAspectId("orig"); setStrokes([]); setBlurs([]); setSrc(c); setSel(null); setTool("home");
+  }
+  async function pickCell(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]; e.target.value = "";
+    if (!f) return;
+    const u = URL.createObjectURL(f);
+    const i = new Image();
+    i.onload = () => { const at = cellAt.current; setCells((c) => c.map((x, k) => (k === at ? i : x))); };
+    i.src = u;
+  }
 
   // Gestes : glisser / pincer (rogner), glisser un texte, dessiner
   const ptrs = useRef(new Map<number, { x: number; y: number }>());
@@ -224,7 +343,8 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
   const onDown = (e: React.PointerEvent) => {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (tool === "draw" && ptrs.current.size === 1) { setStrokes((l) => [...l, { color: pen.color, w: pen.w, pts: [rel(e)] }]); return; }
+    if (tool === "draw" && ptrs.current.size === 1) { setStrokes((l) => [...l, { color: pen.color, w: pen.erase ? pen.w * 2.5 : pen.w, erase: pen.erase, pts: [rel(e)] }]); return; }
+    if (tool === "blur" && ptrs.current.size === 1) { setBlurs((l) => [...l, { color: "#000", w: blurW, pts: [rel(e)] }]); return; }
     if (tool === "text") setSel(null);
     if (ptrs.current.size === 2) { const [a, b] = [...ptrs.current.values()]; pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), z: zoom }; dragTxt.current = null; }
   };
@@ -233,6 +353,7 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
     const cur = { x: e.clientX, y: e.clientY };
     ptrs.current.set(e.pointerId, cur);
     if (tool === "draw") { const p = rel(e); setStrokes((l) => l.length ? [...l.slice(0, -1), { ...l[l.length - 1], pts: [...l[l.length - 1].pts, p] }] : l); return; }
+    if (tool === "blur") { const p = rel(e); setBlurs((l) => l.length ? [...l.slice(0, -1), { ...l[l.length - 1], pts: [...l[l.length - 1].pts, p] }] : l); return; }
     if (dragTxt.current) {
       const r = frameEl.current!.getBoundingClientRect(), d = dragTxt.current;
       setTexts((l) => l.map((t) => (t.id === d.id ? { ...t, x: Math.min(0.98, Math.max(0.02, (cur.x - r.left) / r.width - d.ox)), y: Math.min(0.98, Math.max(0.02, (cur.y - r.top) / r.height - d.oy)) } : t)));
@@ -261,7 +382,12 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
   const total = sum(adj, FILTERS.find((f) => f.id === filter)?.adj ?? {});
   function addText() {
     const id = Date.now();
-    setTexts((l) => [...l, { id, text: tr("Your text"), x: 0.5, y: 0.5, size: 0.08, color: "#ffffff" }]);
+    setTexts((l) => [...l, { id, text: tr("Your text"), x: 0.5, y: 0.5, size: 0.08, color: "#ffffff", font: "basic", bg: false }]);
+    setSel(id);
+  }
+  function addEmoji(em: string) {
+    const id = Date.now();
+    setTexts((l) => [...l, { id, text: em, x: 0.5, y: 0.45, size: 0.16, color: "#ffffff", font: "basic", bg: false, emoji: true }]);
     setSel(id);
   }
   const cur = texts.find((t) => t.id === sel) ?? null;
@@ -284,7 +410,9 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
       ctx.drawImage(oriented, sx, sy, sw, sh, 0, 0, W, H);
       ctx.filter = "none";
       if (!neutral && !native) pixels(ctx, W, H, total);
-      drawStrokes(ctx, strokes, W, H);
+      if (blurs.length) { const base = document.createElement("canvas"); base.width = W; base.height = H; base.getContext("2d")!.drawImage(c, 0, 0); drawBlur(ctx, base, blurs, W, H); }
+      // Traits sur un calque à part (la gomme n'efface que les traits)
+      if (strokes.length) { const layer = document.createElement("canvas"); layer.width = W; layer.height = H; drawStrokes(layer.getContext("2d")!, strokes, W, H); ctx.drawImage(layer, 0, 0); }
       texts.filter((t) => t.text.trim()).forEach((t) => drawText(ctx, t, W, H));
       const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.9));
       if (!blob) throw new Error("export");
@@ -300,7 +428,8 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
   }, [onCancel]);
 
   if (typeof document === "undefined") return null;
-  const heads: Record<Tool, string> = { home: title, adjust: "Adjust", crop: "Crop", filter: "Add a filter", text: "Text", draw: "Draw" };
+  const heads: Record<Tool, string> = { home: title, adjust: "Adjust", crop: "Crop", filter: "Add a filter", text: "Text", draw: "Draw", blur: "Blur", collage: "Collage" };
+  const collageReady = tool !== "collage" || cells.every(Boolean);
   const home = tool === "home";
   const range = adjKey === "fade" ? [0, 100] : [-60, 60];
   return createPortal(
@@ -309,15 +438,27 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
       <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-3 pt-[max(12px,env(safe-area-inset-top))]">
         <button onClick={home ? onCancel : cancelTool} aria-label={tr("Close")} className="flex size-11 items-center justify-center rounded-full bg-white/10 active:bg-white/20"><X className="size-6" /></button>
         <p className="truncate text-[18px] font-bold">{tr(heads[tool])}</p>
-        <button onClick={home ? apply : doneTool} disabled={!oriented || busy} className="h-11 rounded-full bg-white px-5 text-[15px] font-bold text-black disabled:opacity-40">{tr(home ? "Next" : "Done")}</button>
+        <button onClick={home ? apply : doneTool} disabled={!oriented || busy || !collageReady} className="h-11 rounded-full bg-white px-5 text-[15px] font-bold text-black disabled:opacity-40">{tr(home ? "Next" : "Done")}</button>
       </div>
 
       <div ref={area} className="relative flex min-h-0 flex-1 items-center justify-center">
-        {fw > 0 && (
+        {tool === "collage" && (
+          <div className="relative aspect-square w-[min(92vw,calc(100%-32px))] max-h-full" style={{ background: cellBg, maxWidth: box.h - 24 }}>
+            {lay.cells.map(([x, y, w, h], i) => (
+              <button key={i} onClick={() => { if (i === 0) return; cellAt.current = i; cellPick.current?.click(); }}
+                className="absolute overflow-hidden bg-white/10" style={{ left: `calc(${x * 100}% + 4px)`, top: `calc(${y * 100}% + 4px)`, width: `calc(${w * 100}% - 8px)`, height: `calc(${h * 100}% - 8px)` }}>
+                {cells[i] ? <CellImg img={cells[i]!} /> : <Plus className="mx-auto size-9 text-white/70" />}
+              </button>
+            ))}
+            <input ref={cellPick} type="file" accept="image/*" hidden onChange={pickCell} />
+          </div>
+        )}
+        {fw > 0 && tool !== "collage" && (
           <div ref={frameEl} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
             onWheel={(e) => { if (tool !== "crop") return; const r = frameEl.current!.getBoundingClientRect(); zoomTo(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX - r.left, e.clientY - r.top); }}
-            className={`relative touch-none select-none ${tool === "crop" ? "cursor-grab active:cursor-grabbing" : tool === "draw" ? "cursor-crosshair" : ""}`} style={{ width: fw, height: fh }}>
+            className={`relative touch-none select-none ${tool === "crop" ? "cursor-grab active:cursor-grabbing" : tool === "draw" || tool === "blur" ? "cursor-crosshair" : ""}`} style={{ width: fw, height: fh }}>
             <canvas ref={view} className="block size-full" style={{ filter: cssFilter(total) }} />
+            <canvas ref={blurEl} className="pointer-events-none absolute inset-0 size-full" style={{ filter: cssFilter(total) }} />
             <canvas ref={ink} className="pointer-events-none absolute inset-0 size-full" />
             {tool === "crop" && <>
               <div aria-hidden className="pointer-events-none absolute inset-0 border-2 border-white/90" />
@@ -329,8 +470,9 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
             </>}
             {texts.map((t) => (
               <div key={t.id} onPointerDown={grabText(t)}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-pre text-center font-extrabold leading-[1.15] ${tool === "text" || home ? "cursor-move" : "pointer-events-none"} ${sel === t.id && tool === "text" ? "rounded-md outline outline-2 outline-offset-4 outline-white/80" : ""}`}
-                style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, fontSize: t.size * fw, color: t.color, textShadow: `0 0 ${t.size * fw * 0.18}px ${t.color === "#000000" ? "rgba(255,255,255,.55)" : "rgba(0,0,0,.55)"}` }}>
+                className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-pre text-center leading-[1.15] ${tool === "text" || home ? "cursor-move" : "pointer-events-none"} ${sel === t.id && tool === "text" ? "outline outline-2 outline-offset-4 outline-white/80" : ""}`}
+                style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, fontSize: t.size * fw, ...FONTS[t.font].style,
+                  ...(t.bg && !t.emoji ? { background: t.color, color: ink4(t.color), padding: `${t.size * fw * 0.3}px ${t.size * fw * 0.35}px`, borderRadius: t.size * fw * 0.45 } : { color: t.color, borderRadius: 6, textShadow: t.emoji ? undefined : `0 0 ${t.size * fw * 0.18}px ${t.color === "#000000" ? "rgba(255,255,255,.55)" : "rgba(0,0,0,.55)"}` }) }}>
                 {t.text || " "}
               </div>
             ))}
@@ -346,6 +488,8 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
             <ToolBtn icon={SlidersHorizontal} label={tr("Filter")} onClick={() => open("filter")} />
             <ToolBtn icon={Type} label={tr("Text")} onClick={() => open("text")} />
             <ToolBtn icon={Paintbrush} label={tr("Draw")} onClick={() => open("draw")} />
+            <ToolBtn icon={Droplets} label={tr("Blur")} onClick={() => open("blur")} />
+            <ToolBtn icon={Grid2x2} label={tr("Collage")} onClick={() => open("collage")} />
           </div>
         )}
 
@@ -380,7 +524,7 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
             {FILTERS.map((f) => (
               <button key={f.id} onClick={() => setFilter(f.id)} className="shrink-0 text-center">
                 <span className={`block h-[86px] w-[72px] overflow-hidden rounded-xl border-2 ${filter === f.id ? "border-white" : "border-transparent"}`}>
-                  {src && <img src={src.src} alt="" className="size-full object-cover" style={{ filter: cssFilter(sum(adj, f.adj)), transform: `rotate(${rot}deg)` }} />}
+                  {thumb && <img src={thumb} alt="" className="size-full object-cover" style={{ filter: cssFilter(sum(adj, f.adj)) }} />}
                 </span>
                 <span className={`mt-1.5 block text-[13px] font-semibold ${filter === f.id ? "text-white" : "text-white/60"}`}>{tr(f.label)}</span>
               </button>
@@ -390,28 +534,85 @@ export function ImageEditor({ file, onCancel, onDone, title = "Edit image" }: { 
 
         {tool === "text" && (
           <div className="mx-auto max-w-[560px] space-y-3 px-4">
-            {cur ? (
-              <>
+            {/* Onglets comme sur X : clavier, couleur, police, fond, emojis */}
+            <div className="flex items-center justify-around">
+              {([["kb", Keyboard], ["color", Palette], ["font", Type]] as const).map(([id, Icon]) => (
+                <button key={id} onClick={() => setTxtTab(id)} aria-label={id} className={`flex h-12 w-14 items-center justify-center rounded-2xl ${txtTab === id ? "bg-white/15" : ""}`}><Icon className="size-6" /></button>
+              ))}
+              <button onClick={() => cur && patch({ bg: !cur.bg })} aria-label={tr("Background")} className={`flex h-12 w-14 items-center justify-center rounded-2xl text-[18px] font-black`}>
+                <span className={`flex size-8 items-center justify-center rounded-md ${cur?.bg ? "bg-white text-black" : "border-2 border-white"}`}>A</span>
+              </button>
+              <button onClick={() => setTxtTab("emoji")} aria-label={tr("Emoji")} className={`flex h-12 w-14 items-center justify-center rounded-2xl ${txtTab === "emoji" ? "bg-white/15" : ""}`}><Smile className="size-6" /></button>
+            </div>
+            {txtTab === "kb" && (cur ? (
+              <div className="space-y-2.5">
                 <div className="flex items-center gap-2">
-                  <textarea value={cur.text} onChange={(e) => patch({ text: e.target.value.slice(0, 120) })} rows={1}
+                  <textarea value={cur.text} onChange={(e) => patch({ text: e.target.value.slice(0, 120) })} rows={1} autoFocus={!cur.emoji}
                     className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl bg-white/10 px-4 py-2.5 text-[16px] font-semibold outline-none" />
                   <button onClick={() => { setTexts((l) => l.filter((t) => t.id !== cur.id)); setSel(null); }} aria-label={tr("Remove")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10"><Trash2 className="size-5" /></button>
                 </div>
-                <div className="flex items-center gap-2">
-                  {COLORS.map((c) => <button key={c} onClick={() => patch({ color: c })} aria-label={c} className={`size-8 shrink-0 rounded-full border-2 ${cur.color === c ? "border-white" : "border-white/20"}`} style={{ background: c }} />)}
-                  <input type="range" min={0.04} max={0.2} step={0.005} value={cur.size} onChange={(e) => patch({ size: Number(e.target.value) })} aria-label={tr("Size")} className="ml-2 h-1 min-w-0 flex-1 cursor-pointer accent-white" />
-                </div>
-              </>
-            ) : <p className="text-center text-[13px] text-white/60">{tr("Tap a text to edit it, or add one.")}</p>}
-            <button onClick={addText} className="h-11 w-full rounded-full bg-white/10 text-[14px] font-bold active:bg-white/20">{tr("Add text")}</button>
+                <input type="range" min={0.04} max={0.3} step={0.005} value={cur.size} onChange={(e) => patch({ size: Number(e.target.value) })} aria-label={tr("Size")} className="h-1 w-full cursor-pointer accent-white" />
+              </div>
+            ) : <p className="text-center text-[13px] text-white/60">{tr("Tap a text to edit it, or add one.")}</p>)}
+            {txtTab === "color" && (
+              <div className="grid grid-cols-6 justify-items-center gap-3">
+                {COLORS.map((c) => <button key={c} onClick={() => patch({ color: c })} aria-label={c} className={`size-11 rounded-full border-[3px] ${cur?.color === c ? "border-white" : "border-white/15"}`} style={{ background: c }} />)}
+              </div>
+            )}
+            {txtTab === "font" && (
+              <div className="grid grid-cols-2 gap-2.5">
+                {(Object.keys(FONTS) as FontId[]).map((f) => (
+                  <button key={f} onClick={() => patch({ font: f })} className={`h-12 truncate rounded-full px-3 text-[17px] ${cur?.font === f ? "bg-white/15" : "border border-white/20"}`} style={FONTS[f].style}>{tr(FONTS[f].label)}</button>
+                ))}
+              </div>
+            )}
+            {txtTab === "emoji" && (
+              <div className="grid max-h-[30vh] grid-cols-8 gap-1 overflow-y-auto">
+                {EMOJIS.map((em) => <button key={em} onClick={() => addEmoji(em)} className="flex h-11 items-center justify-center rounded-xl text-[26px] active:bg-white/10">{em}</button>)}
+              </div>
+            )}
+            {txtTab !== "emoji" && <button onClick={addText} className="h-11 w-full rounded-full bg-white/10 text-[14px] font-bold active:bg-white/20">{tr("Add text")}</button>}
           </div>
         )}
 
         {tool === "draw" && (
-          <div className="mx-auto flex max-w-[560px] items-center gap-2 px-4">
-            {COLORS.map((c) => <button key={c} onClick={() => setPen((p) => ({ ...p, color: c }))} aria-label={c} className={`size-8 shrink-0 rounded-full border-2 ${pen.color === c ? "border-white" : "border-white/20"}`} style={{ background: c }} />)}
-            <input type="range" min={0.004} max={0.04} step={0.001} value={pen.w} onChange={(e) => setPen((p) => ({ ...p, w: Number(e.target.value) }))} aria-label={tr("Size")} className="ml-1 h-1 min-w-0 flex-1 cursor-pointer accent-white" />
-            <button onClick={() => setStrokes((l) => l.slice(0, -1))} disabled={!strokes.length} aria-label={tr("Undo")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 disabled:opacity-40"><Undo2 className="size-5" /></button>
+          <div className="mx-auto max-w-[560px] space-y-3 px-4">
+            <div className="scrollbar-none flex items-center gap-2 overflow-x-auto">
+              {COLORS.map((c) => <button key={c} onClick={() => setPen((p) => ({ ...p, color: c, erase: false }))} aria-label={c} className={`size-9 shrink-0 rounded-full border-[3px] ${pen.color === c && !pen.erase ? "border-white" : "border-white/15"}`} style={{ background: c }} />)}
+            </div>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setStrokes((l) => l.slice(0, -1))} disabled={!strokes.length} aria-label={tr("Undo")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 disabled:opacity-40"><Undo2 className="size-5" /></button>
+              <button onClick={() => setPen((p) => ({ ...p, erase: !p.erase }))} aria-label={tr("Eraser")} className={`flex size-11 shrink-0 items-center justify-center rounded-full ${pen.erase ? "bg-white text-black" : "bg-white/10"}`}><Eraser className="size-5" /></button>
+              <input type="range" min={0.004} max={0.04} step={0.001} value={pen.w} onChange={(e) => setPen((p) => ({ ...p, w: Number(e.target.value) }))} aria-label={tr("Size")} className="ml-1 h-1 min-w-0 flex-1 cursor-pointer accent-white" />
+            </div>
+          </div>
+        )}
+
+        {tool === "blur" && (
+          <div className="mx-auto max-w-[560px] space-y-3 px-4">
+            <p className="text-center text-[13px] text-white/60">{tr("Swipe over what you want to hide.")}</p>
+            <div className="flex items-center gap-3">
+              <button onClick={() => setBlurs((l) => l.slice(0, -1))} disabled={!blurs.length} aria-label={tr("Undo")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 disabled:opacity-40"><Undo2 className="size-5" /></button>
+              <input type="range" min={0.03} max={0.15} step={0.005} value={blurW} onChange={(e) => setBlurW(Number(e.target.value))} aria-label={tr("Size")} className="h-1 min-w-0 flex-1 cursor-pointer accent-white" />
+            </div>
+          </div>
+        )}
+
+        {tool === "collage" && (
+          <div className="mx-auto max-w-[560px] space-y-3 px-4">
+            <div className="flex items-center justify-center gap-2.5">
+              {LAYOUTS.map((l) => (
+                <button key={l.id} onClick={() => setLayoutKeep(l.id)} aria-label={l.id} className={`relative size-14 shrink-0 rounded-xl border-2 p-1 ${layout === l.id ? "border-white" : "border-white/25"}`}>
+                  <span className="relative block size-full">
+                    {l.cells.map(([x, y, w, h], i) => <span key={i} className={`absolute ${layout === l.id ? "bg-white" : "bg-white/45"}`} style={{ left: `calc(${x * 100}% + 1px)`, top: `calc(${y * 100}% + 1px)`, width: `calc(${w * 100}% - 2px)`, height: `calc(${h * 100}% - 2px)` }} />)}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <Pipette className="size-4 text-white/60" />
+              {["#000000", "#ffffff", "#ff6a00", "#0a84ff", "#ff2d92", "#34c759"].map((c) => <button key={c} onClick={() => setCellBg(c)} aria-label={c} className={`size-8 rounded-full border-[3px] ${cellBg === c ? "border-white" : "border-white/20"}`} style={{ background: c }} />)}
+            </div>
           </div>
         )}
       </div>

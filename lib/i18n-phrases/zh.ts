@@ -3749,5 +3749,15 @@ const p: Record<string, string> = {
   "Add a filter": "添加滤镜",
   "Filter": "滤镜",
   "Tap a text to edit it, or add one.": "点按文字进行编辑，或添加新文字。",
+  "Basic": "基础",
+  "Strong": "粗体",
+  "Typewriter": "打字机",
+  "Post author": "帖子作者",
+  "Background": "背景",
+  "Emoji": "表情",
+  "Eraser": "橡皮擦",
+  "Blur": "模糊",
+  "Collage": "拼图",
+  "Swipe over what you want to hide.": "在想隐藏的地方滑动。",
 };
 export default p;

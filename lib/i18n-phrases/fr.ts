@@ -3919,5 +3919,15 @@ const p: Record<string, string> = {
   "Add a filter": "Ajouter un filtre",
   "Filter": "Filtre",
   "Tap a text to edit it, or add one.": "Touche un texte pour le modifier, ou ajoutes-en un.",
+  "Basic": "Basique",
+  "Strong": "Fort",
+  "Typewriter": "Machine à écrire",
+  "Post author": "Auteur du post",
+  "Background": "Fond",
+  "Emoji": "Emoji",
+  "Eraser": "Gomme",
+  "Blur": "Flouter",
+  "Collage": "Collage",
+  "Swipe over what you want to hide.": "Passe le doigt sur ce que tu veux cacher.",
 };
 export default p;

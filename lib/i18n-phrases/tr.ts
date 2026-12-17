@@ -3747,5 +3747,15 @@ const p: Record<string, string> = {
   "Add a filter": "Filtre ekle",
   "Filter": "Filtre",
   "Tap a text to edit it, or add one.": "Düzenlemek için bir metne dokun veya yeni ekle.",
+  "Basic": "Temel",
+  "Strong": "Güçlü",
+  "Typewriter": "Daktilo",
+  "Post author": "Gönderi yazarı",
+  "Background": "Arka plan",
+  "Emoji": "Emoji",
+  "Eraser": "Silgi",
+  "Blur": "Bulanıklaştır",
+  "Collage": "Kolaj",
+  "Swipe over what you want to hide.": "Gizlemek istediğin yerin üzerinden kaydır.",
 };
 export default p;

@@ -3747,5 +3747,15 @@ const p: Record<string, string> = {
   "Add a filter": "Добавить фильтр",
   "Filter": "Фильтр",
   "Tap a text to edit it, or add one.": "Коснитесь текста, чтобы изменить его, или добавьте новый.",
+  "Basic": "Обычный",
+  "Strong": "Жирный",
+  "Typewriter": "Пишущая машинка",
+  "Post author": "Автор поста",
+  "Background": "Фон",
+  "Emoji": "Эмодзи",
+  "Eraser": "Ластик",
+  "Blur": "Размыть",
+  "Collage": "Коллаж",
+  "Swipe over what you want to hide.": "Проведите пальцем по тому, что хотите скрыть.",
 };
 export default p;
