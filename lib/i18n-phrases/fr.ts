@@ -3953,5 +3953,6 @@ const p: Record<string, string> = {
   "This feature is being set up, try again later.": "Cette fonction est en cours d'installation, réessaie plus tard.",
   "Replied to your status": "A répondu à ton statut",
   "Circulating supply": "Supply en circulation",
+  "After about ${v} earned in total": "Après environ ${v} gagnés au total",
 };
 export default p;

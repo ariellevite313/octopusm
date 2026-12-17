@@ -3783,5 +3783,6 @@ const p: Record<string, string> = {
   "This feature is being set up, try again later.": "此功能正在部署中，请稍后再试。",
   "Replied to your status": "回复了你的状态",
   "Circulating supply": "流通量",
+  "After about ${v} earned in total": "累计赚取约 ${v} 后",
 };
 export default p;

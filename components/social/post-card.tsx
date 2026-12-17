@@ -601,6 +601,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
               <div className="min-w-0 flex-1 pt-2">
                 <div className="flex min-w-0 items-center gap-1.5 text-[15px]">
                   <span className="truncate font-bold text-foreground">{post.top_reply.name ?? shortAddress(post.top_reply.author)}</span>
+                  <OctoBadge totalOcto={post.top_reply.author_octo ?? 0} size={14} wallet={post.top_reply.author} />
                   {post.top_reply.username && <span className="min-w-0 truncate text-muted-foreground">@{post.top_reply.username}</span>}
                   <span className="shrink-0 text-muted-foreground">· {shortAgo(post.top_reply.created_at, tr)}</span>
                 </div>

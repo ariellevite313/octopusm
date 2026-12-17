@@ -47,7 +47,7 @@ export type FeedPost = {
   /** Le viewer a déjà envoyé des $WARREN sur ce post */
   warren_by_me?: boolean;
   /** Réponse la plus suivie (likes et réponses), montrée sous le post dans le fil comme sur X */
-  top_reply?: { id: string; author: string; name: string | null; username?: string | null; avatar: string | null; flair?: import("@/components/profile/flair-avatar").Flair | null; body: string; like_count: number; reply_count: number; view_count?: number; liked_by_me?: boolean; warren_total?: number; warren_by_me?: boolean; created_at: string } | null;
+  top_reply?: { id: string; author: string; author_octo?: number; name: string | null; username?: string | null; avatar: string | null; flair?: import("@/components/profile/flair-avatar").Flair | null; body: string; like_count: number; reply_count: number; view_count?: number; liked_by_me?: boolean; warren_total?: number; warren_by_me?: boolean; created_at: string } | null;
   /** Présent quand le post est un article long (le texte complet est sur /article/:id) */
   article: { title: string; cover_url: string | null; read_minutes: number } | null;
   /** « Chill ton sac » : token montré par l'auteur (achat / vente depuis le post) */
@@ -256,7 +256,7 @@ async function loadTopReplies(admin: any, ids: string[], viewer: string | null =
     }
     for (const [pid, r] of best) {
       const p = profiles.get(r.author);
-      map.set(pid, { id: r.id, author: r.author, name: p?.name ?? null, username: p?.username ?? null, avatar: p?.avatar_src ?? null, flair: p ? { frame: p.frame ?? null, anim: p.anim ?? null, crown: !!p.crown, border: p.border ?? null } : null, body: r.body, like_count: r.like_count ?? 0, reply_count: r.reply_count ?? 0, view_count: views.get(r.id) ?? 0, liked_by_me: liked.has(r.id), warren_total: warren.get(r.id) ?? 0, warren_by_me: mine.has(r.id), created_at: r.created_at });
+      map.set(pid, { id: r.id, author: r.author, author_octo: p?.octo ?? 0, name: p?.name ?? null, username: p?.username ?? null, avatar: p?.avatar_src ?? null, flair: p ? { frame: p.frame ?? null, anim: p.anim ?? null, crown: !!p.crown, border: p.border ?? null } : null, body: r.body, like_count: r.like_count ?? 0, reply_count: r.reply_count ?? 0, view_count: views.get(r.id) ?? 0, liked_by_me: liked.has(r.id), warren_total: warren.get(r.id) ?? 0, warren_by_me: mine.has(r.id), created_at: r.created_at });
     }
   } catch { /* fil sans réponses */ }
   return map;

@@ -3783,5 +3783,6 @@ const p: Record<string, string> = {
   "This feature is being set up, try again later.": "هذه الميزة قيد الإعداد، حاول لاحقًا.",
   "Replied to your status": "ردّ على حالتك",
   "Circulating supply": "المعروض المتداول",
+  "After about ${v} earned in total": "بعد ربح حوالي ${v} في المجموع",
 };
 export default p;

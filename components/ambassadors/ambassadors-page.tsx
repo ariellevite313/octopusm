@@ -7,7 +7,7 @@ import { IconBadge, IconCommunity, IconFlag, IconGift, IconLink, IconSeek, IconS
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
-import { AMBASSADOR_GRADES, AMBASSADOR_MAX, AMBASSADOR_MAX_PCT, AMBASSADOR_MIN_FOLLOWERS, AMBASSADOR_SHARE_PCT, AMBASSADOR_WELCOME_OMERO, NORMAL_REFERRAL_PCT } from "@/lib/ambassadors";
+import { AMBASSADOR_GRADES, AMBASSADOR_MAX, AMBASSADOR_MAX_PCT, AMBASSADOR_MIN_FOLLOWERS, AMBASSADOR_SHARE_PCT, AMBASSADOR_WELCOME_OMERO, NORMAL_REFERRAL_PCT, earningsToReach } from "@/lib/ambassadors";
 import { Mirage } from "@/components/shared/mirage";
 
 type Status = { taken: number; max: number; application: { status: string } | null; ambassador: boolean; apply_until: string | null; results_at: string | null };
@@ -120,7 +120,7 @@ export function AmbassadorsPage() {
             <div key={g.key} className={`flex items-center justify-between gap-3 px-5 py-4 ${i ? "border-t border-border" : ""}`}>
               <div>
                 <p className="text-[16px] font-bold text-foreground">{g.name}</p>
-                <p className="text-[13px] text-muted-foreground">{g.minVolume ? tr("From ${v} traded by your referrals", { v: g.minVolume.toLocaleString("en-US") }) : tr("From the start")}</p>
+                <p className="text-[13px] text-muted-foreground">{g.minVolume ? tr("After about ${v} earned in total", { v: earningsToReach(g).toLocaleString("en-US") }) : tr("From the start")}</p>
               </div>
               <span className="num text-[22px] font-extrabold text-foreground">{g.pct}%</span>
             </div>

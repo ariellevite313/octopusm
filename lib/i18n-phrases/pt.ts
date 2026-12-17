@@ -3779,5 +3779,6 @@ const p: Record<string, string> = {
   "This feature is being set up, try again later.": "Este recurso está sendo instalado, tente mais tarde.",
   "Replied to your status": "Respondeu ao seu status",
   "Circulating supply": "Oferta circulante",
+  "After about ${v} earned in total": "Após ganhar cerca de ${v} no total",
 };
 export default p;

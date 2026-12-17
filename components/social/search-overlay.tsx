@@ -18,6 +18,7 @@ type Tab = "all" | "tokens" | "posts" | "accounts";
 
 const KEY = "om_recent_search";
 const readRecent = (): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]").slice(0, 6); } catch { return []; } };
+const writeRecent = (l: string[]) => { try { localStorage.setItem(KEY, JSON.stringify(l.slice(0, 6))); } catch { /* stockage indisponible */ } };
 const saveRecent = (q: string) => { try { localStorage.setItem(KEY, JSON.stringify([q, ...readRecent().filter((x) => x !== q)].slice(0, 6))); } catch { /* stockage indisponible */ } };
 
 const usd = (n: number | null) => n == null ? "" : n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(0)}`;
@@ -136,9 +137,15 @@ export function SearchOverlay() {
           {!q.trim() ? (
             recent.length > 0 && (
               <div className="px-4 py-3">
-                <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">{tr("Recent")}</p>
+                <div className="mb-1 flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{tr("Recent")}</p>
+                  <button onClick={() => { writeRecent([]); setRecent([]); }} className="text-xs font-semibold text-muted-foreground hover:text-foreground">{tr("Clear all")}</button>
+                </div>
                 {recent.map((r) => (
-                  <button key={r} onClick={() => setQ(r)} className="flex w-full items-center gap-3 py-2 text-left text-[15px]"><Clock className="size-4 text-muted-foreground" />{r}</button>
+                  <div key={r} className="flex w-full items-center gap-3 py-1 text-[15px]">
+                    <button onClick={() => setQ(r)} className="flex min-w-0 flex-1 items-center gap-3 py-1 text-left"><Clock className="size-4 shrink-0 text-muted-foreground" /><span className="truncate">{r}</span></button>
+                    <button onClick={() => { const l = recent.filter((x) => x !== r); writeRecent(l); setRecent(l); }} aria-label={tr("Remove")} className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"><X className="size-4" /></button>
+                  </div>
                 ))}
               </div>
             )

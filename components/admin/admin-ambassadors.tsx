@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { AMBASSADOR_GRADES, earningsToReach } from "@/lib/ambassadors";
 
 type App = {
   wallet: string; x_handle: string | null; telegram: string | null; other_links: string | null; followers: number; country: string | null; language: string | null;
@@ -69,6 +70,18 @@ export function AdminAmbassadors() {
         <h1 className="text-xl font-bold">Ambassadors</h1>
         <p className="mt-1 text-sm text-muted-foreground">{active.length} / {max} places taken. An ambassador earns 30% to 50% of the platform fee on their referrals depending on their grade (10% for others), and their referrals get 200 OMERO and join the chosen community.</p>
       </div>
+      <section className="rounded-2xl border border-border p-4 text-sm">
+        <h2 className="mb-2 font-bold">Grades</h2>
+        <div className="overflow-hidden rounded-xl border border-border">
+          <div className="grid grid-cols-4 gap-2 bg-muted/50 px-3 py-2 text-xs font-semibold text-muted-foreground"><span>Grade</span><span>Share of fees</span><span>Referral volume</span><span>Earned (est.)</span></div>
+          {AMBASSADOR_GRADES.map((g) => (
+            <div key={g.key} className="grid grid-cols-4 gap-2 border-t border-border px-3 py-2">
+              <span className="font-semibold">{g.name}</span><span>{g.pct}%</span><span>{g.minVolume ? `$${g.minVolume.toLocaleString("en-US")}` : "Start"}</span><span>{g.minVolume ? `about $${earningsToReach(g).toLocaleString("en-US")}` : "-"}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">Earned is an estimate with a 0.5% platform fee. The grade itself is decided by the volume of the referrals.</p>
+      </section>
       <section className="rounded-2xl border border-border p-4 text-sm">
         <h2 className="mb-2 font-bold">Application session</h2>
         <div className="flex flex-wrap items-end gap-3">

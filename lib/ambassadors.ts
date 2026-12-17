@@ -25,3 +25,18 @@ export function gradeFor(volumeUsd: number): { grade: AmbassadorGrade; next: Amb
   for (let k = 0; k < AMBASSADOR_GRADES.length; k++) if (v >= AMBASSADOR_GRADES[k].minVolume) i = k;
   return { grade: AMBASSADOR_GRADES[i], next: AMBASSADOR_GRADES[i + 1] ?? null };
 }
+
+/**
+ * Gains cumulés (en $) d'un ambassadeur quand il atteint ce grade, estimés : on suppose que la plateforme encaisse 0,5 % du volume
+ * (le taux Solana prudent) et on applique la part de chaque grade sur sa tranche de volume. C'est un ordre de grandeur, pas une promesse.
+ */
+export function earningsToReach(grade: AmbassadorGrade): number {
+  let total = 0;
+  for (let i = 0; i < AMBASSADOR_GRADES.length; i++) {
+    const g = AMBASSADOR_GRADES[i];
+    if (g.key === grade.key) break;
+    const next = AMBASSADOR_GRADES[i + 1];
+    total += (next.minVolume - g.minVolume) * 0.005 * (g.pct / 100);
+  }
+  return Math.round(total);
+}
