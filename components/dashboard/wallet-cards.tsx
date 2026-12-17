@@ -316,7 +316,7 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
           {hideAmt ? <Eye className="size-4" /> : <EyeOff className="size-4" />}{tr(hideAmt ? "Show amount" : "Hide amount")}
         </button>
       </div>
-      <div className="relative transition-[height] duration-500" style={{ height: stackH }}>
+      <div className="relative isolate transition-[height] duration-500" style={{ height: stackH }}>
         {pocket && <span aria-hidden className="wc-pocket-back" style={{ top: 6 + PEEK, height: pocketTop - 6 - PEEK + 40 }} />}
         {ordered.map((key, pos) => {
           const c = cards.find((x) => x.key === key)!;
