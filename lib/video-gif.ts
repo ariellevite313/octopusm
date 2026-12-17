@@ -96,9 +96,16 @@ function loadVideo(file: File): Promise<{ v: HTMLVideoElement; url: string }> {
     const url = URL.createObjectURL(file);
     const v = document.createElement("video");
     v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
-    v.onloadeddata = () => ok({ v, url });
-    v.onerror = () => { URL.revokeObjectURL(url); ko(new Error("This video cannot be read")); };
+    v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
+    let done = false;
+    const ready = () => { if (done || !v.videoWidth) return; done = true; v.pause(); ok({ v, url }); };
+    v.onloadeddata = ready;
+    v.oncanplay = ready;
+    v.onerror = () => { if (done) return; done = true; URL.revokeObjectURL(url); ko(new Error("This video cannot be read")); };
     v.load();
+    // iPhone : la vidéo ne se charge pas tant qu'on ne la lance pas (muette, puis mise en pause dès qu'elle est prête)
+    void v.play().then(ready, () => {});
+    setTimeout(() => { if (!done) { done = true; URL.revokeObjectURL(url); ko(new Error("This video cannot be read")); } }, 15_000);
   });
 }
 const seek = (v: HTMLVideoElement, t: number) => new Promise<void>((ok) => {

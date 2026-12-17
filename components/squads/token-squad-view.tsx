@@ -4,6 +4,7 @@
  * Page d'une squad autour d'un token : même présentation que les squads du hackathon (bannière, carte SQUAD,
  * valeur détenue par les membres). On la rejoint en détenant au moins 1 $ du token.
  */
+import { useCrop } from "@/components/shared/use-crop";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminRemove } from "@/components/admin/admin-remove";
 import Link from "next/link";
@@ -187,7 +188,9 @@ function SquadEditSheet({ squad, onClose, onSaved }: { squad: TokenSquad; onClos
   const bannerPrev = useMemo(() => (banner && banner !== "remove" ? URL.createObjectURL(banner) : null), [banner]);
   const logoUrl = logoPrev ?? squad.logo;
   const bannerUrl = banner === "remove" ? null : bannerPrev ?? squad.banner ?? null;
-  const pick = (set: (f: File) => void) => (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) set(f); };
+  // L'image choisie est d'abord recadrée (logo carré, bannière 3:1)
+  const { crop, cropper } = useCrop();
+  const pick = (set: (f: File) => void, aspect = 1) => async (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; const c = await crop(f, { aspect }); if (c) set(c); };
 
   async function save() {
     setBusy(true);
@@ -206,6 +209,7 @@ function SquadEditSheet({ squad, onClose, onSaved }: { squad: TokenSquad; onClos
   return createPortal(
     <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[26px] bg-background pb-[calc(env(safe-area-inset-bottom)+16px)] sm:rounded-[26px]">
+        {cropper}
         <div className="flex items-center justify-between px-4 py-3">
           <button onClick={onClose} aria-label={tr("Close")} className="flex size-9 items-center justify-center rounded-full hover:bg-muted"><X className="size-5" /></button>
           <p className="text-[16px] font-bold">{tr("Edit squad")}</p>
@@ -217,13 +221,13 @@ function SquadEditSheet({ squad, onClose, onSaved }: { squad: TokenSquad; onClos
             <span className="absolute inset-0 flex items-center justify-center gap-3 bg-black/25">
               <span className="flex size-11 items-center justify-center rounded-full bg-black/55 text-white"><Camera className="size-5" /></span>
             </span>
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={pick((f) => setBanner(f))} />
+            <input type="file" accept="image/*" className="hidden" onChange={pick((f) => setBanner(f), 3)} />
           </label>
           {bannerUrl && <button onClick={() => setBanner("remove")} aria-label={tr("Remove banner")} className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-black/55 text-white"><X className="size-4" /></button>}
           <label className="absolute -bottom-10 left-4 block size-20 cursor-pointer overflow-hidden rounded-[14px] bg-[#f6f1e3] p-1 ring-4 ring-background">
             {logoUrl ? <img src={logoUrl} alt="" className="size-full rounded-[10px] object-cover" /> : <span className="block size-full rounded-[10px] bg-black/10" />}
             <span className="absolute inset-0 flex items-center justify-center bg-black/30 text-white"><Camera className="size-5" /></span>
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={pick((f) => setLogo(f))} />
+            <input type="file" accept="image/*" className="hidden" onChange={pick((f) => setLogo(f))} />
           </label>
         </div>
         <div className="space-y-3 px-4">

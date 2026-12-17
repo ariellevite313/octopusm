@@ -57,11 +57,14 @@ export async function updateWalletProfile(
 
 export async function uploadAvatar(
   file: File,
-  _walletAddress: string
+  _walletAddress: string,
+  /** GIF animé : zone choisie dans le recadrage, découpée par le serveur */
+  crop?: { x: number; y: number; w: number; h: number },
 ): Promise<{ url: string } | { error: string }> {
   // Upload via server route (bypasses RLS) + updates wallets.avatar_src
   const formData = new FormData();
   formData.append("file", file);
+  if (crop) formData.append("crop", JSON.stringify(crop));
   const res = await fetch("/api/profile/avatar", { method: "POST", body: formData });
   const data = await res.json() as { url?: string; error?: string };
   if (!res.ok || !data.url) return { error: data.error ?? "Upload failed" };

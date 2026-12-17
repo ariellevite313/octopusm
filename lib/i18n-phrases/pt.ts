@@ -3684,5 +3684,9 @@ const p: Record<string, string> = {
   "Add a collection image": "Adicione uma imagem da coleção",
   "Different images": "Imagens diferentes",
   "One image, copies": "Uma imagem, cópias",
+  "Edit photo": "Editar foto",
+  "Edit image": "Editar imagem",
+  "File too large. Max 6MB.": "Arquivo muito grande. Máx. 6 MB.",
+  "Apply filters": "Aplicar",
 };
 export default p;

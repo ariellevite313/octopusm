@@ -121,6 +121,13 @@ export async function GET(req: Request) {
   // Omero (pas encore lancé) juste après ClawdTrust et SOL dans les listes Solana
   // Vraie capitalisation de SOL, PEPE, DOGE… (pas celle de leur version wrappée)
   await applyRealCaps(tokens).catch(() => {});
+  // Tokens lancés sur OM sans logo chez GeckoTerminal ou DexScreener : le logo choisi au lancement
+  const noLogo = tokens.filter((t) => !t.logo && (t.chain ?? "solana") === "solana").map((t) => t.mint);
+  if (noLogo.length) {
+    const { data: lg } = await createAdminClient().from("launchpad_tokens").select("mint_address, logo_url").in("mint_address", noLogo).not("logo_url", "is", null).then((r) => r, () => ({ data: null }));
+    const by = new Map(((lg ?? []) as { mint_address: string; logo_url: string }[]).map((x) => [x.mint_address, x.logo_url]));
+    for (const t of tokens) if (!t.logo && by.has(t.mint)) t.logo = by.get(t.mint)!;
+  }
   if (pinned) tokens.splice(Math.min(2, tokens.length), 0, OMERO_SOON);
   return NextResponse.json({ tokens }, { status: tokens.length || chains.length === 0 ? 200 : 200, headers: { "Cache-Control": "public, max-age=0, s-maxage=10, stale-while-revalidate=30" } });
 }

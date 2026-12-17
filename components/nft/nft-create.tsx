@@ -12,7 +12,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
 import { nftTx } from "@/lib/nft/client";
-import { prepNftImage } from "@/lib/nft/prep-image";
+import { useCrop } from "@/components/shared/use-crop";
 import { NftLaunch } from "@/components/nft/nft-launch";
 
 export function NftCreate({ onCreated }: { onCreated?: () => void }) {
@@ -26,6 +26,7 @@ export function NftCreate({ onCreated }: { onCreated?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const { crop, cropper } = useCrop();
   const lock = useRef(false); // contre le double appui
   // L'aperçu local est libéré quand il change ou que la page se ferme
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -35,8 +36,9 @@ export function NftCreate({ onCreated }: { onCreated?: () => void }) {
     if (input.current) input.current.value = ""; // pour pouvoir rechoisir le même fichier
     if (!raw) return;
     // Photo d'iPhone (HEIC) ou trop lourde : convertie au lieu d'être refusée
-    let f: File;
-    try { f = await prepNftImage(raw); } catch (e) { toast.error(tr((e as Error).message)); return; }
+    // Recadrage (carré) ; un GIF animé garde son animation
+    const f = await crop(raw, { aspect: 1 });
+    if (!f) return;
     setMade(null);
     setFile(f);
     setPreview(URL.createObjectURL(f));
@@ -64,6 +66,7 @@ export function NftCreate({ onCreated }: { onCreated?: () => void }) {
 
   return (
     <div className="space-y-8 lg:grid lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
+      {cropper}
       {/* Créer un NFT */}
       <div className="rounded-[28px] border border-border bg-card p-4 lg:sticky lg:top-4">
         <p className="text-[18px] font-bold">{tr("Create your NFT")}</p>

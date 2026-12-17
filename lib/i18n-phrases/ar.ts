@@ -3688,5 +3688,9 @@ const p: Record<string, string> = {
   "Add a collection image": "أضف صورة للمجموعة",
   "Different images": "صور مختلفة",
   "One image, copies": "صورة واحدة، نسخ",
+  "Edit photo": "تعديل الصورة",
+  "Edit image": "تعديل الصورة",
+  "File too large. Max 6MB.": "الملف كبير جداً. الحد الأقصى 6 ميغابايت.",
+  "Apply filters": "تطبيق",
 };
 export default p;

@@ -22,8 +22,9 @@ export async function POST(req: Request) {
   const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
   if (!allowed.includes(file.type))
     return NextResponse.json({ error: "Invalid file type. Use JPG, PNG, WEBP or GIF." }, { status: 400 });
-  if (file.size > 2 * 1024 * 1024)
-    return NextResponse.json({ error: "File too large. Max 2MB." }, { status: 400 });
+  // Photo animée (GIF) : jusqu'à 6 Mo, elle est réduite ici ; image fixe : 4 Mo
+  if (file.size > (file.type === "image/gif" ? 6 : 4) * 1024 * 1024)
+    return NextResponse.json({ error: file.type === "image/gif" ? "File too large. Max 6MB." : "File too large. Max 4MB." }, { status: 400 });
 
   const ext = file.type.split("/")[1].replace("jpeg", "jpg");
   const path = `${wallet}/avatar.${ext}`;
@@ -34,9 +35,28 @@ export async function POST(req: Request) {
   // Type réel lu dans les octets du fichier (le type annoncé par le navigateur peut mentir)
   const realType = sniffImage(new Uint8Array(await file.arrayBuffer()));
   if (!realType) return NextResponse.json({ error: "Invalid image file" }, { status: 400 });
+  // GIF animé : zone choisie découpée ici (toutes les images gardées) et réduit à 400 px, pour rester léger
+  let bytes: ArrayBuffer | Buffer = arrayBuffer;
+  if (realType === "image/gif") {
+    try {
+      const sharp = (await import("sharp")).default;
+      let img = sharp(Buffer.from(arrayBuffer), { animated: true, limitInputPixels: 50_000_000 });
+      const meta = await img.metadata();
+      const W = meta.width ?? 0, H = meta.pageHeight ?? meta.height ?? 0;
+      const crop = formData.get("crop");
+      if (typeof crop === "string" && W && H) {
+        const c = JSON.parse(crop) as { x: number; y: number; w: number; h: number };
+        const n = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
+        const x = Math.min(Math.max(0, n(c.x)), W - 1), y = Math.min(Math.max(0, n(c.y)), H - 1);
+        const w = Math.max(1, Math.min(W - x, n(c.w))), h = Math.max(1, Math.min(H - y, n(c.h)));
+        img = img.extract({ left: x, top: y, width: w, height: h });
+      }
+      bytes = await img.resize(400, 400, { fit: "cover" }).gif({ effort: 4 }).toBuffer();
+    } catch { /* découpage impossible : le GIF part tel quel */ }
+  }
   const { error } = await admin.storage
     .from("avatars")
-    .upload(path, arrayBuffer, { contentType: realType, upsert: true });
+    .upload(path, bytes, { contentType: realType, upsert: true });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 

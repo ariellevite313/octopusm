@@ -65,22 +65,32 @@ async function fromGecko(chain: TerminalChain, mint: string): Promise<Stats | nu
   };
 }
 
+/** Token lancé sur OM (Solana) : logo, nom, symbole, prix et pool enregistrés par OM. */
+async function omToken(mint: string): Promise<{ ticker: string; name: string; logo_url: string | null; price_usd: number | null; pool_address: string | null } | null> {
+  if (mint.startsWith("0x")) return null;
+  const { createAdminClient } = await import("@/lib/supabase/server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (createAdminClient() as any).from("launchpad_tokens").select("ticker, name, logo_url, price_usd, pool_address, is_hidden").eq("mint_address", mint).maybeSingle();
+  return data && !data.is_hidden ? data : null;
+}
+
 export async function GET(req: Request) {
   const u = new URL(req.url);
   const chain = (u.searchParams.get("chain") ?? "solana") as TerminalChain;
   const mint = u.searchParams.get("mint") ?? "";
   if (!/^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/.test(mint)) return NextResponse.json({ stats: null }, { status: 400 });
-  const [dex, gecko] = await Promise.all([fromDex(chain, mint).catch(() => null), fromGecko(chain, mint).catch(() => null)]);
-  if (!dex && !gecko) return NextResponse.json({ stats: null });
+  const [dex, gecko, om] = await Promise.all([fromDex(chain, mint).catch(() => null), fromGecko(chain, mint).catch(() => null), omToken(mint).catch(() => null)]);
+  if (!dex && !gecko && !om) return NextResponse.json({ stats: null });
+  // Token lancé sur OM : son logo, son nom et sa pool OM passent avant (DexScreener et GeckoTerminal ne les ont pas toujours)
   const s: Stats = {
-    symbol: dex?.symbol ?? gecko?.symbol ?? null, name: dex?.name ?? gecko?.name ?? null, logo: dex?.logo ?? gecko?.logo ?? null,
-    price: dex?.price ?? gecko?.price ?? null,
+    symbol: om?.ticker ?? dex?.symbol ?? gecko?.symbol ?? null, name: om?.name ?? dex?.name ?? gecko?.name ?? null, logo: om?.logo_url ?? dex?.logo ?? gecko?.logo ?? null,
+    price: dex?.price ?? gecko?.price ?? (om?.price_usd != null && Number(om.price_usd) > 0 ? Number(om.price_usd) : null),
     mcap: dex?.mcap ?? gecko?.mcap ?? null,
     volume24h: dex?.volume24h ?? gecko?.volume24h ?? null,
     liquidity: dex?.liquidity ?? gecko?.liquidity ?? null,
     change24h: dex?.change24h ?? null,
     createdAt: dex?.createdAt ?? null,
-    pool: dex?.pool ?? null,
+    pool: dex?.pool ?? om?.pool_address ?? null,
     dex: dex?.dex,
   };
   // SOL : la « capitalisation » des pools de SOL enveloppé ne veut rien dire, la liste CoinGecko donne la vraie

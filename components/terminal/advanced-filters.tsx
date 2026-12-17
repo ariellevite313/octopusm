@@ -154,7 +154,7 @@ export function AdvFiltersForm({ value, onApply, pads = [], presets = [], onPres
                 <p className="truncate text-[15px] font-bold">{p.name}</p>
                 <p className="num text-[12px] text-muted-foreground">{tr("{n} filters", { n: countFilters(p.filters) })}</p>
               </button>
-              <button onClick={() => onApply(p.filters)} className="h-9 rounded-full bg-foreground px-4 text-[13px] font-bold text-background">{tr("Apply")}</button>
+              <button onClick={() => onApply(p.filters)} className="h-9 rounded-full bg-foreground px-4 text-[13px] font-bold text-background">{tr("Apply filters")}</button>
               <button onClick={() => onPresets?.(presets.filter((x) => x.name !== p.name))} aria-label={tr("Delete")} className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><Trash2 className="size-4" /></button>
             </div>
           ))}
@@ -228,7 +228,7 @@ export function AdvFiltersForm({ value, onApply, pads = [], presets = [], onPres
         <div className="mt-4 flex gap-2">
           <button onClick={() => setIo(JSON.stringify(build()))} className="h-12 rounded-2xl bg-muted px-4 text-[14px] font-semibold">{tr("Import/Export")}</button>
           <button onClick={() => { load({}); onApply({}); }} className="h-12 flex-1 rounded-2xl bg-muted text-[15px] font-semibold text-foreground">{tr("Reset")}</button>
-          <button onClick={() => onApply(build())} className="h-12 flex-1 rounded-2xl bg-foreground text-[15px] font-bold text-background">{tr("Apply")}</button>
+          <button onClick={() => onApply(build())} className="h-12 flex-1 rounded-2xl bg-foreground text-[15px] font-bold text-background">{tr("Apply filters")}</button>
         </div>
       )}
     </div>

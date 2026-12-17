@@ -3688,5 +3688,9 @@ const p: Record<string, string> = {
   "Add a collection image": "添加合集图片",
   "Different images": "不同图片",
   "One image, copies": "一张图片，多个副本",
+  "Edit photo": "编辑照片",
+  "Edit image": "编辑图片",
+  "File too large. Max 6MB.": "文件过大，最大 6MB。",
+  "Apply filters": "应用",
 };
 export default p;

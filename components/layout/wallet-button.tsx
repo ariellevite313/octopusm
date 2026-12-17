@@ -1,5 +1,6 @@
 "use client";
 
+import { useCrop } from "@/components/shared/use-crop";
 import Link from "next/link";
 import { referralUrl } from "@/lib/referral-link";
 import { Suspense } from "react";
@@ -194,6 +195,7 @@ export function ProfileDrawer({
   const referralUsd = (balances.referralUsdc ?? 0) + (balances.referralClt ?? 0) * cltPrice;
   const [withdrawToken, setWithdrawToken] = useState<"usdc" | "clawdtrust" | null>(null);
 
+  const { crop, cropper } = useCrop();
   function startEdit() {
     setUsername(profile?.username ?? "");
     setDisplayName(profile?.display_name ?? "");
@@ -216,7 +218,11 @@ export function ProfileDrawer({
   }
 
   async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const raw = e.target.files?.[0];
+    e.target.value = "";
+    if (!raw) return;
+    // Photo recadrée en rond avant l'envoi (un GIF animé garde son animation)
+    const file = await crop(raw, { aspect: 1, round: true, outW: 800, title: "Edit photo" });
     if (!file) return;
     setUploading(true);
     const res = await uploadAvatar(file, walletAddress);
@@ -237,6 +243,7 @@ export function ProfileDrawer({
 
   return (
     <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      {cropper}
       <SheetContent side="right" className="w-[88vw] max-w-sm flex flex-col gap-0 p-0 h-[100dvh]">
         <SheetHeader className="border-b border-border px-5 py-4">
           <SheetTitle className="text-base font-bold">{tr("My wallet")}</SheetTitle>

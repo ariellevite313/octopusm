@@ -3686,5 +3686,9 @@ const p: Record<string, string> = {
   "Add a collection image": "Koleksiyon görseli ekle",
   "Different images": "Farklı görseller",
   "One image, copies": "Tek görsel, kopyalar",
+  "Edit photo": "Fotoğrafı düzenle",
+  "Edit image": "Görseli düzenle",
+  "File too large. Max 6MB.": "Dosya çok büyük. En fazla 6 MB.",
+  "Apply filters": "Uygula",
 };
 export default p;

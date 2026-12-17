@@ -63,6 +63,29 @@ export async function GET(req: Request) {
     }
   } catch { /* marché indisponible : la fiche reste lisible */ }
 
+  // Token lancé sur OM encore sur sa courbe (DBC) : DexScreener ne le voit pas toujours. On prend sa pool OM
+  // (pour le graphique), son prix et sa capitalisation enregistrés par OM.
+  if (market.pool == null) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const adb = createAdminClient() as any;
+      const { data: om } = await adb.from("launchpad_tokens").select("pool_address, price_usd").eq("mint_address", mint).maybeSingle();
+      if (om) {
+        market = { ...market, pool: market.pool ?? om.pool_address ?? null, price: market.price ?? (om.price_usd != null && Number(om.price_usd) > 0 ? Number(om.price_usd) : null) };
+        // Capitalisation et volume enregistrés par OM (colonnes facultatives)
+        const { data: st, error: se } = await adb.from("launchpad_tokens").select("market_cap_usd, volume_24h_usd").eq("mint_address", mint).maybeSingle();
+        if (!se && st) market = { ...market, mcap: market.mcap ?? (st.market_cap_usd != null ? Number(st.market_cap_usd) : null), volume24h: market.volume24h ?? (st.volume_24h_usd != null ? Number(st.volume_24h_usd) : null) };
+      }
+      // Sinon la pool la plus liquide connue de GeckoTerminal
+      if (market.pool == null) {
+        const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${mint}/pools?page=1`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(6000) });
+        const j = r.ok ? ((await r.json()) as { data?: { attributes?: { address?: string } }[] }) : null;
+        market = { ...market, pool: j?.data?.[0]?.attributes?.address ?? null };
+      }
+    } catch { /* sans pool : la fiche reste lisible */ }
+  }
+
   // Pas de paire DexScreener (aucun volume) : on garde un prix grace a Jupiter, sinon au prix OM du token
   if (market.price == null) {
     try {

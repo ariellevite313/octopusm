@@ -14,6 +14,7 @@ import { useT } from "@/lib/i18n";
 import { Mirage } from "@/components/shared/mirage";
 import { nftBatch } from "@/lib/nft/client";
 import { prepNftImage } from "@/lib/nft/prep-image";
+import { useCrop } from "@/components/shared/use-crop";
 
 type Launch = { collection: string; name: string; image: string | null; banner: string | null; max_supply: number; minted: number; reserved: number };
 type Trait = { trait_type: string; value: string };
@@ -24,15 +25,19 @@ const MAX_SUPPLY = 10_000;
 function Picker({ label, url, wide, onPick }: { label: string; url: string | null; wide?: boolean; onPick: (f: File) => void }) {
   const ref = useRef<HTMLInputElement>(null);
   const { tr } = useT();
+  const { crop, cropper } = useCrop();
   return (
     <>
+      {cropper}
       <button type="button" onClick={() => ref.current?.click()} className={`flex w-full items-center justify-center overflow-hidden rounded-[20px] border border-dashed border-border bg-muted/40 ${wide ? "aspect-[3/1]" : "aspect-square max-w-[180px]"}`}>
         {url ? <img src={url} alt="" className="size-full object-cover" /> : <span className="flex flex-col items-center gap-1.5 p-3 text-center text-muted-foreground"><ImagePlus className="size-7" /><span className="text-[12px] font-semibold">{tr(label)}</span></span>}
       </button>
       <input ref={ref} type="file" accept="image/*" className="hidden" onChange={async (e) => {
         const f = e.target.files?.[0]; e.target.value = "";
         if (!f) return;
-        try { onPick(await prepNftImage(f)); } catch (err) { toast.error(tr((err as Error).message)); }
+        // Recadrage : carré pour une image, 3:1 pour une bannière
+        const c = await crop(f, { aspect: wide ? 3 : 1 });
+        if (c) onPick(c);
       }} />
     </>
   );
@@ -68,6 +73,13 @@ export function AddNfts({ launch, onDone }: { launch: Launch; onDone: () => void
   const [traits, setTraits] = useState<Trait[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const many = useRef<HTMLInputElement>(null);
+  const { crop, cropper } = useCrop();
+  // Toucher une image pour la recadrer
+  async function recrop(i: number) {
+    const r = rows[i]; if (!r) return;
+    const c = await crop(r.file, { aspect: 1 });
+    if (c) setRows((x) => x.map((y, k) => (k === i ? { ...y, file: c, url: URL.createObjectURL(c) } : y)));
+  }
   // Aperçus libérés seulement quand le panneau se ferme
   const urls = useRef<string[]>([]);
   useEffect(() => { urls.current = [...rows.map((r) => r.url), ...(copy ? [copy.url] : [])]; }, [rows, copy]);
@@ -110,6 +122,7 @@ export function AddNfts({ launch, onDone }: { launch: Launch; onDone: () => void
   if (!left) return <p className="rounded-2xl bg-muted/50 p-4 text-center text-[14px] font-semibold">{tr("This collection is complete")}</p>;
   return (
     <div className="space-y-3">
+      {cropper}
       <div className="flex gap-1 rounded-full bg-muted p-1">
         {(["each", "copies"] as const).map((m) => (
           <button key={m} type="button" onClick={() => setMode(m)} className={`h-9 flex-1 rounded-full text-[13px] font-bold ${mode === m ? "bg-foreground text-background" : "text-muted-foreground"}`}>{tr(m === "each" ? "Different images" : "One image, copies")}</button>
@@ -120,7 +133,7 @@ export function AddNfts({ launch, onDone }: { launch: Launch; onDone: () => void
           {rows.map((r, i) => (
             <div key={r.url} className="rounded-2xl border border-border p-3">
               <div className="flex gap-3">
-                <img src={r.url} alt="" className="size-20 shrink-0 rounded-xl object-cover" />
+                <button type="button" onClick={() => void recrop(i)} aria-label={tr("Edit image")} className="shrink-0"><img src={r.url} alt="" className="size-20 rounded-xl object-cover" /></button>
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <input value={r.name} onChange={(e) => setRows((x) => x.map((y, k) => (k === i ? { ...y, name: e.target.value.slice(0, 28) } : y)))} placeholder={tr("Name")} className="h-10 w-full rounded-xl border border-border bg-background px-3 text-[16px] outline-none sm:text-[14px]" />
                   <input value={r.serial} inputMode="numeric" onChange={(e) => setRows((x) => x.map((y, k) => (k === i ? { ...y, serial: e.target.value.replace(/\D/g, "").slice(0, 5) } : y)))} placeholder={tr("Serial number (auto)")} className="h-10 w-full rounded-xl border border-border bg-background px-3 text-[16px] outline-none sm:text-[14px]" />

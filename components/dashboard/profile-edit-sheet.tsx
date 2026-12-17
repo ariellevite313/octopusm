@@ -7,7 +7,9 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { referralUrl } from "@/lib/referral-link";
-import { avatarFromFile } from "@/lib/video-gif";
+import { videoPoster, videoToGif } from "@/lib/video-gif";
+import { prepNftImage } from "@/lib/nft/prep-image";
+import { ImageCropper, type CropRect } from "@/components/profile/banner-cropper";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,6 +32,7 @@ export function ProfileEditSheet({ wallet, open, onClose, banner: bannerIn }: { 
   const { isAdmin } = useAuth();
   const file = useRef<HTMLInputElement>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
+  const [crop, setCrop] = useState<{ file: File; video?: File } | null>(null);
   const [username, setUsername] = useState("");
   const [display, setDisplay] = useState("");
   const [xh, setXh] = useState("");
@@ -72,17 +75,31 @@ export function ProfileEditSheet({ wallet, open, onClose, banner: bannerIn }: { 
 
   if (!open || typeof document === "undefined") return null;
 
+  // Photo choisie : d'abord recadrée (rond), puis envoyée. GIF animé : la zone est découpée par le serveur.
   async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    setUploading(true);
-    let file = f;
     if (f.type.startsWith("video/")) {
-      const t = toast.loading(tr("Turning the video into a GIF..."));
-      try { file = await avatarFromFile(f); toast.dismiss(t); } catch (err) { toast.dismiss(t); setUploading(false); toast.error(tr((err as Error).message)); return; }
+      try { const p = await videoPoster(f); setCrop({ file: p.poster, video: f }); } catch (err) { toast.error(tr((err as Error).message)); }
+      return;
     }
-    const r = await uploadAvatar(file, wallet);
+    try { setCrop({ file: f.type === "image/gif" ? f : await prepNftImage(f) }); } catch (err) { toast.error(tr((err as Error).message)); }
+  }
+
+  async function cropped(blob: Blob, rect?: CropRect) {
+    const c = crop; setCrop(null);
+    if (!c) return;
+    setUploading(true);
+    let file: File = c.file;
+    let gifRect: CropRect | undefined;
+    if (c.video && rect) {
+      const t = toast.loading(tr("Turning the video into a GIF..."));
+      try { file = new File([await videoToGif(c.video, { width: 240, height: 240, rect, maxBytes: 1.9 * 1024 * 1024 })], "avatar.gif", { type: "image/gif" }); toast.dismiss(t); }
+      catch (err) { toast.dismiss(t); setUploading(false); toast.error(tr((err as Error).message)); return; }
+    } else if (c.file.type === "image/gif") gifRect = rect;
+    else file = new File([blob], "avatar.jpg", { type: "image/jpeg" });
+    const r = await uploadAvatar(file, wallet, gifRect);
     setUploading(false);
     if ("error" in r) { toast.error(tr(r.error)); return; }
     setAvatar(r.url);
@@ -109,6 +126,9 @@ export function ProfileEditSheet({ wallet, open, onClose, banner: bannerIn }: { 
   const row = "flex h-12 items-center justify-between rounded-2xl bg-muted/60 px-4 text-[15px] font-semibold transition-colors hover:bg-muted";
 
   return createPortal(
+    <>
+    {crop && <ImageCropper file={crop.file} aspect={1} outW={800} round title="Edit photo" rectOnly={!!crop.video} onCancel={() => setCrop(null)} onDone={(b, r) => void cropped(b, r)} />}
+
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-[2px] md:items-center" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" className="max-h-[92vh] w-full max-w-md overflow-y-auto scrollbar-none rounded-t-[28px] border-t border-border bg-background px-4 pb-8 pt-3 md:rounded-[28px] md:border">
         <div className="mb-2 flex items-center justify-between">
@@ -194,7 +214,8 @@ export function ProfileEditSheet({ wallet, open, onClose, banner: bannerIn }: { 
           </>
         )}
       </div>
-    </div>,
+    </div>
+    </>,
     document.body,
   );
 }
