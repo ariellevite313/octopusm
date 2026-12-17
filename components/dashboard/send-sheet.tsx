@@ -65,7 +65,7 @@ function SolanaSend({ wallet, onDone }: { wallet: string; onDone: () => void }) 
   const [amt, setAmt] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    fetch("/api/bags?fresh=1").then((r) => r.json()).then((j) => setBags([...(j.tokens ?? []), ...(j.dust ?? [])].filter((b: Bag) => b.chain === "solana" && b.amount > 0))).catch(() => setBags([]));
+    fetch("/api/bags?fresh=1").then((r) => r.json()).then((j) => setBags([...(j.main ?? j.tokens ?? []), ...(j.small ?? j.dust ?? [])].filter((b: Bag) => b.chain === "solana" && b.amount > 0))).catch(() => setBags([]));
   }, []);
   const tok = useMemo(() => bags?.find((b) => b.id === pick) ?? null, [bags, pick]);
   const max = tok ? (tok.id === "native" ? Math.max(0, tok.amount - SOL_RESERVE) : tok.amount) : 0;

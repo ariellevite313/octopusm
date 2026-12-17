@@ -352,7 +352,7 @@ function rawProviderByType(type: WalletType): SolanaProvider | null {
       return getBrumeProvider() as unknown as SolanaProvider | null;
     case "privy":
       // Wallet des connexions X / GitHub / Twitch : fourni par le pont Privy monté dans l'app
-      return (w as unknown as { __omPrivy?: SolanaProvider }).__omPrivy ?? null;
+      return (w as unknown as { __omPrivy?: SolanaProvider }).__omPrivy ?? privyLazy();
     case "phantom_evm":
       return getPhantomEvmProvider() as unknown as SolanaProvider | null;
     case "metamask":
@@ -361,6 +361,33 @@ function rawProviderByType(type: WalletType): SolanaProvider | null {
     default:
       return null;
   }
+}
+
+/** Pont Privy chargé à la demande : tant qu'il n'est pas monté, ce fournisseur attend window.__omPrivy (15 s au plus)
+ *  au lieu de renvoyer null (sinon trader, acheter ou envoyer échouait juste après la connexion avec X / GitHub / Twitch). */
+let privyStub: SolanaProvider | null = null;
+function privyLazy(): SolanaProvider | null {
+  if (typeof window === "undefined") return null;
+  if (privyStub) return privyStub;
+  const now = () => (window as unknown as { __omPrivy?: SolanaProvider }).__omPrivy;
+  const ready = async (): Promise<SolanaProvider> => {
+    for (let i = 0; i < 150; i++) {
+      const p = now();
+      if (p) return p;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error("Your OM wallet is still loading. Try again in a few seconds.");
+  };
+  privyStub = {
+    get isConnected() { return now()?.isConnected ?? false; },
+    get publicKey() { return now()?.publicKey; },
+    connect: async (o?: { onlyIfTrusted?: boolean }) => (await ready()).connect(o),
+    disconnect: async () => { await now()?.disconnect?.(); },
+    signMessage: async (m: Uint8Array, d?: "hex" | "utf8") => (await ready()).signMessage!(m, d),
+    signTransaction: async <T,>(tx: T) => (await ready()).signTransaction!(tx),
+    signAndSendTransaction: async <T,>(tx: T, o?: { skipPreflight?: boolean; maxRetries?: number }) => (await ready()).signAndSendTransaction!(tx, o),
+  } as SolanaProvider;
+  return privyStub;
 }
 
 /** Fournisseur du wallet choisi, toujours au format de Phantom (voir normalizeSolanaProvider). */
