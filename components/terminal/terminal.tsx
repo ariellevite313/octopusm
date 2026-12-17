@@ -119,6 +119,12 @@ function Logo({ src, sym, size = "size-12" }: { src: string | null; sym: string;
   return src && bad !== src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(src)} className={`${size} shrink-0 rounded-full bg-muted object-cover`} />
     : <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-muted text-base font-bold text-foreground`}>{sym.slice(0, 1)}</span>;
 }
+/** Puce bleue carrée (coins légèrement arrondis) : action réelle tokenisée en paire. */
+function StockChip({ s, size = 18 }: { s: PairedStock; size?: number }) {
+  return <span title={`${s.name} · ${s.issuer}`} className="flex shrink-0 items-center justify-center rounded-[4px] bg-[#1d9bf0] text-white" style={{ width: size, height: size }}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" style={{ width: size * 0.66, height: size * 0.66 }}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+  </span>;
+}
 function Tick({ className = "size-[18px]" }: { className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src="/verified.png" alt="Verified" className={`${className} shrink-0`} />;
@@ -676,7 +682,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
         <button onClick={() => router.push("/terminal")} aria-label={tr("Back")} className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground lg:hidden"><ChevronLeft className="size-6" /></button>
         <Logo src={logoFor(t.mint, t.logo ?? info?.logo ?? null)} sym={t.symbol} size="size-11" />
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[18px] font-bold text-foreground"><span className="truncate">{t.symbol}</span>{(t.verified || info?.verified) && <Tick className="size-5" />}{paired && <StockLogo s={paired} />}{isRug(t) && <span className="shrink-0 rounded-md bg-[#dc2626] px-1.5 py-0.5 text-[10px] font-extrabold leading-none tracking-wide text-white">RUG</span>}</p>
+          <p className="flex items-center gap-1.5 text-[18px] font-bold text-foreground"><span className="truncate">{t.symbol}</span>{(t.verified || info?.verified) && <Tick className="size-5" />}{paired && <><StockLogo s={paired} /><span className="truncate text-[14px] font-semibold text-muted-foreground">{paired.name}</span><StockChip s={paired} /></>}{isRug(t) && <span className="shrink-0 rounded-md bg-[#dc2626] px-1.5 py-0.5 text-[10px] font-extrabold leading-none tracking-wide text-white">RUG</span>}</p>
           <button onClick={() => navigator.clipboard.writeText(mint).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
             className="flex max-w-full items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
             <span className="truncate">{t.name}</span><CopyGlyph done={!!copied} className="size-3 shrink-0" />
@@ -1179,7 +1185,7 @@ function About({ t, info, chain, mint, isSol }: { t: TerminalToken; info: SwapTo
           <StockLogo s={paired} size={36} />
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">{tr("Paired with")}</p>
-            <p className="truncate text-[15px] font-bold text-foreground">{paired.name} <span className="font-semibold text-muted-foreground">{paired.symbol} · {paired.issuer}</span></p>
+            <p className="flex items-center gap-1.5 text-[15px] font-bold text-foreground"><span className="truncate">{paired.name}</span><StockChip s={paired} size={16} /><span className="truncate font-semibold text-muted-foreground">{paired.symbol} · {paired.issuer}</span></p>
           </div>
         </div>
       )}
