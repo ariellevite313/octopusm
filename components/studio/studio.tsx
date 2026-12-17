@@ -74,10 +74,16 @@ function caption(ctx: CanvasRenderingContext2D, text: string, y: number, base: "
 }
 
 function save(c: HTMLCanvasElement, name: string) {
-  c.toBlob((b) => {
+  c.toBlob(async (b) => {
     if (!b) return;
+    // Téléphone : la feuille de partage permet « Enregistrer l'image » dans la galerie
+    const file = new File([b], name, { type: "image/png" });
+    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+    if (/iPhone|iPad|Android/i.test(navigator.userAgent) && nav.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if ((e as Error).name === "AbortError") return; }
+    }
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(b); a.download = name; a.click();
+    a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }, "image/png");
 }
