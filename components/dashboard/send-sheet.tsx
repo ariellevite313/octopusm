@@ -50,8 +50,8 @@ const EVM_NETS = [
   { id: 43114, name: "Avalanche", coin: "AVAX", logo: "/chains/avalanche.png", rpc: "https://api.avax.network/ext/bc/C/rpc" },
 ];
 
-async function rpcBalance(rpc: string, addr: string): Promise<bigint> {
-  const r = await fetch(rpc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getBalance", params: [addr, "latest"] }) });
+async function rpcBalance(rpc: string, addr: string, id?: number): Promise<bigint> {
+  const r = await fetch(id ? `/api/evm-rpc/${id}` : rpc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getBalance", params: [addr, "latest"] }) });
   const j = (await r.json()) as { result?: string };
   return BigInt(j.result ?? "0x0");
 }
@@ -162,7 +162,7 @@ function EvmSend({ from, onDone }: { from: string; onDone: () => void }) {
   const to = rcpt?.address ?? "";
   const [amt, setAmt] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setBal(null); rpcBalance(net.rpc, from).then(setBal).catch(() => setBal(0n)); }, [net, from]);
+  useEffect(() => { setBal(null); rpcBalance(net.rpc, from, net.id).then(setBal).catch(() => setBal(0n)); }, [net, from]);
   // Réserve pour les frais du réseau (un peu plus sur Ethereum)
   const reserve = net.id === 1 ? 2n * 10n ** 15n : 3n * 10n ** 14n;
   const max = bal != null && bal > reserve ? bal - reserve : 0n;
