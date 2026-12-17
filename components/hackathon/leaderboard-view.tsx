@@ -91,7 +91,7 @@ export function LeaderboardView() {
                     {r.mint && <a href={`/launchpad/${r.mint}`} className="flex h-11 items-center justify-center rounded-2xl bg-muted px-5 text-[15px] font-bold text-foreground hover:bg-muted/70">{tr("Token page")}</a>}
                   </div>
                   {/* Admin : retirer ce projet du classement (ex. ancien enregistrement d'un projet relancé) */}
-                  <AdminRemove kind="hackathon" id={r.projectId} name={r.name} className="mt-3" onDone={() => setGone((g) => new Set(g).add(r.projectId))} />
+                  <AdminRemove kind="hackathon" id={r.projectId} name={r.name} className="mt-3" onDone={() => { setGone((g) => new Set(g).add(r.projectId)); window.dispatchEvent(new CustomEvent("om:hackathon-removed", { detail: r.projectId })); }} />
                   {!live && <p className="mt-2 text-[12px] text-muted-foreground">{tr("Votes open on {date}.", { date: HACKATHON.startsAt.slice(0, 10) })}</p>}
                 </div>
               )}

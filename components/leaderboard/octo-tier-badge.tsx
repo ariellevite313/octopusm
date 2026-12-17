@@ -41,8 +41,13 @@ function BadgeImg({ src, size, title }: { src: string; size: number; title: stri
   );
 }
 
-/** Puce de vérification du niveau OMERO (une couleur par niveau). */
-export function OctoBadge({ totalOcto, size = 14 }: { totalOcto: number; size?: number }) {
+/** Comptes officiels (connectés depuis X) : puce grise. */
+export const OFFICIAL_WALLETS = ["8KWTk8BhSx6VDM7Vb41Vh4zGVLysjkv2dNg5g8URqrks"];
+export const isOfficialWallet = (w?: string | null) => !!w && OFFICIAL_WALLETS.includes(w);
+
+/** Puce de vérification du niveau OMERO (une couleur par niveau). Grise pour un compte officiel. */
+export function OctoBadge({ totalOcto, size = 14, wallet }: { totalOcto: number; size?: number; wallet?: string | null }) {
+  if (isOfficialWallet(wallet)) return <BadgeImg src="/badges/omero-official.svg" size={size} title="Official OMdotfun account" />;
   const tier = getOctoTier(totalOcto);
   if (!tier) return null;
   return <BadgeImg src={BADGE_IMG[tier.label]} size={size} title={`${tier.label}, ${totalOcto.toLocaleString()} OMERO`} />;

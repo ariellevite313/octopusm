@@ -2,6 +2,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 
 vi.mock("node:dns/promises", () => ({ lookup: vi.fn(async () => [{ address: "93.184.216.34", family: 4 }]) }));
+// La vérification passe par safeHttps (connexion revérifiée contre le DNS rebinding)
+const safeHttps = vi.fn();
+vi.mock("@/lib/mcp/fetch-image", () => ({ safeHttps: (...a: unknown[]) => safeHttps(...a) }));
 
 import { applicationsOpen, hackathonPhase, HACKATHON } from "@/lib/hackathon/config";
 import { siteIsReachable } from "@/lib/hackathon/apply";
@@ -24,8 +27,8 @@ describe("clôture au 15 décembre", () => {
 });
 
 describe("siteIsReachable", () => {
-  afterEach(() => vi.unstubAllGlobals());
-  const withStatus = (status: number) => vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status })));
+  afterEach(() => safeHttps.mockReset());
+  const withStatus = (status: number) => safeHttps.mockImplementation(async () => ({ status, headers: {}, body: Buffer.alloc(0) }));
 
   it.each([200, 301, 302, 401, 403, 429, 503])("accepts a site answering %i (bot protection included)", async (s) => {
     withStatus(s);
@@ -36,13 +39,12 @@ describe("siteIsReachable", () => {
     expect(await siteIsReachable("https://example.com")).toBe(false);
   });
   it("accepts a slow site (network error after DNS)", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("timeout"); }));
+    safeHttps.mockImplementation(async () => { throw new Error("timeout"); });
     expect(await siteIsReachable("https://example.com")).toBe(true);
   });
   it("refuses http and raw IPs without calling the site", async () => {
-    const f = vi.fn(); vi.stubGlobal("fetch", f);
     expect(await siteIsReachable("http://example.com")).toBe(false);
     expect(await siteIsReachable("https://8.8.8.8")).toBe(false);
-    expect(f).not.toHaveBeenCalled();
+    expect(safeHttps).not.toHaveBeenCalled();
   });
 });

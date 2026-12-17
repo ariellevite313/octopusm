@@ -9,6 +9,7 @@ import { Connection } from "@solana/web3.js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
 import { swapDelta } from "@/lib/hackathon/swap-delta";
+import { rateHit } from "@/lib/rate-limit";
 
 const RPC_URL = process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
 const SIG = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
@@ -24,6 +25,8 @@ async function solPriceUsd(): Promise<number> {
 export async function POST(req: Request) {
   const who = await requireWallet();
   if ("error" in who) return who.error;
+  // Chaque appel relit une transaction sur le RPC payant : limite par compte
+  if (!(await rateHit(`hack-trade:${who.wallet}`, 30, 60_000))) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   try {
     const { txSignature, mint } = (await req.json()) as { txSignature?: string; mint?: string };
     if (!txSignature || !SIG.test(txSignature) || !mint) return NextResponse.json({ error: "Missing fields" }, { status: 400 });

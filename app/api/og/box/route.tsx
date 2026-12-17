@@ -3,6 +3,7 @@
  * Carte PNG (1200×630) du gain de la box de la semaine, pour le partage (X, fil OM).
  */
 import { ImageResponse } from "next/og";
+import { limited } from "@/lib/limit";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -22,6 +23,8 @@ async function dataUrl(file: string): Promise<string | null> {
 }
 
 export async function GET(req: Request) {
+  // Rendu d'image coûteux : limite par IP
+  { const lim = await limited(req, "og-box", 30); if (lim) return lim; }
   const week = new URL(req.url).searchParams.get("week") ?? "";
   let name = "OMdotfun";
   let prize = PRIZE_SOL;

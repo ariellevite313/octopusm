@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { limited } from "@/lib/limit";
 import { getMarketBySlug } from "@/services/prediction-service";
 import { parseMarketOptions } from "@/lib/market/utils";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -61,6 +62,8 @@ const chip = (label: string, i: number) => {
 };
 
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
+  // Rendu d'image coûteux : limite par IP
+  { const lim = await limited(_req, "og-market", 30); if (lim) return lim; }
   const { slug } = await params;
   const [card, brand, fonts] = await Promise.all([loadCard(slug), brandLogo(), ogFonts()]);
 

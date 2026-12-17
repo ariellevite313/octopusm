@@ -12,8 +12,12 @@ export function HackathonTicker() {
   const [rows, setRows] = useState<BoardRow[]>([]);
   useEffect(() => {
     let alive = true;
-    fetch("/api/hackathon/leaderboard").then((r) => (r.ok ? r.json() : null)).then((b: Board | null) => { if (alive && b) setRows(topTwenty(b.rows)); }).catch(() => {});
-    return () => { alive = false; };
+    const load = () => fetch("/api/hackathon/leaderboard", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((b: Board | null) => { if (alive && b) setRows(topTwenty(b.rows)); }).catch(() => {});
+    void load();
+    // Projet retiré par l'admin : il sort tout de suite du défilement, puis la liste est rechargée
+    const gone = (e: Event) => { const id = (e as CustomEvent<string>).detail; setRows((l) => l.filter((r) => r.projectId !== id)); setTimeout(load, 1500); };
+    window.addEventListener("om:hackathon-removed", gone);
+    return () => { alive = false; window.removeEventListener("om:hackathon-removed", gone); };
   }, []);
   if (rows.length === 0) return null;
   const items = [...rows, ...rows];

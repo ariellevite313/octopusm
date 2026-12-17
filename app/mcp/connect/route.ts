@@ -7,6 +7,7 @@ import { USER_INSTRUCTIONS, USER_TOOLS } from "@/lib/mcp/user-tools";
 import { getIp, hit } from "@/lib/v1/launch";
 import { createAdminClient } from "@/lib/supabase/server";
 import { origin, sha256 } from "@/lib/oauth/core";
+import { isBanned } from "@/lib/moderation";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -36,6 +37,8 @@ async function userFromToken(req: Request): Promise<{ wallet: string; scopes: st
   const admin = createAdminClient() as any;
   const { data: t } = await admin.from("oauth_tokens").select("id, client_id, wallet, scopes, access_expires_at, revoked, last_used_at").eq("access_hash", sha256(m[1])).maybeSingle();
   if (!t || t.revoked || new Date(t.access_expires_at).getTime() < Date.now()) return null;
+  // Compte banni : ses jetons d'assistant ne marchent plus non plus
+  if (await isBanned(t.wallet, true)) return null;
   if (!t.last_used_at || Date.now() - new Date(t.last_used_at).getTime() > 5 * 60_000) {
     await admin.from("oauth_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", t.id);
   }

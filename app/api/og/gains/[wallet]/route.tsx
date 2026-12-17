@@ -4,8 +4,10 @@
  * bouton « Copy image » et partage natif.
  */
 import { ImageResponse } from "next/og";
+import { limited } from "@/lib/limit";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { remoteImage } from "@/lib/og/pnl-card";
 import { getCreatorGains, gainsSeries, fmtGain, GAINS_PERIODS, type GainsPeriod } from "@/lib/creator-gains";
 
 const ORANGE = "#ff7a1a";
@@ -36,6 +38,8 @@ function fmtDate(ms: number, span: number) {
 }
 
 export async function GET(req: Request, { params }: { params: Promise<{ wallet: string }> }) {
+  // Rendu d'image coûteux : limite par IP
+  { const lim = await limited(req, "og-gains", 30); if (lim) return lim; }
   const { wallet } = await params;
   const url = new URL(req.url);
   const origin = url.origin;
@@ -48,7 +52,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ wallet: 
   const currency = g?.currency ?? "SOL";
   const total = g?.total ?? 0;
   const { series, start, end, gain } = gainsSeries(g?.history ?? [], period);
-  const avatar = g?.avatarSrc ? (g.avatarSrc.startsWith("http") ? g.avatarSrc : origin + g.avatarSrc) : null;
+  // Lue par notre serveur avec les garde-fous SSRF (pas de redirection ni d'adresse interne), puis passée en data URI
+  const avatar = g?.avatarSrc ? await remoteImage(g.avatarSrc, origin).catch(() => null) : null;
 
   // Courbe
   const W = 520, H = 280;

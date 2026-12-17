@@ -62,6 +62,10 @@ export function parseFile(body: string): ChatFile | null {
     const o = JSON.parse(body.slice(5)) as Partial<ChatFile>;
     if (typeof o.url !== "string" || typeof o.name !== "string" || typeof o.size !== "number") return null;
     if (!/^https?:\/\/[^/]+\/storage\/v1\/object\/public\/chat-files\/[A-Za-z0-9_-]+\/[0-9a-f-]{36}\/[^?#]+$/.test(o.url)) return null;
+    // Seulement notre propre stockage (sinon un faux « document » pointe vers un site piégé)
+    const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
+    if (base && !o.url.startsWith(`${base}/storage/v1/object/public/chat-files/`)) return null;
+    if (/\/\.\.|%2e/i.test(o.url) || /[\s"'<>\\]/.test(o.url)) return null;
     if (!FILE_TYPES[extOf(o.name)] || o.size <= 0 || o.size > FILE_MAX) return null;
     return { url: o.url, name: o.name.slice(0, 90), size: o.size };
   } catch { return null; }

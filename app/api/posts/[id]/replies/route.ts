@@ -20,6 +20,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!UUID_RE.test(id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any;
+  // Post masqué par la modération : ses réponses ne sont plus lisibles non plus
+  const { data: host } = await admin.from("posts").select("id").eq("id", id).eq("hidden", false).maybeSingle();
+  if (!host) return NextResponse.json({ replies: [] });
   // Avec les médias ; si la migration des images n'est pas encore passée, sans eux
   const cols = "id, author, body, created_at, parent_id, like_count, reply_count";
   const withMedia = await admin.from("post_replies").select(`${cols}, images`).eq("post_id", id).order("created_at", { ascending: true }).limit(300);

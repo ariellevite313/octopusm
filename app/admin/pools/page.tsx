@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { MutuelMarketRow } from "@/lib/supabase/types";
 import { AdminPoolsClient } from "@/components/admin/admin-pools-client";
+import { guardAdminPage } from "@/lib/auth/guard-admin-page";
 
 export const metadata: Metadata = { title: "Pools -- Admin" };
 export const revalidate = 0;
 
 export default async function AdminPoolsPage() {
-  // Auth handled by app/admin/layout.tsx (requireAdmin)
+  // Contrôle aussi ici : la page se rend en parallèle du layout, elle ne doit jamais compter sur lui seul
+  await guardAdminPage();
   const admin = createAdminClient() as any;
   const { data } = await admin
     .from("mutuel_markets")

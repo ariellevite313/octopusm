@@ -106,7 +106,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (match) {
         try {
           const decoded = JSON.parse(atob(decodeURIComponent(match[1])));
-          if (decoded.access_token && decoded.refresh_token) {
+          // Un lien piégé peut porter la session d'un autre compte (connexion forcée) : on demande confirmation
+          let relayWallet = "";
+          try {
+            const part = String(decoded.access_token ?? "").split(".")[1] ?? "";
+            relayWallet = String(JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")))?.app_metadata?.wallet_address ?? "");
+          } catch { /* jeton illisible */ }
+          const short = relayWallet ? `${relayWallet.slice(0, 4)}...${relayWallet.slice(-4)}` : "";
+          const accepted = !!relayWallet && window.confirm(`Sign in with wallet ${short}? Only accept if you just connected this wallet yourself.`);
+          if (!accepted) history.replaceState(null, "", window.location.pathname + window.location.search);
+          if (accepted && decoded.access_token && decoded.refresh_token) {
             supabase.auth
               .setSession({
                 access_token: decoded.access_token,

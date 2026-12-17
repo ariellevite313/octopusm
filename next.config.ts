@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   // Running them inside the build worker causes Zone OOM on memory-constrained machines.
   typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
+  // Pas d'en-tête « X-Powered-By: Next.js » (n'aide qu'un attaquant à cibler les failles connues)
+  poweredByHeader: false,
   // Limit parallelism to avoid stack overrun (0xC0000409) on Windows build workers.
   experimental: {
     workerThreads: false,

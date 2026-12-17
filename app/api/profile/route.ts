@@ -1,9 +1,11 @@
 import { DEFAULT_AVATAR } from "@/lib/default-avatar";
 import { isBanned } from "@/lib/moderation";
 import { NextResponse } from "next/server";
+import { limited } from "@/lib/limit";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 
 export async function PATCH(req: Request) {
+  { const lim = await limited(req, "profile-edit", 20, 60_000); if (lim) return lim; }
   // Verify session
   const supabase = await createClient();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -50,7 +52,8 @@ export async function PATCH(req: Request) {
   else if (updates.avatar_src != null) {
     // Seulement une image stockée chez nous (bucket avatars) : pas de pixel espion ni d'image d'un autre site
     const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
-    if (!base || !updates.avatar_src.startsWith(`${base}/storage/v1/object/public/avatars/`)) {
+    // Pas de « .. » (sortie du bucket) ni de guillemet, espace ou parenthèse (injection dans un style)
+    if (!base || !updates.avatar_src.startsWith(`${base}/storage/v1/object/public/avatars/`) || /\.\.|%2e/i.test(updates.avatar_src) || /[\s"'()<>\\]/.test(updates.avatar_src) || updates.avatar_src.length > 400) {
       return NextResponse.json({ error: "Upload the picture from the profile form" }, { status: 400 });
     }
   }
@@ -64,6 +67,12 @@ export async function PATCH(req: Request) {
     updates.bio = updates.bio.replace(/\s+\n/g, "\n").slice(0, 160);
     const { moderateText } = await import("@/lib/moderation");
     if ((await moderateText(updates.bio)) === "blocked") return NextResponse.json({ error: "This bio goes against our rules" }, { status: 400 });
+  }
+
+  // Nom affiché : contrôlé comme la bio
+  if (updates.display_name) {
+    const { moderateText } = await import("@/lib/moderation");
+    if ((await moderateText(updates.display_name)) === "blocked") return NextResponse.json({ error: "This name goes against our rules" }, { status: 400 });
   }
 
   if (Object.keys(updates).length === 0) {

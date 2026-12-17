@@ -92,7 +92,9 @@ export async function siteIsReachable(url: string): Promise<boolean> {
     if (addrs.length === 0 || addrs.some((a) => isPrivateIp(a.address))) return false;
   } catch { return false; }
   try {
-    const res = await fetch(u, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 (compatible; OMdotfun-hackathon-check)" } });
+    // Connexion revérifiée (contre le DNS rebinding vers le réseau interne), sans suivre de redirection
+    const { safeHttps } = await import("@/lib/mcp/fetch-image");
+    const res = await safeHttps(u.toString(), { timeoutMs: 8000, maxBytes: 64 * 1024, headers: { "User-Agent": "Mozilla/5.0 (compatible; OMdotfun-hackathon-check)" } });
     return res.status < 500 ? ![404, 410].includes(res.status) : res.status === 503;
   } catch { return true; } // le nom existe, la réponse est lente ou bloquée : on ne refuse pas
 }

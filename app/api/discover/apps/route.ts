@@ -10,6 +10,7 @@ import { isBanned } from "@/lib/moderation";
 import { rateHit } from "@/lib/rate-limit";
 import { APP_CATEGORIES, NO_TOKEN_PRICE_USD, NO_TOKEN_DAYS, validateApp } from "@/lib/discover";
 import { verifyTokenTransfer } from "@/lib/solana/verify-transfer";
+import { claimPayment } from "@/lib/payments/used";
 import { APP_COLS, LIVE_LISTING, withTokens } from "@/lib/discover-server";
 
 export const dynamic = "force-dynamic";
@@ -85,6 +86,8 @@ export async function POST(req: Request) {
     if (used) return NextResponse.json({ error: "This payment was already used" }, { status: 409 });
     const bad = await verifyTokenTransfer(paymentTx, "usdc", NO_TOKEN_PRICE_USD, s.wallet);
     if (bad) return NextResponse.json({ error: "Payment not found. Wait a few seconds and try again" }, { status: 402 });
+    // Une transaction ne paie qu'une seule chose, tous flux confondus (pas aussi un pari ou un pool)
+    if (!(await claimPayment(paymentTx, "discover_listing", s.wallet))) return NextResponse.json({ error: "This payment was already used" }, { status: 409 });
     const { error: payErr } = await db.from("discover_listing_payments").insert({ tx: paymentTx, wallet: s.wallet, amount_usd: NO_TOKEN_PRICE_USD });
     if (payErr) return NextResponse.json({ error: "This payment was already used" }, { status: 409 });
     paidUntil = new Date(Date.now() + NO_TOKEN_DAYS * 86_400_000).toISOString();

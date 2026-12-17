@@ -4,6 +4,7 @@
  * Toujours à jour : chiffres relus à chaque génération (cache 5 min), et l'adresse de l'image change avec eux.
  */
 import { ImageResponse } from "next/og";
+import { limited } from "@/lib/limit";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -35,16 +36,17 @@ const abs = (u: string | null | undefined) => (!u ? null : u.startsWith("http") 
 async function inline(u: string | null): Promise<string | null> {
   if (!u) return null;
   try {
-    const r = await fetch(u, { signal: AbortSignal.timeout(4000) });
-    if (!r.ok) return null;
-    const type = r.headers.get("content-type") ?? "image/png";
-    if (!/^image\/(png|jpe?g|gif|webp|svg\+xml)/.test(type)) return null;
-    return `data:${type};base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}`;
+    // Lien donné par le créateur de la fiche : https public seulement, sans redirection ni adresse interne (SSRF), 3 Mo au plus
+    const { fetchImage } = await import("@/lib/mcp/fetch-image");
+    const img = await fetchImage(u, 3 * 1024 * 1024);
+    return `data:${img.mime};base64,${img.buf.toString("base64")}`;
   } catch { return null; }
 }
 const compact = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n));
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  // Rendu d'image coûteux : limite par IP
+  { const lim = await limited(_req, "og-discover", 30); if (lim) return lim; }
   const { id } = await params;
   const f = await fonts();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

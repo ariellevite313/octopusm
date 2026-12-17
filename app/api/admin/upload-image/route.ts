@@ -1,16 +1,15 @@
 import { sniffImage } from "@/lib/moderation";
 import { limited } from "@/lib/limit";
 import { NextResponse } from "next/server";
-import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
+import { getWalletAddress } from "@/lib/auth/get-wallet";
 
 export async function POST(req: Request) {
   { const lim = await limited(req, "upload-image", 10, 600_000); if (lim) return lim; }
   try {
-  // Any authenticated user can upload a market icon (not admin-only)
-  const supabase = await createClient();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: { user } } = await (supabase as any).auth.getUser();
-  if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+  // Tout wallet connecté (non banni) peut envoyer une icône de marché ; un compte sans wallet, non
+  const wallet = await getWalletAddress();
+  if (!wallet) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
   const formData = await req.formData();
   const file = formData.get("file") as File | null;

@@ -164,7 +164,8 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ entries: await withoutHidden(entries, (e) => e.wallet_address) });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Unknown error";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    // Détail dans les journaux seulement (jamais le message interne au visiteur)
+    console.error("[leaderboard/predictions]", err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: "Could not load the leaderboard" }, { status: 500 });
   }
 }

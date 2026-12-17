@@ -149,8 +149,9 @@ export async function GET(req: Request) {
       updatedAt: new Date().toISOString(),
     } satisfies LeaderboardResponse);
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Unknown error";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    // Détail dans les journaux seulement (jamais le message interne au visiteur)
+    console.error("[leaderboard]", err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: "Could not load the leaderboard" }, { status: 500 });
   }
 }
 

@@ -16,6 +16,7 @@ import { evmHolding, refMessage } from "@/lib/swap/chill-evm";
 import { CHILL_MIN_USD, CHILL_POSTS_PER_DAY } from "@/lib/swap/chill";
 import { arcHolding } from "@/lib/swap/chill-arc";
 import { limited } from "@/lib/limit";
+import { dangerousLinkIn } from "@/lib/link-safety-server";
 
 export async function POST(req: Request) {
   { const lim = await limited(req, "chill-post", 20, 60_000); if (lim) return lim; }
@@ -40,6 +41,7 @@ export async function POST(req: Request) {
   if (h.usd == null) return NextResponse.json({ error: "No price for this token yet" }, { status: 400 });
   if (h.usd < CHILL_MIN_USD) return NextResponse.json({ error: `Hold at least $${CHILL_MIN_USD} of this token to show it` }, { status: 400 });
   if (text && (await moderateText(text)) === "blocked") return NextResponse.json({ error: "This post goes against our rules" }, { status: 400 });
+  if (text && await dangerousLinkIn(text)) return NextResponse.json({ error: "Omero blocked a dangerous link in your message." }, { status: 400 });
 
   const j = (await jupTokens([mint])).get(mint);
   const { data: om } = await admin.from("launchpad_tokens").select("name, ticker, logo_url").eq("mint_address", mint).limit(1).maybeSingle();
@@ -81,6 +83,7 @@ async function postEvm(sessionWallet: string, b: { mint?: unknown; body?: unknow
   if (h.usd == null) return NextResponse.json({ error: "No price for this token yet" }, { status: 400 });
   if (h.usd < CHILL_MIN_USD) return NextResponse.json({ error: `Hold at least $${CHILL_MIN_USD} of this token to show it` }, { status: 400 });
   if (text && (await moderateText(text)) === "blocked") return NextResponse.json({ error: "This post goes against our rules" }, { status: 400 });
+  if (text && await dangerousLinkIn(text)) return NextResponse.json({ error: "Omero blocked a dangerous link in your message." }, { status: 400 });
   const symbol = h.meta?.symbol || token.slice(2, 6);
   const { data, error } = await admin.from("posts").insert({
     author: sessionWallet, kind: "bag", body: text || `$${symbol}`, images: [], images_checked: true,

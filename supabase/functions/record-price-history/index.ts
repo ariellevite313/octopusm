@@ -25,7 +25,15 @@ async function fetchRecentKlines(symbol: string): Promise<{ time: number; price:
   }));
 }
 
-Deno.serve(async (_req) => {
+Deno.serve(async (req) => {
+  // Réservé au cron : clé service role ou CRON_SECRET en bearer (la clé anon publique ne suffit plus)
+  {
+    const auth = req.headers.get("Authorization") ?? "";
+    const okWith = (k: string | undefined) => !!k && auth.length === k.length + 7 && auth === `Bearer ${k}`;
+    if (!okWith(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) && !okWith(Deno.env.get("CRON_SECRET"))) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
+    }
+  }
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!

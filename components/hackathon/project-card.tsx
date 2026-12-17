@@ -36,7 +36,7 @@ export function ProjectCard({ row, description }: { row: BoardRow; description?:
         <span className="absolute left-[22px] top-[20px] z-10 flex size-14 items-center justify-center rounded-2xl border-2 border-white/50 bg-black/30 text-lg font-extrabold text-white">{row.name.slice(0, 2).toUpperCase()}</span>
       )}
       {/* Admins : retirer le projet du hackathon */}
-      <AdminRemove kind="hackathon" id={row.projectId} name={row.name} compact onDone={() => setGone(true)} className="absolute right-[18px] top-[66px] z-20" />
+      <AdminRemove kind="hackathon" id={row.projectId} name={row.name} compact onDone={() => { setGone(true); window.dispatchEvent(new CustomEvent("om:hackathon-removed", { detail: row.projectId })); }} className="absolute right-[18px] top-[66px] z-20" />
       <span className="absolute left-6 top-[84px] z-10 max-w-[200px] truncate text-[21px] font-bold text-white">{row.name}</span>
       {description ? <span className="absolute left-6 top-[122px] z-10 line-clamp-2 w-[200px] text-[12px] text-white/60">{description}</span> : null}
       <span className="num absolute bottom-6 left-6 z-10 text-[28px] font-bold leading-none text-white">{compact(row.holders)}<small className="ml-1 text-[13px] font-normal text-white/60">{tr("holders")}</small></span>

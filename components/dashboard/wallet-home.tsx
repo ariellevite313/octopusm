@@ -193,7 +193,7 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
             : <img src="/omdot-icon.png" alt="" className="size-14 rounded-full bg-muted object-cover p-1.5" />}
         </button>
         <div className="min-w-0 flex-1">
-          <button type="button" onClick={() => router.push(`/profile/${wallet}`)} className="flex min-w-0 max-w-full items-center gap-1.5 text-left text-[19px] font-semibold text-foreground"><span className="truncate">{name}</span><OctoBadge totalOcto={octo} size={18} /></button>
+          <button type="button" onClick={() => router.push(`/profile/${wallet}`)} className="flex min-w-0 max-w-full items-center gap-1.5 text-left text-[19px] font-semibold text-foreground"><span className="truncate">{name}</span><OctoBadge totalOcto={octo} size={18} wallet={wallet} /></button>
           <span className="flex flex-wrap items-center gap-x-3">
             <button onClick={copy} className="num flex items-center gap-1.5 whitespace-nowrap text-[14px] text-muted-foreground hover:text-foreground">
               {short(wallet)} {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}

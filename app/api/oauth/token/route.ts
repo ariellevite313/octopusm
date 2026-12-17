@@ -1,5 +1,6 @@
 /** POST /api/oauth/token, échange du code (PKCE) ou rafraîchissement. Corps form-urlencoded ou JSON. */
 import { createAdminClient } from "@/lib/supabase/server";
+import { limited } from "@/lib/limit";
 import { ACCESS_TTL_S, REFRESH_TTL_S, newToken, pkceOk, sha256 } from "@/lib/oauth/core";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, MCP-Protocol-Version", "Cache-Control": "no-store" } as const;
@@ -27,6 +28,8 @@ async function issue(admin: any, client_id: string, wallet: string, scopes: stri
 }
 
 export async function POST(req: Request) {
+  // Limite par IP (essais de codes ou de jetons en série)
+  { const lim = await limited(req, "oauth-token", 60); if (lim) return new Response(lim.body, { status: 429, headers: { ...CORS, "Content-Type": "application/json", "Retry-After": "60" } }); }
   const b = await readBody(req);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any;

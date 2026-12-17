@@ -9,6 +9,7 @@ import { EVM_CHAINS, isAddr, isEvmChain } from "@/lib/swap/evm";
 import { dataHash, verifyRef } from "@/lib/swap/chill-evm";
 import { chillSharePct } from "@/lib/swap/chill";
 import { holderLevel } from "@/lib/swap/chill-server";
+import { limited } from "@/lib/limit";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +20,15 @@ async function rpc<T>(chain: keyof typeof EVM_CHAINS, method: string, params: un
 }
 
 export async function POST(req: Request) {
+  // Jusqu'à 12 appels RPC par requête : limite par IP
+  { const lim = await limited(req, "chill-evm", 20); if (lim) return lim; }
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const { chain, hash, postId, holder, feeNative, taker, token, to, data, refToken } = b as Record<string, string>;
   if (!isEvmChain(chain) || !/^0x[0-9a-fA-F]{64}$/.test(hash ?? "") || !isAddr(holder) || !isAddr(taker) || !/^\d{1,40}$/.test(feeNative ?? "") || !isAddr(token) || !isAddr(to) || typeof data !== "string" || typeof refToken !== "string" || typeof postId !== "string")
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   if (!verifyRef({ postId, chain, taker, to, data, feeNative, holder }, refToken)) return NextResponse.json({ error: "Unknown quote" }, { status: 400 });
+  // Acheter sur son propre post ne rapporte rien (comme sur Arc) : sinon remise de frais à soi-même
+  if (taker.toLowerCase() === holder.toLowerCase()) return NextResponse.json({ ok: true, skipped: true });
 
   // La transaction doit exister, venir de l'acheteur, appeler le même contrat avec les mêmes données, et avoir réussi
   type Tx = { from?: string; to?: string; input?: string };

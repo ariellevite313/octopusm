@@ -12,7 +12,8 @@ export async function GET() {
   const sb = await createClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ social: false }, { status: 401 });
-  const wallet = (user.app_metadata?.wallet_address ?? user.user_metadata?.wallet_address) as string | undefined;
+  // Identité de confiance seulement (user_metadata est modifiable par l'utilisateur)
+  const wallet = user.app_metadata?.wallet_address as string | undefined;
   let social = !!user.app_metadata?.privy_user_id;
   if (!social && wallet) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

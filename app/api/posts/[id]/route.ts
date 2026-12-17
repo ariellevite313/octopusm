@@ -28,7 +28,9 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     if (a?.cover_url) extra.push(a.cover_url);
     extra.push(...((a?.article_images ?? []) as string[]));
   } catch { /* pas d'article */ }
-  const paths = [...((post.images ?? []) as string[]), ...extra].map((u) => u.split("/post-images/")[1]).filter(Boolean);
+  const paths = [...((post.images ?? []) as string[]), ...extra].map((u) => u.split("/post-images/")[1]).filter(Boolean)
+    // Seulement les fichiers de l'auteur : un article peut citer l'image (ou le sticker) d'un autre, qu'on ne doit jamais effacer
+    .map((x) => x.split(/[?#]/)[0]).filter((x) => x.startsWith(`${post.author}/`) && !/\.\.|%2e/i.test(x));
   if (paths.length) await admin.storage.from("post-images").remove(paths);
   const { error } = await admin.from("posts").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

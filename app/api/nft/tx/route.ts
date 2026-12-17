@@ -69,6 +69,10 @@ async function handle(req: Request) {
     posted.partialSign(kp);
   }
   if (p.kind === "buy") {
+    // L'annonce doit être encore active, au même prix et du même vendeur qu'à la préparation
+    const { data: l } = await db.from("nft_listings").select("status, seller, price, currency, reserved_for").eq("id", p.payload?.listingId).maybeSingle();
+    if (!l || l.status !== "active" || l.seller !== p.payload.seller || Number(l.price) !== Number(p.payload.price) || l.currency !== p.payload.currency
+      || (l.reserved_for && l.reserved_for !== s.wallet)) return fail("This NFT is no longer for sale at this price", 409);
     const kp = marketKeypair();
     if (!posted.signatures.some((x) => x.publicKey.equals(kp.publicKey))) return fail("Invalid transaction");
     posted.partialSign(kp);

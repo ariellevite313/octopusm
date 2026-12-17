@@ -23,6 +23,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { data: app } = await db.from("discover_apps").select("id, owner").eq("id", id).eq("status", "live").maybeSingle();
   if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const me = /^0x/i.test(s.wallet) ? s.wallet.toLowerCase() : s.wallet;
+  // Anti faux avis : un compte créé il y a moins de 24 h ne note pas (wallets jetables en série)
+  const { data: acct } = await (me.startsWith("0x") ? db.from("wallets").select("created_at").ilike("address", me) : db.from("wallets").select("created_at").eq("address", me)).limit(1).maybeSingle();
+  if (!acct?.created_at || Date.now() - Date.parse(acct.created_at) < 86_400_000) return NextResponse.json({ error: "Your account is too new to review apps, come back tomorrow" }, { status: 403 });
   const owner = /^0x/i.test(app.owner) ? app.owner.toLowerCase() : app.owner;
   if (me === owner) return NextResponse.json({ error: "You can't review your own app" }, { status: 400 });
   const { error } = await db.from("discover_reviews").upsert({ app_id: id, wallet: me, rating: v.rating, body: v.body, updated_at: new Date().toISOString() }, { onConflict: "app_id,wallet" });

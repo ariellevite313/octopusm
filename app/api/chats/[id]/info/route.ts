@@ -10,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { currentAgentWallet, requireWallet } from "@/lib/social/session";
 import { getProfiles } from "@/lib/profiles";
 import { myRole, UUID_RE } from "@/lib/chats";
+import { GIPHY_RE } from "@/lib/social/posts";
 
 export const dynamic = "force-dynamic";
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/gi;
@@ -45,7 +46,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const list = (rows ?? []) as { id: string; sender: string; body: string; created_at: string }[];
 
   if (tab === "gifs") {
-    const items = list.filter((m) => m.body.startsWith("gif:")).slice(0, 120).map((m) => ({ id: m.id, url: m.body.slice(4), at: m.created_at }));
+    const items = list.filter((m) => m.body.startsWith("gif:") && GIPHY_RE.test(m.body.slice(4))).slice(0, 120).map((m) => ({ id: m.id, url: m.body.slice(4), at: m.created_at }));
     return NextResponse.json({ ...base, items });
   }
 

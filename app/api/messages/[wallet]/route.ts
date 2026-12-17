@@ -59,7 +59,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ wallet:
   const file = body?.file ? parseFile(encodeFile(body.file)) : null;
   if (body?.file && !file) return NextResponse.json({ error: "Invalid file" }, { status: 400 });
   const text = file ? encodeFile(file) : gif ? `gif:${gif}` : String(body?.text ?? "").replace(/\r\n/g, "\n").trim();
-  if (!text || text.startsWith("file:") && !file) return NextResponse.json({ error: "Write a message" }, { status: 400 });
+  // Les préfixes réservés (sys:, gif:, file:) ne viennent jamais du texte libre
+  if (!text || text.startsWith("sys:") || (text.startsWith("file:") && !file) || (text.startsWith("gif:") && !gif)) return NextResponse.json({ error: "Write a message" }, { status: 400 });
   if (text.length > DM_MAX) return NextResponse.json({ error: `Messages are limited to ${DM_MAX} characters` }, { status: 400 });
   if (!file && !gif && await dangerousLinkIn(text)) return NextResponse.json({ error: "Omero blocked a dangerous link in your message." }, { status: 400 });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

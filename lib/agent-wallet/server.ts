@@ -252,6 +252,11 @@ export async function aiSwap(w: AgentWallet, p: { mint: string; side: "buy" | "s
   const inputMint = p.side === "buy" ? quote : p.mint, outputMint = p.side === "buy" ? p.mint : quote;
   return guarded(w, "swap", usd, `${p.reason ? `${p.reason}: ` : ""}${p.side} ${p.amount} ${p.side === "buy" ? (quote === SOL_MINT ? "SOL" : "USDC") : "tokens"} of ${p.mint}`, async () => {
     const built = await runAsAgent(w.sol_address, async () => json(await swapTxRoute(internal("/api/swap/tx", { inputMint, outputMint, amount: raw.toString(), slippageBps: p.slippage_bps ?? 100 }))));
+    // Transaction construite par Jupiter : simulée avant signature, le wallet de l'IA ne peut pas perdre plus de SOL que prévu
+    try {
+      const { assertSafeServerSwap } = await import("@/lib/swap/server-sign-guard");
+      await assertSafeServerSwap(conn, VersionedTransaction.deserialize(Buffer.from(String(built.tx), "base64")), new PublicKey(w.sol_address), p.side === "buy" && quote === SOL_MINT ? raw : 0n);
+    } catch (e) { throw new AgentWalletError(e instanceof Error ? e.message : "The swap could not be checked, try again"); }
     const sig = await sendSolana(signSolana(String(built.tx), solKeypair(w.sol_secret)));
     await runAsAgent(w.sol_address, async () => swapRecordRoute(internal("/api/swap/record", { signature: sig, inputMint, outputMint }))).catch(() => {});
     // Sorties automatiques choisies par l'humain : posées juste après l'achat (prix d'entrée = prix du marché)

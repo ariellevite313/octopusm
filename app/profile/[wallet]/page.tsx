@@ -306,7 +306,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
             <h1 className="truncate text-[30px] font-extrabold leading-tight tracking-tight text-foreground">
               {displayName}
             </h1>
-            <OctoBadge totalOcto={data.stats.octo_balance} size={24} />
+            <OctoBadge totalOcto={data.stats.octo_balance} size={24} wallet={wallet} />
             <FeaturedTokenControl wallet={wallet} token={featured} />
           </div>
           {squad && featured?.kind !== "squad" && (

@@ -15,10 +15,12 @@ describe("liens dans les messages", () => {
 
 import { encodeFile, parseFile, safeName, sniffDoc } from "@/lib/chat-files";
 describe("fichiers dans les messages", () => {
-  const url = "https://db.omdot.fun/storage/v1/object/public/chat-files/9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin/123e4567-e89b-12d3-a456-426614174000/Rapport_final.pdf";
+  const url = "https://test.supabase.co/storage/v1/object/public/chat-files/9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin/123e4567-e89b-12d3-a456-426614174000/Rapport_final.pdf";
   it("accepte un fichier de notre stockage, refuse ailleurs", () => {
     expect(parseFile(encodeFile({ url, name: "Rapport final.pdf", size: 1200 }))?.name).toBe("Rapport final.pdf");
     expect(parseFile(encodeFile({ url: "https://evil.com/a.pdf", name: "a.pdf", size: 10 }))).toBeNull();
+    // Même chemin, autre domaine : refusé (faux document vers un site piégé)
+    expect(parseFile(encodeFile({ url: url.replace("test.supabase.co", "evil.com"), name: "a.pdf", size: 10 }))).toBeNull();
     expect(parseFile(encodeFile({ url, name: "virus.exe", size: 10 }))).toBeNull();
     expect(parseFile(encodeFile({ url, name: "gros.pdf", size: 11 * 1024 * 1024 }))).toBeNull();
   });

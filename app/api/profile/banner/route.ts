@@ -1,5 +1,5 @@
 /** POST /api/profile/banner, multipart "file" (JPG/PNG/WEBP/GIF ≤ 4 Mo). */
-import { sniffImage } from "@/lib/moderation";
+import { moderateImage, sniffImage } from "@/lib/moderation";
 import { limited } from "@/lib/limit";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -25,6 +25,7 @@ export async function POST(req: Request) {
   const realType = sniffImage(new Uint8Array(await file.arrayBuffer()));
   if (!realType) return NextResponse.json({ error: "Invalid image file" }, { status: 400 });
   let bytes: ArrayBuffer | Buffer = await file.arrayBuffer();
+  if ((await moderateImage(bytes as ArrayBuffer, realType).catch(() => "ok")) === "blocked") return NextResponse.json({ error: "This image goes against our rules" }, { status: 400 });
   // GIF animé recadré : la zone choisie est découpée ici, toutes les images de l'animation gardées
   const crop = form?.get("crop");
   if (realType === "image/gif" && typeof crop === "string") {

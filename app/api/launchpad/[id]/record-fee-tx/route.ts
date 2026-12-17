@@ -78,10 +78,12 @@ export async function POST(req: Request, { params }: RouteParams) {
     const { data: used } = await admin.from("launchpad_tokens").select("id").eq("fee_tx_sig", body.feeTxSig).neq("id", id).limit(1);
     if (used?.length) return NextResponse.json({ error: "Transaction already used" }, { status: 409 });
 
-    await admin
+    // Index unique sur fee_tx_sig : si une requête parallèle a pris cette tx pour un autre token, on le dit
+    const { error: upErr } = await admin
       .from("launchpad_tokens")
       .update({ fee_paid_at: new Date().toISOString(), fee_tx_sig: body.feeTxSig })
       .eq("id", id);
+    if (upErr) return NextResponse.json({ error: upErr.code === "23505" ? "Transaction already used" : "Could not record the fee" }, { status: upErr.code === "23505" ? 409 : 500 });
 
     return NextResponse.json({ ok: true });
   } catch (err) {

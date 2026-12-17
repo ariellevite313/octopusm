@@ -18,6 +18,7 @@ import { jupTokens } from "@/lib/bags";
 import { swapTransaction } from "@/lib/swap/jupiter";
 import { SOL_MINT } from "@/lib/swap/core";
 import { WARREN_MINT } from "@/lib/warren";
+import { assertSafeServerSwap } from "@/lib/swap/server-sign-guard";
 import { CASHBACK_MIN_NEW_ACCOUNT_USD, CASHBACK_MIN_VOLUME_USD } from "@/lib/warren-cashback";
 
 export const dynamic = "force-dynamic";
@@ -105,6 +106,9 @@ export async function GET(req: Request) {
     if (bal < lamports + SOL_RESERVE * 1e9) return NextResponse.json({ error: "Cashback wallet needs more SOL", needSol: (lamports / 1e9 + SOL_RESERVE).toFixed(4), haveSol: (bal / 1e9).toFixed(4) }, { status: 409 });
     const swap = await swapTransaction({ inputMint: SOL_MINT, outputMint: WARREN_MINT, amount: String(lamports), slippageBps: 100 }, 0, payer.publicKey.toBase58());
     const vtx = VersionedTransaction.deserialize(Buffer.from(swap.tx, "base64"));
+    // Transaction construite par Jupiter : simulée et vérifiée avant que la clé du wallet cashback ne la signe
+    try { await assertSafeServerSwap(conn, vtx, payer.publicKey, BigInt(lamports), [srcAta]); }
+    catch (e) { return NextResponse.json({ error: e instanceof Error ? e.message : "Unsafe swap" }, { status: 409 }); }
     vtx.sign([payer]);
     swapSig = await conn.sendRawTransaction(vtx.serialize(), { maxRetries: 3 });
     await conn.confirmTransaction({ signature: swapSig, blockhash: vtx.message.recentBlockhash, lastValidBlockHeight: swap.lastValidBlockHeight }, "confirmed");

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { PublicKey } from "@solana/web3.js";
+import { limited } from "@/lib/limit";
 
 
 function tryPublicKey(str: string): PublicKey | null {
@@ -8,6 +9,8 @@ function tryPublicKey(str: string): PublicKey | null {
 }
 
 export async function GET(req: Request) {
+  // Limite par IP : chaque appel consomme le RPC payant
+  { const lim = await limited(req, "sol-balance", 60); if (lim) return lim; }
   const { searchParams } = new URL(req.url);
   const wallet = searchParams.get("wallet");
   const mint   = searchParams.get("mint");
@@ -42,8 +45,9 @@ export async function GET(req: Request) {
         { headers: { "Cache-Control": "no-store" } },
       );
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Failed to fetch token balance";
-      return NextResponse.json({ error: msg }, { status: 500 });
+      // Message générique : l'erreur du RPC peut contenir son adresse (et sa clé)
+      console.error("[solana/balance]", e instanceof Error ? e.name : "error");
+      return NextResponse.json({ error: "Failed to fetch token balance" }, { status: 500 });
     }
   }
 
@@ -56,7 +60,7 @@ export async function GET(req: Request) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Failed to fetch balance";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    console.error("[solana/balance]", e instanceof Error ? e.name : "error");
+    return NextResponse.json({ error: "Failed to fetch balance" }, { status: 500 });
   }
 }

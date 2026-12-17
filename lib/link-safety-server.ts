@@ -8,7 +8,7 @@
  */
 import { createAdminClient } from "@/lib/supabase/server";
 import { baseDomain, checkLink, type LinkReason, type LinkVerdict } from "@/lib/link-safety";
-import { safeUrl } from "@/lib/link-preview";
+import { pinnedFetch, safeUrl } from "@/lib/link-preview";
 
 const cache = new Map<string, { at: number; v: LinkVerdict }>();
 const TTL = 3_600_000;
@@ -48,7 +48,8 @@ async function googleSays(url: string): Promise<LinkReason | null> {
 async function destination(url: string): Promise<string | null> {
   let u = await safeUrl(url);
   for (let hop = 0; u && hop < 4; hop++) {
-    const r = await fetch(u, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(3000) }).catch(() => null);
+    const r = await pinnedFetch(u, { timeoutMs: 3000 }).catch(() => null);
+    await r?.body?.cancel().catch(() => {});
     if (!r || r.status < 300 || r.status >= 400) return u.toString();
     const loc = r.headers.get("location");
     if (!loc) return u.toString();

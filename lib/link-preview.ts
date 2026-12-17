@@ -5,7 +5,10 @@
  */
 import net from "node:net";
 import { lookup } from "node:dns/promises";
-import { isPrivateIp } from "@/lib/hackathon/apply";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
+import { Readable } from "node:stream";
+import { privateIp, safeLookup } from "@/lib/mcp/fetch-image";
 import { checkLinkDeep } from "@/lib/link-safety-server";
 
 export type LinkPreview = { url: string; host: string; title: string | null; description: string | null; image: string | null; site: string | null };
@@ -21,7 +24,7 @@ export async function safeUrl(raw: string): Promise<URL | null> {
   if (u.port && !["80", "443"].includes(u.port)) return null;
   try {
     const addrs = await lookup(u.hostname, { all: true });
-    if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) return null;
+    if (!addrs.length || addrs.some((a) => privateIp(a.address))) return null;
   } catch { return null; }
   return u;
 }
@@ -29,6 +32,28 @@ export async function safeUrl(raw: string): Promise<URL | null> {
 const NAMED: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", eacute: "é", egrave: "è", ecirc: "ê", agrave: "à", acirc: "â", ccedil: "ç", ocirc: "ô", ucirc: "û", icirc: "î", iuml: "ï", euml: "ë", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", hellip: "…", mdash: "-", ndash: "-", laquo: "«", raquo: "»", middot: "·", copy: "©", reg: "®", trade: "™" };
 const cp = (n: number) => (Number.isFinite(n) && n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : "");
 /** Décode les entités HTML (décimales, hexadécimales comme &#x442; de Facebook, nommées), même doublement encodées (&amp;#x442;) */
+/**
+ * GET vers une adresse déjà passée par safeUrl, avec l'adresse IP revérifiée au moment de la connexion
+ * (sinon un nom qui change d'IP entre la vérification et la requête, « DNS rebinding », atteint le réseau interne).
+ * Aucune redirection suivie : l'appelant repasse chaque « Location » par safeUrl.
+ */
+export function pinnedFetch(u: URL, o: { headers?: Record<string, string>; timeoutMs?: number } = {}): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const req = (u.protocol === "https:" ? httpsRequest : httpRequest)(u, { method: "GET", headers: o.headers, lookup: safeLookup as never, timeout: o.timeoutMs ?? 8000 }, (res) => {
+      const status = res.statusCode ?? 0;
+      if (status < 200 || status > 599) { res.destroy(); return reject(new Error("bad status")); }
+      const h = new Headers();
+      for (const [k, v] of Object.entries(res.headers)) if (v != null) h.set(k, Array.isArray(v) ? v.join(", ") : String(v));
+      const empty = status === 204 || status === 205 || status === 304;
+      if (empty) res.resume();
+      resolve(new Response(empty ? null : (Readable.toWeb(res) as unknown as ReadableStream), { status, headers: h }));
+    });
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", reject);
+    req.end();
+  });
+}
+
 export const decode = (s: string) => {
   let out = s;
   for (let i = 0; i < 3 && /&(#\d+|#x[0-9a-f]+|[a-z]+);/i.test(out); i++) {
@@ -72,13 +97,14 @@ export async function getLinkPreview(raw: string): Promise<LinkPreview | null> {
   try {
     let u = await safeUrl(raw);
     for (let hop = 0; u && hop <= 3; hop++) {
-      const res = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(4000), headers: { "User-Agent": "Mozilla/5.0 (compatible; OMdotfunBot/1.0; +https://omdot.fun)", Accept: "text/html" } });
+      const res = await pinnedFetch(u, { timeoutMs: 4000, headers: { "User-Agent": "Mozilla/5.0 (compatible; OMdotfunBot/1.0; +https://omdot.fun)", Accept: "text/html" } });
       if (res.status >= 300 && res.status < 400) {
+        await res.body?.cancel().catch(() => {});
         const loc = res.headers.get("location");
         u = loc ? await safeUrl(new URL(loc, u).toString()) : null;
         continue;
       }
-      if (!res.ok || !(res.headers.get("content-type") ?? "").includes("html") || !res.body) break;
+      if (!res.ok || !(res.headers.get("content-type") ?? "").includes("html") || !res.body) { await res.body?.cancel().catch(() => {}); break; }
       // Lecture limitée : seulement le début de la page (les balises sont dans <head>)
       const reader = res.body.getReader();
       const chunks: Uint8Array[] = [];

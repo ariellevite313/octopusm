@@ -44,7 +44,7 @@ export function storagePrefix(supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   return `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/post-images/`;
 }
 export function isOwnImage(url: string, prefix = storagePrefix()): boolean {
-  return prefix.length > 40 && url.startsWith(prefix) && !url.slice(prefix.length).includes("..") && !/[\s"'<>]/.test(url);
+  return prefix.length > 40 && url.startsWith(prefix) && !/\.\.|%2e/i.test(url.slice(prefix.length)) && !/[\s"'<>\\]/.test(url);
 }
 
 // ── Mise en forme dans une ligne ──────────────────────────────────────────────

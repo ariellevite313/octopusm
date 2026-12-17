@@ -478,7 +478,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
     <ProfileHoverCard wallet={post.author} className="flex min-w-0">
       <Link href={`/profile/${post.author}`} onClick={(e) => e.stopPropagation()} className="flex min-w-0 items-center gap-1 text-[15px] font-semibold text-foreground hover:underline">
         <span className="truncate">{name}</span>
-        <OctoBadge totalOcto={post.author_octo} size={15} />
+        <OctoBadge totalOcto={post.author_octo} size={15} wallet={post.author} />
       </Link>
     </ProfileHoverCard>
   );

@@ -203,8 +203,10 @@ serve(async (req: Request) => {
         // Compte au nom de ce wallet que nous n'avons pas lié nous-mêmes (ex. e-mail changé par quelqu'un) :
         // on coupe toutes ses sessions avant de le reprendre, sinon son créateur garderait l'accès au wallet
         if (match.app_metadata?.wallet_address !== walletAddress) {
-          await admin.rpc("auth_revoke_user_sessions", { p_user: match.id }).then(() => {}, () => {});
-          await admin.from("security_events").insert({ kind: "auth_user_adopted", wallet: walletAddress, ip }).then(() => {}, () => {});
+          // Sans coupure des sessions, on ne reprend pas le compte (son créateur garderait l'accès)
+          const { error: revokeErr } = await admin.rpc("auth_revoke_user_sessions", { p_user: match.id });
+          if (revokeErr) throw new Error(`Could not revoke foreign sessions: ${revokeErr.message}`);
+          await admin.from("security_events").insert({ kind: "auth_user_adopted", wallet: walletAddress, ip: clientIp }).then(() => {}, () => {});
         }
         await admin.auth.admin.updateUserById(match.id, { password });
         const r = await anon.auth.signInWithPassword({ email: fakeEmail, password });

@@ -67,7 +67,7 @@ export function privateIp(ip: string): boolean {
 }
 
 /** Résolution DNS qui refuse les adresses internes au moment même de la connexion (contre le « DNS rebinding »). */
-function safeLookup(host: string, opts: object, cb: (err: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void) {
+export function safeLookup(host: string, opts: object, cb: (err: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void) {
   lookupCb(host, { ...opts, all: true }, (err, addrs) => {
     if (err) return cb(err, "");
     const list = addrs as LookupAddress[];

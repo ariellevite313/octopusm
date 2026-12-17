@@ -83,5 +83,8 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // Les routes API passent toujours par ici, même si l'adresse finit par « .png » (sinon contrôle d'origine,
+    // IP bloquées et en-têtes x-om-* du journal admin étaient sautés, et ces en-têtes pouvaient venir du client)
+    "/api/:path*",
   ],
 };

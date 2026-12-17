@@ -68,6 +68,13 @@ serve(async (req: Request) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
+    // Compte banni : son jeton reste valable jusqu'à une heure, aucune récompense pour autant
+    {
+      const banKey = walletAddress.startsWith("0x") ? walletAddress.toLowerCase() : walletAddress;
+      const { data: ban } = await admin.from("banned_wallets").select("wallet").eq("wallet", banKey).maybeSingle();
+      if (ban) return json({ error: "This account has been suspended" }, 403);
+    }
+
     // ── Vérifier que la tâche existe et est active ────────────────────────────
     const { data: task, error: taskErr } = await admin
       .from("tasks")
@@ -102,7 +109,7 @@ serve(async (req: Request) => {
       if (compErr.code === "23505") {
         return json({ ok: true, already_completed: true, octo_awarded: 0 });
       }
-      return json({ error: compErr.message }, 500);
+      return json({ error: "Could not record the task" }, 500);
     }
 
     // ── Attribuer les points OCTO ─────────────────────────────────────────────
@@ -136,7 +143,7 @@ serve(async (req: Request) => {
 
   } catch (err) {
     console.error("[complete-task]", err);
-    return json({ error: err instanceof Error ? err.message : "Internal error" }, 500);
+    return json({ error: "Internal error" }, 500);
   }
 });
 

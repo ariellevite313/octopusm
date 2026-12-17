@@ -39,7 +39,10 @@ async function remoteImageOnce(url: string | null, origin: string) {
       buf = img.buf; type = img.mime;
     } else {
       if (!url.startsWith("/") || url.startsWith("//")) return null;
-      const r = await fetch(origin + url, { signal: AbortSignal.timeout(5000) });
+      // Notre propre serveur, jamais l'origine de la requête (en-tête Host falsifiable : SSRF)
+      void origin;
+      const { selfUrl } = await import("@/lib/self-url");
+      const r = await fetch(selfUrl() + url, { signal: AbortSignal.timeout(5000), redirect: "manual" });
       if (!r.ok) return null;
       type = (r.headers.get("content-type") ?? "image/png").split(";")[0].trim();
       if (!/^image\//.test(type)) return null;

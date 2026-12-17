@@ -39,8 +39,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (chat.kind === "group" && currentAgentWallet()) return NextResponse.json({ error: AGENTS_NO_GROUPS }, { status: 403 });
   const role = await myRole(db, id, s.wallet);
   const info = { ...chat, role, canPost: canPost(chat.kind, role) };
-  // Groupe : seuls les membres lisent les messages
-  if (chat.kind === "group" && !role) return NextResponse.json({ chat: info, messages: [] });
+  // Groupe : seuls les membres lisent les messages (ni dernier message, ni message épinglé pour les autres)
+  if (chat.kind === "group" && !role) {
+    const { last_text: _lt, last_sender: _ls, pinned_id: _pi, ...pub } = info as typeof info & { last_text?: unknown; last_sender?: unknown };
+    void _lt; void _ls; void _pi;
+    return NextResponse.json({ chat: pub, messages: [] });
+  }
   const before = new URL(req.url).searchParams.get("before");
   let q = db.from("chat_messages").select("id, sender, body, created_at").eq("chat_id", id).order("created_at", { ascending: false }).limit(50);
   if (before && !Number.isNaN(Date.parse(before))) q = q.lt("created_at", before);
@@ -149,7 +153,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const file = b.file ? parseFile(encodeFile(b.file)) : null;
     if (b.file && !file) return NextResponse.json({ error: "Invalid file" }, { status: 400 });
     const text = file ? encodeFile(file) : gif ? `gif:${gif}` : String(b.text ?? "").replace(/\r\n/g, "\n").trim();
-    if (!text || text.startsWith("sys:") || (text.startsWith("file:") && !file)) return NextResponse.json({ error: "Write a message" }, { status: 400 });
+    // Les préfixes réservés (sys:, gif:, file:) ne viennent jamais du texte libre
+    if (!text || text.startsWith("sys:") || (text.startsWith("file:") && !file) || (text.startsWith("gif:") && !gif)) return NextResponse.json({ error: "Write a message" }, { status: 400 });
     if (text.length > CHAT_MSG_MAX) return NextResponse.json({ error: `Messages are limited to ${CHAT_MSG_MAX} characters` }, { status: 400 });
     if (!file && !gif && await dangerousLinkIn(text)) return NextResponse.json({ error: "Omero blocked a dangerous link in your message." }, { status: 400 });
     if (!gif && !file && chat.kind === "channel" && (await moderateText(text).catch(() => "ok")) === "blocked") return NextResponse.json({ error: "This message goes against our rules" }, { status: 400 });

@@ -7,8 +7,9 @@
 import { PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { getPlatformWallet } from "@/lib/solana/dbc";
-import { SOL_MINT, ataOf } from "@/lib/swap/core";
+import { SOL_MINT, USDC_MINT, ataOf } from "@/lib/swap/core";
 import { swapTransaction } from "@/lib/swap/jupiter";
+import { assertSafeServerSwap } from "@/lib/swap/server-sign-guard";
 
 /** Plafond par rachat : 5 SOL (sécurité contre une faute de frappe) */
 export const BUYBACK_MAX_SOL = 1;
@@ -41,6 +42,8 @@ export async function buybackAndBurn(mintStr: string, lamports: bigint): Promise
   // 1. Achat
   const built = await swapTransaction({ inputMint: SOL_MINT, outputMint: mintStr, amount: lamports.toString(), slippageBps: 100, priority: "fast" }, 0, owner.toBase58(), null);
   const vtx = VersionedTransaction.deserialize(Buffer.from(built.tx, "base64"));
+  // Transaction construite par Jupiter : simulée et vérifiée avant que la clé de la plateforme ne la signe
+  await assertSafeServerSwap(conn, vtx, owner, lamports, [ataOf(owner, mint, program), ataOf(owner, new PublicKey(USDC_MINT))]);
   vtx.sign([kp]);
   const swapSig = await conn.sendRawTransaction(vtx.serialize(), { skipPreflight: false, maxRetries: 3 });
   const tx = await confirmed(swapSig);

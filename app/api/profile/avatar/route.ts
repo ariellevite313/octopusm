@@ -1,4 +1,4 @@
-import { sniffImage } from "@/lib/moderation";
+import { isBanned, moderateImage, sniffImage } from "@/lib/moderation";
 import { limited } from "@/lib/limit";
 import { NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
@@ -35,6 +35,9 @@ export async function POST(req: Request) {
   // Type réel lu dans les octets du fichier (le type annoncé par le navigateur peut mentir)
   const realType = sniffImage(new Uint8Array(await file.arrayBuffer()));
   if (!realType) return NextResponse.json({ error: "Invalid image file" }, { status: 400 });
+  // Compte suspendu ou image interdite : refusée comme pour les posts
+  if (await isBanned(wallet, true)) return NextResponse.json({ error: "This account is suspended" }, { status: 403 });
+  if ((await moderateImage(arrayBuffer, realType).catch(() => "ok")) === "blocked") return NextResponse.json({ error: "This image goes against our rules" }, { status: 400 });
   // GIF animé : zone choisie découpée ici (toutes les images gardées) et réduit à 400 px, pour rester léger
   let bytes: ArrayBuffer | Buffer = arrayBuffer;
   if (realType === "image/gif") {

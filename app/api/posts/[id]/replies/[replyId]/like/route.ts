@@ -3,9 +3,11 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
 import { UUID_RE } from "@/lib/social/posts";
+import { limited } from "@/lib/limit";
 import { notify } from "@/lib/social/notify";
 
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string; replyId: string }> }) {
+  { const lim = await limited(_req, "reply-like", 60, 60_000); if (lim) return lim; }
   const { id, replyId } = await params;
   if (!UUID_RE.test(id) || !UUID_RE.test(replyId)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
   const s = await requireWallet();

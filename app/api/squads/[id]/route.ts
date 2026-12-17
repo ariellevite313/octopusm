@@ -11,7 +11,7 @@ import { requireWallet } from "@/lib/social/session";
 import { limited } from "@/lib/limit";
 import { UUID_RE } from "@/lib/social/posts";
 import { SQUAD_MIN_USD, heldUsd, isOpenSquad, loadTokenSquad, refreshMember, validName } from "@/lib/squads";
-import { sniffImage } from "@/lib/moderation";
+import { moderateImage, moderateText, sniffImage } from "@/lib/moderation";
 import { isAdminCaller } from "@/lib/auth/is-admin";
 
 export const dynamic = "force-dynamic";
@@ -107,6 +107,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     patch.name = name.trim();
   }
   if (typeof description === "string") patch.description = description.trim().slice(0, 200);
+  // Même contrôle qu'à la création
+  if ((patch.name || patch.description) && (await moderateText(`${patch.name ?? ""}\n${patch.description ?? ""}`).catch(() => "ok")) === "blocked") return NextResponse.json({ error: "This squad goes against our rules" }, { status: 400 });
   for (const [field, col, max] of [["logo", "logo_url", 4], ["banner", "banner_url", 6]] as const) {
     const f = form.get(field);
     if (f === "remove" && field === "banner") { patch[col] = null; continue; }
@@ -115,6 +117,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const bytes = new Uint8Array(await f.arrayBuffer());
     const type = sniffImage(bytes);
     if (!type) return NextResponse.json({ error: "Invalid image file" }, { status: 400 });
+    if ((await moderateImage(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, type).catch(() => "ok")) === "blocked") return NextResponse.json({ error: "This image goes against our rules" }, { status: 400 });
     const path = `squads/${id}/${field}-${Date.now()}.${EXT[type]}`;
     const up = await db.storage.from("avatars").upload(path, bytes, { contentType: type, upsert: true });
     if (up.error) return NextResponse.json({ error: "Upload failed" }, { status: 500 });
