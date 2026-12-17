@@ -3782,5 +3782,6 @@ const p: Record<string, string> = {
   "Updates": "动态",
   "This feature is being set up, try again later.": "此功能正在部署中，请稍后再试。",
   "Replied to your status": "回复了你的状态",
+  "Circulating supply": "流通量",
 };
 export default p;

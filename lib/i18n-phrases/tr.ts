@@ -3780,5 +3780,6 @@ const p: Record<string, string> = {
   "Updates": "Güncellemeler",
   "This feature is being set up, try again later.": "Bu özellik kuruluyor, daha sonra tekrar dene.",
   "Replied to your status": "Durumuna yanıt verdi",
+  "Circulating supply": "Dolaşımdaki arz",
 };
 export default p;

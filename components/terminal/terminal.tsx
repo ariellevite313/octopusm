@@ -1128,6 +1128,13 @@ function TokenFeed({ symbol }: { symbol: string }) {
   return <div className="-mx-4 divide-y divide-border">{posts.map((p) => <PostCard key={p.id} post={p} />)}</div>;
 }
 
+/** Supply estimé = valeur / prix (le prix et la capitalisation viennent du même pool). */
+function supplyOf(value: number | null | undefined, price: number | null): string {
+  if (!value || !price || price <= 0) return "-";
+  const n = value / price;
+  return Number.isFinite(n) ? compact(n, 2).replace(/^\$/, "") : "-";
+}
+
 function About({ t, info, chain, mint, isSol }: { t: TerminalToken; info: SwapToken | null; chain: string; mint: string; isSol: boolean }) {
   const { tr } = useT();
   const paired = usePairedStock(t.quote, t.chain);
@@ -1135,6 +1142,7 @@ function About({ t, info, chain, mint, isSol }: { t: TerminalToken; info: SwapTo
     [tr("Market cap"), compact(t.mcap, 2)], [tr("Volume 24h"), compact(t.volume24h, 2)], [tr("Liquidity"), compact(t.liquidity, 2)],
     [tr("Change 24h"), t.change24h != null ? `${t.change24h >= 0 ? "+" : "-"}${pct(t.change24h)}` : "-"],
     [tr("OM fee"), info ? (info.fee_bps > 0 ? `${info.fee_bps / 100}%` : tr("0% (OM token)")) : t.chain === "arc" ? (t.href ? `${ARC_FEE_TIERS[0].platformBps / 100}%` : "-") : t.chain && t.chain !== "solana" ? "0.3%" : "-"],
+    [tr("Circulating supply"), supplyOf(t.mcap, t.price)], [tr("Max supply"), supplyOf(t.fdv ?? t.mcap, t.price)],
     [tr("Pool created"), t.createdAt ? new Date(t.createdAt).toLocaleDateString() : "-"],
   ], [t, info, tr]);
   return (

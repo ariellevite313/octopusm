@@ -3782,5 +3782,6 @@ const p: Record<string, string> = {
   "Updates": "المستجدات",
   "This feature is being set up, try again later.": "هذه الميزة قيد الإعداد، حاول لاحقًا.",
   "Replied to your status": "ردّ على حالتك",
+  "Circulating supply": "المعروض المتداول",
 };
 export default p;

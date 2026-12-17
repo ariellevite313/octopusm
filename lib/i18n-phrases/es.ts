@@ -3778,5 +3778,6 @@ const p: Record<string, string> = {
   "Updates": "Novedades",
   "This feature is being set up, try again later.": "Esta función se está instalando, inténtalo más tarde.",
   "Replied to your status": "Respondió a tu estado",
+  "Circulating supply": "Suministro circulante",
 };
 export default p;

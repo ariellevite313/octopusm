@@ -9,6 +9,8 @@ import { isRemovedToken } from "@/lib/removed-tokens";
 export type TerminalToken = {
   mint: string; symbol: string; name: string; logo: string | null;
   price: number | null; change24h: number | null; change1h?: number | null; volume24h: number | null; mcap: number | null; liquidity: number | null;
+  /** Valeur entièrement diluée (FDV) : avec le prix, donne le max supply */
+  fdv?: number | null;
   /** Pour le tableau plein écran (GeckoTerminal) : variation 5 min, volume et transactions de la dernière heure */
   change5m?: number | null; volume1h?: number | null; txns1h?: { buys: number; sells: number } | null;
   /** Tableau large (comme DexScreener) : variation 6 h, puis volume et transactions par période (5m, 1h, 6h, 24h) avec acheteurs et vendeurs */
@@ -101,7 +103,7 @@ export function mapPools(json: { data?: GtPool[]; included?: GtToken[] }, chain:
     out.push({
       mint: base.address, symbol: base.symbol.slice(0, 16), name: base.name.slice(0, 40), logo: img,
       price: num(a.base_token_price_usd), change24h: num(a.price_change_percentage?.h24), change1h: num(a.price_change_percentage?.h1), volume24h: num(a.volume_usd?.h24),
-      mcap: cap(a.market_cap_usd) ?? cap(a.fdv_usd), liquidity: num(a.reserve_in_usd), pool: a.address, createdAt: a.pool_created_at ?? null, chain,
+      mcap: cap(a.market_cap_usd) ?? cap(a.fdv_usd), fdv: cap(a.fdv_usd), liquidity: num(a.reserve_in_usd), pool: a.address, createdAt: a.pool_created_at ?? null, chain,
       change5m: num(a.price_change_percentage?.m5), volume1h: num(a.volume_usd?.h1),
       txns1h: a.transactions?.h1 ? { buys: Number(a.transactions.h1.buys ?? 0), sells: Number(a.transactions.h1.sells ?? 0) } : null,
       change6h: num(a.price_change_percentage?.h6),
