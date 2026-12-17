@@ -280,8 +280,8 @@ function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }
       {/* Admin seulement : publier un Top 10 */}
       <div className="mt-3 flex justify-end empty:hidden"><TopPublisher /></div>
 
-      {/* Onglets et filtres collés en haut quand on défile : une seule ligne de filtres, bien rangée */}
-      <div className="sticky top-16 z-20 -mx-4 mt-4 bg-background px-4 lg:top-0 lg:mx-0 lg:px-0">
+      {/* Onglets et une seule ligne de filtres, bien rangée ; ils défilent avec la page (rien ne saute) */}
+      <div className="relative z-20 -mx-4 mt-4 bg-background px-4 lg:mx-0 lg:px-0">
         <div className="flex border-b border-border">
           {([["favs", tr("Favorites")], ["tokens", tr("Tokens")], ["positions", tr("Positions")], ["updown", "Up/Down"]] as const).map(([k, label]) => (
             <button key={k} onClick={() => setTab(k)} className={`flex flex-1 items-center justify-center gap-1.5 border-b-2 py-3 text-[16px] font-bold ${tab === k ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}>
