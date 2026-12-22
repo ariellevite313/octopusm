@@ -3,6 +3,7 @@ import { requireAdminApi } from "@/lib/auth/require-admin";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { awardOcto, OCTO_PER_CREATION } from "@/lib/octo";
+import { allRows } from "@/lib/supabase/all-rows";
 import { resolvePool } from "@/lib/market/pool-resolve";
 import { emitWebhook } from "@/lib/v1/webhooks";
 
@@ -94,32 +95,26 @@ export async function POST(req: Request) {
     if (!["active", "closed"].includes(market.status))
       return NextResponse.json({ error: "Only active or closed markets can be cancelled" }, { status: 400 });
 
-    // BUG-05 fix: only refund bets that were actually validated (approved)
-    // pending/rejected bets never had real funds transferred
-    const { data: allBets } = await sb
-      .from("mutuel_bets")
-      .select("id, amount")
-      .eq("market_id", marketId)
-      .eq("status", "approved");
-
-    // M-02 fix: log errors on individual bet updates so partial failures are visible
-    const cancelErrors: string[] = [];
-    for (const bet of (allBets ?? [])) {
-      const { error: updateErr } = await sb.from("mutuel_bets")
-        .update({ payout_amount: Number(bet.amount) })
-        .eq("id", bet.id);
-      if (updateErr) cancelErrors.push(`bet ${bet.id}: ${updateErr.message}`);
-    }
-    if (cancelErrors.length > 0) {
-      console.error("[pools/cancel] Some bet refunds failed:", cancelErrors);
-    }
-
-    const { error } = await sb
+    // Le marché est annulé d'abord : une résolution lancée au même moment s'arrête (jamais gain ET remboursement)
+    const { data: done, error } = await sb
       .from("mutuel_markets")
       .update({ status: "cancelled", is_refund: true, admin_notes: "Market cancelled by admin, all stakes refunded" })
-      .eq("id", marketId);
+      .eq("id", marketId)
+      .in("status", ["active", "closed"])
+      .select("id");
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ ok: true, refunded: (allBets ?? []).length });
+    if (!done?.length) return NextResponse.json({ error: "Market already resolved or cancelled" }, { status: 409 });
+
+    // Seules les mises validées sont rendues ici ; une mise encore en attente est rendue quand l'admin la valide
+    const allBets = await allRows<{ id: string; amount: number }>(() => sb
+      .from("mutuel_bets").select("id, amount").eq("market_id", marketId).eq("status", "approved").order("id"));
+    let failed = 0;
+    for (const bet of allBets) {
+      const { error: updateErr } = await sb.from("mutuel_bets").update({ payout_amount: Number(bet.amount) }).eq("id", bet.id);
+      if (updateErr) { failed++; console.error("[pools/cancel] refund", bet.id, updateErr.message); }
+    }
+    if (failed) return NextResponse.json({ error: `${failed} refunds failed, check the server log` }, { status: 500 });
+    return NextResponse.json({ ok: true, refunded: allBets.length });
   }
 
   if (action === "close") {

@@ -96,7 +96,11 @@ export async function POST(req: Request) {
   const admin = createAdminClient() as any;
 
   // ── Calculer la balance réelle disponible côté serveur (même calcul que le paiement automatique) ──
-  const availableBalance = await availableWithdrawBalance(admin, wallet, token as "usdc" | "clawdtrust");
+  const availableBalance = await availableWithdrawBalance(admin, wallet, token as "usdc" | "clawdtrust").catch((e) => {
+    console.error("[withdraw] balance", e);
+    return null;
+  });
+  if (availableBalance === null) return NextResponse.json({ error: "Could not read your balance right now, try again" }, { status: 503 });
 
   console.log(`[withdraw] wallet=${wallet} token=${token} requested=${parsed} available=${availableBalance}`);
 

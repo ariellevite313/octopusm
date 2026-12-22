@@ -52,26 +52,31 @@ export async function POST(req: Request) {
   }
 
   if (action === "reject") {
-    await admin.from("updown_bets").update({ status: "rejected" }).eq("id", bet_id);
+    await admin.from("updown_bets").update({ status: "rejected" }).eq("id", bet_id).eq("status", "pending");
     // BUG-UD-4 FIX: pool n'est plus incrémenté à la soumission → pas de décrémentation ici
     return NextResponse.json({ ok: true, action: "rejected" });
   }
 
-  // BUG-UD-4 FIX: Approve → incrémenter le pool maintenant (pas à la soumission)
-  const poolCol = bet.direction === "up" ? "pool_up" : "pool_down";
+  // Round déjà terminé : la mise ne peut plus entrer dans le pool, elle est rendue dans le solde
+  if (bet.updown_markets?.status !== "open") {
+    const { data: back, error } = await admin.from("updown_bets").update({ status: "refunded", payout: Number(bet.amount) })
+      .eq("id", bet_id).eq("status", "pending").select("id");
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!back?.length) return NextResponse.json({ error: "Bet already processed" }, { status: 409 });
+    return NextResponse.json({ ok: true, action: "refunded" });
+  }
+
+  // La mise change d'état d'abord (un seul clic passe), puis le pool augmente
+  const { data: locked, error: updateErr } = await admin.from("updown_bets").update({ status: "approved" })
+    .eq("id", bet_id).eq("status", "pending").select("id");
+  if (updateErr) return NextResponse.json({ error: updateErr.message }, { status: 500 });
+  if (!locked?.length) return NextResponse.json({ error: "Bet already processed" }, { status: 409 });
   const { error: poolErr } = await admin.rpc("increment_updown_pool", {
     p_market_id: bet.market_id,
-    p_column:    poolCol,
+    p_column:    bet.direction === "up" ? "pool_up" : "pool_down",
     p_amount:    Number(bet.amount),
   });
-  if (poolErr) console.error("[admin/updown/bets] increment_updown_pool error:", poolErr.message);
-
-  const { error: updateErr } = await admin
-    .from("updown_bets")
-    .update({ status: "approved" })
-    .eq("id", bet_id);
-
-  if (updateErr) return NextResponse.json({ error: updateErr.message }, { status: 500 });
+  if (poolErr) console.error("[admin/updown/bets] increment_updown_pool error:", poolErr.message); // total affiché seulement
 
   // Award OCTO to bettor (updates both octo_transactions and leaderboard_octo)
   awardOcto(bet.wallet_address, OCTO_PER_BET, "bet").catch(() => {});

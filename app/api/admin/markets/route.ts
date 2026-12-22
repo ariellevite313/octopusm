@@ -152,15 +152,8 @@ export async function POST(req: Request) {
       .not("admin_decision_status", "eq", "rejected");
     if (histErr) console.error("[resolve] prediction_history update:", histErr.message);
 
-    // 3. M5 fix: auto-reject any payments still "pending" for this market.
-    //    They were never approved before resolution, they cannot produce a valid payout.
-    const { error: pendingErr } = await admin
-      .from("payments")
-      .update({ status: "rejected", reviewed_at: now, reviewed_by_wallet: "system:auto-resolve" })
-      .eq("market_id", marketId)
-      .eq("flow", "prediction")
-      .eq("status", "pending");
-    if (pendingErr) console.error("[resolve] auto-reject pending payments:", pendingErr.message);
+    // 3. Les mises payées mais pas encore validées restent « en attente » : l'admin les valide ensuite et elles
+    //    reçoivent ce résultat (lib/market/approve-payment.ts). Avant, elles étaient rejetées et l'argent gardé.
 
     // 4. Referral commissions, 5% of each loser's bet → their referrer
     {
@@ -240,6 +233,11 @@ export async function POST(req: Request) {
   if (action === "delete") {
     if (!marketId) return NextResponse.json({ error: "marketId required" }, { status: 400 });
     const admin = (await import("@/lib/supabase/server")).createAdminClient() as any;
+
+    // Supprimer un marché efface aussi les gains : interdit dès qu'une mise existe (le masquer à la place)
+    const { data: bets } = await admin.from("prediction_history").select("id").eq("market_id", marketId).limit(1);
+    const { data: paid } = await admin.from("payments").select("id").eq("market_id", marketId).in("status", ["pending", "approved"]).limit(1);
+    if (bets?.length || paid?.length) return NextResponse.json({ error: "This market has predictions. Deactivate it instead of deleting it." }, { status: 409 });
 
     // Delete dependent rows first to avoid FK constraint violations
     // 1. Get comment IDs to delete their likes first

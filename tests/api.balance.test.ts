@@ -104,7 +104,7 @@ describe("GET /api/balance", () => {
 
     const res  = await GET();
     const body = await json(res);
-    expect(body.cltBalance).toBe(500_000);
+    expect(body.cltBalance).toBe(475_000); // 5 % de frais de retrait, comme /api/withdraw
   });
 
   it("deducts pending withdrawals from USDC balance", async () => {

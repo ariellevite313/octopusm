@@ -11,6 +11,7 @@ import { SOL_MINT, SWAP_FEE_WALLET, USDC_MINT, USDT_MINT, feeMintFor, isMint, tr
 import { holderReceived, swapAmounts } from "@/lib/swap/record";
 import { CHILL_SHARE_BPS } from "@/lib/swap/chill";
 import { notify } from "@/lib/social/notify";
+import { rateHit } from "@/lib/rate-limit";
 import { waitTx } from "@/lib/solana/wait-tx";
 import { fetchTokenUsd } from "@/lib/launch/onchain-price";
 import { boundedUsd, marketPriceOf, recordTrade } from "@/lib/hackathon/record";
@@ -36,6 +37,8 @@ async function solPriceUsd(): Promise<number> {
 export async function POST(req: Request) {
   const who = await requireWallet();
   if ("error" in who) return who.error;
+  // Chaque appel relit une transaction sur le RPC payant : limite par compte
+  if (!(await rateHit(`swap-record:${who.wallet}`, 60, 60_000))) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   const b = (await req.json().catch(() => ({}))) as { signature?: string; inputMint?: string; outputMint?: string; ref?: string };
   if (!b.signature || !SIG.test(b.signature) || !isMint(b.inputMint) || !isMint(b.outputMint)) return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   const { inputMint, outputMint } = b as { inputMint: string; outputMint: string };

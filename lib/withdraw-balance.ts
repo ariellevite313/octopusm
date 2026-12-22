@@ -1,82 +1,46 @@
 /**
- * Solde retirable d'un wallet (gains de prédictions, commissions de parrainage, Up/Down, pools) moins les retraits
- * déjà payés ou en cours. Utilisé par la demande de retrait et par le paiement automatique des ambassadeurs.
+ * Gains d'un wallet et solde retirable. Un seul calcul pour l'affichage (/api/balance), la demande de retrait
+ * et le paiement automatique des ambassadeurs : les trois montants ne peuvent plus être différents.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function availableWithdrawBalance(admin: any, wallet: string, token: "usdc" | "clawdtrust"): Promise<number> {
-  // ── Calculer la balance réelle disponible côté serveur ────────────────────
-  const isUsdc = token === "usdc";
-  const isClt  = (t: string) => t === "clawdtrust" || t === "clt";
+import { allRows } from "@/lib/supabase/all-rows";
 
-  const [predRes, commRes, updownRes, mutuelRes, withdrawnRes] = await Promise.all([
-    // Prediction history wins
-    admin
-      .from("prediction_history_with_status")
-      .select("token, net_reward, result_status")
-      .eq("wallet_address", wallet),
+export type Money = "usdc" | "clawdtrust";
+export type BalanceParts = { predictions: number; referrals: number; updown: number; pools: number; withdrawn: number; available: number };
 
-    // Referral commissions
-    admin
-      .from("referral_commissions")
-      .select("amount_usdc, amount_clt")
-      .eq("referrer_wallet", wallet),
+const isClt = (t: string | null | undefined) => t === "clawdtrust" || t === "clt";
+const isWin = (s: string) => ["win", "claimed", "paid"].includes(s);
+/** 5 % de frais de retrait sur les gains de pools (affichés nets dans /api/pools/winnings) */
+const netPool = (v: number) => Math.floor(v * 0.95 * 1_000_000) / 1_000_000;
 
-    // Up/Down wins
-    admin
-      .from("updown_bets")
-      .select("token, payout")
-      .eq("wallet_address", wallet)
-      .in("status", ["won", "claimed", "paid"]),
-
-    // Mutuel pool wins
-    admin
-      .from("mutuel_bets")
-      .select("token, payout_amount")
-      .eq("wallet_address", wallet)
-      .not("payout_amount", "is", null),
-
-    // Deduct all non-rejected withdrawals (paid + in-flight)
-    admin
-      .from("withdrawal_requests")
-      .select("token, amount")
-      .eq("wallet_address", wallet)
-      .in("status", ["paid", "pending", "approved"]),
+/** Lit tout et lève une erreur si une lecture échoue : un retrait manquant ne doit jamais gonfler le solde. */
+export async function walletBalances(admin: unknown, wallet: string): Promise<Record<Money, BalanceParts>> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = admin as any;
+  type Row = Record<string, unknown>;
+  const [pred, comm, updown, pools, withdrawn] = await Promise.all([
+    allRows<Row>(() => db.from("prediction_history_with_status").select("id, token, net_reward, result_status").eq("wallet_address", wallet).order("id")),
+    allRows<Row>(() => db.from("referral_commissions").select("id, amount_usdc, amount_clt").eq("referrer_wallet", wallet).order("id")),
+    // « refunded » : mise rendue (égalité, prix introuvable, un seul camp) ; payout porte le montant rendu
+    allRows<Row>(() => db.from("updown_bets").select("*").eq("wallet_address", wallet).in("status", ["won", "claimed", "paid", "refunded"]).order("id")),
+    allRows<Row>(() => db.from("mutuel_bets").select("id, token, payout_amount").eq("wallet_address", wallet).not("payout_amount", "is", null).order("id")),
+    allRows<Row>(() => db.from("withdrawal_requests").select("id, token, amount").eq("wallet_address", wallet).in("status", ["paid", "pending", "approved"]).order("id")),
   ]);
+  const n = (v: unknown) => Number(v ?? 0) || 0;
+  const of = (money: Money): BalanceParts => {
+    const mine = (t: unknown, fallback = false) => (money === "usdc" ? t === "usdc" || (fallback && !t) : isClt(t as string));
+    const sum = (rows: Row[], pick: (r: Row) => number) => rows.reduce((s, r) => s + pick(r), 0);
+    const p = {
+      predictions: sum(pred, (r) => (isWin(String(r.result_status)) && mine(r.token) ? n(r.net_reward) : 0)),
+      referrals: sum(comm, (r) => n(money === "usdc" ? r.amount_usdc : r.amount_clt)),
+      updown: sum(updown, (r) => (mine(r.token, true) ? n(r.payout) : 0)),
+      pools: sum(pools, (r) => (mine(r.token, true) ? netPool(n(r.payout_amount)) : 0)),
+      withdrawn: sum(withdrawn, (r) => (mine(r.token) ? n(r.amount) : 0)),
+    };
+    return { ...p, available: Math.max(0, p.predictions + p.referrals + p.updown + p.pools - p.withdrawn) };
+  };
+  return { usdc: of("usdc"), clawdtrust: of("clawdtrust") };
+}
 
-  const isWin = (s: string) => ["win", "claimed", "paid"].includes(s);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const predGains = (predRes.data ?? []).filter((b: any) =>
-    isWin(b.result_status) && (isUsdc ? b.token === "usdc" : isClt(b.token))
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ).reduce((s: number, b: any) => s + (b.net_reward ?? 0), 0);
-
-  const commGains = isUsdc
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ? (commRes.data ?? []).reduce((s: number, r: any) => s + (r.amount_usdc ?? 0), 0)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    : (commRes.data ?? []).reduce((s: number, r: any) => s + (r.amount_clt ?? 0), 0);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const updownGains = (updownRes.data ?? []).filter((b: any) =>
-    isUsdc ? b.token === "usdc" || !b.token : isClt(b.token ?? "")
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ).reduce((s: number, b: any) => s + (b.payout ?? 0), 0);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mutuelGains = (mutuelRes.data ?? []).filter((b: any) =>
-    isUsdc ? b.token === "usdc" || !b.token : isClt(b.token ?? "")
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  // 5 % de frais de retrait sur les gains de pools (affichés nets dans /api/pools/winnings)
-  ).reduce((s: number, b: any) => s + Math.floor(Number(b.payout_amount ?? 0) * 0.95 * 1_000_000) / 1_000_000, 0);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const withdrawn = (withdrawnRes.data ?? []).filter((w: any) =>
-    isUsdc ? w.token === "usdc" : w.token === "clawdtrust"
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ).reduce((s: number, w: any) => s + (w.amount ?? 0), 0);
-
-  const availableBalance = Math.max(0, predGains + commGains + updownGains + mutuelGains - withdrawn);
-
-  return availableBalance;
+export async function availableWithdrawBalance(admin: unknown, wallet: string, token: Money): Promise<number> {
+  return (await walletBalances(admin, wallet))[token].available;
 }

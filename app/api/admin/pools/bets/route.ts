@@ -78,12 +78,23 @@ export async function POST(req: Request) {
     const { error } = await admin
       .from("mutuel_bets")
       .update({ status: "rejected" })
-      .eq("id", betId);
+      .eq("id", betId)
+      .eq("status", "pending");
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true });
   }
 
   if (action === "approve") {
+    // Pool déjà réglé : la mise ne peut plus y entrer, elle est rendue dans le solde
+    const { data: market } = await admin.from("mutuel_markets").select("status").eq("id", bet.market_id).maybeSingle();
+    if (market && ["resolved", "cancelled"].includes(market.status)) {
+      const { data: back, error } = await admin.from("mutuel_bets").update({ status: "rejected", payout_amount: Number(bet.amount) })
+        .eq("id", betId).eq("status", "pending").select("id");
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      if (!back?.length) return NextResponse.json({ error: "Bet already processed by another admin" }, { status: 409 });
+      return NextResponse.json({ ok: true, refunded: true });
+    }
+
     // BUG-08 fix: atomic optimistic lock, update only if still "pending" and check rows affected.
     // This prevents two admins approving the same bet simultaneously (double pool increment).
     const { data: atomicLock, error: lockErr } = await admin

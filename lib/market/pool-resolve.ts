@@ -5,6 +5,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { distributePoolShare, distributePartnerShare } from "@/lib/social/share-rewards";
+import { allRows } from "@/lib/supabase/all-rows";
 import { emitWebhook } from "@/lib/v1/webhooks";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -29,15 +30,11 @@ export async function resolvePool(sb: any, marketId: string, winning_option_id: 
     if (!validOption)
       return out({ error: "Invalid winning option" }, { status: 400 });
 
-    const { data: allBets, error: bErr } = await sb
-      .from("mutuel_bets")
-      .select("*")
-      .eq("market_id", marketId)
-      .eq("status", "approved"); // seules les mises approuvées comptent (pas de pending / rejected)
-
-    if (bErr) return out({ error: bErr.message }, { status: 500 });
-
-    const bets = allBets ?? [];
+    // Toutes les mises approuvées, même au-delà de 1 000 (pas de pending / rejected)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let bets: any[];
+    try { bets = await allRows(() => sb.from("mutuel_bets").select("*").eq("market_id", marketId).eq("status", "approved").order("id")); }
+    catch (e) { return out({ error: (e as Error).message }, { status: 500 }); }
     // mutuel_markets has no bet_token column, derive token from the bets themselves.
     // All bets in a single market use the same token (enforced at bet placement).
     const token: string = (bets[0]?.token ?? "usdc") as string;
@@ -240,6 +237,7 @@ export async function resolvePool(sb: any, marketId: string, winning_option_id: 
         creator_share: creatorShare,
         winners_pool: winnersPool,
         winner_count: winningBets.length,
+        failed_payouts: resolveErrors.length,
         loser_count: losingBets.length,
         rates: {
           creator_pct: CREATOR_RATE,
