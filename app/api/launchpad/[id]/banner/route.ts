@@ -5,6 +5,7 @@
  * The previous banner file is deleted from storage before uploading the new one.
  */
 
+import { serverError } from "@/lib/api-error";
 import { sniffImage } from "@/lib/moderation";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -91,7 +92,7 @@ export async function POST(
       .from(BUCKET)
       .upload(path, arrayBuffer, { contentType: realType, upsert: true });
 
-    if (uploadErr) return NextResponse.json({ error: uploadErr.message }, { status: 500 });
+    if (uploadErr) return serverError("launchpad/[id]/banner", uploadErr);
 
     const { data: urlData } = admin.storage.from(BUCKET).getPublicUrl(path);
     const banner_url        = urlData.publicUrl as string;

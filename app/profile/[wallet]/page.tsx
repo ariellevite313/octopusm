@@ -7,7 +7,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getPublicProfile } from "@/services/profile-service";
 import { HANDLE_RE, resolveProfileParam } from "@/lib/handles";
-import { ProfileWorth } from "@/components/profile/profile-worth";
+import { ProfileWorth } from "@/components/profile/profile-worth-lazy";
 import { MessageButton, type ProfileStats } from "@/components/profile/profile-actions";
 import type { PinnedPost } from "@/components/profile/profile-pinned";
 import { ProfileTabs } from "@/components/profile/profile-tabs";

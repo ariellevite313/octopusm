@@ -7,6 +7,7 @@
  *  - tokenCount  : total tokens (excl. pending/cancelled)
  *  - graduatedCount : tokens with status = 'graduated'
  */
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -23,7 +24,7 @@ export async function GET() {
       .not("status", "in", "(pending,cancelled)");
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return serverError("launchpad/platform-stats", error);
     }
 
     const rows = (data ?? []) as {

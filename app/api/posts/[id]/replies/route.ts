@@ -1,4 +1,5 @@
 /** GET/POST /api/posts/:id/replies */
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
@@ -141,14 +142,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if ((await moderateImage(bytes, real)) === "blocked") return NextResponse.json({ error: "This image goes against our rules" }, { status: 400 });
     const path = `${s.wallet}/replies/${crypto.randomUUID()}.${real.split("/")[1].replace("jpeg", "jpg")}`;
     const { error: upErr } = await admin.storage.from("post-images").upload(path, bytes, { contentType: real });
-    if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 });
+    if (upErr) return serverError("posts/[id]/replies", upErr);
     urls.push(admin.storage.from("post-images").getPublicUrl(path).data.publicUrl);
   }
   if (gif) urls.push(gif);
   const row: Record<string, unknown> = { post_id: id, author: s.wallet, body: text, parent_id: parent?.id ?? null };
   if (urls.length) row.images = urls;
   const { data: created, error } = await admin.from("post_replies").insert(row).select("id").single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error) return serverError("posts/[id]/replies", error);
   if (parent) {
     const { count: rc } = await admin.from("post_replies").select("id", { count: "exact", head: true }).eq("parent_id", parent.id);
     await admin.from("post_replies").update({ reply_count: rc ?? 0 }).eq("id", parent.id);

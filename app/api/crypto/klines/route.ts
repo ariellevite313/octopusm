@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { limited } from "@/lib/limit";
 import { NextResponse } from "next/server";
 
@@ -72,9 +73,6 @@ export async function GET(req: Request) {
     const points = data.prices.slice(-60).map(([time, price]) => ({ time, price, open: price, high: price, low: price }));
     return NextResponse.json(points);
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "fetch failed" },
-      { status: 502 }
-    );
+    return serverError("crypto/klines", e, 502);
   }
 }

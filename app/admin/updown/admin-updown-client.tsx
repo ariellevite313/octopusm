@@ -31,7 +31,18 @@ interface ClaimedBet {
   };
 }
 
+interface OldRefund {
+  id: string;
+  wallet_address: string;
+  direction: "up" | "down";
+  amount: number;
+  token: string | null;
+  created_at: string;
+  updown_markets: { symbol: string; duration_min: number } | null;
+}
+
 export function AdminUpDownClient() {
+  const [old, setOld] = useState<OldRefund[]>([]);
   const [bets, setBets] = useState<ClaimedBet[]>([]);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState<string | null>(null);
@@ -41,12 +52,13 @@ export function AdminUpDownClient() {
     setLoading(true);
     try {
       const res = await fetch("/api/admin/updown");
-      const d = await res.json() as { bets?: ClaimedBet[]; error?: string };
+      const d = await res.json() as { bets?: ClaimedBet[]; old_refunds?: OldRefund[]; error?: string };
       if (!res.ok) {
         console.error("[admin/updown] API error:", res.status, d.error);
         toast.error(`API error ${res.status}: ${d.error ?? "unknown"}`);
       } else {
         setBets(d.bets ?? []);
+        setOld(d.old_refunds ?? []);
       }
     } catch (e) {
       console.error("[admin/updown] fetch failed:", e);
@@ -82,6 +94,20 @@ export function AdminUpDownClient() {
     } else {
       toast.error("Error marking as paid");
     }
+    setPaying(null);
+  };
+
+  const settleOld = async (r: OldRefund, action: "credit" | "already_paid") => {
+    setPaying(r.id);
+    const res = await fetch("/api/admin/updown", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bet_id: r.id, action }),
+    }).catch(() => null);
+    const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+    if (res?.ok) toast.success(action === "credit" ? "Credited to the withdrawable balance" : "Marked as already paid");
+    else toast.error(d?.error ?? "Error");
+    void load();
     setPaying(null);
   };
 
@@ -143,6 +169,32 @@ export function AdminUpDownClient() {
                 </div>
               );
             })}
+        </div>
+      )}
+
+      {old.length > 0 && (
+        <div className="space-y-3">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Old refunds to check ({old.length})</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              These stakes were marked refunded but no amount was ever recorded. Credit them, or mark them as already paid if you sent the money by hand.
+            </p>
+          </div>
+          {old.map((r) => (
+            <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">
+                  {r.amount} {r.token && r.token !== "usdc" ? "CLT" : "USDC"}, {r.updown_markets ? `${r.updown_markets.symbol.replace("USDT", "")} ${r.updown_markets.duration_min}m` : "?"} {r.direction === "up" ? "↑" : "↓"}
+                </p>
+                <p className="break-all font-mono text-xs text-muted-foreground">{r.wallet_address}</p>
+                <p className="text-[10px] text-muted-foreground">{new Date(r.created_at).toLocaleString("en-US")}</p>
+              </div>
+              <div className="flex gap-2">
+                <button type="button" disabled={paying === r.id} onClick={() => settleOld(r, "already_paid")} className="rounded-xl border border-border px-3 py-2 text-xs font-bold disabled:opacity-60">Already paid</button>
+                <button type="button" disabled={paying === r.id} onClick={() => settleOld(r, "credit")} className="rounded-xl bg-foreground px-3 py-2 text-xs font-bold text-background disabled:opacity-60">Credit balance</button>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

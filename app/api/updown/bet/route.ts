@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { rateHit } from "@/lib/rate-limit";
 import { isBanned } from "@/lib/moderation";
 import { claimPayment, releasePayment } from "@/lib/payments/used";
@@ -129,7 +130,7 @@ export async function POST(req: Request) {
     if (betErr.code === "23505") {
       return NextResponse.json({ error: "Transaction already submitted" }, { status: 409 });
     }
-    return NextResponse.json({ error: betErr.message }, { status: 500 });
+    return serverError("updown/bet", betErr);
   }
 
   return NextResponse.json({ ok: true, refunded: late });

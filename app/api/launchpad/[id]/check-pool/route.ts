@@ -14,6 +14,7 @@
  *  3. getAccountInfo, if account exists, pool was created
  *  4. If found, mark token as active in DB
  */
+import { SERVER_ERROR } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { recoverPendingToken, RECOVER_MESSAGES } from "@/lib/launch/recover-pool";
@@ -63,6 +64,7 @@ export async function POST(req: Request, { params }: RouteParams) {
 
   } catch (err) {
     console.error("check-pool error:", err);
-    return NextResponse.json({ found: false, error: String(err) });
+    console.error("[check-pool]", err);
+    return NextResponse.json({ found: false, error: SERVER_ERROR });
   }
 }

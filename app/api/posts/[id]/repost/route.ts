@@ -1,4 +1,5 @@
 /** POST /api/posts/:id/repost, republie le post (ou annule le repost). 60 reposts par heure au plus. */
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
@@ -33,7 +34,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   } else {
     if (!(await rateHit(`repost:${s.wallet}`, 60, 3_600_000))) return NextResponse.json({ error: "Too many reposts, try again later" }, { status: 429 });
     const { error } = await admin.from("posts").insert({ author: s.wallet, body: "", images: [], repost_of: target.id });
-    if (error && error.code !== "23505") return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error && error.code !== "23505") return serverError("posts/[id]/repost", error);
     if (!error) await notify([{ wallet: target.author, kind: "repost", actor: s.wallet, postId: target.id }]);
   }
   const repost_count = await recountReposts(admin, target.id);

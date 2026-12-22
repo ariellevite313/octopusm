@@ -1,0 +1,18 @@
+# Tâches planifiées du site : « rythme | nom | type ». type = paiement : envoie de l'argent, ajouté seulement avec --paiements
+* * * * * | live-scores | normal
+* * * * * | terminal-alerts | normal
+* * * * * | webhooks | normal
+*/2 * * * * | update-arc-trades | normal
+*/5 * * * * | activate-scheduled-tokens | normal
+*/5 * * * * | recover-pending-pools | normal
+*/5 * * * * | hackathon-stats | normal
+*/5 * * * * | track-wallets | normal
+*/5 * * * * | update-token-stats | normal
+*/5 * * * * | update-arc-stats | normal
+*/5 * * * * | update-arc-holdings | normal
+*/5 * * * * | arc-graduation | normal
+7 * * * * | hackathon-announcements | normal
+10 0 * * 1 | weekly-box | normal
+0 9 * * 1 | referral-recap | normal
+20 * * * * | ambassador-payouts | paiement
+40 * * * * | warren-cashback | paiement

@@ -4,6 +4,7 @@
  *      pagination par décalage « o:N », puis le reste dans l'ordre chronologique.
  * POST /api/posts  (multipart: body, images[] ≤ 8, JPG/PNG/WEBP/GIF ≤ 5 Mo, pas de vidéo)
  */
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
@@ -129,7 +130,7 @@ export async function GET(req: Request) {
   }
 
   const { data, error } = await q;
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("posts", error);
   const rows = ((data ?? []) as { id: string; created_at: string }[]);
   const visible = rows.filter((r) => !hiddenIds.includes(r.id));
   const posts = await enrichPosts(admin, visible as never, viewer);

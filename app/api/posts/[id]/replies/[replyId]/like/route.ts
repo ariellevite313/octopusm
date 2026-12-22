@@ -1,4 +1,5 @@
 /** POST /api/posts/:id/replies/:replyId/like, bascule le like d'une réponse. */
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
@@ -20,7 +21,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   if (existing) await admin.from("post_reply_likes").delete().eq("reply_id", replyId).eq("wallet", s.wallet);
   else {
     const { error } = await admin.from("post_reply_likes").insert({ reply_id: replyId, wallet: s.wallet });
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return serverError("posts/[id]/replies/[replyId]/like", error);
     await notify([{ wallet: reply.author, kind: "reply_like", actor: s.wallet, postId: id }]);
   }
   const { count } = await admin.from("post_reply_likes").select("reply_id", { count: "exact", head: true }).eq("reply_id", replyId);

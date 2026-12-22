@@ -14,6 +14,7 @@
  *   6 for xStock pools (Token-2022, 6 decimals)
  */
 
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { Connection, PublicKey } from "@solana/web3.js";
@@ -124,6 +125,6 @@ export async function GET(req: Request) {
 
   } catch (err) {
     console.error("[dbc-pool-state] error:", err);
-    return NextResponse.json({ error: String(err) }, { status: 500 });
+    return serverError("launchpad/dbc-pool-state", err);
   }
 }

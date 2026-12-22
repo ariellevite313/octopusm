@@ -8,6 +8,7 @@
  *
  * USDC Arc = natif ETH 18 décimales (≠ USDC ERC-20 6 dec)
  */
+import { serverError } from "@/lib/api-error";
 import { pairQuoteByMint } from "@/lib/solana/quotes";
 import { NextResponse } from "next/server";
 import { solanaConnection } from "@/lib/solana/rpc";
@@ -353,7 +354,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       const pqc = pairQuoteByMint(token.quote_asset as string | null);
       claimableSol = Number(maxQuoteAmount.toString()) / (pqc ? 10 ** pqc.decimals : 1e9);
     } catch (e) {
-      return NextResponse.json({ error: `Could not fetch pool state: ${e instanceof Error ? e.message : "Unknown"}` }, { status: 503 });
+      return serverError("launchpad/claim-fees", e, 503);
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -363,7 +364,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         creator, pool, payer: creator, receiver: creator, maxBaseAmount, maxQuoteAmount,
       });
     } catch (e) {
-      return NextResponse.json({ error: e instanceof Error ? e.message : "Failed to build claim transaction" }, { status: 500 });
+      return serverError("launchpad/[id]/claim-fees", e);
     }
 
     const { blockhash } = await connection.getLatestBlockhash("confirmed");
@@ -378,6 +379,6 @@ export async function POST(req: Request, { params }: RouteParams) {
 
   } catch (err) {
     console.error("[claim-fees POST] error:", err);
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Unknown error" }, { status: 500 });
+    return serverError("launchpad/[id]/claim-fees", err);
   }
 }

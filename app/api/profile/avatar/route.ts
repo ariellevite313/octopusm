@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { isBanned, moderateImage, sniffImage } from "@/lib/moderation";
 import { limited } from "@/lib/limit";
 import { NextResponse } from "next/server";
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
     .from("avatars")
     .upload(path, bytes, { contentType: realType, upsert: true });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("profile/avatar", error);
 
   const { data: urlData } = admin.storage.from("avatars").getPublicUrl(path);
   return NextResponse.json({ url: `${urlData.publicUrl}?t=${Date.now()}` });

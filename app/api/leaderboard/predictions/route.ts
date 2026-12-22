@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { HOUSE_WALLET } from "@/lib/market/pool-seed";
 /**
  * GET /api/leaderboard/predictions
@@ -83,7 +84,7 @@ export async function GET(req: Request) {
       } else {
         // All-time: use leaderboard_octo directly
         const { data: lbRows, error } = await query;
-        if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+        if (error) return serverError("leaderboard/predictions", error);
         if (!lbRows || lbRows.length === 0) return NextResponse.json({ entries: [] });
 
         sorted = (lbRows as { wallet_address: string; total_octo: number }[])
@@ -106,7 +107,7 @@ export async function GET(req: Request) {
       }
 
       const { data: bets, error } = await query;
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      if (error) return serverError("leaderboard/predictions", error);
 
       const walletMap = new Map<string, { wins: number; gains: number }>();
       for (const bet of (bets ?? []) as { wallet_address: string; amount: number; payout_amount: number }[]) {

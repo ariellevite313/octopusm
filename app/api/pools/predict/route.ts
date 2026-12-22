@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { rateHit } from "@/lib/rate-limit";
 import { isBanned } from "@/lib/moderation";
 import { paidBefore } from "@/lib/payments/paid-at";
@@ -159,7 +160,7 @@ export async function POST(req: Request) {
     if (error.code === "23505") {
       return NextResponse.json({ error: "Transaction already submitted" }, { status: 409 });
     }
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError("pools/predict", error);
   }
 
   // Pari venu d'un post du fil : attribué à son auteur (récompense de partage)

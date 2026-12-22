@@ -10,6 +10,7 @@
  * Holders = adresses uniques ayant émis l'event Trade V2 sur la curve.
  */
 
+import { serverError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/server";
 import { arcBalances } from "@/lib/holders";
 import { directPoolFee, readPoolPrice } from "@/lib/arc-trades";
@@ -153,6 +154,6 @@ export async function GET(req: Request, { params }: RouteParams) {
 
   } catch (err) {
     console.error("[arc-token-stats]", err);
-    return NextResponse.json({ error: String(err) }, { status: 500 });
+    return serverError("launchpad/arc-token-stats/[curveAddress]", err);
   }
 }

@@ -1,4 +1,5 @@
 /** POST /api/profile/banner, multipart "file" (JPG/PNG/WEBP/GIF ≤ 4 Mo). */
+import { serverError } from "@/lib/api-error";
 import { moderateImage, sniffImage } from "@/lib/moderation";
 import { limited } from "@/lib/limit";
 import { NextResponse } from "next/server";
@@ -46,10 +47,10 @@ export async function POST(req: Request) {
     } catch { /* recadrage impossible : le GIF part tel quel */ }
   }
   const { error } = await admin.storage.from("avatars").upload(path, bytes, { contentType: realType, upsert: true });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("profile/banner", error);
   const url = `${admin.storage.from("avatars").getPublicUrl(path).data.publicUrl}?t=${Date.now()}`;
   const { error: upd } = await admin.from("wallets").update({ banner_src: url }).eq("address", s.wallet);
-  if (upd) return NextResponse.json({ error: upd.message }, { status: 500 });
+  if (upd) return serverError("profile/banner", upd);
   revalidatePath(`/profile/${s.wallet}`);
   return NextResponse.json({ url });
 }
@@ -62,7 +63,7 @@ export async function DELETE(req: Request) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any;
   const { error } = await admin.from("wallets").update({ banner_src: null }).eq("address", s.wallet);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("profile/banner", error);
   await admin.storage.from("avatars").remove(["jpg", "png", "webp", "gif"].map((e) => `${s.wallet}/banner.${e}`)).catch(() => {});
   revalidatePath(`/profile/${s.wallet}`);
   return NextResponse.json({ ok: true });

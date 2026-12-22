@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { rateHit } from "@/lib/rate-limit";
 import { isBanned } from "@/lib/moderation";
 import { NextResponse } from "next/server";
@@ -21,7 +22,7 @@ export async function GET() {
     .order("created_at", { ascending: false })
     .limit(20);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("withdraw", error);
   return NextResponse.json({ withdrawals: data ?? [] });
 }
 
@@ -51,7 +52,7 @@ export async function DELETE(req: Request) {
     .eq("status", "pending")
     .select("id");
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("withdraw", error);
   if (!data || data.length === 0)
     return NextResponse.json(
       { error: "Request not found or cannot be cancelled (only pending requests can be cancelled)" },
@@ -140,7 +141,7 @@ export async function POST(req: Request) {
     if (error.code === "23505") {
       return NextResponse.json({ error: "A withdrawal request already exists for this token. The admin must mark it as paid before submitting a new one." }, { status: 409 });
     }
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError("withdraw", error);
   }
   return NextResponse.json({ ok: true });
 }

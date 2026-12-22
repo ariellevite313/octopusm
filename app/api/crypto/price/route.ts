@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 
 export const runtime = "edge";
@@ -47,9 +48,6 @@ export async function GET(req: Request) {
     if (!price) throw new Error("No price data");
     return NextResponse.json({ price: String(price), source: "coingecko" });
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "fetch failed" },
-      { status: 502 }
-    );
+    return serverError("crypto/price", e, 502);
   }
 }

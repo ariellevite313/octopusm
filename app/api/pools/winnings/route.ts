@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 
@@ -38,7 +39,7 @@ export async function GET() {
     .not("payout_amount", "is", null)
     .order("created_at", { ascending: false });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("pools/winnings", error);
 
   // Enrich each bet with net_payout after 5% withdrawal fee (Rule 3, applies to all payouts)
   const enriched = (data ?? []).map((bet: Record<string, unknown>) => {

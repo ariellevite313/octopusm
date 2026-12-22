@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 
@@ -19,7 +20,7 @@ export async function GET(
       .order("created_at", { ascending: false })
       .limit(200);
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return serverError("pools/[id]/bets", error);
     return NextResponse.json(data ?? []);
   } catch (err) {
     console.error("[bets] error:", err);

@@ -1,4 +1,5 @@
 /** POST /api/posts/:id/like, bascule le like. */
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
@@ -18,7 +19,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   if (existing) await admin.from("post_likes").delete().eq("post_id", id).eq("wallet", s.wallet);
   else {
     const { error } = await admin.from("post_likes").insert({ post_id: id, wallet: s.wallet });
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return serverError("posts/[id]/like", error);
     const { data: p } = await admin.from("posts").select("author").eq("id", id).maybeSingle();
     if (p) await notify([{ wallet: p.author, kind: "like", actor: s.wallet, postId: id }]);
   }

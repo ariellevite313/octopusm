@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -37,7 +38,7 @@ export async function GET(req: Request) {
     .limit(10);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError("updown/markets", error);
   }
 
   // Group: earliest open (current slot) + latest resolved per duration

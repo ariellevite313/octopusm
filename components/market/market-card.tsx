@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { MarketCountdownBadge } from "./market-countdown";
-import { useFakeLiveBets, FakeBetOverlay } from "./market-fake-bets";
 import { parseMarketOptions, formatVolume, type MarketVolumes } from "@/lib/market/utils";
 import type { PredictionMarketRow } from "@/lib/supabase/types";
 import { useT } from "@/lib/i18n";
@@ -15,8 +14,6 @@ type Props = {
 export function MarketCard({ market, volumes }: Props) {
   const options = parseMarketOptions(market.options);
   const vol = volumes?.[market.id];
-  const hasVolume = !!vol && (vol.usdc > 0 || vol.clt > 0);
-  const fakeBets = useFakeLiveBets(options.length, !hasVolume);
   const href = `/prediction/${market.slug ?? market.id}`;
 
   return (
@@ -47,14 +44,11 @@ export function MarketCard({ market, volumes }: Props) {
                 : "grid grid-cols-2 gap-2"
             }
           >
-            {options.map((option, idx) => (
+            {options.map((option) => (
               <div
                 key={option.id}
                 className={`relative flex flex-col gap-2.5 rounded-2xl border border-transparent bg-muted/70 px-3.5 py-3 transition-colors group-hover:bg-muted${options.length === 3 ? " min-w-[130px] shrink-0 sm:min-w-0 sm:shrink" : ""}`}
               >
-                {/* Fake bet overlay */}
-                <FakeBetOverlay optionIndex={idx} bets={fakeBets} optionCount={options.length} />
-
                 <div className="flex items-center justify-between gap-2">
                   {option.logoSrc ? (
                     <img

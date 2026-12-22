@@ -12,6 +12,7 @@
  *  price_usd, balance_raw
  */
 
+import { serverError } from "@/lib/api-error";
 import { NextResponse }        from "next/server";
 import { getWalletAddress }    from "@/lib/auth/get-wallet";
 import { createAdminClient }   from "@/lib/supabase/server";
@@ -47,7 +48,7 @@ export async function GET() {
     .neq("balance_raw", "0");
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError("launchpad/my-holdings", error);
   }
 
   const holdings = (data ?? [])

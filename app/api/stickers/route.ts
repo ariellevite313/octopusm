@@ -3,6 +3,7 @@
  * GET  /api/stickers : mes stickers et mes favoris (stickers enregistrés).
  * POST /api/stickers (multipart « file ») : WebP ou PNG transparent, ou GIF animé (vidéo), 1,5 Mo au plus.
  */
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
@@ -48,7 +49,7 @@ export async function POST(req: Request) {
   if ((count ?? 0) >= MAX_PER_USER) return NextResponse.json({ error: "You have too many stickers. Delete some first." }, { status: 400 });
   const path = `stickers/${s.wallet}/${crypto.randomUUID()}.${real.split("/")[1]}`;
   const { error: up } = await admin.storage.from("post-images").upload(path, bytes, { contentType: real, cacheControl: "31536000" });
-  if (up) return NextResponse.json({ error: up.message }, { status: 500 });
+  if (up) return serverError("stickers", up);
   const { data, error } = await admin.from("user_stickers").insert({ wallet: s.wallet, path, animated: real === "image/gif" }).select("id, animated").single();
   // Table pas encore créée sur le serveur (migration à lancer) : message clair au lieu de l'erreur brute
   if (error) return NextResponse.json({ error: /schema cache|does not exist/i.test(error.message) ? "This feature is being set up, try again later." : "Something went wrong" }, { status: /schema cache|does not exist/i.test(error.message) ? 503 : 500 });

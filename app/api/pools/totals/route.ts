@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
     .in("market_id", uuids)
     .eq("status", "approved");
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("pools/totals", error);
 
   // Aggregate: sum USDC-equivalent amount per (market, option)
   const result: Record<string, Record<string, number>> = {};

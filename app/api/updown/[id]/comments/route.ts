@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import type { MarketCommentEnriched } from "@/lib/supabase/types";
@@ -25,7 +26,7 @@ export async function GET(
     .eq("market_id", marketId)
     .order("created_at", { ascending: true });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("updown/[id]/comments", error);
 
   const comments = (rows ?? []) as Array<Record<string, unknown>>;
 
@@ -141,7 +142,7 @@ export async function POST(
     .select()
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("updown/[id]/comments", error);
 
   const { data: octoRows } = await admin
     .from("octo_transactions")

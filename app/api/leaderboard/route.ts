@@ -6,6 +6,7 @@
  * Ranking compares both in USD (SOL converted at the live SOL price).
  * Data comes from creator_fee_claims (confirmed on-chain claims only).
  */
+import { serverError } from "@/lib/api-error";
 import { withoutHidden } from "@/lib/leaderboard-hidden";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -63,7 +64,7 @@ export async function GET(req: Request) {
     const { data: claims, error: claimsError } = await claimsQuery;
 
     if (claimsError) {
-      return NextResponse.json({ error: claimsError.message }, { status: 500 });
+      return serverError("leaderboard", claimsError);
     }
 
     // Count tokens per wallet (only active/graduating/graduated)
@@ -73,7 +74,7 @@ export async function GET(req: Request) {
       .in("status", ["active", "graduating", "graduated"]);
 
     if (tokensError) {
-      return NextResponse.json({ error: tokensError.message }, { status: 500 });
+      return serverError("leaderboard", tokensError);
     }
 
     // Aggregate in JS (SOL pour Solana, USDC pour Arc)

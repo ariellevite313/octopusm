@@ -1,3 +1,4 @@
+import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireSessionWallet } from "@/lib/social/session";
@@ -25,7 +26,7 @@ export async function GET(req: Request, { params }: RouteParams) {
     .eq("token_id", tokenId)
     .order("created_at", { ascending: true });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("launchpad/[id]/comments", error);
 
   const comments = (rows ?? []) as Array<Record<string, unknown>>;
 
@@ -165,7 +166,7 @@ export async function POST(req: Request, { params }: RouteParams) {
     .select()
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("launchpad/[id]/comments", error);
 
   // OCTO balance
   const { data: octoRows } = await admin

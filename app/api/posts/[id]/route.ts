@@ -1,4 +1,5 @@
 /** DELETE /api/posts/:id, suppression par l'auteur (ou un admin). */
+import { serverError } from "@/lib/api-error";
 import { recountReposts } from "@/lib/social/create-post";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -33,7 +34,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     .map((x) => x.split(/[?#]/)[0]).filter((x) => x.startsWith(`${post.author}/`) && !/\.\.|%2e/i.test(x));
   if (paths.length) await admin.storage.from("post-images").remove(paths);
   const { error } = await admin.from("posts").delete().eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError("posts/[id]", error);
   if (post.quote_of) await recountReposts(admin, post.quote_of);
   return NextResponse.json({ ok: true });
 }
