@@ -3799,5 +3799,7 @@ const p: Record<string, string> = {
   "Result at {time}": "Resultado a las {time}",
   "Predictions close at {time}": "Las predicciones cierran a las {time}",
   "The live price on the chart is indicative. The result uses the Binance price at the exact end of the round.": "El precio en vivo del gráfico es orientativo. El resultado usa el precio de Binance al final exacto de la ronda.",
+  "Your payment is not visible yet. Wait a few seconds, then tap Retry. You will not pay twice.": "Tu pago aún no es visible. Espera unos segundos y toca Reintentar. No pagarás dos veces.",
+  "The fee payment failed on-chain. Click Retry.": "El pago de la comisión falló en la cadena. Haz clic en Reintentar.",
 };
 export default p;

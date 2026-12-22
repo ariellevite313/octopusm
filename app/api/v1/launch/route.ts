@@ -5,8 +5,8 @@
  *   POST → step 1: create the token + build the two transactions to sign
  *
  * Flow (all JSON):
- *   1. POST /api/v1/launch                      → { token_id, mint, tx_a, tx_b }
- *   2. sign tx_a with the creator keypair → POST /api/v1/launch/{id}/submit {step:"a", ...}
+ *   1. POST /api/v1/launch                      → { token_id, tx_a } (tx_a pays the platform fee)
+ *   2. sign tx_a with the creator keypair → POST /api/v1/launch/{id}/submit {step:"a", ...} → { mint, tx_b }
  *   3. sign tx_b with the creator keypair → POST /api/v1/launch/{id}/submit {step:"b", ...}
  *   4. POST /api/v1/launch/{id}/confirm {tx_signature, wallet}
  *
@@ -36,8 +36,8 @@ export async function GET() {
     chain: "solana",
     docs: "https://omdot.fun/agents",
     steps: [
-      { n: 1, method: "POST", path: "/api/v1/launch", body: "{ wallet, name, ticker, description, category?, logo_base64?, logo_mime?, website?, twitter?, telegram?, supply?, first_buy_sol? }", returns: "{ token_id, mint, tx_a, tx_b }" },
-      { n: 2, method: "POST", path: "/api/v1/launch/{token_id}/submit", body: "{ wallet, step: \"a\", signed_tx_base64 }", returns: "{ signature, status }" },
+      { n: 1, method: "POST", path: "/api/v1/launch", body: "{ wallet, name, ticker, description, category?, logo_base64?, logo_mime?, website?, twitter?, telegram?, supply?, first_buy_sol? }", returns: "{ token_id, tx_a }", note: "tx_a pays the platform fee. The token address (mint) and tx_b are created once it is paid" },
+      { n: 2, method: "POST", path: "/api/v1/launch/{token_id}/submit", body: "{ wallet, step: \"a\", signed_tx_base64 }", returns: "{ signature, status, mint, tx_b }" },
       { n: 3, method: "POST", path: "/api/v1/launch/{token_id}/submit", body: "{ wallet, step: \"b\", signed_tx_base64 }", returns: "{ signature, status }" },
       { n: 4, method: "POST", path: "/api/v1/launch/{token_id}/confirm", body: "{ wallet, tx_signature }", returns: "{ ok, pool_address }" },
       { n: 5, optional: true, method: "POST", path: "/api/v1/launch/{token_id}/submit", body: "{ wallet, step: \"partner_fee\", signed_tx_base64 }", returns: "{ signature, status }", note: "Only for apps with an API key (x-om-key) that set partner_fee_sol: the creator pays the app's own fee, OM fees are unchanged" },
@@ -125,6 +125,6 @@ export async function POST(req: Request) {
     mint: prep.data.mintAddress ?? null,
     tx_a: prep.data.txABase64 ?? null,
     tx_b: prep.data.txBBase64 ?? null,
-    note: "Sign each tx with the creator keypair (partialSign, keep existing signatures), then POST them to /submit in order a → b. Blockhashes expire in about 60s: sign quickly, or call POST /api/v1/launch/{id} with { wallet } to get fresh transactions.",
+    note: "Sign tx_a (platform fee) and POST it to /submit with step a: the answer gives mint and tx_b. Sign tx_b (partialSign, keep existing signatures) and POST it with step b. Blockhashes expire in about 60s: sign quickly, or call POST /api/v1/launch/{id} with { wallet } to get fresh transactions.",
   }, 201);
 }

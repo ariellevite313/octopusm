@@ -1,6 +1,10 @@
 /**
  * POST /api/launchpad/[id]/prepare-tx
  *
+ * FEE FIRST: as long as the creation fee is not paid (checked on chain), the answer is only
+ *   { feeRequired: true, txABase64 }, with no token address: nothing is reserved for people who do not pay.
+ *   Call again with { feeTxSig } once the fee is sent to get the address and the pool transaction.
+ *
  * SOL meme token path (stock_symbol = null):
  *   Returns { txABase64, txBBase64, mintAddress }
  *   TX A, platform fee only (no Phantom warning)
@@ -30,6 +34,10 @@ import { NextResponse } from "next/server";
 import { Keypair, Connection, PublicKey } from "@solana/web3.js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
+import { ensureLaunchFeePaid } from "@/lib/launch/fee-check";
+import { buildFeeTx } from "@/lib/launch/fee-tx";
+import { releaseUnpaidSoon } from "@/lib/launch/release-unpaid";
+import { waitTx } from "@/lib/solana/wait-tx";
 import { recoverPendingToken, RECOVER_MESSAGES, type PendingToken } from "@/lib/launch/recover-pool";
 import {
   buildSplitPoolTransactions,
@@ -55,13 +63,16 @@ async function saveMint(admin: any, id: string, kp: Keypair): Promise<NextRespon
   return null;
 }
 
-/** Limite les adresses réservées sans frais payés : sinon on vidait la réserve DoGE / PEPE / CLT sans rien payer. */
+/** Avant de faire payer : ce lancement peut-il aboutir ? (paire ouverte, adresse disponible dans la réserve) */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function tooManyReserved(admin: any, creator: string): Promise<boolean> {
-  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
-  const { count } = await admin.from("launchpad_tokens").select("id", { count: "exact", head: true })
-    .eq("creator_wallet", creator).eq("status", "pending").is("fee_paid_at", null).not("vanity_secret_key", "is", null).gte("created_at", since);
-  return (count ?? 0) >= 3;
+async function cannotLaunch(admin: any, quoteAsset: string | null): Promise<NextResponse | null> {
+  const doge = isDogeQuote(quoteAsset), pq = doge ? null : pairQuoteByMint(quoteAsset);
+  if (!doge && !pq) return null;
+  const symbol = doge ? "DOGE" : pq!.symbol, label = doge ? DSOL_PREFIX : pq!.prefix;
+  if (doge ? !dogeLaunchEnabled() : !pairLaunchEnabled(pq!.key)) return NextResponse.json({ error: `${symbol} launches are not available yet` }, { status: 503 });
+  const { data, error } = await admin.from("vanity_keypair_pool").select("id").eq("suffix", label).is("assigned_token_id", null).not("secret_key", "is", null).limit(1);
+  if (error) { console.error("[prepare-tx] pool check:", error.message); return null; }
+  return data?.length ? null : NextResponse.json({ error: `No ${label} address left right now. Try again later.` }, { status: 503 });
 }
 
 export async function POST(req: Request, { params }: RouteParams) {
@@ -70,7 +81,7 @@ export async function POST(req: Request, { params }: RouteParams) {
   try {
     const sess = await requireWallet();
     if ("error" in sess) return sess.error;
-    const body = await req.json() as { walletAddress?: string };
+    const body = await req.json() as { walletAddress?: string; feeTxSig?: string };
     if (!body.walletAddress || body.walletAddress !== sess.wallet) {
       return NextResponse.json({ error: "walletAddress is required" }, { status: 400 });
     }
@@ -123,96 +134,6 @@ export async function POST(req: Request, { params }: RouteParams) {
       } catch { /* colonne absente */ }
     }
 
-    // ── Mint keypair ─────────────────────────────────────────────────────────
-    let mintKeypair: Keypair;
-    if (token.vanity_secret_key) {
-      const secretBytes = Uint8Array.from(Buffer.from(token.vanity_secret_key as string, "base64"));
-      if (secretBytes.length !== 64) {
-        return NextResponse.json(
-          { error: "Keypair corrompu. Supprime ce token et relance la création." },
-          { status: 422 }
-        );
-      }
-      mintKeypair = Keypair.fromSecretKey(secretBytes);
-    } else if (isDogeQuote(token.quote_asset as string | null)) {
-      // DSOL-20 (paire DOGE) : adresse commençant par « DoGE », prise dans la réserve de clés pré-générées
-      if (!dogeLaunchEnabled()) return NextResponse.json({ error: "DOGE launches are not available yet" }, { status: 503 });
-      if (await tooManyReserved(admin, token.creator_wallet as string)) return NextResponse.json({ error: "Too many unfinished launches. Finish or delete one first." }, { status: 429 });
-      const { data: claimed, error: claimErr } = await admin.rpc("claim_vanity_keypair_label", { p_token_id: id, p_label: DSOL_PREFIX });
-      const row = (Array.isArray(claimed) ? claimed[0] : claimed) as { pub_key?: string; sec_key?: string } | null;
-      // Plus de repli silencieux vers une adresse « om » : le lancement DoGE promet une adresse DoGE
-      if (claimErr) { console.error("[prepare-tx] claim DoGE:", claimErr.message); return NextResponse.json({ error: "Could not reserve a DoGE address, retry in a moment." }, { status: 503 }); }
-      if (!row?.sec_key) return NextResponse.json({ error: "No DoGE address left right now. Try again later." }, { status: 503 });
-      mintKeypair = Keypair.fromSecretKey(bs58.decode(row.sec_key));
-      if (mintKeypair.publicKey.toBase58() !== row.pub_key || !row.pub_key!.startsWith(DSOL_PREFIX)) {
-        return NextResponse.json({ error: "Invalid DoGE address in the pool" }, { status: 500 });
-      }
-      const saved = await saveMint(admin, id, mintKeypair);
-      if (saved) return saved;
-    } else if (pairQuoteByMint(token.quote_asset as string | null)) {
-      // Paire PEPE ou CLT : adresse finissant par « PEPE » ou commençant par « CLT », prise dans la réserve de clés pré-générées
-      const pq = pairQuoteByMint(token.quote_asset as string | null)!;
-      if (!pairLaunchEnabled(pq.key)) return NextResponse.json({ error: `${pq.symbol} launches are not available yet` }, { status: 503 });
-      if (await tooManyReserved(admin, token.creator_wallet as string)) return NextResponse.json({ error: "Too many unfinished launches. Finish or delete one first." }, { status: 429 });
-      const { data: claimed, error: claimErr } = await admin.rpc("claim_vanity_keypair_label", { p_token_id: id, p_label: pq.prefix });
-      const row = (Array.isArray(claimed) ? claimed[0] : claimed) as { pub_key?: string; sec_key?: string } | null;
-      // Plus de repli silencieux vers une adresse « om » : une paire PEPE ou CLT promet son adresse
-      if (claimErr) { console.error(`[prepare-tx] claim ${pq.prefix}:`, claimErr.message); return NextResponse.json({ error: `Could not reserve a ${pq.prefix} address, retry in a moment.` }, { status: 503 }); }
-      if (!row?.sec_key) return NextResponse.json({ error: `No ${pq.prefix} address left right now. Try again later.` }, { status: 503 });
-      mintKeypair = Keypair.fromSecretKey(bs58.decode(row.sec_key));
-      if (mintKeypair.publicKey.toBase58() !== row.pub_key || !hasPairMark(pq, row.pub_key!)) {
-        return NextResponse.json({ error: `Invalid ${pq.prefix} address in the pool` }, { status: 500 });
-      }
-      const saved = await saveMint(admin, id, mintKeypair);
-      if (saved) return saved;
-    } else {
-      // L'adresse du token se termine toujours par « om » (générée à la volée)
-      try {
-        mintKeypair = await generateOmKeypair();
-      } catch {
-        return NextResponse.json({ error: "Génération de l'adresse trop longue, réessaie." }, { status: 503 });
-      }
-      const saved = await saveMint(admin, id, mintKeypair);
-      if (saved) return saved;
-    }
-
-    // Paire DOGE, PEPE ou CLT avec premier achat : le créateur doit avoir assez de cette monnaie,
-    // sinon la transaction échouerait sur la chaîne. On le dit avant la signature.
-    {
-      const pq = pairQuoteByMint(token.quote_asset as string | null);
-      const fb = Number(token.first_buy_amount ?? 0);
-      if (pq && fb > 0 && process.env.SOLANA_RPC_URL) {
-        try {
-          const conn = solanaConnection();
-          const accs = await conn.getParsedTokenAccountsByOwner(new PublicKey(token.creator_wallet as string), { mint: new PublicKey(pq.mint) });
-          const have = accs.value.reduce((n, a) => n + Number(a.account.data.parsed?.info?.tokenAmount?.uiAmount ?? 0), 0);
-          if (have < fb) {
-            return NextResponse.json({
-              error: `Your first buy is ${fb.toLocaleString("en-US")} ${pq.symbol} but your wallet has ${have.toLocaleString("en-US")} ${pq.symbol}. Add ${pq.symbol} to your wallet or lower the first buy.`,
-              code: "quote_balance",
-            }, { status: 400 });
-          }
-        } catch (e) { console.warn("[prepare-tx] quote balance check failed:", e); }
-      }
-    }
-
-    const metadataUri = (token.metadata_uri as string | null)
-      ?? `https://omdot.fun/api/launchpad/${id}/metadata`;
-
-    const dbcParams = {
-      name:          token.name as string,
-      symbol:        token.ticker as string,
-      metadataUri,
-      creatorWallet: token.creator_wallet as string,
-      mintKeypair,
-      totalSupply:   token.supply as number,
-      firstBuySol:   (token.first_buy_amount as number) ?? 0,
-      isScheduled:   Boolean(token.is_scheduled),
-      stockSymbol:   (token.stock_symbol as string | null) ?? null,
-      feeTier:       (token.sol_fee_tier === "low" ? "low" : "standard") as "low" | "standard",
-      quote:         (isDogeQuote(token.quote_asset as string | null) ? "doge" : pairQuoteByMint(token.quote_asset as string | null)?.key ?? "sol") as "sol" | PairQuote,
-    };
-
     // ── Déjà lancé ? La mint n'existe sur la chaîne qu'une fois la pool créée ────────
     // Dans ce cas on active le token au lieu de renvoyer une création de pool vouée à l'échec.
     if (token.mint_address && process.env.SOLANA_RPC_URL) {
@@ -235,6 +156,114 @@ export async function POST(req: Request, { params }: RouteParams) {
         }
       }
     }
+
+    // Paire DOGE, PEPE ou CLT avec premier achat : le créateur doit avoir assez de cette monnaie,
+    // sinon la transaction échouerait sur la chaîne. On le dit avant la signature.
+    {
+      const pq = pairQuoteByMint(token.quote_asset as string | null);
+      const fb = Number(token.first_buy_amount ?? 0);
+      if (pq && fb > 0 && process.env.SOLANA_RPC_URL) {
+        try {
+          const conn = solanaConnection();
+          const accs = await conn.getParsedTokenAccountsByOwner(new PublicKey(token.creator_wallet as string), { mint: new PublicKey(pq.mint) });
+          const have = accs.value.reduce((n, a) => n + Number(a.account.data.parsed?.info?.tokenAmount?.uiAmount ?? 0), 0);
+          if (have < fb) {
+            return NextResponse.json({
+              error: `Your first buy is ${fb.toLocaleString("en-US")} ${pq.symbol} but your wallet has ${have.toLocaleString("en-US")} ${pq.symbol}. Add ${pq.symbol} to your wallet or lower the first buy.`,
+              code: "quote_balance",
+            }, { status: 400 });
+          }
+        } catch (e) { console.warn("[prepare-tx] quote balance check failed:", e); }
+      }
+    }
+
+    // ── Frais d'abord ────────────────────────────────────────────────────────
+    // Aucune adresse n'est créée, réservée ni montrée tant que les frais ne sont pas payés et vérifiés sur la chaîne.
+    if (!feeAlreadyPaid) {
+      const hint = typeof body.feeTxSig === "string" && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(body.feeTxSig) ? body.feeTxSig : null;
+      // Un paiement a déjà été demandé (ou annoncé) : on le cherche avant d'en demander un autre
+      if (hint) await waitTx(solanaConnection(), hint, 8);
+      if (hint || token.tx_prepared_at) feeAlreadyPaid = await ensureLaunchFeePaid(admin, id, hint);
+      if (!feeAlreadyPaid) {
+        // Paiement annoncé mais pas encore visible : surtout ne pas faire payer une seconde fois
+        if (hint) return NextResponse.json({ error: "Your payment is not visible yet. Wait a few seconds, then tap Retry. You will not pay twice.", code: "fee_pending" }, { status: 503 });
+        const blocked = await cannotLaunch(admin, token.quote_asset as string | null);
+        if (blocked) return blocked;
+        const txABase64 = await buildFeeTx(token.creator_wallet as string, Boolean(token.is_scheduled));
+        // tx_prepared_at sans tx_base64 : « frais demandés », lu à l'essai suivant
+        await admin.from("launchpad_tokens").update({ tx_prepared_at: new Date().toISOString(), tx_base64: null }).eq("id", id).eq("status", "pending");
+        releaseUnpaidSoon(admin);
+        return NextResponse.json({ feeRequired: true, txABase64, txBBase64: null, mintAddress: null });
+      }
+    }
+
+    // ── Mint keypair ─────────────────────────────────────────────────────────
+    let mintKeypair: Keypair;
+    if (token.vanity_secret_key) {
+      const secretBytes = Uint8Array.from(Buffer.from(token.vanity_secret_key as string, "base64"));
+      if (secretBytes.length !== 64) {
+        return NextResponse.json(
+          { error: "Keypair corrompu. Supprime ce token et relance la création." },
+          { status: 422 }
+        );
+      }
+      mintKeypair = Keypair.fromSecretKey(secretBytes);
+    } else if (isDogeQuote(token.quote_asset as string | null)) {
+      // DSOL-20 (paire DOGE) : adresse commençant par « DoGE », prise dans la réserve de clés pré-générées
+      if (!dogeLaunchEnabled()) return NextResponse.json({ error: "DOGE launches are not available yet" }, { status: 503 });
+      const { data: claimed, error: claimErr } = await admin.rpc("claim_vanity_keypair_label", { p_token_id: id, p_label: DSOL_PREFIX });
+      const row = (Array.isArray(claimed) ? claimed[0] : claimed) as { pub_key?: string; sec_key?: string } | null;
+      // Plus de repli silencieux vers une adresse « om » : le lancement DoGE promet une adresse DoGE
+      if (claimErr) { console.error("[prepare-tx] claim DoGE:", claimErr.message); return NextResponse.json({ error: "Could not reserve a DoGE address, retry in a moment." }, { status: 503 }); }
+      if (!row?.sec_key) return NextResponse.json({ error: "No DoGE address left right now. Try again later." }, { status: 503 });
+      mintKeypair = Keypair.fromSecretKey(bs58.decode(row.sec_key));
+      if (mintKeypair.publicKey.toBase58() !== row.pub_key || !row.pub_key!.startsWith(DSOL_PREFIX)) {
+        return NextResponse.json({ error: "Invalid DoGE address in the pool" }, { status: 500 });
+      }
+      const saved = await saveMint(admin, id, mintKeypair);
+      if (saved) return saved;
+    } else if (pairQuoteByMint(token.quote_asset as string | null)) {
+      // Paire PEPE ou CLT : adresse finissant par « PEPE » ou commençant par « CLT », prise dans la réserve de clés pré-générées
+      const pq = pairQuoteByMint(token.quote_asset as string | null)!;
+      if (!pairLaunchEnabled(pq.key)) return NextResponse.json({ error: `${pq.symbol} launches are not available yet` }, { status: 503 });
+      const { data: claimed, error: claimErr } = await admin.rpc("claim_vanity_keypair_label", { p_token_id: id, p_label: pq.prefix });
+      const row = (Array.isArray(claimed) ? claimed[0] : claimed) as { pub_key?: string; sec_key?: string } | null;
+      // Plus de repli silencieux vers une adresse « om » : une paire PEPE ou CLT promet son adresse
+      if (claimErr) { console.error(`[prepare-tx] claim ${pq.prefix}:`, claimErr.message); return NextResponse.json({ error: `Could not reserve a ${pq.prefix} address, retry in a moment.` }, { status: 503 }); }
+      if (!row?.sec_key) return NextResponse.json({ error: `No ${pq.prefix} address left right now. Try again later.` }, { status: 503 });
+      mintKeypair = Keypair.fromSecretKey(bs58.decode(row.sec_key));
+      if (mintKeypair.publicKey.toBase58() !== row.pub_key || !hasPairMark(pq, row.pub_key!)) {
+        return NextResponse.json({ error: `Invalid ${pq.prefix} address in the pool` }, { status: 500 });
+      }
+      const saved = await saveMint(admin, id, mintKeypair);
+      if (saved) return saved;
+    } else {
+      // L'adresse du token se termine toujours par « om » (générée à la volée)
+      try {
+        mintKeypair = await generateOmKeypair();
+      } catch {
+        return NextResponse.json({ error: "Génération de l'adresse trop longue, réessaie." }, { status: 503 });
+      }
+      const saved = await saveMint(admin, id, mintKeypair);
+      if (saved) return saved;
+    }
+
+    const metadataUri = (token.metadata_uri as string | null)
+      ?? `https://omdot.fun/api/launchpad/${id}/metadata`;
+
+    const dbcParams = {
+      name:          token.name as string,
+      symbol:        token.ticker as string,
+      metadataUri,
+      creatorWallet: token.creator_wallet as string,
+      mintKeypair,
+      totalSupply:   token.supply as number,
+      firstBuySol:   (token.first_buy_amount as number) ?? 0,
+      isScheduled:   Boolean(token.is_scheduled),
+      stockSymbol:   (token.stock_symbol as string | null) ?? null,
+      feeTier:       (token.sol_fee_tier === "low" ? "low" : "standard") as "low" | "standard",
+      quote:         (isDogeQuote(token.quote_asset as string | null) ? "doge" : pairQuoteByMint(token.quote_asset as string | null)?.key ?? "sol") as "sol" | PairQuote,
+    };
 
     // ── xStock: check if DBC config already on-chain (retry where TX B landed) ─
     if (isXStock && token.dbc_config_address) {
@@ -295,7 +324,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         };
         if (parsed.a && parsed.b) {
           return NextResponse.json({
-            txABase64:    feeAlreadyPaid ? null : parsed.a,
+            txABase64:    null, // frais déjà payés à ce stade
             txBBase64:    parsed.b,
             txCBase64:    parsed.c ?? undefined,
             mintAddress:  token.mint_address,
@@ -336,7 +365,7 @@ export async function POST(req: Request, { params }: RouteParams) {
     await admin.from("launchpad_tokens").update(updatePayload).eq("id", id);
 
     return NextResponse.json({
-      txABase64: feeAlreadyPaid ? null : txABase64,
+      txABase64: null, // frais déjà payés à ce stade
       txBBase64,
       ...(txCBase64    ? { txCBase64 }    : {}),
       mintAddress,

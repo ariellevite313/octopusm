@@ -2,10 +2,11 @@
  * POST /api/v1/launch/{id}/submit
  * Body: { wallet, step: "a" | "b", signed_tx_base64 }
  * Broadcasts the signed transaction and waits (up to ~25s) for confirmation.
- *   step "a" → mint + metadata + platform fee (relayed as-is)
+ *   step "a" → platform fee; the answer then carries mint and tx_b (no address exists before the fee is paid)
  *   step "b" → Meteora DBC pool; the server adds the mint signature and broadcasts
  */
 import { POST as sendTx } from "@/app/api/launchpad/[id]/send-tx/route";
+import { POST as prepareTx } from "@/app/api/launchpad/[id]/prepare-tx/route";
 import { POST as cosignSend } from "@/app/api/launchpad/[id]/cosign-send/route";
 import { BASE58_RE, callJson, lErr, lJson, lOk, waitConfirmed } from "@/lib/v1/launch";
 import { LAMPORTS_PER_SOL, SystemProgram, Transaction } from "@solana/web3.js";
@@ -33,6 +34,12 @@ export async function POST(req: Request, { params }: P) {
 
   const status = await waitConfirmed(sig);
   if (status === "failed") return lErr("Transaction failed on-chain, call POST /api/v1/launch/{id} and retry", 422, { signature: sig });
+  // Frais payés : l'adresse du token est créée maintenant, avec la transaction de la pool à signer
+  if (b.step === "a") {
+    const prep = await callJson(prepareTx as never, id, { walletAddress: b.wallet, feeTxSig: sig });
+    const err = prep.status >= 400 ? String(prep.data.error ?? "Could not prepare the pool transaction") : null;
+    return lJson({ signature: sig, status, mint: prep.data.mintAddress ?? null, tx_b: prep.data.txBBase64 ?? null, ...(err ? { note: `${err} Call POST /api/v1/launch/{id} with { wallet, fee_signature } to get tx_b.` } : {}) });
+  }
   return lJson({ signature: sig, status });
 }
 

@@ -113,6 +113,7 @@ const FULL_TOKEN = {
 };
 
 const PENDING_TX_TOKEN = {
+  fee_paid_at: "2026-12-01T00:00:00Z", // frais payés : sans eux, aucune adresse n'est donnée (tests/launch-fee-first.test.ts)
   id:               "tx-token-uuid",
   name:             "TxToken",
   ticker:           "TXT",
@@ -316,7 +317,7 @@ describe("POST /api/launchpad/[id]/prepare-tx — 45s tx cache", () => {
     const body = await json(res) as { txABase64?: string; txBBase64?: string; txCBase64?: string };
 
     expect(res.status).toBe(200);
-    expect(body.txABase64).toBe("cachedA==");
+    expect(body.txABase64).toBeNull();
     expect(body.txBBase64).toBe("cachedB==");
     expect(body.txCBase64).toBe("cachedC==");
     expect(buildSplitPoolTransactions).not.toHaveBeenCalled();
@@ -340,7 +341,7 @@ describe("POST /api/launchpad/[id]/prepare-tx — 45s tx cache", () => {
     const body = await json(res) as { txABase64?: string };
 
     expect(res.status).toBe(200);
-    expect(body.txABase64).toBe("freshA==");
+    expect(body.txABase64).toBeNull();
     expect(buildSplitPoolTransactions).toHaveBeenCalledOnce();
     const updateArg = updateSpy.mock.calls.at(-1)![0] as Record<string, unknown>;
     expect(JSON.parse(updateArg.tx_base64 as string)).toMatchObject({ a: "freshA==", b: "freshB==" });
@@ -359,7 +360,7 @@ describe("POST /api/launchpad/[id]/prepare-tx — 45s tx cache", () => {
     const body = await json(res) as { txABase64?: string };
 
     expect(res.status).toBe(200);
-    expect(body.txABase64).toBe("newA==");
+    expect(body.txABase64).toBeNull();
     expect(buildSplitPoolTransactions).toHaveBeenCalledOnce();
   });
 });

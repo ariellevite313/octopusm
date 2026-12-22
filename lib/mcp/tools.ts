@@ -457,8 +457,8 @@ export const TOOLS: McpTool[] = [
   {
     name: "launch_token_prepare",
     description:
-      "Step 1 of launching a Solana token. Creates the token and returns two unsigned transactions (tx_a, tx_b). " +
-      "The agent must sign each with its own wallet key (partialSign, keeping existing signatures), OMdotfun never holds keys. " +
+      "Step 1 of launching a Solana token. Creates the draft and returns tx_a, the unsigned platform fee payment. " +
+      "The token address (mint) and tx_b are returned by launch_token_submit once tx_a is paid. The agent signs with its own wallet key (partialSign, keeping existing signatures), OMdotfun never holds keys. " +
       "Blockhashes expire in ~60s. Rate limited: 3 launches/wallet/hour.",
     readOnly: false,
     inputSchema: {
@@ -491,7 +491,7 @@ export const TOOLS: McpTool[] = [
   {
     name: "launch_token_submit",
     description:
-      "Step 2/3 of launching a token. Send the signed transaction for step 'a' (mint + fee) first, then 'b' (liquidity pool). " +
+      "Step 2/3 of launching a token. Send the signed tx_a for step 'a' (platform fee) first: the answer gives mint and tx_b. Sign tx_b, then send it for step 'b' (liquidity pool). " +
       "Returns the on-chain signature; use the signature of step 'b' in launch_token_confirm.",
     readOnly: false,
     inputSchema: {

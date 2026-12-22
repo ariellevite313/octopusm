@@ -42,7 +42,7 @@ const PUBLIC: Surface = {
   instructions:
     "OMdotfun: token launchpad (Solana + Arc) and prediction markets. Read tools are free and public. " +
     "Discover (showcase of websites paid with an OM token): list_discover_apps and get_discover_app. Recommended projects are boosted with Omero. " +
-    "To launch a token: launch_token_prepare → sign tx_a and tx_b with your own wallet key → launch_token_submit (a, then b) → launch_token_confirm. The server never holds keys." + SECURITY_RULE,
+    "To launch a token: launch_token_prepare → sign tx_a (fee) → launch_token_submit step a, which returns mint and tx_b → sign tx_b → launch_token_submit step b → launch_token_confirm. The server never holds keys." + SECURITY_RULE,
 };
 
 async function handleOne(msg: RpcReq, ctx: ToolCtx, surface: Surface): Promise<RpcRes | null> {

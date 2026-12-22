@@ -3801,5 +3801,7 @@ const p: Record<string, string> = {
   "Result at {time}": "Результат в {time}",
   "Predictions close at {time}": "Приём прогнозов до {time}",
   "The live price on the chart is indicative. The result uses the Binance price at the exact end of the round.": "Цена на графике ориентировочная. Результат определяется по цене Binance точно в конце раунда.",
+  "Your payment is not visible yet. Wait a few seconds, then tap Retry. You will not pay twice.": "Платёж пока не виден. Подождите несколько секунд и нажмите «Повторить». Дважды платить не придётся.",
+  "The fee payment failed on-chain. Click Retry.": "Оплата комиссии не прошла в сети. Нажмите «Повторить».",
 };
 export default p;

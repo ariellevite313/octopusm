@@ -17,13 +17,13 @@ const sign = (b64) => {
   return tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64");
 };
 
-// 1. create + prepare
-const { token_id, mint, tx_a, tx_b } = await post(BASE, {
+// 1. create
+const { token_id, tx_a } = await post(BASE, {
   wallet, name: "Agent Coin", ticker: "AGNT", description: "Launched by an AI agent", category: "AI",
 });
 
-// 2. platform fee + mint (skipped when tx_a is null: the fee was already paid on a retry)
-if (tx_a) await post(\`\${BASE}/\${token_id}/submit\`, { wallet, step: "a", signed_tx_base64: sign(tx_a) });
+// 2. platform fee: the token address and tx_b only exist once it is paid
+const { mint, tx_b } = await post(\`\${BASE}/\${token_id}/submit\`, { wallet, step: "a", signed_tx_base64: sign(tx_a) });
 
 // 3. Meteora pool
 const { signature } = await post(\`\${BASE}/\${token_id}/submit\`, { wallet, step: "b", signed_tx_base64: sign(tx_b) });
@@ -140,11 +140,11 @@ export default function AgentsPage() {
           <tbody className="divide-y divide-border">
             {[
               ["GET", "/api/v1/launch", "Machine-readable description of the flow"],
-              ["POST", "/api/v1/launch", "wallet, name, ticker, description, category?, logo_base64?, logo_mime?, website?, twitter?, telegram?, supply?, first_buy_sol? → token_id, mint, tx_a, tx_b"],
-              ["POST", "/api/v1/launch/{id}/submit", "wallet, step (a|b), signed_tx_base64 → signature, status"],
+              ["POST", "/api/v1/launch", "wallet, name, ticker, description, category?, logo_base64?, logo_mime?, website?, twitter?, telegram?, supply?, first_buy_sol? → token_id, tx_a (platform fee)"],
+              ["POST", "/api/v1/launch/{id}/submit", "wallet, step (a|b), signed_tx_base64 → signature, status (step a also returns mint, tx_b)"],
               ["POST", "/api/v1/launch/{id}/confirm", "wallet, tx_signature (step b) → ok, pool_address, url"],
               ["GET", "/api/v1/launch/{id}", "Status of a launch"],
-              ["POST", "/api/v1/launch/{id}", "wallet → fresh tx_a / tx_b (new blockhash)"],
+              ["POST", "/api/v1/launch/{id}", "wallet, fee_signature? → fresh transactions (new blockhash)"],
             ].map(([m, p, d]) => (
               <tr key={m + p}>
                 <td className="px-3 py-2 font-mono text-xs font-semibold text-foreground">{m}</td>

@@ -19,6 +19,7 @@ import { POST as swapTxRoute } from "@/app/api/swap/tx/route";
 import { POST as swapRecordRoute } from "@/app/api/swap/record/route";
 import { POST as launchRoute } from "@/app/api/v1/launch/route";
 import { POST as launchSubmitRoute } from "@/app/api/v1/launch/[id]/submit/route";
+import { POST as launchPrepareRoute } from "@/app/api/v1/launch/[id]/route";
 import { POST as launchConfirmRoute } from "@/app/api/v1/launch/[id]/confirm/route";
 import { POST as predictRoute } from "@/app/api/pools/predict/route";
 import { evmAccount, newWallets, solKeypair } from "@/lib/agent-wallet/keys";
@@ -388,17 +389,22 @@ export async function aiLaunch(w: AgentWallet, p: Record<string, unknown>, origi
     const id = String(prep.token_id);
     const kp = solKeypair(w.sol_secret);
     const params = { params: Promise.resolve({ id }) };
-    let lastSig = "";
+    let lastSig = "", txB = prep.tx_b, mint = prep.mint;
     for (const step of ["a", "b"] as const) {
-      const tx = String(step === "a" ? prep.tx_a : prep.tx_b);
+      const tx = String(step === "a" ? prep.tx_a : txB);
       if (!tx || tx === "null") throw new AgentWalletError("Launch transactions missing, try again");
       const signed = signSolana(tx, kp).toString("base64");
       const r = await json(await launchSubmitRoute(req(`/api/v1/launch/${id}/submit`, { wallet: w.sol_address, step, signed_tx_base64: signed }), params));
       lastSig = String(r.signature);
       await confirmSolana(solanaConnection(), lastSig);
+      if (step === "a") {
+        // L'adresse et la transaction de la pool n'existent qu'une fois les frais payés
+        const next = r.tx_b ? r : await json(await launchPrepareRoute(req(`/api/v1/launch/${id}`, { wallet: w.sol_address, fee_signature: lastSig }), params));
+        txB = next.tx_b; mint = next.mint;
+      }
     }
     const done = await json(await launchConfirmRoute(req(`/api/v1/launch/${id}/confirm`, { wallet: w.sol_address, tx_signature: lastSig }), params));
-    return { tx: lastSig, token_id: id, mint: prep.mint ?? null, pool_address: done.pool_address ?? null, url: `${origin}/launchpad/${id}` };
+    return { tx: lastSig, token_id: id, mint: mint ?? null, pool_address: done.pool_address ?? null, url: `${origin}/launchpad/${id}` };
   });
 }
 

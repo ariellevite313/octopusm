@@ -8,6 +8,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { cronDenied } from "@/lib/auth/cron";
+import { releaseUnpaid } from "@/lib/launch/release-unpaid";
 import { recoverPendingToken } from "@/lib/launch/recover-pool";
 
 export async function GET(req: Request) {
@@ -40,8 +41,10 @@ export async function GET(req: Request) {
         if ("pool" in r) activated++; else skipped.push({ ticker: t.ticker, reason: r.reason });
       } catch (e) { console.warn("[recover-pending-pools]", t.id, e); skipped.push({ ticker: t.ticker, reason: "error" }); }
     }
+    // Adresses anciennes données sans paiement : rendues à la réserve
+    const released = await releaseUnpaid(admin).catch((e) => { console.error("[release-unpaid]", e); return 0; });
     console.log(`[recover-pending-pools] checked=${data?.length ?? 0} activated=${activated}`);
-    return NextResponse.json({ checked: data?.length ?? 0, activated, skipped });
+    return NextResponse.json({ checked: data?.length ?? 0, activated, released, skipped });
   } catch (err) {
     console.error("[recover-pending-pools]", err);
     return NextResponse.json({ error: String(err) }, { status: 500 });

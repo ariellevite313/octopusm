@@ -3803,5 +3803,7 @@ const p: Record<string, string> = {
   "Result at {time}": "{time} 公布结果",
   "Predictions close at {time}": "预测于 {time} 截止",
   "The live price on the chart is indicative. The result uses the Binance price at the exact end of the round.": "图表上的实时价格仅供参考。结果采用本轮结束时刻的币安价格。",
+  "Your payment is not visible yet. Wait a few seconds, then tap Retry. You will not pay twice.": "尚未看到你的付款。请等待几秒后点击重试。你不会重复付款。",
+  "The fee payment failed on-chain. Click Retry.": "费用支付在链上失败。请点击重试。",
 };
 export default p;

@@ -3801,5 +3801,7 @@ const p: Record<string, string> = {
   "Result at {time}": "Sonuç saat {time}",
   "Predictions close at {time}": "Tahminler saat {time} itibarıyla kapanır",
   "The live price on the chart is indicative. The result uses the Binance price at the exact end of the round.": "Grafikteki canlı fiyat bilgi amaçlıdır. Sonuç, turun tam bitişindeki Binance fiyatını kullanır.",
+  "Your payment is not visible yet. Wait a few seconds, then tap Retry. You will not pay twice.": "Ödemen henüz görünmüyor. Birkaç saniye bekle, sonra Tekrar dene'ye dokun. İki kez ödemezsin.",
+  "The fee payment failed on-chain. Click Retry.": "Ücret ödemesi zincirde başarısız oldu. Tekrar dene'ye tıkla.",
 };
 export default p;

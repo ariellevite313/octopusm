@@ -27,6 +27,8 @@ import { T } from "@/lib/i18n-mark";
 import { useAuth } from "@/providers/auth-provider";
 import { getProviderByType, normalizeSolanaProvider, type SolanaProvider, type WalletType } from "@/lib/wallet/adapters";
 import { Mirage } from "@/components/shared/mirage";
+import { payOnce } from "@/lib/solana/pay-once";
+import { browserRpc } from "@/lib/solana/browser-rpc";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -105,36 +107,16 @@ function getInstalledWallets(): WalletConfig[] {
   return WALLET_CONFIGS.filter(c => c.get() !== null);
 }
 
-async function broadcastTx(signedTx: Transaction): Promise<string> {
-  const { Connection } = await import("@solana/web3.js");
-  for (const rpc of [
-    "https://solana-rpc.publicnode.com",
-    "https://api.mainnet-beta.solana.com",
-    "https://rpc.ankr.com/solana",
-  ]) {
-    try {
-      return await new Connection(rpc, "confirmed").sendRawTransaction(
-        signedTx.serialize(), { maxRetries: 3 }
-      );
-    } catch { /* try next */ }
-  }
-  throw new Error(T("All RPCs failed, please try again"));
-}
+/** Frais payés pour ce lancement, gardés sur l'appareil : si la page se ferme, on ne fait jamais payer deux fois. */
+const feeKey = (id: string) => `om-launch-fee:${id}`;
+const readFee = (id: string): [string, number] | null => { try { const [sig, at] = (localStorage.getItem(feeKey(id)) ?? "").split("|"); return sig ? [sig, Number(at)] : null; } catch { return null; } };
+const saveFee = (id: string, sig: string | null) => { try { if (sig) localStorage.setItem(feeKey(id), `${sig}|${Date.now()}`); else localStorage.removeItem(feeKey(id)); } catch { /* stockage indisponible */ } };
 
-async function signAndBroadcast(
-  wallet: SolanaWallet,
-  txBase64: string,
-  onSending: () => void,
-): Promise<string> {
+async function signAndBroadcast(wallet: SolanaWallet, txBase64: string, onSending: () => void): Promise<string> {
+  const { Connection } = await import("@solana/web3.js");
   const tx = Transaction.from(Buffer.from(txBase64, "base64"));
-  if (wallet.signAndSendTransaction) {
-    const r = await wallet.signAndSendTransaction(tx, { maxRetries: 3, preflightCommitment: "confirmed" });
-    onSending();
-    return r.signature;
-  }
-  const signed = await wallet.signTransaction(tx);
-  onSending();
-  return broadcastTx(signed);
+  // Une seule signature, et l'envoi passe par le relais du site (les RPC publics refusent les navigateurs)
+  return payOnce(wallet, new Connection(browserRpc(), "confirmed"), tx, onSending);
 }
 
 /**
@@ -182,25 +164,13 @@ async function walletFirstSignAndSend(
 /** Wait for a transaction to reach "confirmed" status before proceeding. */
 async function waitForConfirmation(sig: string): Promise<void> {
   const { Connection } = await import("@solana/web3.js");
-  const RPCS = [
-    "https://solana-rpc.publicnode.com",
-    "https://api.mainnet-beta.solana.com",
-    "https://rpc.ankr.com/solana",
-  ];
+  const conn = new Connection(browserRpc(), "confirmed");
   for (let i = 0; i < 30; i++) {
     await new Promise(r => setTimeout(r, 1000));
-    for (const rpc of RPCS) {
-      try {
-        const status = await new Connection(rpc, "confirmed").getSignatureStatus(sig);
-        // L'erreur d'abord : une transaction échouée est aussi « confirmée ».
-        if (status.value?.err) throw new Error("TX failed on-chain");
-        const cs = status.value?.confirmationStatus;
-        if (cs === "confirmed" || cs === "finalized") return;
-      } catch (e) {
-        if (e instanceof Error && e.message.includes("failed on-chain")) throw e;
-        /* try next RPC */
-      }
-    }
+    const st = await conn.getSignatureStatuses([sig]).then((r) => r.value[0]).catch(() => null);
+    // L'erreur d'abord : une transaction échouée est aussi « confirmée ».
+    if (st?.err) throw new Error("TX failed on-chain");
+    if (st?.confirmationStatus === "confirmed" || st?.confirmationStatus === "finalized") return;
   }
   // 30s timeout, proceed anyway
 }
@@ -216,7 +186,6 @@ export function LaunchButton({ tokenId, walletAddress, isScheduled, autoStart = 
   const [phase, setPhase]     = useState<Phase>("ready");
   const [mintAddress, setMintAddress] = useState<string | null>(null);
   const [error, setError]     = useState<string | null>(null);
-  const [, setHasTxA]  = useState(true);
   // Whether this is a 3-TX xStock flow (determines labels + TX C step)
   const [hasThreeTx, setHasThreeTx] = useState(false);
 
@@ -358,73 +327,57 @@ export function LaunchButton({ tokenId, walletAddress, isScheduled, autoStart = 
     setError(null);
 
     setPhase("signing-a");
-    let txABase64: string | null;
-    let txBBase64: string;
-    let txCBase64: string | null = null;
-    try {
+    type Prep = { feeRequired?: boolean; txABase64?: string | null; txBBase64?: string | null; txCBase64?: string | null; mintAddress?: string | null; alreadyLaunched?: boolean; error?: string; code?: string };
+    const prepare = async (): Promise<Prep> => {
+      const saved = readFee(tokenId);
       const res = await fetch(`/api/launchpad/${tokenId}/prepare-tx`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ walletAddress }),
+        body: JSON.stringify({ walletAddress, feeTxSig: saved?.[0] }),
       });
-      const body = await res.json() as {
-        txABase64?: string | null;
-        txBBase64?: string;
-        txCBase64?: string | null;
-        mintAddress?: string;
-        alreadyLaunched?: boolean;
-        error?: string;
-      };
-      // La pool existait déjà : le serveur vient d'activer le token, rien à signer.
-      if (res.ok && body.alreadyLaunched) {
-        if (body.mintAddress) setMintAddress(body.mintAddress);
-        setPhase("done");
-        toast.success(isScheduled ? t.tokenScheduled : t.tokenLaunched);
-        setTimeout(() => router.push(`/launchpad/${tokenId}`), 1500);
-        return;
+      const body = await res.json() as Prep;
+      if (!res.ok) {
+        // Introuvable 3 minutes après l'envoi : la transaction a expiré sans être incluse, rien n'a été payé.
+        // On oublie ce paiement ; le serveur cherche quand même dans l'historique avant d'en demander un autre.
+        if (body.code === "fee_pending" && saved && Date.now() - saved[1] > 180_000) saveFee(tokenId, null);
+        throw new Error(body.error ?? tr("Failed to prepare transactions"));
       }
-      if (!res.ok || (!body.txBBase64 && !body.txCBase64)) throw new Error(body.error ?? tr("Failed to prepare transactions"));
-      txABase64  = body.txABase64  ?? null;
-      txBBase64  = body.txBBase64 ?? "";
-      txCBase64  = body.txCBase64  ?? null;
-      setHasTxA(txABase64 !== null);
-      setHasThreeTx(txCBase64 !== null);
-      if (body.mintAddress) setMintAddress(body.mintAddress);
-    } catch (e) {
-      const raw = e instanceof Error ? e.message : tr("Preparation failed");
-      const msg = /rejected|cancel|annul|refus|abort/i.test(raw) ? tr("Cancelled.") : tr(raw);
-      setError(msg); setPhase("error"); toast.error(msg); return;
-    }
+      return body;
+    };
+    const fail = (e: unknown, fallback: string) => {
+      const raw = e instanceof Error ? e.message : fallback;
+      const msg = /rejected|cancel|annul|refus|abort|denied/i.test(raw) ? tr("Cancelled.") : tr(raw);
+      setError(msg); setPhase("error"); toast.error(msg);
+    };
 
-    // ── TX A ─────────────────────────────────────────────────────────────────
-    if (txABase64) {
-      let txASig = "";
-      try {
-        txASig = await signAndBroadcast(wallet, txABase64, () => setPhase("sending-a"));
-      } catch (e) {
-        const raw = e instanceof Error ? e.message : tr("TX A failed");
-        setError(/rejected|cancel|annul|refus|abort/i.test(raw) ? tr("Cancelled.") : tr(raw));
-        setPhase("error");
-        return;
+    // Les frais d'abord : l'adresse du token (CA) n'est créée qu'une fois le paiement vérifié sur la chaîne
+    let prep: Prep;
+    try {
+      prep = await prepare();
+      if (prep.feeRequired && prep.txABase64) {
+        const sig = await signAndBroadcast(wallet, prep.txABase64, () => setPhase("sending-a"));
+        saveFee(tokenId, sig);
+        try { await waitForConfirmation(sig); }
+        catch { saveFee(tokenId, null); throw new Error("The fee payment failed on-chain. Click Retry."); }
+        prep = await prepare();
+      } else if (!prep.alreadyLaunched) {
+        toast.info(t.feeAlreadyPaid);
       }
-      try {
-        await waitForConfirmation(txASig);
-      } catch {
-        setError(tr("Mint creation failed on-chain. Click Retry."));
-        setPhase("error");
-        return;
-      }
-      // Les frais sont payés : le serveur le vérifie sur la chaîne et ne les redemandera pas aux essais suivants.
-      try {
-        await fetch(`/api/launchpad/${tokenId}/record-fee-tx`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ feeTxSig: txASig }),
-        });
-      } catch { /* non bloquant */ }
-    } else {
-      toast.info(t.feeAlreadyPaid);
+      if (prep.feeRequired) throw new Error("Your payment is not visible yet. Wait a few seconds, then tap Retry. You will not pay twice.");
+    } catch (e) { fail(e, tr("Preparation failed")); return; }
+
+    if (prep.mintAddress) setMintAddress(prep.mintAddress);
+    // La pool existait déjà : le serveur vient d'activer le token, rien à signer.
+    if (prep.alreadyLaunched) {
+      saveFee(tokenId, null);
+      setPhase("done");
+      toast.success(isScheduled ? t.tokenScheduled : t.tokenLaunched);
+      setTimeout(() => router.push(`/launchpad/${tokenId}`), 1500);
+      return;
     }
+    const txBBase64 = prep.txBBase64 ?? "", txCBase64 = prep.txCBase64 ?? null;
+    if (!txBBase64 && !txCBase64) { fail(null, "Failed to prepare transactions"); return; }
+    setHasThreeTx(txCBase64 !== null);
 
     // ── xStock : la config existe déjà (essai précédent), il ne reste que la pool ──
     if (!txBBase64 && txCBase64) {
