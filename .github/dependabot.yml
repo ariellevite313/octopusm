@@ -1,0 +1,27 @@
+# Suivi automatique des dépendances : Dependabot ouvre une PR quand une librairie a une mise à jour
+# ou une faille connue. Les PR passent par le build (types + tests) avant d'être fusionnées.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      # Mises à jour mineures et correctives regroupées en une seule PR, pour ne pas crouler sous le bruit
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "deps"
+
+  # Les actions GitHub utilisées par les workflows (déjà épinglées par SHA dans build.yml)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels: ["ci"]
+    commit-message:
+      prefix: "ci"
