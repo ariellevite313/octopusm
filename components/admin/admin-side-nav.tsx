@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowDownToLine, Award, BarChart3, CheckSquare, Coins, CreditCard, Flag, Gavel, Gift, LayoutDashboard, Layers, Plug, Rocket,
-  ShieldAlert, TrendingUp, Trophy, User, Users,
+  ShieldAlert, TestTube, TrendingUp, Trophy, User, Users,
 } from "lucide-react";
 
 const GROUPS = [
@@ -34,6 +34,9 @@ const GROUPS = [
     { href: "/admin/tasks", label: "Tasks", icon: CheckSquare },
     { href: "/admin/rewards", label: "Rewards", icon: Gift },
     { href: "/admin/weekly-box", label: "Weekly box", icon: Gift },
+  ] },
+  { title: "Labs", items: [
+    { href: "/admin/floor", label: "Floor (brouillon)", icon: TestTube },
   ] },
   { title: "Settings", items: [
     { href: "/admin/apps", label: "Connected apps", icon: Plug },

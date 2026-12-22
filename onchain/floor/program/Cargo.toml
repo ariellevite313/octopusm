@@ -1,0 +1,31 @@
+[package]
+name = "om-floor"
+version = "0.1.0"
+description = "Levée de fonds OM avec coffre : prévente à prix fixe, remboursement au payeur, rachat à tout moment"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "om_floor"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+anchor-lang = { version = "=0.32.1", features = ["init-if-needed"] }
+anchor-spl = { version = "=0.32.1", default-features = false, features = ["token", "token_2022", "token_2022_extensions"] }
+spl-token-2022 = "=8.0.1"
+spl-token-group-interface = "=0.6.0"
+spl-token-metadata-interface = "=0.7.0"
+
+[lints.rust]
+unexpected_cfgs = { level = "allow" }
