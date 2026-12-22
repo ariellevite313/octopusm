@@ -1,0 +1,9 @@
+{
+  "name": "@privy-io/public-api",
+  "version": "2.45.3",
+  "private": true,
+  "description": "Remplace @privy-io/public-api 2.45.2 : @privy-io/server-auth n'en utilise qu'une fonction, le reste chargeait un vieux zod (GHSA-mrhx-c7xc-m3w5)",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "dependencies": { "libphonenumber-js": "^1.13.0" }
+}

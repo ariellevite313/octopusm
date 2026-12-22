@@ -1,0 +1,9 @@
+{
+  "name": "bigint-buffer",
+  "version": "1.1.6",
+  "private": true,
+  "description": "Remplace bigint-buffer 1.1.5 (abandonné, dépassement mémoire dans son code natif, GHSA-3gc7-fjrx-p6mg) : mêmes 4 fonctions, sans code natif",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "license": "Apache-2.0"
+}
