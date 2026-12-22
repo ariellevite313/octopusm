@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n";
 import { getProviderByType, type WalletType } from "@/lib/wallet/adapters";
 import { useAuth } from "@/providers/auth-provider";
 import { currentPath, feePayerOf, signWithoutProvider } from "@/lib/wallet/sign-fallback";
-import { SOL_MINT, USDC_MINT } from "@/lib/swap/core";
+import { SOL_MINT, USDC_MINT } from "@/lib/swap/mints";
 import { TwapPanel } from "./twap-sheet";
 import { Mirage } from "@/components/shared/mirage";
 import { ActivityList } from "./activity";

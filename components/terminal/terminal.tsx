@@ -26,7 +26,7 @@ import { EVM_CHAINS, isEvmChain } from "@/lib/swap/evm";
 import { PostCard } from "@/components/social/post-card";
 import type { FeedPost } from "@/lib/social/posts";
 import { CHAINS, EXTRA_EXPLORERS, GT_NET, logoFor, type TerminalChain, type TerminalToken } from "@/lib/terminal";
-import { SOL_MINT } from "@/lib/swap/core";
+import { SOL_MINT } from "@/lib/swap/mints";
 import { UpDownSection } from "@/components/updown/updown-cards";
 
 const SOL_USDC_POOL = "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2"; // Raydium SOL/USDC

@@ -11,12 +11,9 @@ import { useRouter } from "next/navigation";
 import { Clapperboard, X } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
-import { SwapBox } from "@/components/swap/swap-box";
 import { TerminalLineChart } from "@/components/terminal/line-chart";
 import type { Bag } from "@/lib/bags";
-import { USDC_MINT } from "@/lib/swap/core";
-import { EvmSwapBox } from "@/components/swap/evm-swap-box";
-import { ArcTradeBox } from "@/components/swap/arc-trade-box";
+import { USDC_MINT } from "@/lib/swap/mints";
 import { EVM_CHAINS, isEvmChain, type EvmChain } from "@/lib/swap/evm";
 import { GT_NET } from "@/lib/terminal";
 import { useAuth } from "@/providers/auth-provider";
@@ -24,9 +21,15 @@ import { connectEvmTrader, restoreEvmTrader, type TradingAccount } from "@/lib/w
 import { refMessage } from "@/lib/swap/chill-evm-msg";
 import { Mirage } from "@/components/shared/mirage";
 import { TradeFlash } from "@/components/shared/trade-flash";
-import { chillSharePct } from "@/lib/swap/chill";
+import { chillSharePct } from "@/lib/swap/chill-share";
 import { levelOfTotal } from "@/lib/octo-levels";
 const TradeReplay = dynamic(() => import("@/components/replay/trade-replay").then((m) => m.TradeReplay), { ssr: false });
+
+// Modules d'achat (librairies blockchain, environ 300 ko) : chargés au moment d'acheter, pas à l'ouverture du fil
+const boxLoading = () => <div className="flex justify-center py-10"><Mirage className="size-5 text-muted-foreground" /></div>;
+const SwapBox = dynamic(() => import("@/components/swap/swap-box").then((m) => m.SwapBox), { ssr: false, loading: boxLoading });
+const EvmSwapBox = dynamic(() => import("@/components/swap/evm-swap-box").then((m) => m.EvmSwapBox), { ssr: false, loading: boxLoading });
+const ArcTradeBox = dynamic(() => import("@/components/swap/arc-trade-box").then((m) => m.ArcTradeBox), { ssr: false, loading: boxLoading });
 
 const MIN_USD = 1;
 const TokenSwapDBC = dynamic(() => import("@/components/launchpad/token-swap-dbc").then((m) => m.TokenSwapDBC), { ssr: false });

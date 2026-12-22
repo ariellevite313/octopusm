@@ -4,7 +4,7 @@
  * `title` et `text` sont des phrases anglaises traduites à l'affichage ; {level} et {frame} sont remplacés par le nom traduit.
  */
 import { FRAMES } from "@/lib/profile-cosmetics";
-import { chillSharePct } from "@/lib/swap/chill";
+import { chillSharePct } from "@/lib/swap/chill-share";
 
 /** Omero en plus sur les swaps du Terminal selon le niveau (même grille que lib/trade-rewards SWAP_OMERO_BONUS) */
 const SWAP_BONUS_PCT = [5, 10, 15, 20, 25];

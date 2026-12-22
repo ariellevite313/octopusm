@@ -120,11 +120,10 @@ async function signSend(provider: NonNullable<ReturnType<typeof getProviderByTyp
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockSymbol, quoteMintAddress, quoteDecimalsHint, refPost }: Props) {
-  const { tr, lang } = useT();
-  const loc = LOCALES[lang];
-  const isXStock = Boolean(stockSymbol && quoteMintAddress);
-  const { walletAddress, walletType, selectedChain, isAuthenticated } = useAuth();
+/** Mauvais réseau : on le dit. La vérification est dans un composant à part, sinon changer de wallet faisait planter la page. */
+export function TokenSwapDBC(props: Props) {
+  const { tr } = useT();
+  const { selectedChain, isAuthenticated } = useAuth();
 
   // Solana tokens require a Solana wallet
   if (isAuthenticated && selectedChain !== "solana") {
@@ -143,6 +142,15 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
       </div>
     );
   }
+
+  return <SwapForm {...props} />;
+}
+
+function SwapForm({ poolAddress, mintAddress, ticker, logoUrl, stockSymbol, quoteMintAddress, quoteDecimalsHint, refPost }: Props) {
+  const { tr, lang } = useT();
+  const loc = LOCALES[lang];
+  const isXStock = Boolean(stockSymbol && quoteMintAddress);
+  const { walletAddress, walletType, selectedChain, isAuthenticated } = useAuth();
 
   const [direction,    setDirection]    = useState<Direction>("buy");
   const [amount,       setAmount]       = useState("");

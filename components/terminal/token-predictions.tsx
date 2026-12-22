@@ -5,13 +5,16 @@
  * avec son logo, un nouveau palier à chaque résolution) et les autres prédictions sur ce token, avec les cartes de pool
  * du site. Un bouton permet d'en créer une, pré-remplie.
  */
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
-import { CreatePoolModal } from "@/components/pools/create-pool-modal";
 import { PoolGridCard } from "@/components/market/pool-grid-card";
 import type { MutuelMarketRow } from "@/lib/supabase/types";
+
+// Chargé à l'ouverture : il apporte les librairies de paiement
+const CreatePoolModal = dynamic(() => import("@/components/pools/create-pool-modal").then((m) => m.CreatePoolModal), { ssr: false });
 
 type Pool = MutuelMarketRow & { auto_target?: number | null; auto_level?: number | null };
 

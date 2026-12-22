@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { CoinsIcon } from "@/components/shared/coins-icon";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -9,8 +10,10 @@ import { PawIcon } from "@/components/shared/paw-icon";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { ComposeModal } from "./compose-modal";
-import { CreatePoolModal } from "@/components/pools/create-pool-modal";
 import type { FeedPost } from "@/lib/social/posts";
+
+// Chargé à l'ouverture : il apporte les librairies de paiement
+const CreatePoolModal = dynamic(() => import("@/components/pools/create-pool-modal").then((m) => m.CreatePoolModal), { ssr: false });
 
 /** Bouton patte : ouvre 6 bulles en arc autour de lui (Publier, Article, Chill, Pool, Token, NFT), comme sur X. */
 export function CreateMenu({ onPosted }: { onPosted: (p: FeedPost) => void }) {

@@ -5,7 +5,7 @@ import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import type { WalletType } from "@/lib/wallet/adapters";
-import { SOL_MINT } from "@/lib/swap/core";
+import { SOL_MINT } from "@/lib/swap/mints";
 import { post, signAndSend } from "./limit-sheet";
 import { Mirage } from "@/components/shared/mirage";
 

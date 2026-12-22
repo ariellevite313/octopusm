@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
-import { SOL_MINT, USDC_MINT, USDT_MINT, WARREN_BASE_MINT } from "@/lib/swap/core";
+import { SOL_MINT, USDC_MINT, USDT_MINT, WARREN_BASE_MINT } from "@/lib/swap/mints";
 import { executeSwap, fromRaw, toRaw } from "@/lib/swap/client";
 import { Mirage } from "@/components/shared/mirage";
 

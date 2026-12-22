@@ -1,7 +1,7 @@
 "use client";
 /** Navigateur : demande la transaction au serveur, la fait signer par le portefeuille, puis la fait enregistrer. */
 import { browserRpc } from "@/lib/solana/browser-rpc";
-import { tradedMint } from "@/lib/swap/core";
+import { tradedMint } from "@/lib/swap/mints";
 import { VersionedTransaction } from "@solana/web3.js";
 import { getProviderByType, type WalletType } from "@/lib/wallet/adapters";
 import { currentPath, feePayerOf, signWithoutProvider } from "@/lib/wallet/sign-fallback";

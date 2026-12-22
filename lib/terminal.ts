@@ -3,7 +3,7 @@
  * SOL et les stablecoins ne sont pas listés comme token à échanger.
  */
 import { DOGE_MINT } from "@/lib/solana/doge";
-import { SOL_MINT, USDC_MINT } from "@/lib/swap/core";
+import { SOL_MINT, USDC_MINT } from "@/lib/swap/mints";
 import { isRemovedToken } from "@/lib/removed-tokens";
 
 export type TerminalToken = {
