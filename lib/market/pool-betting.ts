@@ -3,6 +3,8 @@
  * Same pattern as betting.ts: on-chain transfer → payments INSERT (pending) → admin validates.
  */
 
+import { payOnce } from "@/lib/solana/pay-once";
+import { REFUNDED_MSG, recordPaid } from "@/lib/market/record-paid";
 import { solanaConnection } from "@/lib/solana/rpc";
 import type { WalletType } from "@/lib/wallet/adapters";
 import { readVia } from "@/lib/social/share-via";
@@ -139,29 +141,23 @@ export async function submitPoolBet(params: PoolBetParams): Promise<PoolBetResul
     const memo = ["om?v=1", "kind=pool_prediction", `ref=${ref}`, `marketId=${marketId}`, `optionId=${optionId}`, "token=usdc", `wallet=${walletAddress}`].join("&");
     const sent = await sendArcUsdc({ from: walletAddress, amount, memo });
     if (!sent.success) return { success: false, error: sent.error };
-    const r = await fetch("/api/pools/predict", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        payment_request_id: `pool-req-${Date.now().toString(36)}`,
-        payment_reference:  ref,
-        title:              marketTitle,
-        subtitle:           optionLabel,
-        market_id:          marketId,
-        share_post_id:      readVia(marketId),
-        selection_id:       optionId,
-        selection_label:    optionLabel,
-        amount_usdc:        amount,
-        token:              "usdc",
-        chain:              "arc",
-        tx_signature:       sent.hash,
-        wallet_address:     walletAddress,
-      }),
+    const rec = await recordPaid("/api/pools/predict", {
+      payment_request_id: `pool-req-${Date.now().toString(36)}`,
+      payment_reference:  ref,
+      title:              marketTitle,
+      subtitle:           optionLabel,
+      market_id:          marketId,
+      share_post_id:      readVia(marketId),
+      selection_id:       optionId,
+      selection_label:    optionLabel,
+      amount_usdc:        amount,
+      token:              "usdc",
+      chain:              "arc",
+      tx_signature:       sent.hash,
+      wallet_address:     walletAddress,
     });
-    if (!r.ok) {
-      const err = await r.json().catch(() => ({})) as { error?: string };
-      return { success: false, error: `On-chain OK but registration failed: ${err.error ?? r.status}. Contact support with TX: ${sent.hash.slice(0, 16)}` };
-    }
+    if (!rec.ok) return { success: false, error: rec.error };
+    if (rec.refunded) return { success: false, error: REFUNDED_MSG };
     return { success: true, reference: ref, signature: sent.hash };
   }
 
@@ -198,9 +194,9 @@ export async function submitPoolBet(params: PoolBetParams): Promise<PoolBetResul
 
   // 3. Try RPC endpoints
   const rpcErrors: string[] = [];
-  let signature = "";
+  let signature = "", asked = false;
 
-  for (const rpcUrl of getRpcUrls()) {
+  for (let attempt = 0; attempt < 3 && !asked; attempt++) {
     try {
       const connection = solanaConnection();
       const { blockhash } = await connection.getLatestBlockhash("confirmed");
@@ -220,20 +216,8 @@ export async function submitPoolBet(params: PoolBetParams): Promise<PoolBetResul
         uiToBaseUnits(amount, decimals), decimals
       ));
 
-      // Sign + broadcast via our proxy RPC (no server-side verification needed,
-      // admin approves all bets manually).
-      if (provider.signTransaction) {
-        const signed = await provider.signTransaction(tx);
-        signature = await connection.sendRawTransaction(
-          (signed as unknown as { serialize(): Uint8Array }).serialize(),
-          { maxRetries: 5, preflightCommitment: "confirmed" }
-        );
-      } else if (provider.signAndSendTransaction) {
-        const res = await provider.signAndSendTransaction(tx, { maxRetries: 3, preflightCommitment: "confirmed" });
-        signature = res.signature;
-      } else {
-        throw new Error("Wallet does not support signing transactions.");
-      }
+      asked = true; // à partir d'ici, jamais de seconde signature
+      signature = await payOnce(provider, connection, tx);
 
       break;
     } catch (err) {
@@ -256,7 +240,7 @@ export async function submitPoolBet(params: PoolBetParams): Promise<PoolBetResul
 
   // 5. Persist to payments table via API route (admin client bypasses RLS).
   // Le serveur répond 503 tant qu'il ne voit pas encore la transaction : on réessaie, l'argent est déjà parti.
-  const payload = JSON.stringify({
+  const rec = await recordPaid("/api/pools/predict", {
     payment_request_id: `pool-req-${Date.now().toString(36)}`,
     payment_reference:  reference,
     title:              marketTitle,
@@ -270,22 +254,9 @@ export async function submitPoolBet(params: PoolBetParams): Promise<PoolBetResul
     tx_signature:       signature,
     wallet_address:     walletAddress,
   });
-  let lastMsg = "";
-  for (let attempt = 0; attempt < 6; attempt++) {
-    if (attempt > 0) await new Promise((r) => setTimeout(r, 3000));
-    try {
-      const apiRes = await fetch("/api/pools/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload });
-      if (apiRes.ok) return { success: true, reference, signature };
-      const err = await apiRes.json().catch(() => ({})) as { error?: string };
-      lastMsg = err.error ?? `HTTP ${apiRes.status}`;
-      // Seuls « pas encore confirmée » (503) et les erreurs serveur passagères valent un nouvel essai
-      if (apiRes.status !== 503 && apiRes.status < 500) break;
-    } catch (e) {
-      lastMsg = e instanceof Error ? e.message : "Network error";
-    }
-  }
-  console.error("[pool-betting] payments insert:", lastMsg);
-  return { success: false, error: `On-chain OK but registration failed: ${lastMsg}. Contact support with TX: ${signature.slice(0,16)}` };
+  if (!rec.ok) return { success: false, error: rec.error };
+  if (rec.refunded) return { success: false, error: REFUNDED_MSG };
+  return { success: true, reference, signature };
 }
 
 // ─── Pool Creation ────────────────────────────────────────────────────────────
@@ -344,9 +315,9 @@ export async function submitPoolCreation(params: PoolCreationParams): Promise<Po
   const recipientATA = findATA(web3, recipientPK, mintPK);
 
   const rpcErrors: string[] = [];
-  let signature = "";
+  let signature = "", asked = false;
 
-  for (const rpcUrl of getRpcUrls()) {
+  for (let attempt = 0; attempt < 3 && !asked; attempt++) {
     try {
       const connection = solanaConnection();
       const { blockhash } = await connection.getLatestBlockhash("confirmed");
@@ -363,18 +334,8 @@ export async function submitPoolCreation(params: PoolCreationParams): Promise<Po
         uiToBaseUnits(feeAmount, decimals), decimals
       ));
 
-      if (provider.signTransaction) {
-        const signed = await provider.signTransaction(tx);
-        signature = await connection.sendRawTransaction(
-          (signed as unknown as { serialize(): Uint8Array }).serialize(),
-          { maxRetries: 5, preflightCommitment: "confirmed" }
-        );
-      } else if (provider.signAndSendTransaction) {
-        const res = await provider.signAndSendTransaction(tx, { maxRetries: 3, preflightCommitment: "confirmed" });
-        signature = res.signature;
-      } else {
-        throw new Error("Wallet does not support signing transactions.");
-      }
+      asked = true; // à partir d'ici, jamais de seconde signature
+      signature = await payOnce(provider, connection, tx);
 
       break;
     } catch (err) {

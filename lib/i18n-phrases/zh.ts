@@ -3797,5 +3797,11 @@ const p: Record<string, string> = {
   "The hackathon is open: applications close at 50 registered projects.": "黑客松已开放：注册满 50 个项目后截止报名。",
   "One week left. Votes close on January 26.": "仅剩一周。投票将于 1 月 26 日截止。",
   "You are part of this team: your own purchases do not give votes.": "你是该团队成员：你自己的买入不计票。",
+  "Your payment is safe. It will be recorded automatically, keep this page or come back soon.": "你的付款是安全的，将自动记录。请保持此页面打开或稍后再来。",
+  "Predictions had just closed. Your payment is back in your OM balance.": "预测刚刚截止。你的付款已退回 OM 余额。",
+  "Predictions are closed for this round": "本轮预测已截止",
+  "Result at {time}": "{time} 公布结果",
+  "Predictions close at {time}": "预测于 {time} 截止",
+  "The live price on the chart is indicative. The result uses the Binance price at the exact end of the round.": "图表上的实时价格仅供参考。结果采用本轮结束时刻的币安价格。",
 };
 export default p;

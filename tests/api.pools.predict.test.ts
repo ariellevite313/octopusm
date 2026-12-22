@@ -5,6 +5,8 @@ const mockCreateClient      = vi.fn();
 const mockCreateAdminClient = vi.fn();
 const mockAwardOcto         = vi.fn().mockResolvedValue(undefined);
 
+// L'heure du paiement est lue sur la chaîne : ici, un paiement arrivé après la fermeture a été fait après la fermeture
+vi.mock("@/lib/payments/paid-at", () => ({ paidBefore: async (_tx: string, close: number) => Date.now() <= close }));
 vi.mock("@/lib/solana/verify-transfer", () => ({
   checkSolanaTransfer: vi.fn().mockResolvedValue("ok"),
   verifyTokenTransfer: vi.fn().mockResolvedValue(null),
@@ -132,21 +134,21 @@ describe("POST /api/pools/predict", () => {
     expect((await json(res)).error).toMatch(/not found/i);
   });
 
-  it("returns 400 when market status is not 'active'", async () => {
+  it("rend la mise payée quand le marché est fermé", async () => {
     setup(WALLET, { ...ACTIVE_MARKET, status: "closed" });
     const res = await POST(makeRequest(VALID_BODY));
-    expect(res.status).toBe(400);
-    expect((await json(res)).error).toMatch(/not accepting/i);
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ ok: true, refunded: true });
   });
 
-  it("returns 400 when betting window has closed", async () => {
+  it("rend la mise payée après l'heure de fermeture", async () => {
     setup(WALLET, {
       ...ACTIVE_MARKET,
       betting_closes_at: new Date(Date.now() - 60_000).toISOString(), // 1 min ago
     });
     const res = await POST(makeRequest(VALID_BODY));
-    expect(res.status).toBe(400);
-    expect((await json(res)).error).toMatch(/closed/i);
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ ok: true, refunded: true });
   });
 
   it("returns 400 when selection_id is not a valid option", async () => {

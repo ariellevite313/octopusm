@@ -1,0 +1,48 @@
+# Tests dans un vrai navigateur (format téléphone), avec une fausse base vide : aucun secret, aucune vraie donnée.
+# Ne bloque pas le déploiement : si c'est rouge, une page plante ou déborde.
+name: e2e
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-main
+  cancel-in-progress: true
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54999
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy
+      SUPABASE_SERVICE_KEY: dummy
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Navigateur
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.56.0 && npx playwright install --with-deps chromium
+      - name: Construction et tests
+        run: |
+          node tests/e2e/fake-db.mjs &
+          sleep 1
+          NODE_OPTIONS=--max-old-space-size=6144 npm run build
+          npx next start -p 3100 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3100/faq && break; sleep 1; done
+          PLAYWRIGHT=/tmp/pw/node_modules/playwright SHOTS=/tmp/shots node tests/e2e/smoke.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: captures
+          path: /tmp/shots
+          retention-days: 3

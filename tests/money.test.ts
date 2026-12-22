@@ -63,6 +63,15 @@ describe("walletBalances", () => {
     expect(b.usdc.available).toBeCloseTo(20 + 3 + 5 + 95 - 50);
     expect(b.clawdtrust.available).toBe(0);
   });
+  it("compte les paiements rendus, et marche sans la table tant que la migration n'est pas passée", async () => {
+    const t = { ...tables(), balance_refunds: [{ tx_id: "a", wallet_address: "W", token: "usdc", amount: 12 }] };
+    expect((await walletBalances(new FakeDb(t), "W")).usdc.available).toBeCloseTo(85);
+    const db = new FakeDb(tables());
+    db.fail["balance_refunds:select"] = 'relation "balance_refunds" does not exist';
+    expect((await walletBalances(db, "W")).usdc.available).toBeCloseTo(73);
+    db.fail["balance_refunds:select"] = "timeout";
+    await expect(walletBalances(db, "W")).rejects.toThrow("timeout");
+  });
   it("une lecture en échec bloque le calcul au lieu de gonfler le solde", async () => {
     const db = new FakeDb(tables());
     db.fail["withdrawal_requests:select"] = "timeout";

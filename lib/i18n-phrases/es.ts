@@ -3793,5 +3793,11 @@ const p: Record<string, string> = {
   "The hackathon is open: applications close at 50 registered projects.": "El hackathon está abierto: las inscripciones cierran con 50 proyectos inscritos.",
   "One week left. Votes close on January 26.": "Queda una semana. Los votos se cierran el 26 de enero.",
   "You are part of this team: your own purchases do not give votes.": "Formas parte de este equipo: tus propias compras no dan votos.",
+  "Your payment is safe. It will be recorded automatically, keep this page or come back soon.": "Tu pago está seguro. Se registrará automáticamente: deja esta página abierta o vuelve pronto.",
+  "Predictions had just closed. Your payment is back in your OM balance.": "Las predicciones acababan de cerrar. Tu pago está de vuelta en tu saldo de OM.",
+  "Predictions are closed for this round": "Las predicciones están cerradas para esta ronda",
+  "Result at {time}": "Resultado a las {time}",
+  "Predictions close at {time}": "Las predicciones cierran a las {time}",
+  "The live price on the chart is indicative. The result uses the Binance price at the exact end of the round.": "El precio en vivo del gráfico es orientativo. El resultado usa el precio de Binance al final exacto de la ronda.",
 };
 export default p;

@@ -7,10 +7,10 @@
  */
 import { useSwipe } from "@/lib/use-swipe";
 import { HoldersBubbles } from "@/components/launchpad/holders-bubbles";
-import { ARC_FEE_TIERS } from "@/lib/arc-launchpad";
 import { TokenHolders } from "@/components/launchpad/token-holders";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { createPortal } from "react-dom";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Maximize2, PanelLeftClose, PanelLeftOpen, Activity, AlertTriangle, ArrowDownUp, ArrowLeftRight, BadgeCheck, Bell, Crosshair, CandlestickChart, Check, ChevronLeft, Copy, ExternalLink, Rocket, Search, SlidersHorizontal, Share2, Star, Trophy, X, Zap } from "lucide-react";
@@ -19,28 +19,23 @@ import { useAuth } from "@/providers/auth-provider";
 import { getWalletProfile } from "@/services/wallet-service";
 import { useQuery } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n";
-import { SwapBox } from "@/components/swap/swap-box";
-import { EvmSwapBox } from "@/components/swap/evm-swap-box";
-import { ArcTradeBox } from "@/components/swap/arc-trade-box";
 import { EVM_CHAINS, isEvmChain } from "@/lib/swap/evm";
-import { PostCard } from "@/components/social/post-card";
 import type { FeedPost } from "@/lib/social/posts";
 import { CHAINS, EXTRA_EXPLORERS, GT_NET, logoFor, type TerminalChain, type TerminalToken } from "@/lib/terminal";
 import { SOL_MINT } from "@/lib/swap/mints";
 import { UpDownSection } from "@/components/updown/updown-cards";
 
 const SOL_USDC_POOL = "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2"; // Raydium SOL/USDC
-import { executeSwap, mevOn, setMev, toRaw } from "@/lib/swap/client";
+import { mevOn, setMev, toRaw } from "@/lib/swap/amounts";
 import { isRug } from "@/lib/terminal-rug";
 import { LiveTrades } from "./live-trades";
 import { TokenInsights } from "./token-insights";
-import { BoostTokenSheet } from "@/components/social/boost-token-sheet";
 import { SecurityCard } from "@/components/terminal/security-card";
 import { DevAlert } from "@/components/terminal/dev-alert";
 import { PulseView } from "./pulse";
 import { Positions } from "./positions";
 import { AlertSheet } from "./alert-sheet";
-import { LimitSheet, type LimitPreset } from "./limit-sheet";
+import type { LimitPreset } from "./limit-sheet";
 import { ProChart } from "./pro-chart";
 import { ChillBagsTab } from "./chill-bags-tab";
 import { TopPublisher } from "@/components/admin/top-publisher";
@@ -55,6 +50,15 @@ import { TerminalLineChart, T_RANGES, type ChartMark, type ChartMode, type TRang
 import { Mirage } from "@/components/shared/mirage";
 import { TradeFlash } from "@/components/shared/trade-flash";
 import { TokenTable } from "./token-table";
+
+// Modules d'achat et de publication (librairies blockchain) : chargés à part, le graphique et les prix s'affichent d'abord
+const boxLoading = () => <div className="flex justify-center py-10"><Mirage className="size-5 text-muted-foreground" /></div>;
+const SwapBox = dynamic(() => import("@/components/swap/swap-box").then((m) => m.SwapBox), { ssr: false, loading: boxLoading });
+const EvmSwapBox = dynamic(() => import("@/components/swap/evm-swap-box").then((m) => m.EvmSwapBox), { ssr: false, loading: boxLoading });
+const ArcTradeBox = dynamic(() => import("@/components/swap/arc-trade-box").then((m) => m.ArcTradeBox), { ssr: false, loading: boxLoading });
+const LimitSheet = dynamic(() => import("./limit-sheet").then((m) => m.LimitSheet), { ssr: false, loading: boxLoading });
+const PostCard = dynamic(() => import("@/components/social/post-card").then((m) => m.PostCard), { ssr: false });
+const BoostTokenSheet = dynamic(() => import("@/components/social/boost-token-sheet").then((m) => m.BoostTokenSheet), { ssr: false });
 
 // ── Formats ───────────────────────────────────────────────────────────────────
 /** +31.39K% : grosses variations depuis le lancement */
@@ -931,6 +935,7 @@ function QuickBuy({ mint, symbol, feeBps, walletType, onDone }: { mint: string; 
     if (!raw) return;
     setBusy(sol);
     try {
+      const { executeSwap } = await import("@/lib/swap/client");
       const sig = await executeSwap({ inputMint: SOL_MINT, outputMint: mint, amount: raw, slippageBps: Math.round(cfg.slippagePct * 100), priority: cfg.priority }, walletType);
       loadBal();
       toast.success(tr("Bought {symbol}", { symbol }), { action: { label: "Solscan", onClick: () => window.open(`https://solscan.io/tx/${sig}`, "_blank", "noopener") } });
@@ -1141,7 +1146,7 @@ function About({ t, info, chain, mint, isSol }: { t: TerminalToken; info: SwapTo
   const items = useMemo(() => [
     [tr("Market cap"), compact(t.mcap, 2)], [tr("Volume 24h"), compact(t.volume24h, 2)], [tr("Liquidity"), compact(t.liquidity, 2)],
     [tr("Change 24h"), t.change24h != null ? `${t.change24h >= 0 ? "+" : "-"}${pct(t.change24h)}` : "-"],
-    [tr("OM fee"), info ? (info.fee_bps > 0 ? `${info.fee_bps / 100}%` : tr("0% (OM token)")) : t.chain === "arc" ? (t.href ? `${ARC_FEE_TIERS[0].platformBps / 100}%` : "-") : t.chain && t.chain !== "solana" ? "0.3%" : "-"],
+    [tr("OM fee"), info ? (info.fee_bps > 0 ? `${info.fee_bps / 100}%` : tr("0% (OM token)")) : t.chain === "arc" ? (t.href ? `${0.5}%` : "-") : t.chain && t.chain !== "solana" ? "0.3%" : "-"],
     [tr("Circulating supply"), supplyOf(t.mcap, t.price)], [tr("Max supply"), supplyOf(t.fdv ?? t.mcap, t.price)],
     [tr("Pool created"), t.createdAt ? new Date(t.createdAt).toLocaleDateString() : "-"],
   ], [t, info, tr]);

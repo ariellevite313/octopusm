@@ -3,6 +3,8 @@
  * No server imports, safe to import from "use client" components.
  */
 
+import { payOnce } from "@/lib/solana/pay-once";
+import { REFUNDED_MSG, recordPaid } from "@/lib/market/record-paid";
 import { solanaConnection } from "@/lib/solana/rpc";
 import type { WalletType, SolanaProvider } from "@/lib/wallet/adapters";
 import { readVia } from "@/lib/social/share-via";
@@ -220,9 +222,9 @@ export async function submitBet(params: BetParams): Promise<BetResult> {
 
   // 3. Try each RPC until one succeeds
   const rpcErrors: string[] = [];
-  let signature = "";
+  let signature = "", asked = false;
 
-  for (const rpcUrl of getRpcUrls()) {
+  for (let attempt = 0; attempt < 3 && !asked; attempt++) {
     try {
       const connection = solanaConnection();
       const { blockhash } = await connection.getLatestBlockhash("confirmed");
@@ -243,24 +245,8 @@ export async function submitBet(params: BetParams): Promise<BetResult> {
         )
       );
 
-      // Sign + broadcast. No server-side verification, admin approves all bets.
-      if (provider.signTransaction) {
-        const signed = await provider.signTransaction(tx);
-        params.onSigned?.();
-        signature = await connection.sendRawTransaction(
-          (signed as unknown as { serialize(): Uint8Array }).serialize(),
-          { maxRetries: 5, preflightCommitment: "confirmed" }
-        );
-      } else if (provider.signAndSendTransaction) {
-        const res = await provider.signAndSendTransaction(tx, {
-          maxRetries: 3,
-          preflightCommitment: "confirmed",
-        });
-        signature = res.signature;
-        params.onSigned?.();
-      } else {
-        throw new Error("Wallet does not support signing transactions.");
-      }
+      asked = true; // à partir d'ici, jamais de seconde signature
+      signature = await payOnce(provider, connection, tx, params.onSigned);
 
       break; // success, exit RPC loop
     } catch (err) {
@@ -281,38 +267,28 @@ export async function submitBet(params: BetParams): Promise<BetResult> {
     return { success: false, error: msg };
   }
 
-  // 5. Persist via server route (bypasses RLS, admin reviews -> creates prediction_history)
-  try {
-    const res = await fetch("/api/markets/predict", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        payment_request_id: `req-${Date.now().toString(36)}`,
-        payment_reference:  reference,
-        title:              marketTitle,
-        subtitle:           optionLabel,
-        category_label:     categoryId,
-        market_id:          marketId,
-        share_post_id:      readVia(marketId),
-        selection_id:       optionId,
-        selection_label:    optionLabel,
-        // Store the actual stake regardless of token, "amount_usdc" is legacy naming.
-        // The token field tells the admin route which currency was used.
-        amount_usdc:        amount,
-        reserve_fee_usdc:   reserveFee,
-        total_paid_usdc:    totalCharged,
-        token,
-        tx_signature:       signature,
-        wallet_address:     walletAddress,
-      }),
-    });
-    if (!res.ok) {
-      const body = await res.json() as { error?: string };
-      console.error("[betting] predict API:", body.error);
-    }
-  } catch (e) {
-    console.error("[betting] predict API fetch:", e);
-  }
+  // 5. Enregistrement : l'argent est parti, on réessaie et on ne dit « réussi » que si le serveur a bien reçu la mise
+  const rec = await recordPaid("/api/markets/predict", {
+    payment_request_id: `req-${Date.now().toString(36)}`,
+    payment_reference:  reference,
+    title:              marketTitle,
+    subtitle:           optionLabel,
+    category_label:     categoryId,
+    market_id:          marketId,
+    share_post_id:      readVia(marketId),
+    selection_id:       optionId,
+    selection_label:    optionLabel,
+    // Store the actual stake regardless of token, "amount_usdc" is legacy naming.
+    // The token field tells the admin route which currency was used.
+    amount_usdc:        amount,
+    reserve_fee_usdc:   reserveFee,
+    total_paid_usdc:    totalCharged,
+    token,
+    tx_signature:       signature,
+    wallet_address:     walletAddress,
+  });
+  if (!rec.ok) return { success: false, error: rec.error };
+  if (rec.refunded) return { success: false, error: REFUNDED_MSG };
 
   // Note: OCTO is awarded at admin approval time (admin/bets route, 5 OCTO per bet).
   // No immediate fire-and-forget needed here.
@@ -342,13 +318,7 @@ export async function payUsdcToTreasury(p: { amount: number; walletAddress: stri
     if (!(await connection.getAccountInfo(recipientATA, "confirmed"))) tx.add(createATAIx(web3, payerPK, recipientPK, mintPK, recipientATA));
     tx.add(createMemoIx(web3, payerPK, p.memo.slice(0, 200)));
     tx.add(createTransferCheckedIx(web3, payerATA, recipientATA, mintPK, payerPK, uiToBaseUnits(p.amount, 6), 6));
-    if (provider.signTransaction) {
-      const signed = await provider.signTransaction(tx);
-      const signature = await connection.sendRawTransaction((signed as unknown as { serialize(): Uint8Array }).serialize(), { maxRetries: 5, preflightCommitment: "confirmed" });
-      return { signature };
-    }
-    const res = await provider.signAndSendTransaction!(tx, { maxRetries: 3, preflightCommitment: "confirmed" });
-    return { signature: res.signature };
+    return { signature: await payOnce(provider, connection, tx) };
   } catch (err) {
     const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
     if (msg.includes("cancel") || msg.includes("reject") || msg.includes("denied")) return { error: "Transaction cancelled." };

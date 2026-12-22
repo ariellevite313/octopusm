@@ -19,6 +19,8 @@ const mockCreateAdminClient = vi.fn();
 const mockAwardOcto         = vi.fn().mockResolvedValue(undefined);
 const mockAwardReferralCommission = vi.fn().mockResolvedValue(undefined);
 
+// L'heure du paiement est lue sur la chaîne : ici, un paiement arrivé après la fermeture a été fait après la fermeture
+vi.mock("@/lib/payments/paid-at", () => ({ paidBefore: async (_tx: string, close: number) => Date.now() <= close }));
 vi.mock("@/lib/solana/verify-transfer", () => ({
   checkSolanaTransfer: vi.fn().mockResolvedValue("ok"),
   verifyTokenTransfer: vi.fn().mockResolvedValue(null),
@@ -51,6 +53,9 @@ const OPEN_UPDOWN_MARKET = {
   id:        "updown-001",
   status:    "open",
   closes_at: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+  opens_at:   new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+  resolve_at: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+  duration_min: 240,
 };
 
 const ACTIVE_POOL_MARKET = {
@@ -266,7 +271,7 @@ describe("POST /api/updown/bet — referral commission", () => {
     expect(mockAwardReferralCommission).not.toHaveBeenCalled();
   });
 
-  it("does NOT call commission when market is closed (409)", async () => {
+  it("does NOT call commission when market is closed (refunded)", async () => {
     const userMock  = authedMock(WALLET);
     const adminMock = new SupaMockBuilder()
       .returnFor("updown_markets", {
@@ -278,7 +283,7 @@ describe("POST /api/updown/bet — referral commission", () => {
     mockCreateAdminClient.mockImplementation(adminMock.buildSyncFactory());
 
     const res = await postUpDown(makeRequest(UPDOWN_BODY));
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(200);
     expect(mockAwardReferralCommission).not.toHaveBeenCalled();
   });
 });
@@ -357,7 +362,7 @@ describe("POST /api/pools/predict — referral commission", () => {
     expect(mockAwardReferralCommission).not.toHaveBeenCalled();
   });
 
-  it("does NOT call commission when market is not active (400)", async () => {
+  it("does NOT call commission when market is not active (refunded)", async () => {
     const userMock  = authedMock(WALLET);
     const adminMock = new SupaMockBuilder()
       .returnFor("mutuel_markets", {
@@ -369,7 +374,7 @@ describe("POST /api/pools/predict — referral commission", () => {
     mockCreateAdminClient.mockImplementation(adminMock.buildSyncFactory());
 
     const res = await postPool(makeRequest(POOL_BODY));
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(200);
     expect(mockAwardReferralCommission).not.toHaveBeenCalled();
   });
 

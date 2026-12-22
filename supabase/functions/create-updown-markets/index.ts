@@ -8,6 +8,9 @@ const TOTAL_MS: Record<number, number> = {
   60: 3_600_000, 240: 14_400_000, 1440: 86_400_000,
 };
 
+// Mises fermées avant la fin (même règle que lib/updown-pause.ts)
+const cutoffMin = (d: number) => (d >= 1440 ? 120 : d >= 240 ? 30 : Math.max(1, Math.floor(d / 8)));
+
 const STRIKE_DECIMALS: Record<string, number> = {
   BTCUSDT: 2, ETHUSDT: 2, SOLUSDT: 3,
   BNBUSDT: 2, PEPEUSDT: 8, DOGEUSDT: 4,
@@ -138,7 +141,7 @@ Deno.serve(async (req) => {
       toInsert.push({
         symbol, duration_min: duration, strike_price: strikePrice,
         opens_at:   opensAt.toISOString(),
-        closes_at:  resolveAt.toISOString(),
+        closes_at:  new Date(resolveAt.getTime() - cutoffMin(duration) * 60_000).toISOString(),
         resolve_at: resolveAt.toISOString(),
         status: "open", pool_up: 0, pool_down: 0, fee_rate: 5,
       });

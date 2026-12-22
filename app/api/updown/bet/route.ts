@@ -1,7 +1,8 @@
 import { rateHit } from "@/lib/rate-limit";
 import { isBanned } from "@/lib/moderation";
 import { claimPayment, releasePayment } from "@/lib/payments/used";
-import { isPausedDuration } from "@/lib/updown-pause";
+import { paidBefore } from "@/lib/payments/paid-at";
+import { betsCloseAt, isPausedDuration } from "@/lib/updown-pause";
 import { NextResponse } from "next/server";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { verifyArcTransfer } from "@/lib/arc-verify";
@@ -69,23 +70,13 @@ export async function POST(req: Request) {
   // 3. Verify market is still open for betting
   const { data: market, error: mErr } = await admin
     .from("updown_markets")
-    .select("id, status, closes_at, duration_min")
+    .select("id, status, opens_at, resolve_at, duration_min")
     .eq("id", market_id)
     .single();
 
   if (mErr || !market) {
     return NextResponse.json({ error: "Market not found" }, { status: 404 });
   }
-  if (isPausedDuration(Number(market.duration_min))) {
-    return NextResponse.json({ error: "Coming soon: this round length is paused for now." }, { status: 403 });
-  }
-  if (market.status !== "open") {
-    return NextResponse.json({ error: "Market is closed" }, { status: 409 });
-  }
-  if (new Date(market.closes_at) <= new Date()) {
-    return NextResponse.json({ error: "Betting phase has ended" }, { status: 409 });
-  }
-
   // 3b. Vérification on-chain : la tx doit réellement avoir payé la mise
   if (isArc) {
     const v = await verifyArcTransfer({
@@ -106,6 +97,15 @@ export async function POST(req: Request) {
     if (v === "unverified") return NextResponse.json({ error: "Could not confirm the transaction yet, retry in a few seconds" }, { status: 503 });
   }
 
+  // 3c. L'argent est déjà payé : si le round ne prend plus de mises, la mise est rendue dans le solde au lieu d'être refusée.
+  //     Payée à temps mais reçue après la fermeture (réseau lent) : acceptée, l'heure est lue sur la chaîne.
+  let late = market.status !== "open" || isPausedDuration(Number(market.duration_min));
+  if (!late) {
+    const inTime = await paidBefore(tx_signature, betsCloseAt(market));
+    if (inTime === null) return NextResponse.json({ error: "Could not confirm the transaction yet, retry in a few seconds" }, { status: 503 });
+    late = !inTime;
+  }
+
   // 4. Insert bet (tx_signature unique prevents double-submit)
   // BUG-UD-4 FIX: insérer en "pending", l'admin approuve via /api/admin/updown/bets.
   // Le pool est incrémenté à l'approbation (cohérent avec les autres marchés).
@@ -120,7 +120,8 @@ export async function POST(req: Request) {
     direction,
     amount,
     tx_signature,
-    status:         "pending",
+    status:         late ? "refunded" : "pending",
+    ...(late ? { payout: amount } : {}),
   });
 
   if (betErr) {
@@ -131,7 +132,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: betErr.message }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, refunded: late });
   } catch (err) {
     console.error("[updown/bet] unexpected error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

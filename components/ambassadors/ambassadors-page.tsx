@@ -134,7 +134,7 @@ export function AmbassadorsPage() {
         <div>
           <H>{tr("Who are we looking for?")}</H>
           <ul className="mt-3 space-y-2 text-[15px] text-muted-foreground">
-            <li>{tr("At least {n} real followers on X or Telegram, with engagement.", { n: AMBASSADOR_MIN_FOLLOWERS.toLocaleString() })}</li>
+            <li>{tr("At least {n} real followers on X or Telegram, with engagement.", { n: AMBASSADOR_MIN_FOLLOWERS.toLocaleString("en-US") })}</li>
             <li>{tr("You must be 18 or older.")}</li>
             <li>{tr("No self-referral, no fake volume, no promise of gains. Fraud removes the status and the rewards.")}</li>
             <li>{tr("An inactive ambassador (no new active user for 2 months) gives the place to someone else.")}</li>

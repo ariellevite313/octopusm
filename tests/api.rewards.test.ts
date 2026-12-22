@@ -95,6 +95,9 @@ const OPEN_UPDOWN_MARKET = {
   id:        "updown-market-001",
   status:    "open",
   closes_at: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+  opens_at:   new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+  resolve_at: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+  duration_min: 240,
 };
 
 const PENDING_UPDOWN_BET = {

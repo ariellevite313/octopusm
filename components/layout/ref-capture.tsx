@@ -13,5 +13,10 @@ export function RefCapture() {
       sessionStorage.setItem("referral_code", ref);
     }
   }, []);
+  // Mises payées dont l'enregistrement a été interrompu (page fermée, réseau coupé) : on termine l'envoi
+  useEffect(() => {
+    const id = setTimeout(() => { try { if (localStorage.getItem("om-paid-bets")) void import("@/lib/market/record-paid").then((m) => m.resumePaid()); } catch { /* stockage indisponible */ } }, 4000);
+    return () => clearTimeout(id);
+  }, []);
   return null;
 }

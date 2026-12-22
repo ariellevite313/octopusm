@@ -3795,5 +3795,11 @@ const p: Record<string, string> = {
   "The hackathon is open: applications close at 50 registered projects.": "Hackathon açık: 50 proje kaydolunca başvurular kapanır.",
   "One week left. Votes close on January 26.": "Bir hafta kaldı. Oylama 26 Ocak'ta kapanır.",
   "You are part of this team: your own purchases do not give votes.": "Bu ekiptesin: kendi alımların oy vermez.",
+  "Your payment is safe. It will be recorded automatically, keep this page or come back soon.": "Ödemen güvende. Otomatik olarak kaydedilecek: bu sayfayı açık tut ya da kısa süre sonra geri gel.",
+  "Predictions had just closed. Your payment is back in your OM balance.": "Tahminler az önce kapanmıştı. Ödemen OM bakiyene geri döndü.",
+  "Predictions are closed for this round": "Bu tur için tahminler kapandı",
+  "Result at {time}": "Sonuç saat {time}",
+  "Predictions close at {time}": "Tahminler saat {time} itibarıyla kapanır",
+  "The live price on the chart is indicative. The result uses the Binance price at the exact end of the round.": "Grafikteki canlı fiyat bilgi amaçlıdır. Sonuç, turun tam bitişindeki Binance fiyatını kullanır.",
 };
 export default p;

@@ -1,6 +1,7 @@
 "use client";
 
-import { isPausedDuration } from "@/lib/updown-pause";
+import { browserRpc } from "@/lib/solana/browser-rpc";
+import { betsCloseAt, isPausedDuration } from "@/lib/updown-pause";
 import { useEffect, useRef, useState, useCallback, memo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -812,71 +813,53 @@ export function UpDownDetail({ marketId }: { marketId: string }) {
       )[0];
       const memo = `updown?market=${market.id}&dir=${dir}&wallet=${walletAddress}`;
 
-      const RPCS = ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com", "https://rpc.ankr.com/solana"];
-      let signature = "";
-      for (const rpc of RPCS) {
-        try {
-          const conn = new Connection(rpc, "confirmed");
-          const { blockhash } = await conn.getLatestBlockhash("confirmed");
-          const tx = new Transaction({ feePayer: payerPK, recentBlockhash: blockhash });
-          const ataInfo = await conn.getAccountInfo(recipATA, "confirmed");
-          if (!ataInfo) {
-            tx.add(new TransactionInstruction({
-              programId: new PublicKey(ASSOC_TOKEN_PROG),
-              keys: [
-                { pubkey: payerPK,                      isSigner: true,  isWritable: true  },
-                { pubkey: recipATA,                     isSigner: false, isWritable: true  },
-                { pubkey: recipientPK,                  isSigner: false, isWritable: false },
-                { pubkey: mintPK,                       isSigner: false, isWritable: false },
-                { pubkey: web3.SystemProgram.programId, isSigner: false, isWritable: false },
-                { pubkey: new PublicKey(TOKEN_PROGRAM), isSigner: false, isWritable: false },
-              ],
-              data: Buffer.from([1]),
-            }));
-          }
-          tx.add(new TransactionInstruction({
-            programId: new PublicKey(MEMO_PROGRAM),
-            keys: [{ pubkey: payerPK, isSigner: true, isWritable: false }],
-            data: Buffer.from(memo, "utf8"),
-          }));
-          const txData = Buffer.alloc(10);
-          txData[0] = 12;
-          let v = amountBase;
-          for (let i = 0; i < 8; i++) { txData[1 + i] = v & 0xff; v = Math.floor(v / 256); }
-          txData[9] = 6;
-          tx.add(new TransactionInstruction({
-            programId: new PublicKey(TOKEN_PROGRAM),
-            keys: [
-              { pubkey: payerATA, isSigner: false, isWritable: true  },
-              { pubkey: mintPK,   isSigner: false, isWritable: false },
-              { pubkey: recipATA, isSigner: false, isWritable: true  },
-              { pubkey: payerPK,  isSigner: true,  isWritable: false },
-            ],
-            data: txData,
-          }));
-          if (provider.signAndSendTransaction) {
-            const res = await provider.signAndSendTransaction(tx, { maxRetries: 3 });
-            signature = res.signature;
-          } else {
-            const signed = await provider.signTransaction!(tx);
-            signature = await conn.sendRawTransaction((signed as any).serialize(), { maxRetries: 3 });
-          }
-          break;
-        } catch { /* try next RPC */ }
+      const { payOnce } = await import("@/lib/solana/pay-once");
+      const { recordPaid, REFUNDED_MSG } = await import("@/lib/market/record-paid");
+      const conn = new Connection(browserRpc(), "confirmed");
+      const { blockhash } = await conn.getLatestBlockhash("confirmed");
+      const tx = new Transaction({ feePayer: payerPK, recentBlockhash: blockhash });
+      const ataInfo = await conn.getAccountInfo(recipATA, "confirmed");
+      if (!ataInfo) {
+        tx.add(new TransactionInstruction({
+          programId: new PublicKey(ASSOC_TOKEN_PROG),
+          keys: [
+            { pubkey: payerPK,                      isSigner: true,  isWritable: true  },
+            { pubkey: recipATA,                     isSigner: false, isWritable: true  },
+            { pubkey: recipientPK,                  isSigner: false, isWritable: false },
+            { pubkey: mintPK,                       isSigner: false, isWritable: false },
+            { pubkey: web3.SystemProgram.programId, isSigner: false, isWritable: false },
+            { pubkey: new PublicKey(TOKEN_PROGRAM), isSigner: false, isWritable: false },
+          ],
+          data: Buffer.from([1]),
+        }));
       }
-
+      tx.add(new TransactionInstruction({
+        programId: new PublicKey(MEMO_PROGRAM),
+        keys: [{ pubkey: payerPK, isSigner: true, isWritable: false }],
+        data: Buffer.from(memo, "utf8"),
+      }));
+      const txData = Buffer.alloc(10);
+      txData[0] = 12;
+      let v = amountBase;
+      for (let i = 0; i < 8; i++) { txData[1 + i] = v & 0xff; v = Math.floor(v / 256); }
+      txData[9] = 6;
+      tx.add(new TransactionInstruction({
+        programId: new PublicKey(TOKEN_PROGRAM),
+        keys: [
+          { pubkey: payerATA, isSigner: false, isWritable: true  },
+          { pubkey: mintPK,   isSigner: false, isWritable: false },
+          { pubkey: recipATA, isSigner: false, isWritable: true  },
+          { pubkey: payerPK,  isSigner: true,  isWritable: false },
+        ],
+        data: txData,
+      }));
+      if (Date.now() >= betsCloseAt(market)) { toast.error(tr("Betting is closed for this round")); return; }
+      const signature = await payOnce(provider, conn, tx);
       if (!signature) { toast.error(tr("Transaction failed")); return; }
 
-      const res = await fetch("/api/updown/bet", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ market_id: market.id, wallet_address: walletAddress, direction: dir, amount, tx_signature: signature }),
-      });
-      if (!res.ok) {
-        const err = await res.json() as { error?: string };
-        toast.error(tr(err.error ?? "Server error"));
-        return;
-      }
+      const rec = await recordPaid("/api/updown/bet", { market_id: market.id, wallet_address: walletAddress, direction: dir, amount, tx_signature: signature });
+      if (!rec.ok) { toast.error(tr(rec.error)); return; }
+      if (rec.refunded) { toast.info(tr(REFUNDED_MSG)); setSheetOpen(false); void fetchMyBets(); return; }
       toast.success(dir === "up" ? tr("UP predict placed!") : tr("DOWN predict placed!"));
       setSheetOpen(false);
       void fetchMyBets();
@@ -905,8 +888,10 @@ export function UpDownDetail({ marketId }: { marketId: string }) {
   const isOpen      = market.status === "open";
   const isResolved  = market.status === "resolved";
   // Betting is locked as soon as closes_at is past, even if status hasn't updated yet
-  const bettingClosed = !isOpen || liveCountdown === "Termine" ||
-    (resolveTarget != null && Date.now() >= new Date(resolveTarget).getTime());
+  // Les mises ferment avant la fin du round (30 min avant pour 4 h, 2 h avant pour 24 h)
+  const closeMs = betsCloseAt(market);
+  const bettingClosed = !isOpen || liveCountdown === "Termine" || Date.now() >= closeMs;
+  const timeFmt = (ms: number) => new Intl.DateTimeFormat(LOCALES[lang], { hour: "numeric", minute: "2-digit" }).format(new Date(ms));
   const totalPool  = (market.pool_up ?? 0) + (market.pool_down ?? 0);
   const meta       = COIN_META[market.symbol] ?? { label: market.symbol, symbol: market.symbol, color: "#888", img: "" };
 
@@ -946,8 +931,8 @@ export function UpDownDetail({ marketId }: { marketId: string }) {
     ) : isOpen && bettingClosed ? (
       <div className="py-8 text-center">
         <Mirage className="mx-auto mb-2 size-5 text-primary" />
-        <p className="text-sm font-semibold text-foreground">{tr("Resolving…")}</p>
-        <p className="text-xs text-muted-foreground">{tr("Betting is closed. Awaiting outcome.")}</p>
+        <p className="text-sm font-semibold text-foreground">{liveCountdown === "Termine" ? tr("Resolving…") : tr("Predictions are closed for this round")}</p>
+        <p className="text-xs text-muted-foreground">{liveCountdown === "Termine" || !resolveTarget ? tr("Betting is closed. Awaiting outcome.") : tr("Result at {time}", { time: timeFmt(new Date(resolveTarget).getTime()) })}</p>
       </div>
     ) : !isOpen ? (
       <div className="py-8 text-center">
@@ -1024,7 +1009,7 @@ export function UpDownDetail({ marketId }: { marketId: string }) {
           {submitting ? <span className="inline-flex items-center gap-2"><Mirage className="size-4" />{tr("Confirming…")}</span>
             : !walletAddress ? tr("Connect wallet") : (selDir === "up" ? tr("Buy Up") : tr("Buy Down"))}
         </button>
-        <p className="mt-2 text-center text-[11px] text-muted-foreground">{tr("Min ${min} · USDC · Multiple predictions allowed", { min: MIN_AMOUNT })}</p>
+        <p className="mt-2 text-center text-[11px] text-muted-foreground">{tr("Min ${min} · USDC · Multiple predictions allowed", { min: MIN_AMOUNT })}<br />{tr("Predictions close at {time}", { time: timeFmt(closeMs) })}</p>
 
         {withKeypad && <div className="mt-2"><SwapKeypad value={rawAmt} onChange={setAmt} maxDecimals={2} /></div>}
       </div>
@@ -1098,6 +1083,13 @@ export function UpDownDetail({ marketId }: { marketId: string }) {
             </div>
           )}
 
+          {isOpen && bettingClosed && !paused && (
+            <div className="mt-3 rounded-[18px] bg-muted px-4 py-4 text-center lg:hidden">
+              <p className="text-[15px] font-bold text-foreground">{tr("Predictions are closed for this round")}</p>
+              {resolveTarget && liveCountdown !== "Termine" && <p className="mt-0.5 text-[13px] text-muted-foreground">{tr("Result at {time}", { time: timeFmt(new Date(resolveTarget).getTime()) })}</p>}
+            </div>
+          )}
+
           {/* Résultat de la manche */}
           {isResolved && market.outcome && (
             <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
@@ -1141,7 +1133,8 @@ export function UpDownDetail({ marketId }: { marketId: string }) {
             {rulesOpen && (
               <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground [&_strong]:text-foreground">
                 <Rich>{tr("Resolves <b>Up</b> if {coin} closes above the price to beat (${price}) at the end of the round, otherwise <b>Down</b>.", { coin: meta.label, price: formatPrice(market.strike_price, LOCALES[lang]) })}</Rich>{" "}
-                {tr("The live price on the chart is indicative, resolution uses the Binance 1-minute close at the end of the round.")}
+                {tr("The live price on the chart is indicative. The result uses the Binance price at the exact end of the round.")}{" "}
+                {tr("Predictions close at {time}", { time: timeFmt(closeMs) })}.
               </p>
             )}
           </div>

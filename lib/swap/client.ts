@@ -5,30 +5,16 @@ import { tradedMint } from "@/lib/swap/mints";
 import { VersionedTransaction } from "@solana/web3.js";
 import { getProviderByType, type WalletType } from "@/lib/wallet/adapters";
 import { currentPath, feePayerOf, signWithoutProvider } from "@/lib/wallet/sign-fallback";
+import { mevOn } from "./amounts";
+export * from "./amounts";
 
 export type SwapReq = { inputMint: string; outputMint: string; amount: string; slippageBps: number; ref?: string; priority?: "auto" | "fast" | "turbo"; mev?: boolean };
-
-/** Protection anti-MEV, réglage de l'appareil (activée par défaut) */
-export function mevOn(): boolean { try { return localStorage.getItem("om_mev") !== "0"; } catch { return true; } }
-export function setMev(on: boolean) { try { localStorage.setItem("om_mev", on ? "1" : "0"); } catch { /* ignore */ } }
 
 async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = (await r.json().catch(() => ({}))) as T & { error?: string };
   if (!r.ok) throw new Error(j.error ?? "Swap failed");
   return j;
-}
-
-export function toRaw(ui: string, decimals: number): string | null {
-  const s = ui.trim().replace(",", ".");
-  if (!/^\d*\.?\d*$/.test(s) || s === "" || s === ".") return null;
-  const [i, f = ""] = s.split(".");
-  const raw = BigInt((i || "0") + f.slice(0, decimals).padEnd(decimals, "0"));
-  return raw > 0n ? raw.toString() : null;
-}
-
-export function fromRaw(raw: string | bigint, decimals: number): number {
-  return Number(BigInt(raw)) / 10 ** decimals;
 }
 
 /** Signe et envoie ; renvoie la signature. Le serveur ne voit jamais la clé. */

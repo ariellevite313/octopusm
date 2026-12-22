@@ -1,5 +1,7 @@
 import { rateHit } from "@/lib/rate-limit";
 import { isBanned } from "@/lib/moderation";
+import { paidBefore } from "@/lib/payments/paid-at";
+import { creditRefund } from "@/lib/payments/refund-credit";
 import { claimPayment, releasePayment } from "@/lib/payments/used";
 import { NextResponse } from "next/server";
 import { recordAttribution } from "@/lib/social/share-rewards";
@@ -78,14 +80,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Wallet mismatch" }, { status: 403 });
   }
 
+  let closed = false, closesAt: number | null = null;
   // Le marché doit exister, être ouvert et non résolu ; l'option doit lui appartenir.
   // La mise est bornée et les frais (1 %) sont recalculés ici : le client ne choisit ni l'un ni l'autre.
   {
     const adminCheck = createAdminClient() as any;
     const { data: m } = await adminCheck.from("prediction_markets").select("options, is_resolved, is_active, event_start_at").eq("id", body.market_id).maybeSingle();
     if (!m) return NextResponse.json({ error: "Market not found" }, { status: 404 });
-    if (m.is_resolved || m.is_active === false) return NextResponse.json({ error: "Market is not accepting bets" }, { status: 400 });
-    if (m.event_start_at && new Date(m.event_start_at).getTime() <= Date.now()) return NextResponse.json({ error: "Betting window has closed" }, { status: 400 });
+    closed = !!m.is_resolved || m.is_active === false;
+    closesAt = m.event_start_at ? new Date(m.event_start_at).getTime() : null;
     const opts = (typeof m.options === "string" ? JSON.parse(m.options) : m.options) ?? [];
     if (!opts.some((o: { id: string }) => o.id === body.selection_id)) return NextResponse.json({ error: "Invalid selection" }, { status: 400 });
     if (typeof body.amount_usdc !== "number" || !Number.isFinite(body.amount_usdc)) return NextResponse.json({ error: "Invalid amounts" }, { status: 400 });
@@ -121,6 +124,21 @@ export async function POST(req: Request) {
   }
 
   const admin = createAdminClient() as any;
+
+  // Le paiement est vérifié : si le marché ne prend plus de mises, l'argent est rendu dans le solde
+  if (!closed && closesAt !== null) {
+    const inTime = await paidBefore(body.tx_signature!, closesAt);
+    if (inTime === null) return NextResponse.json({ error: "Could not confirm the transaction yet, retry in a few seconds" }, { status: 503 });
+    closed = !inTime;
+  }
+  if (closed) {
+    if (!(await claimPayment(body.tx_signature!, "refund", body.wallet_address))) return NextResponse.json({ error: "This transaction has already been used" }, { status: 409 });
+    if (!(await creditRefund(admin, { tx: body.tx_signature!, wallet: sessionWallet, token: body.token, amount: body.total_paid_usdc, reason: `prediction closed ${body.market_id}` }))) {
+      await releasePayment(body.tx_signature!);
+      return NextResponse.json({ error: "Could not record right now, retry" }, { status: 503 });
+    }
+    return NextResponse.json({ ok: true, refunded: true });
+  }
 
   // Une transaction ne paie qu'une seule chose, tous flux confondus
   if (!(await claimPayment(body.tx_signature!, "prediction", body.wallet_address))) {

@@ -1,5 +1,7 @@
 import { rateHit } from "@/lib/rate-limit";
 import { isBanned } from "@/lib/moderation";
+import { paidBefore } from "@/lib/payments/paid-at";
+import { creditRefund } from "@/lib/payments/refund-credit";
 import { claimPayment, releasePayment } from "@/lib/payments/used";
 import { NextResponse } from "next/server";
 import { recordAttribution } from "@/lib/social/share-rewards";
@@ -89,11 +91,15 @@ export async function POST(req: Request) {
   if (mErr || !market) {
     return NextResponse.json({ error: "Market not found" }, { status: 404 });
   }
-  if (market.status !== "active") {
-    return NextResponse.json({ error: "Market is not accepting bets" }, { status: 400 });
-  }
-  if (market.betting_closes_at && new Date(market.betting_closes_at) < new Date()) {
-    return NextResponse.json({ error: "Betting window has closed" }, { status: 400 });
+  // Vérifié plus haut : l'argent est déjà payé. Mise trop tardive : rendue dans le solde (une mise payée à temps est gardée).
+  let late = !["active", "closed"].includes(market.status);
+  if (!late) {
+    const end = market.betting_closes_at ? new Date(market.betting_closes_at).getTime() : Infinity;
+    // Fermé par un admin avant l'heure prévue : plus aucune mise n'entre
+    const limit = market.status === "closed" && Date.now() <= end ? 0 : end;
+    const inTime = await paidBefore(body.tx_signature, limit);
+    if (inTime === null) return NextResponse.json({ error: "Could not confirm the transaction yet, retry in a few seconds" }, { status: 503 });
+    late = !inTime;
   }
   const options = typeof market.options === "string" ? JSON.parse(market.options) : market.options;
   const validOption = (options ?? []).some((o: { id: string }) => o.id === body.selection_id);
@@ -112,6 +118,15 @@ export async function POST(req: Request) {
   const marketToken = (tokRow?.bet_token ?? firstBet?.token ?? firstPay?.token) as string | undefined;
   if (marketToken && marketToken !== body.token) {
     return NextResponse.json({ error: `This market takes ${marketToken === "usdc" ? "USDC" : "CLT"} only` }, { status: 400 });
+  }
+
+  if (late) {
+    if (!(await claimPayment(body.tx_signature, "refund", body.wallet_address))) return NextResponse.json({ error: "This transaction has already been used" }, { status: 409 });
+    if (!(await creditRefund(admin, { tx: body.tx_signature, wallet: sessionWallet, token: body.token, amount: body.amount_usdc, reason: `pool closed ${body.market_id}` }))) {
+      await releasePayment(body.tx_signature);
+      return NextResponse.json({ error: "Could not record right now, retry" }, { status: 503 });
+    }
+    return NextResponse.json({ ok: true, refunded: true });
   }
 
   // Une transaction ne paie qu'une seule chose, tous flux confondus
