@@ -74,6 +74,8 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // Bloque les règles d'accès inter-domaines des vieux lecteurs (Flash, PDF) : aucun effet sur le site, surface en moins
+          { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
           {
             key: "Permissions-Policy",
             value: "camera=(self), microphone=(self), geolocation=()",
@@ -95,6 +97,8 @@ const nextConfig: NextConfig = {
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
+              // Toute sous-ressource en http est montée en https : jamais de contenu mixte
+              "upgrade-insecure-requests",
             ].join("; "),
           },
         ],
