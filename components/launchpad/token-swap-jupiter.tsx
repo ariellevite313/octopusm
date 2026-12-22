@@ -47,8 +47,8 @@ export function TokenSwapJupiter({ mintAddress }: Props) {
               if (!txid) return;
               void (async () => {
                 for (let i = 0; i < 5; i++) {
-                  await new Promise((r) => setTimeout(r, 3000));
-                  const r = await fetch("/api/hackathon/record-trade", {
+                  if (i > 0) await new Promise((r) => setTimeout(r, 3000));
+                  const r = await fetch("/api/hackathon/record-trade", { keepalive: true,
                     method: "POST", headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ txSignature: txid, mint: mintAddress }),
                   }).catch(() => null);

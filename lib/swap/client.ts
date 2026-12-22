@@ -1,6 +1,7 @@
 "use client";
 /** Navigateur : demande la transaction au serveur, la fait signer par le portefeuille, puis la fait enregistrer. */
 import { browserRpc } from "@/lib/solana/browser-rpc";
+import { tradedMint } from "@/lib/swap/core";
 import { VersionedTransaction } from "@solana/web3.js";
 import { getProviderByType, type WalletType } from "@/lib/wallet/adapters";
 import { currentPath, feePayerOf, signWithoutProvider } from "@/lib/wallet/sign-fallback";
@@ -61,9 +62,12 @@ export async function executeSwap(req: SwapReq, walletType: WalletType): Promise
   // Enregistrement (frais, volume) : le serveur relit la transaction une fois confirmée
   void (async () => {
     for (let i = 0; i < 6; i++) {
-      await new Promise((r) => setTimeout(r, 2500 + i * 1500));
-      const r = await fetch("/api/swap/record", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ signature, inputMint: req.inputMint, outputMint: req.outputMint, ref: req.ref }) }).catch(() => null);
-      if (r && r.status !== 404) break;
+      if (i > 0) await new Promise((r) => setTimeout(r, 2500 + i * 1500)); // le premier appel attend la transaction côté serveur
+      const r = await fetch("/api/swap/record", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ signature, inputMint: req.inputMint, outputMint: req.outputMint, ref: req.ref }) }).catch(() => null);
+      if (r && r.status !== 404) {
+        if (r.ok) window.dispatchEvent(new CustomEvent("om-trade-recorded", { detail: { mint: tradedMint(req.inputMint, req.outputMint) } }));
+        break;
+      }
     }
   })();
   return signature;

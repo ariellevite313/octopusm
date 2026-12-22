@@ -11,6 +11,9 @@ import { SOL_MINT, SWAP_FEE_WALLET, USDC_MINT, USDT_MINT, feeMintFor, isMint, tr
 import { holderReceived, swapAmounts } from "@/lib/swap/record";
 import { CHILL_SHARE_BPS } from "@/lib/swap/chill";
 import { notify } from "@/lib/social/notify";
+import { waitTx } from "@/lib/solana/wait-tx";
+import { fetchTokenUsd } from "@/lib/launch/onchain-price";
+import { boundedUsd, marketPriceOf, recordTrade } from "@/lib/hackathon/record";
 import { isOmToken } from "@/lib/swap/server";
 import { awardSwapOmero } from "@/lib/trade-rewards";
 import { accrueWarrenCashback } from "@/lib/warren-cashback";
@@ -39,7 +42,7 @@ export async function POST(req: Request) {
   const feeMint = feeMintFor(inputMint, outputMint);
   if (!feeMint) return NextResponse.json({ error: "Unsupported pair" }, { status: 400 });
 
-  const tx = await solanaConnection().getTransaction(b.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" }).catch(() => null);
+  const tx = await waitTx(solanaConnection(), b.signature);
   if (!tx || !tx.meta) return NextResponse.json({ error: "Transaction not found yet" }, { status: 404 });
   if (tx.meta.err !== null) return NextResponse.json({ error: "Transaction failed" }, { status: 400 });
   if (!tx.blockTime || Date.now() - tx.blockTime * 1000 > MAX_AGE_MS) return NextResponse.json({ error: "Transaction too old" }, { status: 400 });
@@ -102,6 +105,10 @@ export async function POST(req: Request) {
     ref_usd: ref ? toUsd(feeMint, ref.amount) : null,
   }, { onConflict: "signature", ignoreDuplicates: true }).select("id");
   if (error) { console.error("[swap/record]", error.message); return NextResponse.json({ error: "Could not record" }, { status: 500 }); }
+  // Token OM : l'achat ou la vente compte aussi pour les votes du hackathon (la courbe passe par dbc-swap/confirm)
+  if (!viaDbc) await recordOmTrade(db, { signature: b.signature, wallet: who.wallet, traded, side, baseMint, tsMs: tx.blockTime * 1000,
+    paid: toUsd(baseMint, baseRaw), baseRaw, tokenRaw: traded === outputMint ? a.outAmount : a.inAmount,
+    balances: [...(tx.meta.postTokenBalances ?? []), ...(tx.meta.preTokenBalances ?? [])] });
   // OMERO : 1 par dollar échangé (swaps aux frais OM pleins)
   const feeUsd = a.feeAmount > 0n ? toUsd(feeMint, a.feeAmount) : 0;
   const volUsd = toUsd(baseMint, baseRaw);
@@ -112,4 +119,22 @@ export async function POST(req: Request) {
   if (inserted?.length && volUsd != null && volUsd >= 1000) void emitWebhook("swap.large", { signature: b.signature, chain: "solana", mint: traded, side, volume_usd: Math.round(volUsd), wallet: who.wallet });
   if (ref && inserted?.length) await notify([{ wallet: ref.wallet, kind: "chill", actor: who.wallet, postId: ref.post }]);
   return NextResponse.json({ recorded: true, side, fee: a.feeAmount.toString(), ref: ref ? ref.amount.toString() : "0" });
+}
+
+type Bal = { mint: string; uiTokenAmount: { decimals: number } };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function recordOmTrade(db: any, p: { signature: string; wallet: string; traded: string; side: "buy" | "sell"; baseMint: string; tsMs: number; paid: number | null; baseRaw: bigint; tokenRaw: bigint; balances: Bal[] }) {
+  try {
+    const { data: token } = await db.from("launchpad_tokens").select("id").eq("mint_address", p.traded).maybeSingle();
+    if (!token) return;
+    const dec = (mint: string) => p.balances.find((x) => x.mint === mint)?.uiTokenAmount.decimals;
+    const tokenDec = dec(p.traded), baseDec = dec(p.baseMint);
+    if (tokenDec == null) return;
+    // Payé dans une autre monnaie (WARREN...) : valeur au prix du marché
+    const paid = p.paid ?? (baseDec == null ? 0 : (Number(p.baseRaw) / 10 ** baseDec) * ((await fetchTokenUsd(p.baseMint)) ?? 0));
+    const tokenAmount = Number(p.tokenRaw) / 10 ** tokenDec;
+    const usd = p.side === "buy" ? boundedUsd(paid, tokenAmount, await marketPriceOf(p.traded)) : paid;
+    const err = await recordTrade(db, { txId: p.signature, tokenId: token.id, wallet: p.wallet, side: p.side, usd, tokenAmount, tsMs: p.tsMs });
+    if (err) console.error("[swap/record] vote", err);
+  } catch (e) { console.error("[swap/record] vote", e); }
 }

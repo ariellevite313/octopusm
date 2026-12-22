@@ -140,9 +140,6 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
       toast.success(side === "buy" ? tr("Bought {symbol}", { symbol: token.symbol }) : tr("Sold {symbol}", { symbol: token.symbol }), {
         action: { label: "Solscan", onClick: () => window.open(`https://solscan.io/tx/${sig}`, "_blank", "noopener") },
       });
-      if (token.om_id) {
-        void fetch("/api/hackathon/record-trade", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ txSignature: sig, mint }) }).catch(() => {});
-      }
       setAmount("");
       onSwapped?.(sig);
       setTimeout(() => void loadBal(), 2500);

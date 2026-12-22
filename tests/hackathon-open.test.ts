@@ -10,19 +10,16 @@ import { applicationsOpen, hackathonPhase, HACKATHON } from "@/lib/hackathon/con
 import { siteIsReachable } from "@/lib/hackathon/apply";
 
 describe("applicationsOpen", () => {
-  it("is open before the start, during the hackathon, and closed after the end", () => {
-    const before = Date.parse(HACKATHON.startsAt) - 13 * 86400_000;
-    expect(hackathonPhase(before)).toBe("soon");
-    expect(applicationsOpen(before)).toBe(true);
-    expect(applicationsOpen(Date.parse(HACKATHON.startsAt) + 1000)).toBe(true);
-    expect(applicationsOpen(Date.parse(HACKATHON.endsAt) + 1000)).toBe(false);
+  it("ouvre jusqu'à 50 projets inscrits, ferme au 50e", () => {
+    const now = Date.parse("2026-12-26T12:00:00Z");
+    expect(applicationsOpen(0, now)).toBe(true);
+    expect(applicationsOpen(HACKATHON.maxProjects - 1, now)).toBe(true);
+    expect(applicationsOpen(HACKATHON.maxProjects, now)).toBe(false);
   });
-});
-
-describe("clôture au 15 décembre", () => {
-  it("ouvre jusqu'au 15 décembre, ferme après", () => {
-    expect(applicationsOpen(Date.parse("2026-12-15T12:00:00Z"))).toBe(true);
-    expect(applicationsOpen(Date.parse("2026-12-16T00:00:01Z"))).toBe(false);
+  it("le 26 janvier compte dedans, puis c'est fini", () => {
+    expect(hackathonPhase(Date.parse("2027-01-26T23:00:00Z"))).toBe("live");
+    expect(hackathonPhase(Date.parse("2027-01-27T00:00:01Z"))).toBe("ended");
+    expect(applicationsOpen(3, Date.parse("2027-01-27T00:00:01Z"))).toBe(false);
   });
 });
 

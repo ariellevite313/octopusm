@@ -23,9 +23,10 @@ export function HackathonLanding() {
   const t = prizeTable(100_000);
   const [open, setOpen] = useState<number | null>(0);
   const faq = [
-    [T("Who can join?"), T("Anyone. Applications stay open until December 15. After that, only registered projects compete. A team has {n} members at most.")],
-    [T("Does my token need to be on OM?"), T("Yes. Launch it on OM before you apply. It must graduate by December 24 and stay healthy: real holders, no heavy concentration, no bundles.")],
-    [T("How are prizes paid?"), T("In USDC on December 25. The prize pool comes from the trading fees of the hackathon tokens, so it grows with your volume.")],
+    [T("Who can join?"), T("Anyone can join. A team has {n} members at most. Up to 50 projects are rewarded, depending on the prize pool.")],
+    [T("Until when can I apply to the hackathon?"), T("Applications stay open until 50 projects are registered. After that, only registered projects compete.")],
+    [T("Does my token need to be on OM?"), T("Yes. Launch it on OM before you apply. It must graduate by January 26 and stay healthy: real holders, no heavy concentration, no bundles.")],
+    [T("How are prizes paid?"), T("In USDC on January 27. The prize pool comes from the trading fees of the hackathon tokens, so it grows with your volume.")],
     [T("What can get a project excluded?"), T("Fake volume, bundles, wallets linked to the team and organized sniping. OM decides and shows the reason on the page.")],
   ] as const;
 
@@ -64,7 +65,7 @@ export function HackathonLanding() {
         {[
           [`${HACKATHON.maxPrizeUsdc.toLocaleString("en-US")}`, T("USDC prize pool")],
           ["50", T("rewarded projects")],
-          [`${day(HACKATHON.startsAt).replace(/, 2026/, "")} to ${day(HACKATHON.endsAt).replace(/, 2026/, "")}`, T("Hackathon dates")],
+          [`${day(HACKATHON.startsAt).replace(/, \d{4}/, "")} to ${day(HACKATHON.endsAt).replace(/, \d{4}/, "")}`, T("Hackathon dates")],
           [`${MAX_TEAM}`, T("members per team, max")],
         ].map(([v, l], i) => (
           <div key={l} className={`px-5 py-7 md:px-10 ${i % 2 === 1 ? "border-l border-border" : ""} ${i > 1 ? "border-t border-border md:border-t-0" : ""} ${i === 2 ? "md:border-l" : ""}`}>
@@ -117,7 +118,7 @@ export function HackathonLanding() {
       <section className="border-t border-border px-5 py-14 md:px-10 md:py-20">
         <Eyebrow>{tr("Timeline")}</Eyebrow>
         <ol className="mt-6 grid gap-6 md:grid-cols-4">
-          {([[day(HACKATHON.startsAt), T("Hackathon starts"), T("Rankings and votes begin. Early applications are already listed.")], ["Nov 24 to Dec 24", T("Build and grow"), T("Launch, trade, hold, vote. The leaderboard is live.")], [day(HACKATHON.endsAt), T("Final snapshot"), T("Your token must have graduated and be healthy.")], [day(HACKATHON.payoutAt), T("Prizes paid"), T("In USDC, to the winning teams and their voters.")]] as const).map(([d, h, p], i) => (
+          {([[day(HACKATHON.startsAt), T("Hackathon starts"), T("Purchases made on OM since November 24 already count.")], ["Dec 25 to Jan 26", T("Build and grow"), T("Launch, trade, hold, vote. The leaderboard is live.")], [day(HACKATHON.endsAt), T("Final snapshot"), T("Your token must have graduated and be healthy.")], [day(HACKATHON.payoutAt), T("Prizes paid"), T("In USDC, to the winning teams and their voters.")]] as const).map(([d, h, p], i) => (
             <li key={h} className="border-l-2 border-border pl-5">
               <p className="num text-[13px] font-bold text-muted-foreground">{String(i + 1).padStart(2, "0")}</p>
               <p className="mt-1 text-[15px] font-semibold text-foreground">{d}</p>
@@ -132,7 +133,7 @@ export function HackathonLanding() {
       <section className="border-t border-border px-5 py-14 md:px-10 md:py-20">
         <Eyebrow>{tr("How to join")}</Eyebrow>
         <div className="mt-6 grid gap-3 md:grid-cols-4">
-          {([T("Launch your token on OM"), T("Apply with your team"), T("Grow holders and volume"), T("Graduate before December 24")] as const).map((s, i) => (
+          {([T("Launch your token on OM"), T("Apply with your team"), T("Grow holders and volume"), T("Graduate before January 26")] as const).map((s, i) => (
             <div key={s} className="rounded-2xl bg-muted p-6">
               <p className="num text-[34px] font-extrabold text-muted-foreground">{i + 1}</p>
               <p className="mt-6 text-[17px] font-bold leading-snug text-foreground">{tr(s)}</p>

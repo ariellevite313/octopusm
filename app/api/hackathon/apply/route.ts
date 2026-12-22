@@ -22,8 +22,6 @@ export async function POST(req: Request) {
   const who = await requireWallet();
   if ("error" in who) return who.error;
 
-  if (!applicationsOpen()) return NextResponse.json({ error: "Applications are closed" }, { status: 403 });
-
   const body = (await req.json().catch(() => null)) as Body | null;
   if (!body || typeof body.mintAddress !== "string" || typeof body.signature !== "string" || typeof body.issuedAt !== "number") {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
@@ -34,6 +32,9 @@ export async function POST(req: Request) {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
+  const { count } = await db.from("hackathon_projects").select("id", { count: "exact", head: true }).eq("status", "approved");
+  if (!applicationsOpen(count ?? 0)) return NextResponse.json({ error: "Applications are closed" }, { status: 403 });
+
   const { data: token } = await db
     .from("launchpad_tokens")
     .select("id, status, chain, creator_wallet, mint_address, pool_address, arc_launch_id, creator_verified")
@@ -75,6 +76,8 @@ export async function POST(req: Request) {
   });
   if (error) {
     if (error.code === "23505") return NextResponse.json({ error: "This token is already registered" }, { status: 409 });
+    // Deux dernières inscriptions au même instant : la base tranche (migration 20270151)
+    if (String(error.message).includes("HACKATHON_FULL")) return NextResponse.json({ error: "Applications are closed: 50 projects are registered." }, { status: 403 });
     console.error("[hackathon/apply]", error.message);
     return NextResponse.json({ error: "Could not register the project" }, { status: 500 });
   }

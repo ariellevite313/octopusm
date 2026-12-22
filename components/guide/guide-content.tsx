@@ -96,7 +96,7 @@ const GUIDE: Step[] = [
       T("Discover shows trending tokens, new launches and hot predictions."),
       T("NFT (Solana only) shows your NFTs and popular collections."),
       T("Studio makes Omero memes and profile photos in your browser."),
-      T("The hackathon is open for applications until December 15."),
+      T("The hackathon is open: applications close at 50 registered projects."),
     ],
     link: { href: "/discover", label: T("Open Discover") },
   },

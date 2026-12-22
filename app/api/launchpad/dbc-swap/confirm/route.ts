@@ -5,14 +5,15 @@
  */
 import { NextResponse } from "next/server";
 import { solanaConnection } from "@/lib/solana/rpc";
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
 import { awardTradeRewards, SOL_PLATFORM_RATE } from "@/lib/trade-rewards";
-import { pairQuoteByMint } from "@/lib/solana/quotes";
+import { waitTx } from "@/lib/solana/wait-tx";
+import { recordTrade } from "@/lib/hackathon/record";
+import { rateHit } from "@/lib/rate-limit";
 import { fetchTokenUsd } from "@/lib/launch/onchain-price";
 
-const RPC_URL = process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
 const WSOL = "So11111111111111111111111111111111111111112";
 const MAX_AGE_MS = 30 * 60 * 1000;
 const SIG = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
@@ -27,6 +28,8 @@ async function solPriceUsd(): Promise<number> {
 export async function POST(req: Request) {
   const who = await requireWallet();
   if ("error" in who) return who.error;
+  // Chaque appel relit une transaction sur le RPC payant : limite par compte
+  if (!(await rateHit(`dbc-confirm:${who.wallet}`, 40, 60_000))) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   try {
     const { txSignature, poolAddress } = (await req.json()) as { txSignature?: string; poolAddress?: string };
     if (!txSignature || !SIG.test(txSignature) || !poolAddress) return NextResponse.json({ error: "Missing fields" }, { status: 400 });
@@ -39,7 +42,7 @@ export async function POST(req: Request) {
     if (!token) return NextResponse.json({ error: "Unknown token" }, { status: 404 });
 
     const conn = solanaConnection();
-    const tx = await conn.getTransaction(txSignature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" }).catch(() => null);
+    const tx = await waitTx(conn, txSignature);
     if (!tx || !tx.meta) return NextResponse.json({ error: "Transaction not found yet" }, { status: 404 });
     if (tx.meta.err !== null) return NextResponse.json({ error: "Transaction failed" }, { status: 400 });
     if (!tx.blockTime || Date.now() - tx.blockTime * 1000 > MAX_AGE_MS) return NextResponse.json({ error: "Transaction too old" }, { status: 400 });
@@ -66,13 +69,13 @@ export async function POST(req: Request) {
     if (idx < 0) return NextResponse.json({ rewarded: false });
     const pre = tx.meta.preTokenBalances?.find((b) => b.accountIndex === idx);
     const post = tx.meta.postTokenBalances?.find((b) => b.accountIndex === idx);
-    // Pools en DOGE, PEPE ou CLT : le trade est enregistré (graphique, historique), sans gains (comme avant)
-    const pq = post && post.mint !== WSOL ? pairQuoteByMint(post.mint) : null;
-    if (!post || (post.mint !== WSOL && !pq)) return NextResponse.json({ rewarded: false }); // seuls les pools en SOL donnent des gains
-    const delta = Number(BigInt(post.uiTokenAmount.amount) - BigInt(pre?.uiTokenAmount.amount ?? "0")) / (pq ? 10 ** pq.decimals : 1e9);
+    // Pools dans une autre monnaie (actions xStocks, DOGE, PEPE, CLT) : le trade et les votes sont enregistrés, sans gains
+    if (!post) return NextResponse.json({ rewarded: false });
+    const inSol = post.mint === WSOL;
+    const delta = Number(BigInt(post.uiTokenAmount.amount) - BigInt(pre?.uiTokenAmount.amount ?? "0")) / 10 ** post.uiTokenAmount.decimals;
     if (!(delta !== 0)) return NextResponse.json({ rewarded: false });
 
-    const price = pq ? (await fetchTokenUsd(pq.mint)) ?? 0 : await solPriceUsd();
+    const price = inSol ? await solPriceUsd() : (await fetchTokenUsd(post.mint)) ?? 0;
     if (!(price > 0)) return NextResponse.json({ error: "Price unavailable, retry" }, { status: 503 });
 
     // Historique des achats et ventes (base des votes du hackathon) : montant payé lu sur la chaîne,
@@ -83,15 +86,17 @@ export async function POST(req: Request) {
         (list ?? []).filter((b) => b.mint === mint && b.owner === who.wallet).reduce((n, b) => n + Number(b.uiTokenAmount.uiAmountString ?? 0), 0);
       const tokenDelta = bal(tx.meta.postTokenBalances) - bal(tx.meta.preTokenBalances);
       if (tokenDelta !== 0 && Math.sign(tokenDelta) === Math.sign(delta)) {
-        const { error: tradeErr } = await db.from("token_trades").upsert({
-          tx_id: txSignature, token_id: token.id, wallet: who.wallet,
-          side: delta > 0 ? "buy" : "sell", usd: Math.abs(delta) * price, token_amount: Math.abs(tokenDelta),
-          ts: new Date(tx.blockTime * 1000).toISOString(),
-        }, { onConflict: "tx_id,token_id", ignoreDuplicates: true });
-        if (tradeErr) console.error("[dbc-swap/confirm] token_trades:", tradeErr.message);
+        const tradeErr = await recordTrade(db, {
+          txId: txSignature, tokenId: token.id, wallet: who.wallet, side: delta > 0 ? "buy" : "sell",
+          usd: Math.abs(delta) * price, tokenAmount: Math.abs(tokenDelta), tsMs: tx.blockTime * 1000,
+        });
+        if (tradeErr) {
+          console.error("[dbc-swap/confirm] token_trades:", tradeErr);
+          return NextResponse.json({ error: "Could not record, retry" }, { status: 503 });
+        }
       }
     }
-    if (!(delta > 0) || pq) return NextResponse.json({ rewarded: false }); // vente, ou pool hors SOL : pas de gain
+    if (!(delta > 0) || !inSol) return NextResponse.json({ rewarded: false }); // vente, ou pool hors SOL : pas de gain
     const r = await awardTradeRewards(db, {
       chain: "solana", tokenId: token.id, txId: txSignature, trader: who.wallet, volumeUsd: delta * price, tsMs: tx.blockTime * 1000,
       feeRate: token.sol_fee_tier === "low" ? SOL_PLATFORM_RATE.low : SOL_PLATFORM_RATE.standard,

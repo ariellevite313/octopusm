@@ -2,7 +2,7 @@
  * Squad du hackathon : un projet, son équipe (le candidat + les autres wallets de l'équipe) et ceux qui votent pour lui
  * (1 $ investi = 1 vote). Voter, c'est rejoindre la squad : on reçoit une part du prix si le projet gagne.
  */
-import { HACKATHON } from "./config";
+import { HACKATHON_WINDOW } from "./config";
 import { RULES } from "./rules";
 import { loadTrades, summarize } from "./ledger";
 import { loadBoard, type BoardRow } from "./leaderboard";
@@ -32,7 +32,7 @@ export async function loadSquad(db: Db, id: string): Promise<Squad | null> {
   const { data: tok } = await db.from("launchpad_tokens").select("id, chain, arc_launch_id").eq("id", p.token_id).maybeSingle();
   const team = [norm(p.applicant), ...((p.team_wallets ?? []) as string[]).map(norm)];
   const teamSet = new Set(team);
-  const win = { startMs: Date.parse(HACKATHON.startsAt), endMs: Date.parse(HACKATHON.endsAt) };
+  const win = HACKATHON_WINDOW;
   const sum = tok ? summarize(await loadTrades(db, tok), teamSet, win) : { votes: 0, votesByWallet: new Map<string, number>() };
   const voterPoolUsd = (row.prizeUsd ?? 0) * RULES.voterShare;
   const voters = [...sum.votesByWallet.entries()].sort((a, b) => b[1] - a[1]).slice(0, 300);

@@ -13,7 +13,7 @@ import { usd2 } from "./use-hackathon";
 
 const TokenSwapDBC = dynamic(() => import("@/components/launchpad/token-swap-dbc").then((m) => m.TokenSwapDBC), { ssr: false });
 const TokenSwapArc = dynamic(() => import("@/components/launchpad/token-swap-arc").then((m) => m.TokenSwapArc), { ssr: false });
-const TokenSwapJupiter = dynamic(() => import("@/components/launchpad/token-swap-jupiter").then((m) => m.TokenSwapJupiter), { ssr: false });
+const SwapBox = dynamic(() => import("@/components/swap/swap-box").then((m) => m.SwapBox), { ssr: false });
 
 /** Voter = acheter le token du projet sur OM : 1 $ investi = 1 vote. */
 export function VoteSheet({ row, onClose }: { row: BoardRow; onClose: () => void }) {
@@ -21,6 +21,7 @@ export function VoteSheet({ row, onClose }: { row: BoardRow; onClose: () => void
   const { isAuthenticated } = useAuth();
   const t = row.trade;
   const [done, setDone] = useState(false);
+  const [team, setTeam] = useState(false);
   const [mine, setMine] = useState<{ votes: number; total: number; rank: number; gain: number } | null>(null);
 
   useEffect(() => {
@@ -42,7 +43,8 @@ export function VoteSheet({ row, onClose }: { row: BoardRow; onClose: () => void
       const poll = () => {
         fetch("/api/hackathon/my-votes", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d: MyVotes | null) => {
           const it = d?.items.find((i) => i.projectId === row.projectId);
-          if (it) setMine({ votes: it.votes, total: d!.totalVotes, rank: it.rank, gain: it.estimatedGainUsd });
+          if (d?.teamOf?.includes(row.projectId)) setTeam(true);
+          else if (it) setMine({ votes: it.votes, total: d!.totalVotes, rank: it.rank, gain: it.estimatedGainUsd });
           else if (++n < 6) setTimeout(poll, 5000);
         }).catch(() => {});
       };
@@ -77,6 +79,8 @@ export function VoteSheet({ row, onClose }: { row: BoardRow; onClose: () => void
                 <p className="mt-2 text-[15px] text-muted-foreground">{tr("on {name} · rank {rank}", { name: row.name, rank: mine.rank })}</p>
                 <p className="mt-1 text-[15px] text-muted-foreground">{tr("{total} votes in total · estimated gain {gain}", { total: Math.round(mine.total), gain: usd2(mine.gain) })}</p>
               </>
+            ) : team ? (
+              <p className="mt-2 text-[15px] text-muted-foreground">{tr("You are part of this team: your own purchases do not give votes.")}</p>
             ) : (
               <p className="mt-2 text-[15px] text-muted-foreground">{tr("Your votes are updating. This can take a minute.")}</p>
             )}
@@ -87,8 +91,9 @@ export function VoteSheet({ row, onClose }: { row: BoardRow; onClose: () => void
           </div>
         ) : !isAuthenticated ? (
           <button onClick={() => window.dispatchEvent(new CustomEvent("open-wallet-connect"))} className="btn-primary flex h-12 w-full items-center justify-center rounded-2xl text-[15px]">{tr("Connect Wallet")}</button>
-        ) : graduated && t.mint_address ? (
-          <TokenSwapJupiter mintAddress={t.mint_address} />
+        ) : graduated && canSol ? (
+          // Le wallet qui achète est celui du compte OM : l'achat compte toujours pour le bon votant
+          <SwapBox mint={t.mint_address!} />
         ) : canSol ? (
           <TokenSwapDBC poolAddress={t.pool_address!} mintAddress={t.mint_address!} ticker={t.ticker} logoUrl={t.logo_url ?? undefined}
             stockSymbol={t.stock_symbol ?? undefined} quoteMintAddress={t.stock_symbol ? getXStockMint(t.stock_symbol) ?? undefined : undefined} />

@@ -475,8 +475,8 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
       // mémorise le trade (votes du hackathon) et verse les gains du parrain / du post sur les achats.
       void (async () => {
         for (let i = 0; i < 5; i++) {
-          await new Promise((r) => setTimeout(r, 3000));
-          const r = await fetch("/api/launchpad/dbc-swap/confirm", {
+          if (i > 0) await new Promise((r) => setTimeout(r, 3000));
+          const r = await fetch("/api/launchpad/dbc-swap/confirm", { keepalive: true,
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ txSignature: signature, poolAddress }),
           }).catch(() => null);
@@ -583,8 +583,8 @@ export function TokenSwapDBC({ poolAddress, mintAddress, ticker, logoUrl, stockS
       const sig = tradeSig;
       void (async () => {
         for (let i = 0; i < 5; i++) {
-          await new Promise((r) => setTimeout(r, 3000));
-          const r = await fetch("/api/launchpad/dbc-swap/confirm", { method: "POST", headers: { "Content-Type": "application/json" },
+          if (i > 0) await new Promise((r) => setTimeout(r, 3000));
+          const r = await fetch("/api/launchpad/dbc-swap/confirm", { keepalive: true, method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ txSignature: sig, poolAddress }) }).catch(() => null);
           if (r && r.status !== 404 && r.status !== 503) { if (r.ok) window.dispatchEvent(new CustomEvent("om-trade-recorded", { detail: { mint: mintAddress } })); break; }
         }

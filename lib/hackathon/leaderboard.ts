@@ -15,7 +15,7 @@ export type BoardRow = {
 export type TradeToken = { id: string; name: string; ticker: string; logo_url: string | null; chain: "solana" | "arc"; market_cap_usd: number | null; mint_address: string | null; pool_address: string | null; arc_launch_id: string | null; stock_symbol: string | null; status: string };
 export type Board = {
   poolUsd: number; tier: number; nextTier: number | null; totalVolumeUsd: number;
-  startsAt: string; endsAt: string; rows: BoardRow[];
+  startsAt: string; endsAt: string; registered: number; maxProjects: number; rows: BoardRow[];
 };
 
 export async function loadBoard(db: Db): Promise<Board> {
@@ -57,7 +57,7 @@ export async function loadBoard(db: Db): Promise<Board> {
   return {
     poolUsd: pool, tier: tierReached(pool), nextTier: nextTier(pool),
     totalVolumeUsd: list.reduce((n, p) => n + Number(stat(p).volume_usd), 0),
-    startsAt: HACKATHON.startsAt, endsAt: HACKATHON.endsAt,
+    startsAt: HACKATHON.startsAt, endsAt: HACKATHON.endsAt, registered: list.length, maxProjects: HACKATHON.maxProjects,
     rows: ranked.map((r) => {
       const p = byId.get(r.id)!;
       const tok = toks.get(p.token_id);

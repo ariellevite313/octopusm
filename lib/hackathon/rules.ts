@@ -11,7 +11,7 @@ export const RULES = {
   voterShare: 0.2,
   /** Part de la part de la plateforme sur les frais de trading qui alimente la cagnotte. */
   poolShareOfPlatformFees: 0.5,
-  /** Santé du token au 24 décembre (valeurs à confirmer). */
+  /** Santé du token à la fin du concours (valeurs à confirmer). */
   health: { minHolders: 100, maxTop10Pct: 40, maxBiggestPct: 5, maxBundlePct: 10, minPriceRatio: 0.3 },
   team: { maxSupplyPct: 10, minFreezeDays: 365 },
 } as const;

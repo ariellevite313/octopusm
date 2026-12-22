@@ -1,9 +1,10 @@
 "use client";
 
-/** Chronomètre du hackathon : d'abord la fin des inscriptions (15 décembre), puis la fin du concours (24 décembre). */
+/** Chronomètre du hackathon : avant le début officiel, puis jusqu'à la fin du concours, avec le nombre de projets inscrits. */
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
-import { HACKATHON } from "@/lib/hackathon/config";
+import { HACKATHON, applicationsOpen } from "@/lib/hackathon/config";
+import { useBoard } from "./use-hackathon";
 
 export function parts(ms: number): { d: number; h: number; m: number; s: number } {
   const t = Math.max(0, Math.floor(ms / 1000));
@@ -12,6 +13,7 @@ export function parts(ms: number): { d: number; h: number; m: number; s: number 
 
 export function HackathonCountdown() {
   const { tr } = useT();
+  const { data: board } = useBoard();
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
@@ -19,10 +21,11 @@ export function HackathonCountdown() {
     return () => clearInterval(id);
   }, []);
   if (now == null) return <div className="h-[132px]" />;
-  const close = Date.parse(HACKATHON.applicationsCloseAt), end = Date.parse(HACKATHON.endsAt);
-  const regOpen = now <= close, live = now <= end;
-  const label = regOpen ? tr("Applications close in") : live ? tr("Hackathon ends in") : tr("Hackathon ended");
-  const p = parts((regOpen ? close : end) - now);
+  const start = Date.parse(HACKATHON.startsAt), end = Date.parse(HACKATHON.endsAt);
+  const before = now < start, live = now <= end;
+  const regOpen = applicationsOpen(board?.registered ?? 0, now);
+  const label = before ? tr("Hackathon starts in") : live ? tr("Hackathon ends in") : tr("Hackathon ended");
+  const p = parts((before ? start : end) - now);
   const cells: [number, string][] = [[p.d, tr("days")], [p.h, tr("hours")], [p.m, tr("min")], [p.s, tr("sec")]];
   return (
     <section className="border-b border-border px-5 py-8 md:px-10">
@@ -37,9 +40,13 @@ export function HackathonCountdown() {
           ))}
         </div>
       )}
-      <p className="mt-3 text-[14px] text-muted-foreground">
-        {regOpen ? tr("Apply before December 15. After that date, only registered projects compete.") : live ? tr("Applications are closed. Only registered projects compete.") : ""}
-      </p>
+      {live && board && <p className="num mt-4 text-[17px] font-bold text-foreground">{tr("{n} of {max} projects registered", { n: board.registered, max: board.maxProjects })}</p>}
+      {live && (
+        <p className="mt-1.5 text-[14px] text-muted-foreground">
+          {regOpen ? tr("Applications stay open until 50 projects are registered. After that, only registered projects compete.") : tr("Applications are closed. Only registered projects compete.")}
+        </p>
+      )}
+      {before && <p className="mt-1.5 text-[14px] text-muted-foreground">{tr("Purchases made on OM since November 24 already count.")}</p>}
     </section>
   );
 }

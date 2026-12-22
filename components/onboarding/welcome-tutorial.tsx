@@ -185,7 +185,7 @@ export const TOUR_SLIDES: Slide[] = [
   },
   {
     bg: "#b8a6ff", icon: <Award className={ICO} strokeWidth={2.4} />,
-    title: T("Hackathon and ambassadors"), text: T("Enter the builders hackathon before December 15, or become an ambassador and earn by bringing people in. You are ready."),
+    title: T("Hackathon and ambassadors"), text: T("Enter the builders hackathon before it is full (50 projects), or become an ambassador and earn by bringing people in. You are ready."),
     art: (
       <div className="relative mx-auto w-[80%] space-y-2">
         <Panel className="p-4">

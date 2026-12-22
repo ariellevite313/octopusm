@@ -1,5 +1,5 @@
 /** Les votes d'un wallet : par projet, ce qu'il a investi, son rang et son gain estimé. */
-import { HACKATHON } from "./config";
+import { HACKATHON_WINDOW } from "./config";
 import { RULES } from "./rules";
 import { computeVotes } from "./votes";
 import { loadTrades } from "./ledger";
@@ -13,7 +13,9 @@ export type MyVote = {
   projectId: string; tokenId: string; name: string; ticker: string | null; logoUrl: string | null; mint: string | null;
   votes: number; investedUsd: number; rank: number; inPrizeRange: boolean; estimatedGainUsd: number;
 };
-export type MyVotes = { totalVotes: number; totalInvestedUsd: number; estimatedGainUsd: number; items: MyVote[] };
+export type MyVotes = { totalVotes: number; totalInvestedUsd: number; estimatedGainUsd: number; items: MyVote[];
+  /** Projets dont ce wallet est dans l'équipe : ses achats n'y donnent pas de vote */
+  teamOf: string[] };
 
 export async function loadMyVotes(db: Db, wallet: string): Promise<MyVotes> {
   const w = norm(wallet);
@@ -27,14 +29,15 @@ export async function loadMyVotes(db: Db, wallet: string): Promise<MyVotes> {
     const { data } = await db.from("launchpad_tokens").select("id, chain, arc_launch_id").in("id", ids);
     for (const t of (data ?? []) as { id: string; chain: string | null; arc_launch_id: string | null }[]) toks.set(t.id, t);
   }
-  const win = { startMs: Date.parse(HACKATHON.startsAt), endMs: Date.parse(HACKATHON.endsAt) };
+  const win = HACKATHON_WINDOW;
 
   const items: MyVote[] = [];
+  const teamOf: string[] = [];
   for (const r of board.rows) {
     const t = toks.get(r.tokenId);
     const m = meta.get(r.projectId);
     if (!t || !m) continue;
-    if ([...m.team, m.applicant].map(norm).includes(w)) continue; // l'équipe ne vote pas pour son propre token
+    if ([...m.team, m.applicant].map(norm).includes(w)) { teamOf.push(r.projectId); continue; } // l'équipe ne vote pas pour son propre token
     const trades = await loadTrades(db, t, w);
     const votes = Math.min(computeVotes(trades, win), RULES.voteCapPerWallet);
     if (votes < RULES.minVoteUsd) continue;
@@ -48,6 +51,6 @@ export async function loadMyVotes(db: Db, wallet: string): Promise<MyVotes> {
   items.sort((a, b) => b.votes - a.votes);
   return {
     totalVotes: items.reduce((n, i) => n + i.votes, 0), totalInvestedUsd: items.reduce((n, i) => n + i.investedUsd, 0),
-    estimatedGainUsd: items.reduce((n, i) => n + i.estimatedGainUsd, 0), items,
+    estimatedGainUsd: items.reduce((n, i) => n + i.estimatedGainUsd, 0), items, teamOf,
   };
 }

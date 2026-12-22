@@ -4,8 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
-import { HACKATHON, applicationsOpen, hackathonPhase, MAX_TEAM } from "@/lib/hackathon/config";
-import { CATEGORY_LABEL } from "./use-hackathon";
+import { applicationsOpen, MAX_TEAM } from "@/lib/hackathon/config";
+import { CATEGORY_LABEL, useBoard } from "./use-hackathon";
 import { signAction } from "./sign";
 
 const input = "h-12 w-full rounded-2xl bg-muted px-4 text-[15px] text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-foreground/30";
@@ -13,8 +13,8 @@ const input = "h-12 w-full rounded-2xl bg-muted px-4 text-[15px] text-foreground
 export function ApplyForm() {
   const { tr } = useT();
   const { isAuthenticated, walletAddress, walletType } = useAuth();
-  const phase = hackathonPhase();
-  const open = applicationsOpen();
+  const { data: board } = useBoard();
+  const open = applicationsOpen(board?.registered ?? 0);
   const [f, setF] = useState({ mintAddress: "", name: "", description: "", siteUrl: "", githubUrl: "", xHandle: "", videoUrl: "", discoverUrl: "", category: "ai_agents", team: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -57,8 +57,8 @@ export function ApplyForm() {
   return (
     <form onSubmit={submit} className="max-w-xl space-y-4">
       <h1 className="text-[28px] font-bold text-foreground">{tr("Apply to the hackathon")}</h1>
-      {phase === "soon" && <p className="text-[15px] text-muted-foreground">{tr("Applications are open. The hackathon starts on {date}: votes and volume count from that day.", { date: HACKATHON.startsAt.slice(0, 10) })}</p>}
-      {!open && <p className="text-[15px] text-muted-foreground">{tr("Applications are closed.")}</p>}
+      {board && <p className="text-[15px] font-semibold text-foreground">{tr("{n} of {max} projects registered", { n: board.registered, max: board.maxProjects })}</p>}
+      <p className="text-[15px] text-muted-foreground">{open ? tr("Applications stay open until 50 projects are registered. After that, only registered projects compete.") : tr("Applications are closed. Only registered projects compete.")}</p>
 
       <label className="block"><span className="mb-1.5 block text-[13px] font-semibold text-muted-foreground">{tr("Token contract address (CA)")}</span>
         <input required className={input} value={f.mintAddress} onChange={set("mintAddress")} placeholder="…om" /></label>
