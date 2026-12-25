@@ -60,6 +60,17 @@ export function getPhantomEvmProvider(): EvmProvider | null {
 /** Préférence : MetaMask, puis Rabby, puis Coinbase Wallet. */
 const PREFERRED = ["io.metamask", "io.rabby", "com.coinbase.wallet"];
 
+/** Premier wallet EVM qui n'est pas Phantom (réseaux que Phantom ne gère pas). */
+export function getOtherEvmProvider(): EvmProvider | null {
+  if (typeof window === "undefined") return null;
+  startListening();
+  if (announced.size === 0) window.dispatchEvent(new Event("eip6963:requestProvider"));
+  for (const rdns of PREFERRED) { const a = announced.get(rdns); if (a) return a.provider; }
+  for (const a of announced.values()) if (a.info.rdns !== "app.phantom" && !a.provider.isPhantom) return a.provider;
+  const eth = (window as unknown as { ethereum?: EvmProvider & { providers?: EvmProvider[] } }).ethereum;
+  return eth?.providers?.find((p) => !p.isPhantom) ?? (eth && !eth.isPhantom ? eth : null);
+}
+
 export function getEvmProvider(): EvmProvider | null {
   if (typeof window === "undefined") return null;
   startListening();

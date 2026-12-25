@@ -21,7 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n";
 import { EVM_CHAINS, isEvmChain } from "@/lib/swap/evm";
 import type { FeedPost } from "@/lib/social/posts";
-import { CHAINS, EXTRA_EXPLORERS, GT_NET, logoFor, type TerminalChain, type TerminalToken } from "@/lib/terminal";
+import { CHAINS, EXTRA_EXPLORERS, findLogo, GT_NET, logoFor, type TerminalChain, type TerminalToken } from "@/lib/terminal";
 import { SOL_MINT } from "@/lib/swap/mints";
 import { UpDownSection } from "@/components/updown/updown-cards";
 
@@ -116,11 +116,13 @@ function useFavs() {
 }
 
 // ── Petits éléments ───────────────────────────────────────────────────────────
-function Logo({ src, sym, size = "size-12" }: { src: string | null; sym: string; size?: string }) {
-  // Image qui ne charge pas (lien mort, site qui bloque) : la première lettre du token à la place d'un rond vide
+function Logo({ src: first, alt2 = null, sym, size = "size-12" }: { src: string | null; alt2?: string | null; sym: string; size?: string }) {
+  // Image qui ne charge pas (lien mort, site qui bloque) : une autre source, puis la première lettre du token
+  const [dead, setDead] = useState<string | null>(null);
   const [bad, setBad] = useState<string | null>(null);
+  const src = first && dead !== first ? first : alt2;
   // eslint-disable-next-line @next/next/no-img-element
-  return src && bad !== src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(src)} className={`${size} shrink-0 rounded-full bg-muted object-cover`} />
+  return src && bad !== src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => (src === first && alt2 && alt2 !== first ? setDead(first) : setBad(src))} className={`${size} shrink-0 rounded-full bg-muted object-cover`} />
     : <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-muted text-base font-bold text-foreground`}>{sym.slice(0, 1)}</span>;
 }
 function Tick({ className = "size-[18px]" }: { className?: string }) {
@@ -367,7 +369,7 @@ function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }
             <button onClick={() => { if (!t.soon) open(t.mint, t); }} disabled={t.soon} aria-disabled={t.soon || undefined}
               className={`flex w-full items-center gap-3 rounded-2xl px-1 py-3 text-left transition-colors ${t.mint === active ? "bg-muted" : t.soon ? "cursor-default" : "hover:bg-muted/40"}`}>
               <span className="relative shrink-0">
-                <Logo src={logoFor(t.mint, t.logo)} sym={t.symbol} />
+                <Logo src={logoFor(t.mint, t.logo)} alt2={findLogo(t.chain, t.mint)} sym={t.symbol} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {(t.badge || selected.length !== 1) && <img src={t.badge ?? `/chains/${t.chain ?? "solana"}.png`} alt="" className="absolute -bottom-0.5 -right-0.5 size-[18px] rounded-full object-cover ring-2 ring-background" />}
               </span>
@@ -678,7 +680,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
       {/* En-tête */}
       <div className="sticky top-16 z-20 flex items-center gap-2 bg-background px-3 py-2 lg:top-0">
         <button onClick={() => router.push("/terminal")} aria-label={tr("Back")} className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground lg:hidden"><ChevronLeft className="size-6" /></button>
-        <Logo src={logoFor(t.mint, t.logo ?? info?.logo ?? null)} sym={t.symbol} size="size-11" />
+        <Logo src={logoFor(t.mint, t.logo ?? info?.logo ?? null)} alt2={findLogo(chain, t.mint)} sym={t.symbol} size="size-11" />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-[18px] font-bold text-foreground"><span className="truncate">{t.symbol}</span>{(t.verified || info?.verified) && <Tick className="size-5" />}{paired && <a href={`/terminal?mint=${paired.mint}`} title={`${paired.symbol} chart`} aria-label={`${paired.symbol} chart`} className="flex shrink-0 items-center gap-1"><StockLogo s={paired} /></a>}{isRug(t) && <span className="shrink-0 rounded-md bg-[#dc2626] px-1.5 py-0.5 text-[10px] font-extrabold leading-none tracking-wide text-white">RUG</span>}</p>
           <button onClick={() => navigator.clipboard.writeText(mint).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}

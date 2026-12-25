@@ -5,7 +5,8 @@
  * Ce compte ne sert qu'à signer les échanges : la connexion OM reste celle du wallet Solana.
  */
 import { EVM_CHAINS } from "@/lib/swap/evm";
-import { getEvmProvider, type EvmProvider } from "./evm-provider";
+import { getEvmProvider, getOtherEvmProvider, type EvmProvider } from "./evm-provider";
+import { phantomSupports } from "./evm-network";
 import { WC_PROJECT_ID, WC_QR_MODAL_OPTIONS } from "./walletconnect";
 
 export type TradingAccount = { address: string; provider: EvmProvider; kind: "injected" | "walletconnect" };
@@ -17,8 +18,11 @@ let wc: any = null;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let wcPending: Promise<any> | null = null;
 
-function injected(): EvmProvider | null {
-  return getEvmProvider() ?? (window as unknown as { phantom?: { ethereum?: EvmProvider } }).phantom?.ethereum ?? null;
+/** Wallet du navigateur. Phantom seul ne gère pas tous les réseaux (Ink, Arbitrum, Avalanche…) : là, on passe par un autre wallet ou WalletConnect. */
+function injected(chainId?: number): EvmProvider | null {
+  const p = getEvmProvider() ?? (window as unknown as { phantom?: { ethereum?: EvmProvider } }).phantom?.ethereum ?? null;
+  if (p?.isPhantom && chainId && !phantomSupports(chainId)) return getOtherEvmProvider();
+  return p;
 }
 
 async function wcProvider() {
@@ -30,8 +34,8 @@ async function wcProvider() {
 }
 
 /** A appeler a l'ouverture de la page : l'initialisation est deja faite quand la personne clique sur Connecter. */
-export function prepareEvmWallet(): void {
-  if (typeof window === "undefined" || !WC_PROJECT_ID || injected()) return;
+export function prepareEvmWallet(chainId?: number): void {
+  if (typeof window === "undefined" || !WC_PROJECT_ID || injected(chainId)) return;
   void wcProvider().catch(() => {});
 }
 
@@ -52,8 +56,8 @@ async function initWc() {
 function remember(a: TradingAccount) { try { localStorage.setItem(KEY, JSON.stringify({ kind: a.kind, address: a.address })); } catch { /* ignore */ } }
 
 /** Connecte un wallet EVM (demande l'accord de l'utilisateur). */
-export async function connectEvmTrader(): Promise<TradingAccount> {
-  const inj = injected();
+export async function connectEvmTrader(chainId?: number): Promise<TradingAccount> {
+  const inj = injected(chainId);
   if (inj) {
     const [address] = (await inj.request({ method: "eth_requestAccounts" })) as string[];
     if (!address) throw new Error("No account returned by the wallet");
@@ -71,15 +75,17 @@ export async function connectEvmTrader(): Promise<TradingAccount> {
 }
 
 /** Retrouve la connexion précédente sans rien demander (null si elle n'existe plus). */
-export async function restoreEvmTrader(): Promise<TradingAccount | null> {
+export async function restoreEvmTrader(chainId?: number): Promise<TradingAccount | null> {
   let saved: { kind?: string; address?: string } | null = null;
   try { saved = JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { /* ignore */ }
   if (!saved?.address) return null;
   try {
     if (saved.kind === "injected") {
-      const inj = injected();
+      const inj = injected(chainId);
       const accs = inj ? ((await inj.request({ method: "eth_accounts" })) as string[]) : [];
       if (inj && accs.some((x) => x.toLowerCase() === saved!.address!.toLowerCase())) return { address: saved.address, provider: inj, kind: "injected" };
+      // Phantom relié, mais pas pour ce réseau : on garde la connexion pour les autres
+      if (chainId && !phantomSupports(chainId)) return null;
     } else if (saved.kind === "walletconnect" && WC_PROJECT_ID) {
       const p = await wcProvider();
       const a = p.session ? (p.accounts?.[0] as string | undefined) : undefined;

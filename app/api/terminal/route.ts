@@ -7,7 +7,7 @@ import { PAIR_QUOTES } from "@/lib/solana/quotes";
 import { DOGE_MINT } from "@/lib/solana/doge";
 import { stocksList } from "@/lib/terminal-stocks";
 import { NextResponse } from "next/server";
-import { arcList, dsolList, pairList, solToken, OMERO_SOON, CHAINS, isSkipped, mergeLists, searchAll, terminalList, type TerminalChain, type TerminalToken } from "@/lib/terminal";
+import { arcList, dsolList, pairList, solToken, OMERO_SOON, findLogo, CHAINS, isSkipped, mergeLists, searchAll, terminalList, type TerminalChain, type TerminalToken } from "@/lib/terminal";
 import { jupVerified } from "@/lib/bags";
 import { WARREN_MINT } from "@/lib/warren";
 import { cryptoFromCoinGecko } from "@/lib/terminal-crypto";
@@ -128,6 +128,8 @@ export async function GET(req: Request) {
     const by = new Map(((lg ?? []) as { mint_address: string; logo_url: string }[]).map((x) => [x.mint_address, x.logo_url]));
     for (const t of tokens) if (!t.logo && by.has(t.mint)) t.logo = by.get(t.mint)!;
   }
+  // Encore sans logo : cherché source par source au moment où la ligne s'affiche
+  for (const t of tokens) t.logo = t.logo ?? findLogo(t.chain, t.mint);
   if (pinned) tokens.splice(Math.min(2, tokens.length), 0, OMERO_SOON);
   return NextResponse.json({ tokens }, { status: tokens.length || chains.length === 0 ? 200 : 200, headers: { "Cache-Control": "public, max-age=0, s-maxage=10, stale-while-revalidate=30" } });
 }

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Settings2 } from "lucide-react";
 import { toast } from "sonner";
-import { encodeFunctionData, erc20Abi, toHex } from "viem";
+import { encodeFunctionData, erc20Abi, formatUnits, toHex } from "viem";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { getProviderByType } from "@/lib/wallet/adapters";
@@ -12,31 +12,23 @@ import { toRaw, fromRaw } from "@/lib/swap/client";
 import { EVM_CHAINS, type EvmChain } from "@/lib/swap/evm";
 import { prefetchWalletConnect } from "@/lib/wallet/walletconnect";
 import { prepareEvmWallet, connectEvmTrader, disconnectEvmTrader, restoreEvmTrader, type TradingAccount } from "@/lib/wallet/evm-trading";
+import { ensureAccount, ensureNetwork, WalletError, type Eth } from "@/lib/wallet/evm-network";
 import { Mirage } from "@/components/shared/mirage";
 
-type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
 type Info = { token: { address: string; decimals: number; symbol: string }; balances: { native: string; token: string } | null };
 type Quote = { buyAmount: string; minBuyAmount: string; feeBps: number; feeNative: string | null; route: string[]; allowanceSpender: string | null; balanceShort: boolean; tx: { to: string; data: string; value: string; gas: string | null } | null };
 
 const GAS_RESERVE: Record<EvmChain, bigint> = { base: 300_000_000_000_000n, bnb: 2_000_000_000_000_000n, hyperliquid: 20_000_000_000_000_000n, ethereum: 3_000_000_000_000_000n, arbitrum: 300_000_000_000_000n, polygon: 50_000_000_000_000_000n, avalanche: 20_000_000_000_000_000n, ink: 300_000_000_000_000n };
 const fmt = (n: number) => !Number.isFinite(n) ? "0" : n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : n >= 1 ? n.toLocaleString("en-US", { maximumFractionDigits: 4 }) : n.toPrecision(4).replace(/\.?0+$/, "");
 
-async function ensureChain(eth: Eth, chain: EvmChain) {
-  const c = EVM_CHAINS[chain];
-  const hex = toHex(c.id);
-  try { await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }); }
-  catch (e) {
-    const code = (e as { code?: number })?.code;
-    if (code !== 4902 && code !== -32603) throw e;
-    await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: c.name, nativeCurrency: { name: c.native, symbol: c.native, decimals: 18 }, rpcUrls: [c.rpc], blockExplorerUrls: [c.explorer] }] });
-  }
-}
-async function waitReceipt(eth: Eth, hash: string) {
+/** true : confirmée ; false : toujours en attente après 2 minutes. Échec : erreur. */
+async function waitReceipt(eth: Eth, hash: string): Promise<boolean> {
   for (let i = 0; i < 60; i++) {
-    const r = (await eth.request({ method: "eth_getTransactionReceipt", params: [hash] }).catch(() => null)) as { status?: string } | null;
-    if (r) { if (r.status === "0x0") throw new Error("Transaction failed"); return; }
+    const r = (await eth.request({ method: "eth_getTransactionReceipt", params: [hash] }).catch(() => null)) as { status?: string | number } | null;
+    if (r) { if (Number(r.status) === 0) throw new Error("Transaction failed"); return true; }
     await new Promise((res) => setTimeout(res, 2000));
   }
+  return false;
 }
 
 export function EvmSwapBox({ chain, token, refPost }: { chain: EvmChain; token: string; refPost?: string }) {
@@ -45,8 +37,8 @@ export function EvmSwapBox({ chain, token, refPost }: { chain: EvmChain; token: 
   const evm = isAuthenticated && !!walletAddress && walletAddress.startsWith("0x");
   // Connecté avec un wallet Solana : on signe avec un wallet EVM relié ici (extension ou WalletConnect)
   const [trader, setTrader] = useState<TradingAccount | null>(null);
-  useEffect(() => { if (!evm) void restoreEvmTrader().then(setTrader); }, [evm]);
-  useEffect(() => { prefetchWalletConnect(); prepareEvmWallet(); }, []);
+  useEffect(() => { if (!evm) void restoreEvmTrader(EVM_CHAINS[chain].id).then(setTrader); }, [evm, chain]);
+  useEffect(() => { prefetchWalletConnect(); prepareEvmWallet(EVM_CHAINS[chain].id); }, [chain]);
   const addr = evm ? walletAddress! : trader?.address ?? null;
   const c = EVM_CHAINS[chain];
   const [info, setInfo] = useState<Info | null>(null);
@@ -96,7 +88,7 @@ export function EvmSwapBox({ chain, token, refPost }: { chain: EvmChain; token: 
 
   async function connect() {
     setBusy(tr("Connecting…"));
-    try { setTrader(await connectEvmTrader()); }
+    try { setTrader(await connectEvmTrader(c.id)); }
     catch (e) {
       const m = (e as { message?: string; code?: number })?.message ?? "";
       if ((e as { code?: number })?.code !== 4001 && !/reject|cancel|denied|declined|closed/i.test(m)) toast.error(tr(m) || tr("Could not connect"));
@@ -110,12 +102,13 @@ export function EvmSwapBox({ chain, token, refPost }: { chain: EvmChain; token: 
     if (!eth?.request) { toast.error(tr("No EVM wallet detected")); return; }
     try {
       setBusy(tr("Switching network"));
-      await ensureChain(eth, chain);
+      await ensureAccount(eth, addr);
+      await ensureNetwork(eth, c);
       // Vente : autoriser le contrat 0x à dépenser le token (une fois)
       if (side === "sell" && quote?.allowanceSpender) {
         setBusy(tr("Approve in your wallet"));
         const hash = (await eth.request({ method: "eth_sendTransaction", params: [{ from: addr, to: token, data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [quote.allowanceSpender as `0x${string}`, BigInt(raw)] }) }] })) as string;
-        await waitReceipt(eth, hash);
+        if (!(await waitReceipt(eth, hash))) throw new Error("The approval is not confirmed yet. Try again in a moment.");
       }
       setBusy(tr("Confirm in your wallet"));
       const r = await fetch("/api/swap/evm", { method: "POST", headers: { "Content-Type": "application/json" }, body: body("quote") });
@@ -123,19 +116,20 @@ export function EvmSwapBox({ chain, token, refPost }: { chain: EvmChain; token: 
       if (!r.ok || !q.tx) throw new Error(q.error ?? "Swap failed");
       const hash = (await eth.request({ method: "eth_sendTransaction", params: [{ from: addr, to: q.tx.to, data: q.tx.data, value: toHex(BigInt(q.tx.value || "0")), ...(q.tx.gas ? { gas: toHex(BigInt(q.tx.gas)) } : {}) }] })) as string;
       setBusy(tr("Waiting for confirmation"));
-      await waitReceipt(eth, hash);
+      const done = await waitReceipt(eth, hash);
       // Historique OM et OMERO (jamais bloquant)
       if (q.rec) void fetch("/api/swap/evm-record", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chain, hash, token, to: q.tx.to, data: q.tx.data, side: q.rec.side, sellAmount: q.rec.sellAmount, buyAmount: q.rec.buyAmount, feeNative: q.rec.feeNative, taker: q.rec.taker, rec: q.rec.token }) }).catch(() => {});
       // Swap lancé depuis un post « sac » : on enregistre la part du détenteur (jamais bloquant)
       if (q.ref) void fetch("/api/chill/evm-record", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chain, hash, postId: q.ref.postId, holder: q.ref.holder, feeNative: q.ref.feeNative, taker: q.ref.taker, token, to: q.tx.to, data: q.tx.data, refToken: q.ref.token }) }).catch(() => {});
-      toast.success(side === "buy" ? tr("Bought {symbol}", { symbol: info.token.symbol }) : tr("Sold {symbol}", { symbol: info.token.symbol }), {
+      if (!done) toast(tr("Sent, still waiting for confirmation"), { action: { label: tr("Explorer"), onClick: () => window.open(`${c.explorer}/tx/${hash}`, "_blank", "noopener") } });
+      else toast.success(side === "buy" ? tr("Bought {symbol}", { symbol: info.token.symbol }) : tr("Sold {symbol}", { symbol: info.token.symbol }), {
         action: { label: tr("Explorer"), onClick: () => window.open(`${c.explorer}/tx/${hash}`, "_blank", "noopener") },
       });
       setAmount("");
       setTimeout(load, 3000);
     } catch (e) {
       const m = (e as { message?: string; code?: number })?.message ?? "";
-      if ((e as { code?: number })?.code !== 4001 && !/reject|cancel|denied|declined/i.test(m)) toast.error(tr(m) || tr("Swap failed"));
+      if ((e as { code?: number })?.code !== 4001 && !/reject|cancel|denied|declined/i.test(m)) toast.error(e instanceof WalletError ? tr(m, e.vars) : tr(m) || tr("Swap failed"));
     }
     setBusy(null);
   }
@@ -172,7 +166,7 @@ export function EvmSwapBox({ chain, token, refPost }: { chain: EvmChain; token: 
           <span>{tr("You pay")}</span>
           {spendable != null && (
             <span className="flex items-center gap-1.5"><span className="num">{fmt(fromRaw(bal ?? 0n, inDec))} {inSym}</span>
-              <button onClick={() => setAmount(spendable > 0n ? String(fromRaw(spendable, inDec)) : "")} className="rounded-md bg-background px-1.5 py-0.5 font-bold text-foreground">MAX</button></span>
+              <button onClick={() => setAmount(spendable > 0n ? formatUnits(spendable, inDec) : "")} className="rounded-md bg-background px-1.5 py-0.5 font-bold text-foreground">MAX</button></span>
           )}
         </div>
         <div className="mt-2 flex items-center gap-2">

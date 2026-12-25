@@ -48,6 +48,8 @@ export const EXTRA_EXPLORERS: Partial<Record<TerminalChain, string>> = { robinho
 export const LOGO_OVERRIDES: Record<string, string> = {
   ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe: "/tokens/ant.png", // ANT, Anthropic (Backpack Securities)
 };
+/** Logo cherché par le serveur (contrat du token, GeckoTerminal…) quand la liste n'en a pas donné */
+export const findLogo = (chain: string | null | undefined, mint: string): string | null => (/^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/.test(mint) ? `/api/token-logo?chain=${chain ?? "solana"}&a=${mint}` : null);
 export const logoFor = (mint: string, logo: string | null | undefined): string | null => LOGO_OVERRIDES[mint] ?? logo ?? null;
 
 export const CHAINS: { id: TerminalChain; name: string; logo: string; ready: boolean }[] = [

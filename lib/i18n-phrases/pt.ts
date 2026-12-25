@@ -3870,5 +3870,10 @@ const p: Record<string, string> = {
   "These are the only ones. Any other account in our name is not us.": "São os únicos. Qualquer outra conta em nosso nome não é nossa.",
   "Telegram, news": "Telegram, notícias",
   "Telegram, tutorials": "Telegram, tutoriais",
+  "Phantom does not support {chain}. Use MetaMask, Rabby or another EVM wallet.": "A Phantom não suporta {chain}. Use MetaMask, Rabby ou outra carteira EVM.",
+  "Your wallet is not on {chain}. Switch network in your wallet, then try again.": "Sua carteira não está em {chain}. Troque de rede na carteira e tente de novo.",
+  "Select the account {address} in your wallet, then try again.": "Selecione a conta {address} na carteira e tente de novo.",
+  "The approval is not confirmed yet. Try again in a moment.": "A autorização ainda não foi confirmada. Tente de novo em instantes.",
+  "Sent, still waiting for confirmation": "Enviado, ainda aguardando confirmação",
 };
 export default p;

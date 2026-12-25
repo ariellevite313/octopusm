@@ -5,7 +5,7 @@
  */
 import { realCapOf } from "@/lib/terminal";
 import { NextResponse } from "next/server";
-import { GT_NET, type TerminalChain } from "@/lib/terminal";
+import { findLogo, GT_NET, type TerminalChain } from "@/lib/terminal";
 import { SOL_MINT } from "@/lib/swap/core";
 import { coinMarketCap } from "@/lib/terminal-crypto";
 import { dexInfoOf, dexPaidCheck, type DsPair as DsFull } from "@/lib/dexscreener";
@@ -83,7 +83,7 @@ export async function GET(req: Request) {
   if (!dex && !gecko && !om) return NextResponse.json({ stats: null });
   // Token lancé sur OM : son logo, son nom et sa pool OM passent avant (DexScreener et GeckoTerminal ne les ont pas toujours)
   const s: Stats = {
-    symbol: om?.ticker ?? dex?.symbol ?? gecko?.symbol ?? null, name: om?.name ?? dex?.name ?? gecko?.name ?? null, logo: om?.logo_url ?? dex?.logo ?? gecko?.logo ?? null,
+    symbol: om?.ticker ?? dex?.symbol ?? gecko?.symbol ?? null, name: om?.name ?? dex?.name ?? gecko?.name ?? null, logo: om?.logo_url ?? dex?.logo ?? gecko?.logo ?? findLogo(chain, mint),
     price: dex?.price ?? gecko?.price ?? (om?.price_usd != null && Number(om.price_usd) > 0 ? Number(om.price_usd) : null),
     mcap: dex?.mcap ?? gecko?.mcap ?? null,
     volume24h: dex?.volume24h ?? gecko?.volume24h ?? null,

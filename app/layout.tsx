@@ -14,6 +14,7 @@ import { CoachTour } from "@/components/onboarding/coach-tour";
 import { ChillLauncher } from "@/components/social/chill-launcher";
 import { ComposeLauncher } from "@/components/social/compose-launcher";
 import { RefCapture } from "@/components/layout/ref-capture";
+import { ImageRescue } from "@/components/shared/image-rescue";
 import { RootBottomNav } from "@/components/layout/root-bottom-nav";
 import { ScrollChrome } from "@/components/layout/scroll-chrome";
 import { WarrenWatcher } from "@/components/warren/warren";
@@ -88,6 +89,7 @@ export default async function RootLayout({
         </div>
         <Providers>
           <RefCapture />
+          <ImageRescue />
           <AgeGate />
           <WeeklyBoxPopup />
           <Celebrations />

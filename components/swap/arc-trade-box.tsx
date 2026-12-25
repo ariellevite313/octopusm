@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Settings2 } from "lucide-react";
 import { toast } from "sonner";
-import { createPublicClient, encodeFunctionData, http, parseAbi } from "viem";
+import { createPublicClient, encodeFunctionData, formatUnits, http, parseAbi } from "viem";
 import { useAuth } from "@/providers/auth-provider";
 import { arcChillTag } from "@/lib/swap/chill-arc-tag";
 import { useT } from "@/lib/i18n";
@@ -16,9 +16,10 @@ import { arc } from "@/lib/arc-chain";
 import { ARC_DIRECT_ROUTER_ABI, ARC_DIRECT_ROUTER_ADDRESS } from "@/lib/arc-launchpad";
 import { getProviderByType } from "@/lib/wallet/adapters";
 import { prepareEvmWallet, connectEvmTrader, disconnectEvmTrader, restoreEvmTrader, type TradingAccount } from "@/lib/wallet/evm-trading";
+import { ensureAccount, ensureNetwork, WalletError, type Eth } from "@/lib/wallet/evm-network";
 import { Mirage } from "@/components/shared/mirage";
 
-type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
+const ARC_NET = { id: 5042, name: "Arc", native: "USDC", rpc: "https://rpc.mainnet.arc.io", explorer: "https://explorer.arc.io" };
 const ERC20 = parseAbi([
   "function balanceOf(address) view returns (uint256)",
   "function allowance(address,address) view returns (uint256)",
@@ -34,16 +35,6 @@ const toRaw = (v: string, d: number) => { const [i, f = ""] = v.split("."); if (
 const fromRaw = (r: bigint, d: number) => Number(r) / 10 ** d;
 const fmt = (n: number) => !Number.isFinite(n) ? "0" : n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : n >= 1 ? n.toLocaleString("en-US", { maximumFractionDigits: 4 }) : n.toPrecision(3);
 
-async function ensureArc(eth: Eth) {
-  const id = (await eth.request({ method: "eth_chainId" })) as string;
-  if (parseInt(id, 16) === 5042) return;
-  try { await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x13B2" }] }); }
-  catch (e) {
-    const code = (e as { code?: number })?.code;
-    if (code !== 4902 && code !== -32603) throw e;
-    await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0x13B2", chainName: "Arc", nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 18 }, rpcUrls: ["https://rpc.mainnet.arc.io"], blockExplorerUrls: ["https://explorer.arc.io"] }] });
-  }
-}
 async function waitReceipt(hash: string) {
   const c = client();
   for (let i = 0; i < 40; i++) {
@@ -151,7 +142,8 @@ export function ArcTradeBox({ token, symbol, refPost }: { token: string; symbol:
     if (!eth?.request) { toast.error(tr("No EVM wallet detected")); return; }
     try {
       setBusy(tr("Switching network"));
-      await ensureArc(eth);
+      await ensureAccount(eth, addr);
+      await ensureNetwork(eth, ARC_NET);
       const minOut = (out * BigInt(10_000 - slip)) / 10_000n;
       let hash: string;
       if (side === "buy") {
@@ -177,7 +169,7 @@ export function ArcTradeBox({ token, symbol, refPost }: { token: string; symbol:
       setTimeout(() => void loadBal(), 3000);
     } catch (e) {
       const m = (e as { message?: string; code?: number })?.message ?? "";
-      if ((e as { code?: number })?.code !== 4001 && !/reject|cancel|denied|declined/i.test(m)) toast.error(tr(m) || tr("Swap failed"));
+      if ((e as { code?: number })?.code !== 4001 && !/reject|cancel|denied|declined/i.test(m)) toast.error(e instanceof WalletError ? tr(m, e.vars) : tr(m) || tr("Swap failed"));
     }
     setBusy(null);
   }
@@ -215,7 +207,7 @@ export function ArcTradeBox({ token, symbol, refPost }: { token: string; symbol:
           <span>{tr("You pay")}</span>
           {spendable != null && (
             <span className="flex items-center gap-1.5"><span className="num">{fmt(fromRaw(side === "buy" ? bal!.usdc : bal!.tok, inDec))} {inSym}</span>
-              <button onClick={() => setAmount(spendable > 0n ? String(fromRaw(spendable, inDec)) : "")} className="rounded-md bg-background px-1.5 py-0.5 font-bold text-foreground">MAX</button></span>
+              <button onClick={() => setAmount(spendable > 0n ? formatUnits(spendable, inDec) : "")} className="rounded-md bg-background px-1.5 py-0.5 font-bold text-foreground">MAX</button></span>
           )}
         </div>
         <div className="mt-2 flex items-center gap-2">

@@ -3869,8 +3869,13 @@ const p: Record<string, string> = {
   "OM will never write to you to ask for your personal information or your wallet phrase.": "OM никогда не напишет вам, чтобы запросить личные данные или фразу вашего кошелька.",
   "Can the OM team contact me?": "Может ли команда OM связаться со мной?",
   "Be sure to follow our official channels.": "Обязательно подпишитесь на наши официальные каналы.",
-  "These are the only ones. Any other account in our name is not us.": "Это единственные каналы. Любой другой аккаунт под нашим именем — не мы.",
+  "These are the only ones. Any other account in our name is not us.": "Это единственные каналы. Любой другой аккаунт под нашим именем создан не нами.",
   "Telegram, news": "Telegram, новости",
   "Telegram, tutorials": "Telegram, обучение",
+  "Phantom does not support {chain}. Use MetaMask, Rabby or another EVM wallet.": "Phantom не поддерживает {chain}. Используйте MetaMask, Rabby или другой EVM-кошелёк.",
+  "Your wallet is not on {chain}. Switch network in your wallet, then try again.": "Ваш кошелёк не в сети {chain}. Смените сеть в кошельке и попробуйте снова.",
+  "Select the account {address} in your wallet, then try again.": "Выберите аккаунт {address} в кошельке и попробуйте снова.",
+  "The approval is not confirmed yet. Try again in a moment.": "Разрешение ещё не подтверждено. Попробуйте чуть позже.",
+  "Sent, still waiting for confirmation": "Отправлено, ожидается подтверждение",
 };
 export default p;
