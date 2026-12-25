@@ -244,7 +244,6 @@ async function ProfileContent({ wallet }: { wallet: string }) {
     }
   } catch { /* avant migration */ }
 
-
   return (
     <>
       {/* ── 1. Identity card ─────────────────────────────────────────── */}
@@ -333,7 +332,6 @@ async function ProfileContent({ wallet }: { wallet: string }) {
             {!aiOwner && <AidoBadge wallet={wallet} aido={aido} handle={aidoHandle} />}
           </div>
 
-
           <ProfileBio wallet={wallet} bio={bio} />
 
           {/* Ambassadeur validé : ligne « Ambassadeur chez OMdotfun », comme les affiliations de X */}
@@ -359,8 +357,6 @@ async function ProfileContent({ wallet }: { wallet: string }) {
             <EditProfileButton wallet={wallet} banner={bannerSrc} />
             <OmeroTipButton to={wallet} name={displayName} variant="pill" className="!flex-none" />
           </div>
-
-
 
           {joinedAt && (
             <p className="mt-2 text-[13px] text-muted-foreground">

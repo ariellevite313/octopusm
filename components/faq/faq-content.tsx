@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { useT, Rich } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";

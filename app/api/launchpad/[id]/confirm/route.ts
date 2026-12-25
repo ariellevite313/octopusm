@@ -14,7 +14,7 @@
 import { ensureLaunchFeePaid } from "@/lib/launch/fee-check";
 import { NextResponse } from "next/server";
 import { solanaConnection } from "@/lib/solana/rpc";
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
 import { verifyTransaction } from "@/lib/solana/verify-tx";

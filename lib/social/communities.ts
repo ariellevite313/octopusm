@@ -5,7 +5,7 @@
  */
 import { getProfiles } from "@/lib/profiles";
 
-import { COMMUNITY_COLUMNS, COMMUNITY_COST_OMERO, COMMUNITY_MAX_PER_WALLET, RESERVED, SLUG_RE, type Community, type CommunityLite, type CommunityRole } from "@/lib/social/communities-shared";
+import { COMMUNITY_COLUMNS, COMMUNITY_COST_OMERO, COMMUNITY_MAX_PER_WALLET, RESERVED, SLUG_RE, type Community, type CommunityRole } from "@/lib/social/communities-shared";
 export * from "@/lib/social/communities-shared";
 
 export const COMMUNITY_ERRORS: Record<string, { status: number; message: string }> = {
@@ -53,14 +53,6 @@ export async function listMembers(db: Db, communityId: string, opts: { mods?: bo
   const { data: ws } = rows.length ? await db.from("wallets").select("address, username").in("address", rows.map((r) => r.wallet)) : { data: [] };
   const handles = new Map(((ws ?? []) as { address: string; username: string | null }[]).map((w) => [w.address, w.username]));
   return rows.map((r) => ({ wallet: r.wallet, role: r.role, name: prof.get(r.wallet)?.name ?? null, avatar: prof.get(r.wallet)?.avatar_src ?? null, username: handles.get(r.wallet) ?? null }));
-}
-
-/** Petites infos de communautés (pour les posts et les profils). */
-export async function communitiesLite(db: Db, ids: string[]): Promise<Map<string, CommunityLite>> {
-  const uniq = [...new Set(ids.filter(Boolean))];
-  if (!uniq.length) return new Map();
-  const { data } = await db.from("communities").select("id, slug, name, logo_src, member_count").in("id", uniq).eq("hidden", false);
-  return new Map(((data ?? []) as CommunityLite[]).map((c) => [c.id, c]));
 }
 
 /** Avatars des premiers membres (pour la pile de photos). */

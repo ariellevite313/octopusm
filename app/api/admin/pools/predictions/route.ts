@@ -3,7 +3,6 @@ import { requireAdminApi } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { awardOcto } from "@/lib/octo";
 
-
 // GET /api/admin/pools/predictions?marketId=xxx
 // Returns pending payments for a specific pool
 export async function GET(req: Request) {

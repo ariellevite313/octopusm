@@ -6,7 +6,6 @@
 export const DOGE_MINT = "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R";
 export const DOGE_DECIMALS = 8;
 export const DSOL_PREFIX = "DoGE";
-export const DSOL_LABEL = "DSOL-20";
 
 /** Lancement en DOGE activé côté site (affiche le choix dans le formulaire). */
 export const DOGE_LAUNCH_ENABLED = process.env.NEXT_PUBLIC_DOGE_LAUNCH === "1";

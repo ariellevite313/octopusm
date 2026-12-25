@@ -220,7 +220,6 @@ export function CreatorLeaderboard() {
         </span>
       </div>
 
-
       {/* Créateurs | Chill ton sac */}
       <div className="mb-4 flex gap-2 lg:mb-0">
         {([["creators", tr("Creators")], ["chill", tr("Chill your bag")]] as const).map(([k, label]) => (

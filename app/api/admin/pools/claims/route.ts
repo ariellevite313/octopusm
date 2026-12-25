@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 
-
 /**
  * GET /api/admin/pools/claims
  * Returns mutuel_bets where claimed_at IS NOT NULL and paid_at IS NULL.

@@ -9,7 +9,6 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { verifyArcTransfer } from "@/lib/arc-verify";
 import { checkSolanaTransfer } from "@/lib/solana/verify-transfer";
 
-
 /**
  * POST /api/updown/bet
  * Called after on-chain USDC transfer succeeds.
@@ -52,7 +51,6 @@ export async function POST(req: Request) {
   if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || amount > 1e9) {
     return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
   }
-
 
   // 2. Wallet dans le body doit correspondre à la session
   const isArc = body.chain === "arc";

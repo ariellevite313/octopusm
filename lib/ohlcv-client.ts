@@ -28,18 +28,6 @@ function parse(j: unknown): Ohlc[] {
   return list.filter((b, i) => i === 0 || b.time !== list[i - 1].time);
 }
 
-/** Dernière version connue, même ancienne (pour dessiner tout de suite). */
-export function cachedOhlcv(net: string, pool: string, unit: string, agg: number, limit: number): Ohlc[] | null {
-  const key = `${net}/${pool}/${unit}/${agg}/${limit}`;
-  const m = mem.get(key);
-  if (m) return fillGaps(m.list, (UNIT[unit] ?? 60) * agg, undefined, Math.max(limit, 60));
-  try {
-    const s = sessionStorage.getItem(`ohlcv:${key}`);
-    if (s) { const v = JSON.parse(s) as { at: number; list: Ohlc[] }; mem.set(key, v); return fillGaps(v.list, (UNIT[unit] ?? 60) * agg, undefined, Math.max(limit, 60)); }
-  } catch { /* stockage indisponible */ }
-  return null;
-}
-
 export async function fetchOhlcv(net: string, pool: string, unit: string, agg: number, limit: number, fresh = false): Promise<Ohlc[]> {
   const key = `${net}/${pool}/${unit}/${agg}/${limit}`;
   const step = (UNIT[unit] ?? 60) * agg;

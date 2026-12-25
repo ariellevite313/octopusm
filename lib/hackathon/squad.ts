@@ -62,11 +62,5 @@ export async function loadSquad(db: Db, id: string): Promise<Squad | null> {
   return s;
 }
 
-/** Vrai si le wallet est dans la squad (équipe ou au moins 1 vote). */
-export async function isSquadMember(db: Db, id: string, wallet: string): Promise<boolean> {
-  const s = await loadSquad(db, id);
-  return !!s?.members.some((m) => m.wallet === norm(wallet));
-}
-
 /** Oublie la squad gardée en mémoire (après un vote, pour voir le nouveau membre tout de suite). */
 export const dropSquadCache = (id: string) => { cache.delete(id); };

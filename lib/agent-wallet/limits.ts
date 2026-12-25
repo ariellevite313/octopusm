@@ -1,7 +1,5 @@
 /** Plafonds et permissions des wallets d'IA (côté pur, testable). La vérification qui fait foi est en SQL (agent_wallet_reserve). */
 export type AgentKind = "swap" | "trade" | "launch" | "bet" | "market";
-export const DEFAULT_MAX_ACTION_USD = 50;
-export const DEFAULT_MAX_DAY_USD = 200;
 
 export const RESERVE_ERRORS: Record<string, string> = {
   not_found: "No AI wallet for this connection. Ask your human to create one in Connected apps.",

@@ -71,7 +71,6 @@ async function omOrders(db: any, mint: string): Promise<OmOrder[]> {
   return rows.filter((o) => o.status === "open");
 }
 
- 
 export async function getBook(db: any, mint: string): Promise<Book | null> {
   if (mint === SOL_MINT) {
     // SOL : prix contre USDC, profondeur de sa plus grosse pool ; les ordres OM sur SOL gardent leur prix cible dans target_mcap

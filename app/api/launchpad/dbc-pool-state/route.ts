@@ -17,7 +17,7 @@
 import { serverError } from "@/lib/api-error";
 import { NextResponse } from "next/server";
 import { solanaConnection } from "@/lib/solana/rpc";
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 
 const RPC_URL = process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
 

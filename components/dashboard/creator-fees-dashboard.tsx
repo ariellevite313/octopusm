@@ -54,7 +54,6 @@ type SolanaWallet = {
   signAndSendTransaction?: (tx: Transaction, opts?: object) => Promise<{ signature: string }>;
 };
 
-
 // ── Skeleton ──────────────────────────────────────────────────────────────────
 
 function DashboardSkeleton() {

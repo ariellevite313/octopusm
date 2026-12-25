@@ -58,23 +58,6 @@ export function mapEvent(e: any): PmMarket | null {
   };
 }
 
-export async function fetchPolymarket(kind: "trending" | "sports", limit = 24): Promise<PmMarket[]> {
-  const q = new URLSearchParams({
-    active: "true", closed: "false", archived: "false",
-    order: "volume24hr", ascending: "false", limit: String(limit),
-  });
-  if (kind === "sports") q.set("tag_slug", "sports");
-  const res = await fetch(`${BASE}/events?${q}`, {
-    headers: { Accept: "application/json" },
-    next: { revalidate: 60 },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error(`polymarket ${res.status}`);
-  const data = (await res.json()) as unknown;
-  if (!Array.isArray(data)) return [];
-  return data.map(mapEvent).filter((m): m is PmMarket => m !== null);
-}
-
 // ── Page « Actualité Polymarket » ────────────────────────────────────────────
 
 export type PmTag = { slug: string; label: string };

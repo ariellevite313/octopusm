@@ -31,7 +31,7 @@ import bs58 from "bs58";
 import { XSTOCK_LAUNCH_ENABLED } from "@/lib/solana/xstocks";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { NextResponse } from "next/server";
-import { Keypair, Connection, PublicKey } from "@solana/web3.js";
+import { Keypair, PublicKey } from "@solana/web3.js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireWallet } from "@/lib/social/session";
 import { ensureLaunchFeePaid } from "@/lib/launch/fee-check";

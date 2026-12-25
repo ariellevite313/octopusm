@@ -2,9 +2,9 @@
 
 import { TxButton, TxProgress, useTxSteps, type TxPhase } from "@/components/shared/tx-progress";
 import { captureVia } from "@/lib/social/share-via";
-import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { toast } from "sonner";
-import { Check, Share2, X, Plus } from "lucide-react";
+import { Share2, X, Plus } from "lucide-react";
 import { SwapKeypad } from "@/components/launchpad/swap-keypad";
 import { useAuth } from "@/providers/auth-provider";
 import { connectWalletAndAuth } from "@/lib/wallet/auth";
@@ -26,7 +26,6 @@ import { submitBetArc } from "@/lib/market/betting-arc";
 import type { PredictionMarketRow, MarketCommentEnriched } from "@/lib/supabase/types";
 import type { WalletType } from "@/lib/wallet/adapters";
 import type { MarketVolumeDetail } from "@/services/prediction-service";
-import { OctoBadge } from "@/components/leaderboard/octo-tier-badge";
 import dynamic from "next/dynamic";
 import { CommentsSection } from "@/components/shared/comments-section";
 import { ShareSheet } from "@/components/shared/share-sheet";
@@ -59,11 +58,6 @@ function optionColor(index: number, label?: string) {
 
 type BetToken = "usdc" | "clawdtrust";
 type SubmitState = "idle" | "signing" | "submitting" | "success" | "error";
-
-// ─── Quick-pick amounts ───────────────────────────────────────────────────────────
-
-const QUICK_USDC = [5, 10, 25, 50];
-const QUICK_CLT  = [500_000, 1_000_000, 2_000_000];
 
 function formatCLT(n: number) {
   if (n >= 1_000_000) return `${n / 1_000_000}M`;
@@ -187,47 +181,6 @@ function Competitor({ name, src }: { name: string | null; src: string | null }) 
         </div>
       )}
       <span className="text-[13px] font-semibold text-foreground text-center max-w-[96px] truncate">{name}</span>
-    </div>
-  );
-}
-
-// ─── Reward summary ───────────────────────────────────────────────────────────────
-
-function RewardSummary({
-  amount,
-  option,
-  token,
-}: {
-  amount: number;
-  option: MarketOption;
-  token: BetToken;
-}) {
-  const { tr, lang } = useT();
-  const reward = computeReward(amount, option.oddsMultiplier);
-
-  const fmt = (n: number) =>
-    token === "clawdtrust"
-      ? `${n.toLocaleString(LOCALES[lang])} ClawdTrust`
-      : `$${n.toFixed(2)} USDC`;
-
-  return (
-    <div className="num space-y-2 border-t border-border pt-4 text-sm">
-      <div className="flex justify-between text-muted-foreground">
-        <span>{tr("Stake")}</span>
-        <span className="font-medium text-foreground">{fmt(reward.stake)}</span>
-      </div>
-      <div className="flex justify-between text-zinc-500 text-xs dark:text-zinc-500">
-        <span>{tr("Reserve fee (1%)")}</span>
-        <span>+{fmt(reward.reserveFee)}</span>
-      </div>
-      <div className="flex justify-between border-t border-border pt-2 text-zinc-700 font-semibold dark:text-zinc-300">
-        <span>{tr("You pay")}</span>
-        <span>{fmt(reward.totalCharged)}</span>
-      </div>
-      <div className="flex justify-between text-emerald-700 font-bold dark:text-emerald-400">
-        <span>{tr("Potential win ×{mult}", { mult: option.oddsMultiplier })}</span>
-        <span>{fmt(reward.netReward)} <span className="text-xs font-normal text-muted-foreground">{tr("net")}</span></span>
-      </div>
     </div>
   );
 }

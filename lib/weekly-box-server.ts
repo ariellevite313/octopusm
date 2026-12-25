@@ -5,7 +5,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { type Activity, type Event, type Score, MIN_TRADE_USD, PRIZE_SOL, TOP_N, isoDay, previousWeek, rankScores, scoreEvents, weekEnd, weekStart } from "@/lib/weekly-box";
 
- 
 type Db = any;
 const PAGE = 1000;
 const MAX_ROWS = 50_000;

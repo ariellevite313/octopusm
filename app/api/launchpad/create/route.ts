@@ -212,7 +212,6 @@ export async function POST(req: Request) {
       }
     }
 
-
     // Validate social URLs server-side, reject javascript: and other non-http(s) schemes
     const socialFields = ["website", "twitter", "telegram", "discord", "other_social"] as const;
     for (const field of socialFields) {

@@ -5,9 +5,7 @@
  *   que nous avons émis pour ce post, donc que la part du détenteur est légitime.
  */
 import { createHmac, createHash, timingSafeEqual } from "crypto";
-import { SWAP_CHAINS, type SwapChain } from "./evm";
-
-export const CHILL_EVM_SHARE_BPS = 4000; // 40 % des frais OM
+import { SWAP_CHAINS, type SwapChain } from "./evm"; // 40 % des frais OM
 export const DS_EVM: Record<SwapChain, string> = { base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", ink: "ink", arc: "arc" };
 
 async function rpc<T>(chain: SwapChain, method: string, params: unknown[]): Promise<T> {

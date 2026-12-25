@@ -17,11 +17,3 @@ export async function resolveProfileParam(raw: string): Promise<string | null> {
   const { data } = await (createAdminClient() as any).from("wallets").select("address").ilike("username", p.replace(/_/g, "\\_")).limit(1);
   return (data?.[0]?.address as string | undefined) ?? null;
 }
-
-/** Identifiant d'un wallet (pour fabriquer un lien), ou null */
-export async function handleOf(wallet: string): Promise<string | null> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data } = await (createAdminClient() as any).from("wallets").select("username").eq("address", wallet).maybeSingle();
-  const u = (data?.username as string | null)?.trim();
-  return u && HANDLE_RE.test(u) ? u : null;
-}

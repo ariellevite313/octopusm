@@ -24,13 +24,10 @@ import { platformPubkey } from "@/lib/solana/dbc";
 
 export const FEE_BPS = 100; // 1 % pour OM
 export const USDC_MINT = new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
-export const LAMPORTS = 1_000_000_000;
-export const USDC_UNIT = 1_000_000;
 const RENT_MIN = 890_880; // minimum pour qu'un compte SOL vide existe
 
 /** SOL, USDC, ou l'adresse (mint) du token de paiement choisi par l'autorité de la collection */
 export type Currency = string;
-export const isTokenCurrency = (c: string) => c !== "SOL" && c !== "USDC" && c !== "OMUSD";
 /** OMUSD, le stablecoin d'OM : accepté pour toutes les ventes dès que son adresse est configurée (NEXT_PUBLIC_OMUSD_MINT). */
 export const OMUSD_MINT = process.env.NEXT_PUBLIC_OMUSD_MINT || null;
 

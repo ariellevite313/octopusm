@@ -50,8 +50,6 @@ export const XSTOCK_LOGOS: Record<string, string | null> = {
   xGLD:  "/gold.png",
 };
 
-export type XStockSymbol = typeof XSTOCK_CATALOG_SOLANA[number]["symbol"];
-
 /**
  * Returns the SPL Token-2022 mint address for a given xStock symbol (hardcoded from mainnet).
  * Returns null if the symbol is not found.

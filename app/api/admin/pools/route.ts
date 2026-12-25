@@ -7,7 +7,6 @@ import { allRows } from "@/lib/supabase/all-rows";
 import { resolvePool } from "@/lib/market/pool-resolve";
 import { emitWebhook } from "@/lib/v1/webhooks";
 
-
 export async function GET(req: Request) {
   const denied = await requireAdminApi();
   if (denied) return denied;

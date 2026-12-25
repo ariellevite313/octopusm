@@ -8,7 +8,7 @@ import { BrandLogo } from "@/components/shared/brand-logo";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bookmark, PanelLeft, Users, LayoutGrid, Trophy, BarChart2, User, MessageSquare, Radio, Plug, Bot, Headset, Plus, Wallet, Coins, HelpCircle, BookOpen, ShieldCheck, Lock, Archive, MoreHorizontal, ExternalLink, PenLine, Award, CandlestickChart, Megaphone, Shield, Compass, Gem, Palette, Code2 , Package, Flag, HeartHandshake } from "lucide-react";
+import { Bookmark, PanelLeft, Users, LayoutGrid, Trophy, BarChart2, User, MessageSquare, Radio, Plug, Bot, Headset, Wallet, Coins, HelpCircle, BookOpen, ShieldCheck, Lock, Archive, MoreHorizontal, ExternalLink, PenLine, Award, CandlestickChart, Megaphone, Shield, Gem, Palette, Code2, Package, HeartHandshake } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { JanusIcon } from "@/components/janus/janus-icon";
 import { LanguageSelectRail } from "@/components/shared/language-select";

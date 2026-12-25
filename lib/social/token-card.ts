@@ -3,7 +3,7 @@
  * Sources : GeckoTerminal (Solana), événements Trade (Arc), RPC (soldes / historique). Cache mémoire 3 min.
  * Le bénéfice n'est renvoyé que s'il est calculable de façon fiable ; sinon null (l'UI le masque).
  */
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { createAdminClient } from "@/lib/supabase/server";
 import { GET as arcTrades } from "@/app/api/launchpad/arc-trades/route";

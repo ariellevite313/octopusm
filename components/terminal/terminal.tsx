@@ -13,7 +13,7 @@ import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Maximize2, PanelLeftClose, PanelLeftOpen, Activity, AlertTriangle, ArrowDownUp, ArrowLeftRight, BadgeCheck, Bell, Crosshair, CandlestickChart, Check, ChevronLeft, Copy, ExternalLink, Rocket, Search, SlidersHorizontal, Share2, Star, Trophy, X, Zap } from "lucide-react";
+import { Maximize2, PanelLeftClose, PanelLeftOpen, Activity, AlertTriangle, ArrowDownUp, ArrowLeftRight, BadgeCheck, Bell, Crosshair, CandlestickChart, Check, ChevronLeft, ExternalLink, Rocket, Search, SlidersHorizontal, Share2, Star, Trophy, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { getWalletProfile } from "@/services/wallet-service";

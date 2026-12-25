@@ -99,8 +99,6 @@ function tokenLabel(token: string) {
   return token === "usdc" ? "USDC" : "ClawdTrust";
 }
 
-
-
 // BUG-23 fix: read the actual rates applied during resolution from admin_notes
 // (stored as "RATES:{...}" by the resolve action). Fall back to defaults if not present.
 function parseResolutionRates(adminNotes: string | null, betToken: string): { house: number; creator: number; winners: number } {

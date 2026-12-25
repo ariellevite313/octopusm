@@ -1,21 +1,17 @@
 import { guardAdminPage } from "@/lib/auth/guard-admin-page";
 import type { Metadata } from "next";
-import { getConnectedWallets } from "@/services/admin-service";
-import { AdminWalletsClient } from "@/components/admin/admin-wallets-client";
+import { AdminUsers } from "@/components/admin/admin-users";
 
-export const metadata: Metadata = { title: "Connected Wallets · Admin" };
-export const revalidate = 0;
+export const metadata: Metadata = { title: "Users · Admin" };
+export const dynamic = "force-dynamic";
 
-export default async function AdminWalletsPage() {
+export default async function AdminUsersPage() {
   await guardAdminPage(); // chaque page vérifie l'admin elle-même (la mise en page seule ne suffit pas)
-  const wallets = await getConnectedWallets();
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold">Connected Wallets</h1>
-        <p className="text-sm text-muted-foreground mt-1">{wallets.length} wallet{wallets.length !== 1 ? "s" : ""}</p>
-      </div>
-      <AdminWalletsClient wallets={wallets} />
+    <div>
+      <h1 className="text-xl font-bold">Users</h1>
+      <p className="mb-5 mt-1 text-sm text-muted-foreground">Everyone who has connected to OM. Tap a person to see everything about the account.</p>
+      <AdminUsers />
     </div>
   );
 }

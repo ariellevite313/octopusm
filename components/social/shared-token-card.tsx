@@ -13,7 +13,6 @@ export { sharedTokenOf } from "@/lib/social/shared-token";
 
 type Stats = { symbol?: string | null; name?: string | null; logo?: string | null; price: number | null; mcap: number | null; change24h: number | null; pool: string | null };
 
-
 export function SharedTokenCard({ mint, chain }: { mint: string; chain: TerminalChain }) {
   const { tr } = useT();
   const [s, setS] = useState<Stats | null>(null);

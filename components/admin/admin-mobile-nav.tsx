@@ -46,7 +46,7 @@ const MORE_ITEMS = [
   { href: "/admin/ambassadors", label: "Ambassadors", icon: Award },
   { href: "/admin/moderation",  label: "Moderation",  icon: ShieldAlert },
   { href: "/admin/apps",        label: "Connected apps", icon: Plug },
-  { href: "/admin/wallets",     label: "Wallets",     icon: Users },
+  { href: "/admin/wallets",     label: "Users",     icon: Users },
   { href: "/admin/account",     label: "My account",  icon: User },
 ];
 

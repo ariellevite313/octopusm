@@ -34,36 +34,6 @@ function List({ onPick, onClose, className, style }: { onPick: () => void; onClo
   );
 }
 
-/** Sélecteur de langue « EN ▾ » (en-tête). */
-export function LanguageSelect({ className = "" }: { className?: string }) {
-  const { lang } = useT();
-  const [open, setOpen] = useState(false);
-  const cur = LANGS.find((l) => l.code === lang)!;
-  return (
-    <div className={`relative ${className}`}>
-      <button
-        type="button"
-        aria-label="Language"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onMouseDown={(e) => e.stopPropagation()}
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-10 items-center gap-1 rounded-full bg-muted px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-muted/70"
-      >
-        {cur.short}
-        <ChevronDown className={`size-3.5 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <List
-          onPick={() => setOpen(false)}
-          onClose={() => setOpen(false)}
-          className="absolute right-0 top-full z-[100] mt-2 w-44 rounded-2xl border border-border bg-card p-1.5 shadow-xl"
-        />
-      )}
-    </div>
-  );
-}
-
 /** Version icône pour la barre latérale (ordinateur) : ouvre la liste à côté de la barre. */
 export function LanguageSelectRail() {
   const { lang } = useT();

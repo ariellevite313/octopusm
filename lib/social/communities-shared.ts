@@ -12,7 +12,6 @@ export type Community = {
   logo_src: string | null; banner_src: string | null; creator: string; member_count: number; post_count: number;
   pinned_post: string | null; created_at: string;
 };
-export type CommunityLite = Pick<Community, "id" | "slug" | "name" | "logo_src" | "member_count">;
 
 export const COMMUNITY_COLUMNS = "id, slug, name, description, category, hashtags, logo_src, banner_src, creator, member_count, post_count, pinned_post, created_at";
 

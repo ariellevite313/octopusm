@@ -53,18 +53,6 @@ export type LaunchpadToken = {
   stock_symbol:   string | null;
 };
 
-export type TokenReservation = {
-  id: string;
-  wallet_address: string;
-  name: string;
-  ticker: string;
-  paid_sol: number;
-  tx_signature: string | null;
-  expires_at: string;
-  consumed: boolean;
-  created_at: string;
-};
-
 // Noms protégés (côté serveur — source de vérité)
 export const PROTECTED_NAMES = new Set([
   "OM", "OCTO", "CLAWDTRUST", "OCTOPUS MARKET",
@@ -293,29 +281,4 @@ export async function checkNameAvailability(name: string, ticker: string): Promi
     nameAvailable: !takenNames.has(name.toLowerCase()),
     tickerAvailable: !takenTickers.has(ticker.toLowerCase()),
   };
-}
-
-export async function getActiveReservation(wallet: string): Promise<TokenReservation | null> {
-  const admin = createAdminClient() as ReturnType<typeof createAdminClient>;
-  const { data } = await admin
-    .from("token_reservations")
-    .select(RESERVATION_COLUMNS)
-    .eq("wallet_address", wallet)
-    .eq("consumed", false)
-    .gt("expires_at", new Date().toISOString())
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return data as TokenReservation | null;
-}
-
-// ─── Watchlist ─────────────────────────────────────────────────────────────
-
-export async function getWatchlistCount(tokenId: string): Promise<number> {
-  const admin = createAdminClient() as ReturnType<typeof createAdminClient>;
-  const { count } = await admin
-    .from("launchpad_watchlist")
-    .select("*", { count: "exact", head: true })
-    .eq("token_id", tokenId);
-  return count ?? 0;
 }

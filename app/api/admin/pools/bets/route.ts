@@ -3,7 +3,6 @@ import { requireAdminApi } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { awardOcto } from "@/lib/octo";
 
-
 // GET /api/admin/pools/bets?marketId=xxx&status=pending
 // GET /api/admin/pools/bets?marketId=xxx&withPayout=1  (for PayoutsSection)
 // Returns bets for a specific pool, filterable by status or with payout data

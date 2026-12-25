@@ -9,7 +9,6 @@ import { BONDING_CURVE_V2_ABI, resolveArcPoolFee } from "@/lib/arc-launchpad";
 import { createAdminClient } from "@/lib/supabase/server";
 import { directPoolFee, readPoolPrice } from "@/lib/arc-trades";
 
-
 const TOTAL_SUPPLY = 1_000_000_000;
 const TIMEOUT_MS   = 8_000;
 
@@ -54,7 +53,6 @@ async function getVolume24h(curveAddress: string, origin: string): Promise<numbe
     return null;
   }
 }
-
 
 /** `onlyIds` : ne met à jour que ces tokens (sinon tous les tokens Arc). */
 export async function refreshArcStats(origin: string, onlyIds?: string[]): Promise<{ updated: number; failed: number; total: number }> {

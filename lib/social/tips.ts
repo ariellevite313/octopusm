@@ -11,7 +11,6 @@ export const TIP_HOURLY_MAX = 30;
 export const TIP_DAILY_CAP = 500;
 /** Monnaies acceptées. OMUSD (stablecoin de la plateforme) viendra plus tard. */
 export const TIP_CURRENCIES = ["omero"] as const;
-export type TipCurrency = (typeof TIP_CURRENCIES)[number];
 
 export type TipErrorCode =
   | "not_authenticated" | "invalid_amount" | "post_not_found" | "self_tip" | "account_too_new"

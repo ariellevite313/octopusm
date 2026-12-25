@@ -1,12 +1,5 @@
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import type {
-  PredictionMarketRow,
-  PaymentRow,
-  TokenLaunchRow,
-  TaskRow,
-  PredictionHistoryRow,
-  PredictionResultStatus,
-} from "@/lib/supabase/types";
+import type { PredictionMarketRow, PaymentRow, TokenLaunchRow, TaskRow } from "@/lib/supabase/types";
 
 // ─── Auth guard ───────────────────────────────────────────────────────────────
 
@@ -194,10 +187,6 @@ export async function getPendingPaymentsCount(): Promise<number> {
   return ((p1 ?? []).length) + ((p2 ?? []).length) + ((p3 ?? []).length) + ((p4 ?? []).length);
 }
 
-// ─── Pending bets (prediction markets + pools) ────────────────────────────────
-
-export type BetWithStatus = PredictionHistoryRow & { result_status: PredictionResultStatus };
-
 /** Pending prediction market payments (not yet turned into prediction_history rows) */
 export async function getPendingPredictionPayments(): Promise<PaymentRow[]> {
   const supabase = createAdminClient() as any;
@@ -335,31 +324,4 @@ export async function getAdminStats(): Promise<AdminStats> {
     pendingPools: (poolPending.data ?? []).length,
     activePools: poolRows.filter((p: any) => p.status === "active").length,
   };
-}
-
-export interface ConnectedWalletRow {
-  address: string;
-  username: string | null;
-  display_name: string | null;
-  twitter_handle: string | null;
-  avatar_src: string | null;
-  role: string;
-  status: string;
-  first_connected_at: string;
-  last_connected_at: string;
-  latest_activity_at: string;
-  connection_count: number;
-  payment_count: number;
-  approved_payment_count: number;
-  is_creator_verified: boolean;
-}
-
-export async function getConnectedWallets(): Promise<ConnectedWalletRow[]> {
-  const supabase = await createClient();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data } = await (supabase as any)
-    .from("wallets")
-    .select("address, username, display_name, twitter_handle, avatar_src, role, status, first_connected_at, last_connected_at, latest_activity_at, connection_count, payment_count, approved_payment_count, is_creator_verified")
-    .order("latest_activity_at", { ascending: false });
-  return data ?? [];
 }

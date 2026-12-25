@@ -81,21 +81,6 @@ export function CopyGlyph({ done, className = "size-4" }: { done: boolean; class
   );
 }
 
-/** Bouton copier : copie le texte, l'icône devient une coche pendant 1,6 s. */
-export function useCopied(): [boolean, (text: string) => Promise<boolean>] {
-  const [done, setDone] = useState(false);
-  const t = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (t.current) clearTimeout(t.current); }, []);
-  async function copy(text: string) {
-    try { await navigator.clipboard.writeText(text); } catch { return false; }
-    setDone(true);
-    if (t.current) clearTimeout(t.current);
-    t.current = setTimeout(() => setDone(false), 1600);
-    return true;
-  }
-  return [done, copy];
-}
-
 /** Balancement de la cloche (alerte activée). À appeler avec le bouton ou l'icône. */
 export function swingBell(el: Element | null) {
   if (!el || calm()) return;

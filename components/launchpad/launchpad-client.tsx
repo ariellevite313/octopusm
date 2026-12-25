@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Copy, Check, BadgeCheck, Bell, ChevronLeft, ChevronRight, ArrowUpDown, Flame, Trophy, Sprout, ChevronDown, ChevronUp, Rocket, History, TrendingDown, TrendingUp } from "lucide-react";
+import { Copy, Check, BadgeCheck, Bell, ChevronLeft, ChevronRight, Flame, Trophy, Sprout, ChevronDown, ChevronUp, Rocket, History, TrendingDown, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import type { LaunchpadToken, SortOption } from "@/services/launchpad-service";
@@ -507,7 +507,6 @@ const DESKTOP_SORTS: { value: SortOption; label: string; icon: React.ReactNode }
   { value: "new",             label: T("New pairs"), icon: <Sprout className="size-4" /> },
   { value: "verified",        label: T("Verified"),  icon: <BadgeCheck className="size-4" /> },
 ];
-
 
 const SORT_ICONS: Record<string, React.ReactNode> = {
   new: <Sprout className="size-4" />,

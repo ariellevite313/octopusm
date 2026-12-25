@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Ban, Bot, ExternalLink, Lock, Megaphone, ShieldCheck } from "lucide-react";
 import { guardAdminPage } from "@/lib/auth/guard-admin-page";
 import { getUserDetail } from "@/lib/admin-user-detail";
+import { EARNING_LEVELS } from "@/lib/earning-levels";
 import { resolveProfileParam } from "@/lib/handles";
 
 export const metadata: Metadata = { title: "User · Admin" };
@@ -28,6 +29,22 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     <section>
       <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2>
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-4">{children}</div>
+    </section>
+  );
+}
+
+/** Dernières lignes d'une activité (rien n'est affiché s'il n'y en a pas) */
+function Recent({ title, rows }: { title: string; rows: { id: string; a: string; b: string; at: unknown; href?: string }[] }) {
+  if (!rows.length) return null;
+  return (
+    <section>
+      <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2>
+      {rows.map((r) => (
+        <div key={r.id} className="flex items-baseline justify-between gap-3 border-t border-border py-2.5 text-sm first:border-0">
+          <span className="min-w-0">{r.href ? <Link href={r.href} className="font-semibold hover:underline">{r.a}</Link> : <span className="font-semibold">{r.a}</span>}<span className="block truncate text-xs text-muted-foreground">{r.b}</span></span>
+          <span className="shrink-0 text-xs text-muted-foreground">{date(r.at)}</span>
+        </div>
+      ))}
     </section>
   );
 }
@@ -99,6 +116,19 @@ export default async function AdminUserPage({ params }: { params: Promise<{ addr
         <Stat label="Omero tips" value={`${n(c.tipsSent)} sent`} sub={`${n(c.tipsReceived)} received`} />
         <Stat label="$WARREN tips" value={`${n(c.warrenSent, 2)} sent`} sub={`${n(c.warrenReceived, 2)} received`} />
       </Section>
+
+      <Section title="Level">
+        <Stat label="Level" value={d.level && d.level.level >= 0 ? EARNING_LEVELS[d.level.level].name : "None yet"} />
+        <Stat label="Earned on OM" value={d.level ? `$${n(Number(d.level.earned_usd), 2)}` : "-"} />
+        <Stat label="Tokens and markets" value={d.level ? `$${n(Number(d.level.tokens_usd) + Number(d.level.markets_usd), 2)}` : "-"} />
+        <Stat label="Referrals" value={d.level ? `$${n(Number(d.level.referral_usd), 2)}` : "-"} />
+      </Section>
+
+      <Recent title="Level bonuses" rows={d.bonuses.map((r) => ({ id: String(r.id), a: `${n(Number(r.amount_usd), 2)} ${String(r.coin).toUpperCase()}`, b: String(r.status), at: r.created_at }))} />
+      <Recent title="Tokens launched" rows={d.lastTokens.map((r) => ({ id: String(r.id), a: `${String(r.name)} ($${String(r.ticker)})`, b: `${String(r.chain ?? "solana")} · ${String(r.status)}`, at: r.created_at, href: `/launchpad/${String(r.id)}` }))} />
+      <Recent title="Latest swaps" rows={d.lastSwaps.map((r) => ({ id: String(r.id), a: `${r.side === "sell" ? "Sell" : "Buy"} · $${n(Number(r.volume_usd ?? 0), 2)}`, b: `${String(r.chain)} · ${short(String(r.traded_mint ?? ""))}`, at: r.created_at }))} />
+      <Recent title="Latest predictions" rows={d.lastBets.map((r) => ({ id: String(r.id), a: `${n(Number(r.amount), 2)} ${String(r.token).toUpperCase()}`, b: `${String(r.status)}${r.payout_amount != null ? ` · paid out ${n(Number(r.payout_amount), 2)}` : ""}`, at: r.created_at }))} />
+      <Recent title="Withdrawals" rows={d.withdrawals.map((r) => ({ id: String(r.id), a: `${n(Number(r.amount), 2)} ${String(r.token).toUpperCase()}`, b: String(r.status), at: r.created_at }))} />
 
       <Section title="Moderation">
         <Stat label="Reports on their posts" value={n(c.reportsAgainst)} />

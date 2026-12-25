@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import { X, Share, Link2, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
-import { T, LOCALES } from "@/lib/i18n-mark";
+import { T } from "@/lib/i18n-mark";
 import { Mirage } from "@/components/shared/mirage";
 
 type Period = "24h" | "7d" | "30d" | "all";
@@ -27,13 +27,6 @@ function fmt(n: number, cur: string) {
   if (n >= 1000) return `${n.toFixed(2)} ${cur}`;
   if (n >= 1) return `${n.toFixed(4)} ${cur}`;
   return `${n.toFixed(6)} ${cur}`;
-}
-
-function _unusedFmtDate(ms: number, span: number, locale: string) {
-  const d = new Date(ms);
-  return span <= 2 * 24 * 3600_000
-    ? d.toLocaleString(locale, { month: "short", day: "numeric", hour: "numeric" })
-    : d.toLocaleDateString(locale, { month: "short", day: "numeric" });
 }
 
 export function GainsShareSheet({

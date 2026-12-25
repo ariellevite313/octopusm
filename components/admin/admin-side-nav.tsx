@@ -24,7 +24,7 @@ const GROUPS = [
     { href: "/admin/tickers", label: "Reserved tickers", icon: Coins },
   ] },
   { title: "Community", items: [
-    { href: "/admin/wallets", label: "Wallets", icon: Users },
+    { href: "/admin/wallets", label: "Users", icon: Users },
     { href: "/admin/reports", label: "Reports", icon: Flag },
     { href: "/admin/moderation", label: "Moderation", icon: ShieldAlert },
     { href: "/admin/ambassadors", label: "Ambassadors", icon: Award },

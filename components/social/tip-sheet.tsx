@@ -13,7 +13,6 @@ import { TxButton, TxProgress, useTxSteps, type TxPhase } from "@/components/sha
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-
 export function TipSheet({ postId, recipientName, pick, onClose, onSent }: {
   /** Choix du token (fenêtre commune, voir tip-hub.tsx) */
   pick: { kinds: TipKind[]; onKind: (k: TipKind) => void };

@@ -4,7 +4,6 @@ import { solanaConnection } from "@/lib/solana/rpc";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { CATEGORY_SLUGS } from "@/lib/categories";
-import { Connection } from "@solana/web3.js";
 import { POOL_CREATION_FEE_USDC, POOL_CREATION_FEE_CLT } from "@/lib/market/pool-fee";
 import { verifyArcTransfer } from "@/lib/arc-verify";
 import { checkSolanaTransfer } from "@/lib/solana/verify-transfer";
@@ -50,7 +49,6 @@ async function verifyCreationTx(txSig: string, wallet: string): Promise<boolean>
   }
   return false;
 }
-
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function createPoolMarket(wallet: string, body: any, opts: { mandateId?: string } = {}): Promise<NextResponse> {

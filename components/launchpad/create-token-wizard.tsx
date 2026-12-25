@@ -26,35 +26,13 @@ import {
 import { useAuth } from "@/providers/auth-provider";
 import { MAX_LOGO_BYTES, MAX_WHITEPAPER_BYTES } from "@/lib/launch/whitepaper";
 import { useT, Tr } from "@/lib/i18n";
-import { T, LOCALES } from "@/lib/i18n-mark";
+import { T } from "@/lib/i18n-mark";
 import { createWalletClient, createPublicClient, custom, http, parseEventLogs } from "viem";
 import { arc } from "@/lib/arc-chain";
-import {
-  ARC_FACTORY_V2_ADDRESS,
-  LAUNCHPAD_FACTORY_V2_ABI,
-  ARC_TREASURY_ADDRESS,
-  quoteArcBuy,
-  BC_VIRTUAL_USDC,
-  BC_CURVE_SUPPLY,
-  BC_K,
-  ARC_FEE_TIERS,
-  ARC_DIRECT_FACTORY_ABI,
-  ARC_FACTORY_DIRECT_ADDRESS,
-} from "@/lib/arc-launchpad";
+import { ARC_FACTORY_V2_ADDRESS, LAUNCHPAD_FACTORY_V2_ABI, quoteArcBuy, BC_VIRTUAL_USDC, BC_CURVE_SUPPLY, BC_K, ARC_FEE_TIERS, ARC_DIRECT_FACTORY_ABI, ARC_FACTORY_DIRECT_ADDRESS } from "@/lib/arc-launchpad";
 import { XSTOCK_CATALOG_SOLANA, XSTOCK_LAUNCH_ENABLED } from "@/lib/solana/xstocks";
 import { XStockIcon } from "@/components/shared/xstock-icon";
 import { LaunchButton } from "@/components/launchpad/launch-button";
-
-// ─── xStock catalogue Arc (ERC-20 sur Arc Mainnet) ───────────────────────────
-const XSTOCK_CATALOG = [
-  { symbol: "xNVDA", name: "Nvidia",        ticker: "NVDA", emoji: "" },
-  { symbol: "xTSLA", name: "Tesla",         ticker: "TSLA", emoji: "" },
-  { symbol: "xMSTR", name: "MicroStrategy", ticker: "MSTR", emoji: "" },
-  { symbol: "xAAPL", name: "Apple",         ticker: "AAPL", emoji: "" },
-  { symbol: "xSPY",  name: "S&P 500 ETF",  ticker: "SPY",  emoji: "" },
-  { symbol: "xQQQ",  name: "Nasdaq 100",   ticker: "QQQ",  emoji: "" },
-  { symbol: "xGLD",  name: "Gold",          ticker: "GLD",  emoji: "" },
-] as const;
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -655,39 +633,6 @@ function BuyScreen({ data, set, errors, chain, onBack }: {
     </div>
   );
 }
-
-// ─── Fee tier accent styles (legacy, conservé pour la branche Solana) ───────
-
-const TIER_ACCENT: Record<number, { tabSel: string; badge: string; card: string; pct: string; desc: string }> = {
-  0: {
-    tabSel: "border-border bg-muted/50 text-foreground",
-    badge:  "bg-foreground/80 text-background",
-    card:   "border-border",
-    pct:    "text-foreground",
-    desc:   "Simple, no holder dividends.",
-  },
-  1: {
-    tabSel: "border-blue-300 bg-blue-50 text-blue-600 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-400",
-    badge:  "bg-blue-500 text-white",
-    card:   "border-blue-200 dark:border-blue-800",
-    pct:    "text-blue-600 dark:text-blue-400",
-    desc:   "Holders earn dividends on every swap.",
-  },
-  2: {
-    tabSel: "border-purple-300 bg-purple-50 text-purple-600 dark:border-purple-700 dark:bg-purple-950 dark:text-purple-400",
-    badge:  "bg-purple-500 text-white",
-    card:   "border-purple-200 dark:border-purple-800",
-    pct:    "text-purple-600 dark:text-purple-400",
-    desc:   "Maximize creator revenue.",
-  },
-  3: {
-    tabSel: "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-400",
-    badge:  "bg-amber-500 text-white",
-    card:   "border-amber-200 dark:border-amber-800",
-    pct:    "text-amber-700 dark:text-amber-400",
-    desc:   "Max fees. Holders earn dividends.",
-  },
-};
 
 function ArcLaunchOptions({
   mode, setMode, tier, setTier,

@@ -15,7 +15,6 @@ export async function POST(req: Request) {
   const week = typeof body.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.week) ? body.week : null;
   if (!week) return NextResponse.json({ error: "Invalid week" }, { status: 400 });
 
-   
   const admin = createAdminClient() as any;
   const { data, error } = await admin.rpc("claim_weekly_box", { p_week: week, p_wallet: wallet });
   if (error) return NextResponse.json({ error: "Could not claim right now" }, { status: 500 });

@@ -121,7 +121,6 @@ export async function resolvePool(sb: any, marketId: string, winning_option_id: 
       console.error("[pools/resolve] Some payout updates failed:", resolveErrors);
     }
 
-
     if (allBetOnWinner) {
       return out({
         ok: true,

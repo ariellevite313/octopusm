@@ -99,7 +99,6 @@ const fmtAxisMc = (v: number) => (v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1
 /** Prix d'un niveau de Fibonacci : 0 au point haut, 1 au point bas (retracement d'une hausse), ou l'inverse si le tracé descend */
 export function fibPrice(a: number, b: number, level: number): number { return b - (b - a) * level; }
 
-
 const KEY = (mint: string) => `om-draw:${mint}`;
 function readDrawings(mint: string): Drawing[] { try { const v = JSON.parse(localStorage.getItem(KEY(mint)) ?? "[]"); return Array.isArray(v) ? v.slice(-60) : []; } catch { return []; } }
 function writeDrawings(mint: string, d: Drawing[]) { try { localStorage.setItem(KEY(mint), JSON.stringify(d.slice(-60))); } catch { /* stockage indisponible */ } }

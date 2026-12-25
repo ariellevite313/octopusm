@@ -59,13 +59,3 @@ export function MarketCountdownBadge({ eventStartAt }: { eventStartAt: string })
 
   return null;
 }
-
-export function useIsMarketLive(eventStartAt: string | null | undefined): boolean {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setTick((n) => n + 1), 1000);
-    return () => clearInterval(id);
-  }, []);
-  if (!eventStartAt) return false;
-  return getStatus(eventStartAt) === "live";
-}

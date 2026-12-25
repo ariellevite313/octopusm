@@ -201,7 +201,6 @@ export async function getMarketComments(marketId: string): Promise<MarketComment
     }
   }
 
-
   applyProfiles(roots, await getProfiles(createAdminClient(), commentWallets(roots)));
 
   // Roots: newest first, replies: chronological

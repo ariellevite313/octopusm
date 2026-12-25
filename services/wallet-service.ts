@@ -79,17 +79,6 @@ export async function uploadAvatar(
   return { url: data.url };
 }
 
-export async function getOctoBalance(walletAddress: string): Promise<number> {
-  const supabase = createClient();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data } = await (supabase as any)
-    .from("octo_transactions")
-    .select("amount")
-    .eq("wallet_address", walletAddress);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return ((data ?? []) as any[]).reduce((sum: number, row: any) => sum + (row.amount ?? 0), 0);
-}
-
 /**
  * Totaux de la plateforme — délégués à /api/balance (REF-D fix).
  * L'endpoint server-side utilise adminDb pour bypasser RLS sur toutes les tables

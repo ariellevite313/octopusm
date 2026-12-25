@@ -17,7 +17,7 @@ import { DOGE_MINT } from "@/lib/solana/doge";
 import { pairQuoteByMint } from "@/lib/solana/quotes";
 import { NextResponse } from "next/server";
 import { solanaConnection } from "@/lib/solana/rpc";
-import { Connection, PublicKey, SystemProgram } from "@solana/web3.js";
+import { PublicKey, SystemProgram } from "@solana/web3.js";
 import { resolveRef } from "@/lib/swap/chill-server";
 import { CHILL_SHARE_BPS, cutOf } from "@/lib/swap/chill";
 import { SOL_MINT, SWAP_FEE_BPS, SWAP_FEE_WALLET } from "@/lib/swap/core";

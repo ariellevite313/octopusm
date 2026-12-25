@@ -11,7 +11,7 @@
  * Unknown address → 200 with zeros. Invalid → 400.
  */
 
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { createAdminClient }     from "@/lib/supabase/server";
 import {

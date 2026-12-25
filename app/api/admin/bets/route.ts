@@ -4,7 +4,6 @@ import { requireAdminApi } from "@/lib/auth/require-admin";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { approvePayment } from "@/lib/market/approve-payment";
 
-
 export async function POST(req: Request) {
   const denied = await requireAdminApi();
   if (denied) return denied;

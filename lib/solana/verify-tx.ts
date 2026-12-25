@@ -1,5 +1,3 @@
-import { Connection } from "@solana/web3.js";
-
 import { solanaConnection } from "@/lib/solana/rpc";
 export type TxVerifyResult =
   | { state: "confirmed" }

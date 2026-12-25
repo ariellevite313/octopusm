@@ -13,7 +13,6 @@ import { TokenChart } from "@/components/launchpad/token-chart";
 import { TokenMarketStats } from "@/components/launchpad/token-market-stats";
 import { CopyMint } from "@/components/launchpad/copy-mint";
 import { ClaimFeesButton } from "@/components/dashboard/claim-fees-button";
-import { TokenSwap } from "@/components/launchpad/token-swap";
 import { TokenSwapDBC } from "@/components/launchpad/token-swap-dbc";
 import { TokenSwapJupiter } from "@/components/launchpad/token-swap-jupiter";
 import { TokenSwapArc } from "@/components/launchpad/token-swap-arc";
@@ -239,7 +238,6 @@ export default async function TokenDetailPage({ params, searchParams }: Props) {
   const tradingForAWhile = token.chain !== "arc" && !!token.mint_address && !!token.pool_address && token.status !== "pending" && token.status !== "cancelled"
     && !token.is_scheduled && Date.now() - new Date(token.created_at).getTime() > 15 * 60_000;
   if (tradingForAWhile && !isCreator && view !== "launch") redirect(`/terminal?mint=${token.mint_address}`);
-
 
   const initialComments = await getInitialComments(token.id, walletAddress);
 

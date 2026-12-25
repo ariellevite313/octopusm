@@ -38,13 +38,6 @@ export const ARC_FEE_TIERS = [
   { name: "2% + holders", totalBps: 200, creatorBps: 50, platformBps: 50, lpBps: 50, holdersBps: 50 },
 ] as const;
 
-export type ArcFeeTierIndex = 0 | 1 | 2;
-
-/** Fee bps du plan sélectionné (pour les quotes client-side) */
-export function arcTierFeeBps(tier: ArcFeeTierIndex): bigint {
-  return BigInt(ARC_FEE_TIERS[tier].totalBps);
-}
-
 // Rétro-compatibilité, fee par défaut = plan 0 (1,5 %)
 export const BC_FEE_BPS = BigInt(ARC_FEE_TIERS[0].totalBps);
 
@@ -83,19 +76,6 @@ export function quoteArcSell(
   const usdcGross = reserveUsdc - K / newResT;
   const fee       = usdcGross * feeBps / 10_000n;
   return { usdcOut: usdcGross - fee, fee };
-}
-
-// ─── Detection V2 ─────────────────────────────────────────────────────────────
-
-/**
- * Retourne true si le token Arc est un token V2 (launchId = adresse de la curve standalone).
- * En V2, arc_launch_id est l'adresse du clone BondingCurveArcV2, ≠ token address.
- */
-export function isArcV2Token(launchId: string, tokenAddress: string): boolean {
-  return (
-    launchId.startsWith("0x") &&
-    launchId.toLowerCase() !== tokenAddress.toLowerCase()
-  );
 }
 
 // ─── ABI : BondingCurveArcV2 ──────────────────────────────────────────────────

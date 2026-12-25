@@ -61,7 +61,6 @@ export async function POST(req: Request) {
 
   const isArc = body.chain === "arc";
 
-
   // Montants : finis, positifs, cohérents entre eux (le client ne décide pas de la mise créditée)
   const nums = [body.amount_usdc, body.reserve_fee_usdc ?? 0, body.total_paid_usdc];
   if (!nums.every((n) => typeof n === "number" && Number.isFinite(n)) || body.amount_usdc <= 0 || (body.reserve_fee_usdc ?? 0) < 0 || body.total_paid_usdc <= 0 || body.total_paid_usdc > 1e9) {

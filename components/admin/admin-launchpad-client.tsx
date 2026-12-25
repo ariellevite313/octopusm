@@ -48,7 +48,6 @@ function statusLabel(t: TokenRow): string {
   return t.status.charAt(0).toUpperCase() + t.status.slice(1);
 }
 
-
 function short(s: string): string {
   return `${s.slice(0, 5)}…${s.slice(-4)}`;
 }

@@ -51,30 +51,6 @@ export function SocialIcons({ s, className = "" }: { s?: AppCard["socials"]; cla
   );
 }
 
-const NET: Record<string, string> = { solana: "Solana", arc: "Arc", base: "Base", bnb: "BNB Chain", ethereum: "Ethereum" };
-
-export function PaysWith({ app, className = "" }: { app: Pick<AppCard, "token" | "platform" | "noToken" | "network">; className?: string }) {
-  // Fiche de l'admin ou sans token : on montre le réseau, pas un token
-  if (app.platform || app.noToken) {
-    const n = app.network && NET[app.network] ? app.network : null;
-    if (!n) return null;
-    return (
-      <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-foreground ${className}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/chains/${n}.png`} alt="" className="size-3.5 rounded-full object-cover" />
-        {NET[n]}
-      </span>
-    );
-  }
-  return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-foreground ${className}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {app.token.logo && <img src={app.token.logo} alt="" className="size-3.5 rounded-full object-cover" />}
-      ${app.token.ticker}
-    </span>
-  );
-}
-
 /** 1234 → 1.2K, 2500000 → 2.5M */
 export const compact = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1).replace(/\.0$/, "")}K` : String(n));
 

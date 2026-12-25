@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
-import { LANGS, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { COLOR_MODES, useColorMode } from "@/lib/color-mode";
 
 function useIsDark() {
@@ -32,49 +32,6 @@ export function ThemeSwitchRail() {
         <Moon className="size-[20px] transition-[opacity,rotate,scale] duration-500" style={{ gridArea: "1 / 1", opacity: mounted && !isDark ? 1 : 0, rotate: mounted && !isDark ? "0deg" : "90deg", scale: mounted && !isDark ? "1" : ".4" }} strokeWidth={1.75} />
       </span>
     </button>
-  );
-}
-
-/** Langue + thème dans le menu du téléphone (même colonne que la navigation). */
-export function MobileSettings() {
-  const { tr, lang, setLang } = useT();
-  const { mounted, isDark, setTheme } = useIsDark();
-  return (
-    <div className="space-y-3 border-t border-border p-3">
-      <div>
-        <p className="mb-2 px-1 text-[13px] font-semibold text-muted-foreground">{tr("Language")}</p>
-        <div className="flex flex-wrap gap-1.5">
-          {LANGS.map((l) => (
-            <button
-              key={l.code}
-              type="button"
-              onClick={() => setLang(l.code)}
-              className={`rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${lang === l.code ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"}`}
-            >
-              {l.short}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div>
-        <p className="mb-2 px-1 text-[13px] font-semibold text-muted-foreground">{tr("Theme")}</p>
-        <div className="flex gap-1 rounded-full bg-muted p-1">
-          {([["light", Sun, tr("Light")], ["dark", Moon, tr("Dark")]] as const).map(([id, Icon, label]) => {
-            const active = mounted && (id === "dark") === isDark;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTheme(id)}
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-[13px] font-semibold transition-colors ${active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
-              >
-                <Icon className="size-4" />{label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
   );
 }
 

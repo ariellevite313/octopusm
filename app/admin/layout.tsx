@@ -4,7 +4,6 @@ import { requireAdmin } from "@/services/admin-service";
 import { AdminMobileNav } from "@/components/admin/admin-mobile-nav";
 import { AdminSideNav } from "@/components/admin/admin-side-nav";
 
-
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const isAdmin = await requireAdmin();
   if (!isAdmin) redirect("/");

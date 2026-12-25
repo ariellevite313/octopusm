@@ -67,18 +67,3 @@ export function detectChain(walletType: WalletType | null): ChainId | null {
   }
   return null;
 }
-
-/**
- * Vérifie si une chaîne supporte une feature donnée.
- */
-export function chainSupports(chainId: ChainId | null, feature: ChainFeature): boolean {
-  if (!chainId) return false;
-  return CHAINS[chainId]?.features.includes(feature) ?? false;
-}
-
-/**
- * Retourne la liste des ChainDef dans l'ordre d'affichage.
- */
-export function getChainList(): ChainDef[] {
-  return Object.values(CHAINS);
-}

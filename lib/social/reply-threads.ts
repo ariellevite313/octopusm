@@ -8,7 +8,6 @@ export function sortReplies<T extends Sortable>(list: T[]): T[] {
   return [...list].sort((a, b) => attention(b) - attention(a) || Number((b.author_octo ?? 0) >= 1000) - Number((a.author_octo ?? 0) >= 1000) || a.created_at.localeCompare(b.created_at));
 }
 
-
 /** Fils de discussion : chaque réponse de premier niveau suivie de ses réponses (toutes profondeurs), dans l'ordre. */
 export function buildThreads<T extends { id: string; parent_id?: string | null; author_octo?: number; created_at: string }>(list: T[]): { root: T; children: T[] }[] {
   const byId = new Map(list.map((r) => [r.id, r]));

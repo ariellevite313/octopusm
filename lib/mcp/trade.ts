@@ -6,7 +6,7 @@ import { ARC_DIRECT_ROUTER_ADDRESS } from "@/lib/arc-launchpad";
  *  - Arc    : tokens V2 encore sur la bonding curve (payés en USDC natif).
  * Garde-fous : plafond par trade, slippage borné, limite horaire par wallet, devis obligatoire.
  */
-import { Connection, PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
+import { PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { createPublicClient, encodeFunctionData, http, parseAbi, parseTransaction } from "viem";
 import { createAdminClient } from "@/lib/supabase/server";

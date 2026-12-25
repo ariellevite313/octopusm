@@ -67,7 +67,6 @@ export const CHAINS: { id: TerminalChain; name: string; logo: string; ready: boo
   { id: "robinhood", name: "Robinhood", logo: "/chains/robinhood.png", ready: true },
 ];
 
-
 const GT = "https://api.geckoterminal.com/api/v2";
 const SKIP = new Set([SOL_MINT, USDC_MINT, "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
   // Base / BNB : ETH, USDC, USDT, WBNB, BUSD… ne sont pas listés comme tokens à échanger

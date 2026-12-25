@@ -21,7 +21,6 @@ type Reply = {
   like_count?: number; reply_count?: number; liked_by_me?: boolean;
 };
 
-
 export function PostReplies({ postId, onCount, page = false }: { postId: string; onCount: (n: number) => void; page?: boolean }) {
   const { tr } = useT();
   const { isAuthenticated } = useAuth();

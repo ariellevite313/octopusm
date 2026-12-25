@@ -10,7 +10,7 @@
 
 import { NextResponse } from "next/server";
 import { solanaConnection } from "@/lib/solana/rpc";
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { omeroForSwap } from "@/lib/octo";
 import { requireWallet } from "@/lib/social/session";

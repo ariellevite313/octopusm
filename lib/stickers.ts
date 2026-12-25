@@ -14,4 +14,3 @@ const LIST: [string, string][] = [
   ["flex", "flex muscle strong"], ["calm", "calm chill sunset"], ["spider", "spider scary funny"],
 ];
 export const OM_STICKERS: OmSticker[] = LIST.map(([id, tags]) => ({ id, url: `/stickers/omero/${id}.webp`, tags }));
-export const OM_STICKER_RE = /^\/stickers\/omero\/[a-z0-9-]{2,30}\.webp$/;

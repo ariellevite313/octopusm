@@ -3,7 +3,7 @@
 import { TxLink } from "./tx-link";
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { CheckCircle2, XCircle, Banknote, LoaderCircle, Clock, Check, Copy } from "lucide-react";
+import { CheckCircle2, XCircle, Banknote, LoaderCircle, Check, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {

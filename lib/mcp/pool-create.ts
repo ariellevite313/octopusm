@@ -5,7 +5,7 @@
  *  3. create_pool_market: crée le marché avec la signature de la transaction ; images par lien ou base64, stockées par le serveur.
  * Le marché est créé « pending » : il passe en revue par un admin comme sur le site. Solana seulement pour l'instant.
  */
-import { Connection, PublicKey, Transaction, TransactionInstruction, VersionedTransaction } from "@solana/web3.js";
+import { PublicKey, Transaction, TransactionInstruction, VersionedTransaction } from "@solana/web3.js";
 import { solanaConnection } from "@/lib/solana/rpc";
 import { createAdminClient } from "@/lib/supabase/server";
 import { TREASURY_ADDRESS, USDC_MINT, CLT_MINT } from "@/lib/market/betting";

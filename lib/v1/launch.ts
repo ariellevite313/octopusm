@@ -4,7 +4,6 @@
  */
 import { NextResponse } from "next/server";
 import { solanaConnection } from "@/lib/solana/rpc";
-import { Connection } from "@solana/web3.js";
 import { getIp } from "@/lib/v1/helpers";
 import { runAsAgent } from "@/lib/social/session";
 

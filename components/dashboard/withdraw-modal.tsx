@@ -299,7 +299,6 @@ export function WithdrawModal({ token, balance, onClose }: Props) {
               )}
             </div>
 
-
             {/* Info box */}
             <div className="rounded-xl border border-border bg-muted/30 px-3 py-2.5 space-y-1">
               <p className="text-xs text-muted-foreground [&_strong]:font-semibold [&_strong]:text-foreground">

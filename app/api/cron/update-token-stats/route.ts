@@ -14,7 +14,6 @@ import { isDogeQuote } from "@/lib/solana/doge";
 import { pairQuoteByMint } from "@/lib/solana/quotes";
 import { NextResponse } from "next/server";
 import { solanaConnection } from "@/lib/solana/rpc";
-import { Connection } from "@solana/web3.js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { keepLastKnown } from "@/lib/launch/price-snapshots";
 import { fetchSolUsd, fetchTokenUsd, onchainStats, onchainStatsQuote } from "@/lib/launch/onchain-price";

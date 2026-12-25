@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Heart, MessageCircle } from "lucide-react";
 import type { MarketCommentEnriched } from "@/lib/supabase/types";
@@ -24,8 +24,6 @@ function timeAgo(iso: string, tr: (s: string, v?: Record<string, string | number
 function shortAddr(addr: string) {
   return `${addr.slice(0, 5)}...${addr.slice(-4)}`;
 }
-
-
 
 function CommentAvatar({ user, size = "md" }: {
   user: { avatar_src: string | null; username: string | null; wallet_address: string };
@@ -56,7 +54,6 @@ function CommentItem({ comment, marketId, isAuthenticated, onLike, onReply, onRe
   const [replyPosting, setReplyPosting]   = useState(false);
 
   void marketId;
-
 
   async function submitReply() {
     const trimmed = replyText.trim();
@@ -168,7 +165,6 @@ export function CommentsSection({ marketId, initialComments, isAuthenticated, wa
   const [posting, setPosting]   = useState(false);
 
   const totalCount = comments.reduce((n, c) => n + 1 + c.replies.length, 0);
-
 
   async function postComment() {
     const trimmed = text.trim();

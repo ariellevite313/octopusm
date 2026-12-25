@@ -8,7 +8,6 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
 export type WalletRole = "user" | "admin";
-export type OctoTransactionType = "referral" | "bet" | "task";
 export type WalletStatus = "active" | "suspended";
 export type BetToken = "usdc" | "clawdtrust";
 
@@ -472,40 +471,10 @@ export interface Database {
   };
 }
 
-// ─── OCTO Referral System ─────────────────────────────────────────────────────
-
-export interface ReferralCodeRow {
-  wallet_address: string;
-  code: string;
-  created_at: string;
-}
-
 export interface ReferralRow {
   id: string;
   referrer_wallet: string;
   referred_wallet: string;
-  created_at: string;
-}
-
-export interface OctoTransactionRow {
-  id: string;
-  wallet_address: string;
-  type: OctoTransactionType;
-  amount: number;
-  ref_wallet: string | null;
-  bet_amount_usd: number | null;
-  created_at: string;
-}
-
-export interface ReferralCommissionRow {
-  id: string;
-  referrer_wallet: string;
-  referred_wallet: string;
-  type: "bet_fee" | "loss_commission";
-  token: BetToken;
-  amount_usdc: number | null;
-  amount_clt: number | null;
-  bet_reference: string;
   created_at: string;
 }
 
@@ -523,28 +492,9 @@ export interface TaskRow {
   updated_at: string;
 }
 
-export interface UserTaskCompletionRow {
-  id: string;
-  wallet_address: string;
-  task_id: string;
-  completed_at: string;
-  proof_link: string | null;
-}
-
 export interface TaskWithCompletion extends TaskRow {
   completed: boolean;
   completed_at: string | null;
-}
-
-export interface ReferralCommissionClaimRow {
-  id: string;
-  referrer_wallet: string;
-  total_usdc: number;
-  total_clt: number;
-  status: "pending" | "paid";
-  paid_at: string | null;
-  paid_by_wallet: string | null;
-  created_at: string;
 }
 
 // ─── Token Launches ───────────────────────────────────────────────────────────
@@ -638,11 +588,3 @@ export interface MutuelBetRow {
 export type UnifiedMarket =
   | (PredictionMarketRow & { source: "prediction" })
   | (MutuelMarketRow     & { source: "pool" });
-
-/** MutuelMarketRow enrichi avec les totaux par option (calculés client-side) */
-export interface MutuelMarketEnriched extends MutuelMarketRow {
-  /** Map option_id -> total misé sur cette option */
-  option_totals: Record<string, number>;
-  /** Map option_id -> pourcentage (0-100) */
-  option_pcts: Record<string, number>;
-}

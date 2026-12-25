@@ -33,7 +33,6 @@ const readPref = () => { try { return localStorage.getItem(PREF_KEY); } catch { 
 export function setPreferredEvm(name: "brume" | "phantom" | null) {
   try { if (name) localStorage.setItem(PREF_KEY, name); else localStorage.removeItem(PREF_KEY); } catch { /* stockage indisponible */ }
 }
-export const prefersBrume = () => readPref() === "brume";
 export const prefersPhantomEvm = () => readPref() === "phantom";
 
 /** Brume Wallet (wallet Ethereum avec Tor) : annoncé par EIP-6963, sinon window.ethereum marqué isBrume. */

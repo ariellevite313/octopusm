@@ -4,7 +4,6 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { CATEGORY_SLUGS } from "@/lib/categories";
 
-
 export async function POST(req: Request) {
   const denied = await requireAdminApi();
   if (denied) return denied;

@@ -5,12 +5,10 @@ import { betsCloseAt, isPausedDuration } from "@/lib/updown-pause";
 import { useEffect, useRef, useState, useCallback, memo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { TrendingUp, TrendingDown, Clock, ArrowLeft, Hourglass, ChevronLeft, ChevronUp, ChevronDown, Share2, Scale, X, Plus } from "lucide-react";
+import { Hourglass, ChevronLeft, ChevronUp, ChevronDown, Share2, Scale, X, Plus } from "lucide-react";
 import Image from "next/image";
 import { createClient } from "@supabase/supabase-js";
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Customized,
-} from "recharts";
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, Customized } from "recharts";
 import { useAuth } from "@/providers/auth-provider";
 import { connectWalletAndAuth } from "@/lib/wallet/auth";
 import { getAvailableWallets } from "@/lib/wallet/adapters";
@@ -53,11 +51,8 @@ const MARKET_STATUS_LABEL: Record<string, string> = {
   resolved: T("Resolved"),
   cancelled: T("Cancelled"),
 };
-
-const QUICK_AMOUNTS = [5, 25, 100, 500];
 const MIN_AMOUNT = 2;
 const MAX_POINTS = 60;
-const POLL_INTERVAL_MS = 30_000;
 
 function getSupabase() {
   return createClient(

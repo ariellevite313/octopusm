@@ -41,7 +41,6 @@ async function dsToken(chain: string, mint: string): Promise<{ price: number | n
   } catch { return { price: null, mcap: null, symbol: null, logo: null, pool: null }; }
 }
 
-
 /** GeckoTerminal limite les appels (429) : nouvel essai avec pause, et cache 10 min par adresse pour ne pas redemander les mêmes bougies */
 const gtCache = new Map<string, { at: number; body: unknown }>();
 async function gtJson<T>(url: string): Promise<T | null> {
@@ -195,7 +194,6 @@ export async function getTradeCard(walletIn: string, mint: string): Promise<Trad
     trades, open, held, bought, sold, value, pnl, pct, price, mcap: mcap && price ? mcap : null, series, candles, lastAt: trades[trades.length - 1].tsMs,
   };
 }
-
 
 export type TokenCard = {
   chain: TerminalChain; mint: string; symbol: string; name: string | null; logo: string | null; verified: boolean;

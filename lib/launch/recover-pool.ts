@@ -170,7 +170,6 @@ export async function findPoolOnChain(
   return null;
 }
 
-
 export type PendingToken = {
   id: string;
   status: string;

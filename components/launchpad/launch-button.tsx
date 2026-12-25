@@ -23,7 +23,6 @@ import { Transaction, PublicKey } from "@solana/web3.js";
 import { toast } from "sonner";
 import { Rocket, CheckCircle2, Clock, Wallet } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { T } from "@/lib/i18n-mark";
 import { useAuth } from "@/providers/auth-provider";
 import { getProviderByType, normalizeSolanaProvider, type SolanaProvider, type WalletType } from "@/lib/wallet/adapters";
 import { Mirage } from "@/components/shared/mirage";

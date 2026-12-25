@@ -39,6 +39,3 @@ export function canUseFrame(frame: Frame, totalOcto: number, owned: string[]): b
   }
   return owned.includes(frame.id);
 }
-
-/** Nombre de mascottes sur la bannière : une par niveau atteint. */
-export const buddyCount = (totalOcto: number) => Math.max(0, levelIndex(totalOcto) + 1);

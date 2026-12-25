@@ -22,7 +22,6 @@ function isMobile(): boolean {
   return /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
 }
 
-
 export function WalletSelectDialog({ wallets, onSelect, onClose, onX }: Props) {
   const { tr } = useT();
   const installed = wallets.filter((w) => w.detected);

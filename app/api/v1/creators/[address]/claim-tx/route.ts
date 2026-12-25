@@ -33,7 +33,7 @@
  */
 
 import { solanaConnection } from "@/lib/solana/rpc";
-import { Connection, PublicKey, VersionedTransaction } from "@solana/web3.js";
+import { PublicKey, VersionedTransaction } from "@solana/web3.js";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   isValidSolana, json, err, corsOk, checkRateLimit, getIp, lamportsToSol,

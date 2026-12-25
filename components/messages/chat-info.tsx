@@ -27,7 +27,6 @@ type Member = { wallet: string; role: string; name: string | null; username: str
 type GifItem = { id: string; url: string; at: string };
 type LinkItem = { id: string; url: string; host: string; sender: string; name: string | null; at: string };
 
-
 export function ChatInfo({ id }: { id: string }) {
   const { tr, lang } = useT();
   const { isAuthenticated } = useAuth();

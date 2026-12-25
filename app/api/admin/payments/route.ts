@@ -5,7 +5,6 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { approvePayment } from "@/lib/market/approve-payment";
 import { awardOcto, octoForBet } from "@/lib/octo";
 
-
 async function handleManual(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: any,
@@ -47,7 +46,6 @@ export async function POST(req: Request) {
   try { body = await req.json(); }
 
   catch { return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }); }
-
 
   const supabase = await createClient();
   // Écriture avec la clé serveur : les visiteurs n'ont plus de droit d'écriture sur les tables (migration 20270117)

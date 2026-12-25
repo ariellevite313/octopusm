@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { BarChart2, BarChart3 } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { MarketGrid } from "./market-grid";
 import { TrendingSection } from "./trending-section";

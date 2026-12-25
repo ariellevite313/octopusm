@@ -93,7 +93,7 @@ export async function AdminOverview() {
       {/* Raccourcis */}
       <section className="grid gap-3 sm:grid-cols-3">
         {[
-          { href: "/admin/wallets", label: "Wallets", sub: "Every account, search and actions", icon: Users, c: "text-[#34a4f1]" },
+          { href: "/admin/wallets", label: "Users", sub: "Every account, search and actions", icon: Users, c: "text-[#34a4f1]" },
           { href: "/admin/tasks", label: "Task management", sub: "Create, enable, disable tasks", icon: CheckSquare, c: "text-purple-500" },
           { href: "/archive", label: "Public archive", sub: "View resolved markets", icon: TrendingUp, c: "text-emerald-500" },
         ].map(({ href, label, sub, icon: Icon, c }) => (
