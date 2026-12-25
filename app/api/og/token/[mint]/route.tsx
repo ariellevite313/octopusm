@@ -5,8 +5,9 @@
  * wide=1 : version 1200×630 pour l'aperçu des liens (X, Telegram, WhatsApp…).
  */
 import { limited } from "@/lib/limit";
+import { tokenLogo } from "@/lib/og/token-logo";
 import { getTokenCard } from "@/lib/trade-card";
-import { localImage, money, pnlCardResponse, remoteImage } from "@/lib/og/pnl-card";
+import { chainMark, money, pnlCardResponse } from "@/lib/og/pnl-card";
 
 export async function GET(req: Request, { params }: { params: Promise<{ mint: string }> }) {
   { const lim = await limited(req, "og-token", 30); if (lim) return lim; }
@@ -16,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ mint: st
   let card = await load();
   // Données pas encore là (sources occupées) : un second essai avant de dessiner
   if (!card || card.candles.length < 2) { await new Promise((r) => setTimeout(r, 1500)); card = (await load()) ?? card; }
-  const [logo, chainLogo] = await Promise.all([remoteImage(card?.logo ?? null, url.origin), localImage(`chains/${card?.chain ?? "solana"}.png`)]);
+  const [logo, chainLogo] = await Promise.all([tokenLogo(mint, card?.logo ?? null, url.origin), chainMark(card?.chain ?? "solana")]);
   const ready = !!card && (card.candles.length >= 2 || card.series.length >= 2) && (!card.logo || !!logo);
   return pnlCardResponse({
     name: card ? (card.name || card.symbol).slice(0, 22) : "Token",

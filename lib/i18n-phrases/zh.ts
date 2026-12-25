@@ -3807,5 +3807,11 @@ const p: Record<string, string> = {
   "The fee payment failed on-chain. Click Retry.": "费用支付在链上失败。请点击重试。",
   "Paste the link of an @omdotfun post": "粘贴 @omdotfun 帖子的链接",
   "This must be a link to an @omdotfun post": "这必须是 @omdotfun 帖子的链接",
+  "Connect a Solana wallet to send $AURA": "连接 Solana 钱包以发送 $AURA",
+  "Tip in $AURA": "用 $AURA 打赏",
+  "Not enough $AURA": "$AURA 不足",
+  "Send {n} $AURA": "发送 {n} $AURA",
+  "sent you {n} $AURA": "给你发送了 {n} $AURA",
+  "Hi! Welcome to OM": "你好！欢迎来到 OM",
 };
 export default p;

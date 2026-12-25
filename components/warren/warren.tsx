@@ -14,7 +14,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { Mirage } from "@/components/shared/mirage";
 import { Aurora, HoloEmblem } from "@/components/shared/card-fx";
 import { PendingTipError, sendSplToken } from "@/lib/solana/send-spl";
-import { AURA_COIN } from "@/lib/aura";
+import { AURA_COIN, AURA_MINT, AURA_TIP_AMOUNTS } from "@/lib/aura";
 import { WARREN_MINT, WARREN_SUPPLY, WARREN_TIP_AMOUNTS } from "@/lib/warren";
 
 const isSol = (w: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w);
@@ -29,22 +29,33 @@ export function WarrenLogo({ size = 20, className = "" }: { size?: number; class
   return <img src="/warren.png" alt="WARREN" width={size} height={size} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
 }
 
+/** Pièce $AURA (token partenaire) */
+export function AuraLogo({ size = 20, className = "" }: { size?: number; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={AURA_COIN} alt="AURA" width={size} height={size} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
+}
+
 type Holding = { amount: number; usd: number | null; price: number | null; received: number; sent: number; known?: boolean; cashback?: { pendingUsd: number; pendingVolume: number; paidWarren: number } };
-function useWarrenHolding(wallet: string | null) {
+function useWarrenHolding(wallet: string | null, aura = false) {
   const [h, setH] = useState<Holding | null>(null);
   const load = useCallback(() => {
     if (!wallet || !isSol(wallet)) return;
-    fetch(`/api/warren/holding?wallet=${wallet}`, { cache: "no-store" }).then((r) => r.json()).then(setH).catch(() => {});
-  }, [wallet]);
+    fetch(`/api/warren/holding?wallet=${wallet}${aura ? "&token=aura" : ""}`, { cache: "no-store" }).then((r) => r.json()).then(setH).catch(() => {});
+  }, [wallet, aura]);
   useEffect(() => { load(); }, [load]);
   return { h, reload: load };
 }
 
-/** Fenêtre de pourboire en $WARREN (envoi direct de wallet à wallet, OM ne prend rien). */
+/** Fenêtre de pourboire en $WARREN ou $AURA (envoi direct de wallet à wallet, OM ne prend rien). */
 export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, onSent }: { to: string; name: string; postId?: string; replyId?: string; initial?: number; onClose: () => void; onSent?: (amount: number) => void }) {
   const { tr } = useT();
   const { walletAddress, walletType } = useAuth();
-  const { h: mine } = useWarrenHolding(walletAddress);
+  const [token, setToken] = useState<"WARREN" | "AURA">("WARREN");
+  const aura = token === "AURA", mint = aura ? AURA_MINT : WARREN_MINT;
+  const amounts = aura ? AURA_TIP_AMOUNTS : WARREN_TIP_AMOUNTS, Logo = aura ? AuraLogo : WarrenLogo;
+  const { h: mineW } = useWarrenHolding(walletAddress);
+  const { h: mineA } = useWarrenHolding(aura ? walletAddress : null, true);
+  const mine = aura ? mineA : mineW;
   const [amount, setAmount] = useState<number>(initial ?? WARREN_TIP_AMOUNTS[0]);
   const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,17 +66,20 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, on
   const value = custom ? Number(custom.replace(",", ".")) : amount;
   const bal = mine?.amount ?? null;
   // Prix du $WARREN (lu avec le solde ; sinon via la fiche du destinataire)
-  const { h: them } = useWarrenHolding(mine?.price ? null : to);
-  const price = mine?.price ?? them?.price ?? null;
+  const { h: them } = useWarrenHolding(aura || mine?.price ? null : to);
+  const price = mine?.price ?? (aura ? null : them?.price) ?? null;
+  // $AURA sans prix connu (peu de liquidité) : on ne montre pas de valeur plutôt qu'une fausse
+  const noPrice = aura && mine != null && price == null;
+  const pick = (t: "WARREN" | "AURA") => { if (busy || t === token) return; setToken(t); setCustom(""); setAmount(t === "AURA" ? AURA_TIP_AMOUNTS[0] : initial ?? WARREN_TIP_AMOUNTS[0]); };
   const usdVal = price && value > 0 ? value * price : null;
   const tooMuch = bal != null && value > bal;
-  const ok = value > 0 && !tooMuch && !busy;
+  const ok = !!mint && value > 0 && !tooMuch && !busy;
 
   const inFlight = useRef(false);
   // Enregistre le pourboire (relu on-chain côté serveur) ; le serveur répond 202 tant que la transaction n'est pas visible
   async function record(sig: string): Promise<boolean> {
     for (let i = 0; i < 8; i++) {
-      const r = await fetch("/api/warren/tip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sig, to, amount: value, postId, replyId }) }).catch(() => null);
+      const r = await fetch("/api/warren/tip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sig, to, amount: value, postId, replyId, token }) }).catch(() => null);
       if (r && r.status !== 202) return r.ok;
       await new Promise((res) => setTimeout(res, 2500));
     }
@@ -73,16 +87,16 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, on
   }
 
   async function send() {
-    if (!ok || inFlight.current) return;
+    if (!ok || !mint || inFlight.current) return;
     if (!walletAddress || !walletType) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; }
-    if (!isSol(walletAddress)) { toast.error(tr("Connect a Solana wallet to send $WARREN")); return; }
+    if (!isSol(walletAddress)) { toast.error(tr(aura ? "Connect a Solana wallet to send $AURA" : "Connect a Solana wallet to send $WARREN")); return; }
     if (walletAddress === to) { toast.error(tr("You can't tip yourself")); return; }
     inFlight.current = true;
     setBusy(true);
     try {
       let sig: string;
       try {
-        sig = await sendSplToken({ walletType, from: walletAddress, to, mint: WARREN_MINT, amount: custom || String(amount) });
+        sig = await sendSplToken({ walletType, from: walletAddress, to, mint, amount: custom || String(amount) });
       } catch (e) {
         // Envoyée mais confirmation lente : on tente quand même l'enregistrement
         if (e instanceof PendingTipError) sig = e.sig; else throw e;
@@ -90,7 +104,8 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, on
       const saved = await record(sig);
       if (!saved) toast.message(tr("Sent on-chain, it will show up on OM in a moment"));
       setDone(true);
-      onSent?.(value);
+      // Le compteur du post est en $WARREN : un tip $AURA ne s'y ajoute pas
+      onSent?.(aura ? 0 : value);
       window.dispatchEvent(new CustomEvent("warren-sent"));
       setTimeout(onClose, 2600);
     } catch (e) {
@@ -114,30 +129,32 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, on
         </button>
         {done ? (
           <div className="flex flex-col items-center py-6 text-center">
-            <WarrenLogo size={120} className="warren-pop" />
-            <p className="mt-4 text-xl font-extrabold">{fmtW(value)} $WARREN</p>
+            <Logo size={120} className="warren-pop" />
+            <p className="mt-4 text-xl font-extrabold">{fmtW(value)} ${token}</p>
             {usdVal != null && <p className="num mt-0.5 text-[15px] font-semibold text-muted-foreground">≈ {fmtUsd(usdVal)}</p>}
             <p className="mt-1 text-sm text-muted-foreground">{tr("sent to {name}", { name })}</p>
           </div>
         ) : (
           <>
             <div className="mb-5 flex items-center gap-3">
-              <WarrenLogo size={52} />
+              <Logo size={52} />
               <div className="min-w-0">
-                <p className="text-lg font-bold">{tr("Tip in $WARREN")}</p>
+                <p className="text-lg font-bold">{tr(aura ? "Tip in $AURA" : "Tip in $WARREN")}</p>
                 <p className="truncate text-[13px] text-muted-foreground">{tr("to {name}, straight to their wallet", { name })}</p>
               </div>
             </div>
-            {/* Choix du token : $AURA est annoncé, bloqué tant qu'il n'est pas lancé (lib/aura.ts) */}
+            {/* Choix du token ($AURA bloqué si lib/aura.ts n'a pas d'adresse) */}
             <div className="mb-4 grid grid-cols-2 gap-2">
-              <span aria-current="true" className="flex h-12 items-center gap-2 rounded-2xl border-2 border-foreground px-3 text-[14px] font-bold"><WarrenLogo size={24} />$WARREN</span>
-              <button type="button" disabled className="flex h-12 items-center gap-2 rounded-2xl border border-border px-3 text-[14px] font-bold text-muted-foreground">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={AURA_COIN} alt="" className="size-6 shrink-0 object-contain" />$AURA<span className="ml-auto truncate rounded-full bg-muted px-2 py-0.5 text-[11px]">{tr("Soon")}</span>
-              </button>
+              {(["WARREN", "AURA"] as const).map((k) => (
+                <button key={k} type="button" aria-pressed={token === k} disabled={busy || (k === "AURA" && !AURA_MINT)} onClick={() => pick(k)}
+                  className={`flex h-12 items-center gap-2 rounded-2xl px-3 text-[14px] font-bold ${token === k ? "border-2 border-foreground" : "border border-border text-muted-foreground hover:bg-muted"}`}>
+                  {k === "AURA" ? <AuraLogo size={24} /> : <WarrenLogo size={24} />}${k}
+                  {k === "AURA" && !AURA_MINT && <span className="ml-auto truncate rounded-full bg-muted px-2 py-0.5 text-[11px]">{tr("Soon")}</span>}
+                </button>
+              ))}
             </div>
             <div className="grid grid-cols-4 gap-2">
-              {WARREN_TIP_AMOUNTS.map((a) => (
+              {amounts.map((a) => (
                 <button key={a} onClick={() => { setAmount(a); setCustom(""); }}
                   className={`num h-12 rounded-2xl text-[15px] font-bold transition-colors ${!custom && amount === a ? "bg-foreground text-background" : "border border-border text-foreground hover:bg-muted"}`}>
                   {a >= 1000 ? `${a / 1000}K` : a}
@@ -146,17 +163,17 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, on
             </div>
             <input value={custom} onChange={(e) => setCustom(e.target.value.replace(/[^0-9.,]/g, ""))} inputMode="decimal" placeholder={tr("Other amount")}
               className="num mt-2 h-12 w-full rounded-2xl border border-border bg-transparent px-4 text-[15px] font-semibold outline-none focus:border-foreground" />
-            <div className="mt-3 flex items-center justify-between rounded-2xl bg-muted/60 px-4 py-3">
+            {!noPrice && <div className="mt-3 flex items-center justify-between rounded-2xl bg-muted/60 px-4 py-3">
               <span className="text-[13px] font-semibold text-muted-foreground">{tr("Value")}</span>
               <span className="num text-[20px] font-extrabold text-foreground">{usdVal != null ? `≈ ${fmtUsd(usdVal)}` : price ? "$0.00" : "…"}</span>
-            </div>
+            </div>}
             <div className="mt-3 flex items-center justify-between text-[13px] text-muted-foreground">
-              <span className="flex items-center gap-1.5"><WarrenLogo size={16} />{tr("Your balance")}</span>
+              <span className="flex items-center gap-1.5"><Logo size={16} />{tr("Your balance")}</span>
               <span className={`num font-semibold ${tooMuch ? "text-down" : "text-foreground"}`}>{bal == null ? "…" : fmtW(bal)}</span>
             </div>
             <p className="mt-1 text-[12px] text-muted-foreground">{tr("0% fee. OM takes nothing, everything goes to {name}.", { name })}</p>
             <button onClick={send} disabled={!ok} className="mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-[15px] font-bold text-background disabled:opacity-40">
-              {busy ? <Mirage className="size-5" /> : tooMuch ? tr("Not enough $WARREN") : tr("Send {n} $WARREN", { n: fmtW(value || 0) })}
+              {busy ? <Mirage className="size-5" /> : tooMuch ? tr(aura ? "Not enough $AURA" : "Not enough $WARREN") : tr(aura ? "Send {n} $AURA" : "Send {n} $WARREN", { n: fmtW(value || 0) })}
             </button>
           </>
         )}
@@ -355,7 +372,7 @@ export function WarrenCardButton({ wallet, size = "sm" }: { wallet: string; size
 export function WarrenWatcher() {
   const { tr } = useT();
   const { isAuthenticated, walletAddress } = useAuth();
-  const [show, setShow] = useState<{ amount: number; from: string } | null>(null);
+  const [show, setShow] = useState<{ amount: number; from: string; aura: boolean } | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated || !walletAddress || !isSol(walletAddress)) return;
@@ -367,11 +384,13 @@ export function WarrenWatcher() {
       if (document.hidden) return;
       const j = await fetch(`/api/warren/incoming?after=${encodeURIComponent(after)}`, { cache: "no-store" }).then((r) => r.json()).catch(() => null);
       if (off || !j) return;
-      const tips = (j.tips ?? []) as { amount: number; from: string }[];
+      const all = (j.tips ?? []) as { amount: number; from: string; token?: string }[];
+      // Un seul token par bandeau (on n'additionne pas $WARREN et $AURA) : le dernier reçu
+      const tips = all.filter((t) => t.token === all[all.length - 1].token);
       if (tips.length) {
         after = j.now; try { localStorage.setItem(key, after); } catch { /* rien */ }
         const total = tips.reduce((n, t) => n + t.amount, 0);
-        setShow({ amount: total, from: tips.length === 1 ? tips[0].from : tr("{n} people", { n: tips.length }) });
+        setShow({ amount: total, from: tips.length === 1 ? tips[0].from : tr("{n} people", { n: tips.length }), aura: tips[0].token === "AURA" });
       }
     };
     tick();
@@ -384,9 +403,9 @@ export function WarrenWatcher() {
   return createPortal(
     <div onClick={() => setShow(null)} className="fixed inset-x-0 top-0 z-[120] flex justify-center px-4 pt-[max(12px,env(safe-area-inset-top))]">
       <div className="warren-in flex w-full max-w-sm items-center gap-3 rounded-[22px] border border-border bg-card px-4 py-3 text-foreground shadow-2xl">
-        <WarrenLogo size={44} className="warren-pop" />
+        {show.aura ? <AuraLogo size={44} className="warren-pop" /> : <WarrenLogo size={44} className="warren-pop" />}
         <div className="min-w-0 flex-1">
-          <p className="num text-[17px] font-extrabold">+{Math.floor(show.amount).toLocaleString("en-US")} $WARREN</p>
+          <p className="num text-[17px] font-extrabold">+{Math.floor(show.amount).toLocaleString("en-US")} {show.aura ? "$AURA" : "$WARREN"}</p>
           <p className="truncate text-[13px] text-muted-foreground">{tr("from {name}", { name: show.from })}</p>
         </div>
       </div>

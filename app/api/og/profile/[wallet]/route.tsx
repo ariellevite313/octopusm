@@ -7,7 +7,7 @@
 import { limited } from "@/lib/limit";
 import { resolveProfileParam } from "@/lib/handles";
 import { getPublicProfile } from "@/services/profile-service";
-import { localImage, money, pnlCardResponse, remoteImage } from "@/lib/og/pnl-card";
+import { chainMark, money, pnlCardResponse, remoteImage } from "@/lib/og/pnl-card";
 
 const short = (w: string) => `${w.slice(0, 4)}…${w.slice(-4)}`;
 
@@ -31,7 +31,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ wallet: 
     .sort((a, b) => a.t - b.t);
 
   const isArc = /^0x/.test(wallet);
-  const [avatar, chainLogo] = await Promise.all([remoteImage(data?.wallet?.avatar_src ?? null, url.origin), localImage(`chains/${isArc ? "arc" : "solana"}.png`)]);
+  const [avatar, chainLogo] = await Promise.all([remoteImage(data?.wallet?.avatar_src ?? null, url.origin), chainMark(isArc ? "arc" : "solana")]);
   const details = [
     { label: "Predictions", value: money(predictions), n: predictions },
     { label: "Launchpad", value: money(launchpad), n: launchpad },

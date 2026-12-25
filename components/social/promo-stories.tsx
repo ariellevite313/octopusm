@@ -28,11 +28,25 @@ const Big = ({ children, sub }: { children: React.ReactNode; sub: string }) => (
     <p className="mt-2 text-[15px] font-semibold text-white/70">{sub}</p>
   </div>
 );
-function Cover({ href, live }: { href: string; live: string }) {
+/** Omero vivant : il respire, bouge la tête et salue de la main (corps, bras et tête sont trois calques, voir .omw dans globals.css). */
+function OmeroHello({ hello }: { hello: string }) {
+  return (
+    <>
+      <div aria-hidden className="omw pointer-events-none absolute -right-3 top-1 h-[92%] select-none">
+        <div className="omw-body">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {(["body", "arm", "head"] as const).map((k) => <img key={k} src={`/omero/wave-${k}.webp`} alt="" className={`omw-${k === "body" ? "torso" : k}`} />)}
+        </div>
+      </div>
+      <p className="omw-say absolute left-0 top-[9%] z-10 max-w-[38%] rounded-[20px] rounded-br-[5px] bg-white px-3.5 py-2.5 text-[15px] font-extrabold leading-tight text-black">{hello}</p>
+    </>
+  );
+}
+function Cover({ href, live, hello }: { href: string; live: string; hello: string }) {
   if (href.startsWith("/dashboard/referrals")) return (
     <>
-      <Img src="/omero-stand.png" className="-right-1 top-1 h-[92%] story-float" />
-      <Img src="/bonbon-orange.png" className="left-3 top-6 h-14 -rotate-12 story-float2" />
+      <OmeroHello hello={hello} />
+      <Img src="/bonbon-orange.png" className="left-1 top-[44%] h-11 -rotate-12 story-float2" />
       <Big sub={live}>10%</Big>
     </>
   );
@@ -198,7 +212,7 @@ export function PromoStories() {
             <button onClick={close} aria-label={tr("Close")} className="relative z-10 flex size-9 items-center justify-center rounded-full bg-white/10 text-white"><X className="size-5" /></button>
           </div>
           <div key={i} className="sc relative flex flex-1">
-            <Cover href={s.href} live={s.live} />
+            <Cover href={s.href} live={s.live} hello={tr("Hi! Welcome to OM")} />
           </div>
           <button aria-label={tr("Back")} onClick={() => go(i - 1)} className="absolute bottom-0 left-0 top-16 w-1/3" />
           <button aria-label={tr("Next")} onClick={() => (last ? undefined : go(i + 1))} className="absolute bottom-0 right-0 top-16 w-1/3" />

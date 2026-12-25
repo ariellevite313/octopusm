@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BarChart3, FileText, Gem, ImagePlus, PenLine, X } from "lucide-react";
 import { ChillComposer } from "./chill";
+import { Silicone } from "@/components/shared/silicone";
 import { PawIcon } from "@/components/shared/paw-icon";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
@@ -76,9 +77,12 @@ export function CreateMenu({ onPosted }: { onPosted: (p: FeedPost) => void }) {
         }}
         aria-label={tr(open ? "Close" : "Create")}
         data-tour="create"
-        className="chrome-fab fixed bottom-28 right-4 z-[48] flex size-14 items-center justify-center rounded-full border border-black/10 bg-white/35 text-foreground shadow-[0_8px_32px_rgba(0,0,0,0.28),inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-2px_6px_rgba(255,255,255,0.12)] backdrop-blur-[18px] backdrop-saturate-150 transition-transform active:scale-95 dark:border-white/30 dark:bg-white/10 md:bottom-8 md:right-8"
+        className="chrome-fab fixed bottom-28 right-4 z-[48] size-14 rounded-full text-foreground md:bottom-8 md:right-8"
       >
-        {open ? <X className="size-7" strokeWidth={2.4} /> : <PawIcon glass className="size-[30px]" />}
+        {/* Silicone transparent : la patte s'enfonce sous le doigt puis rebondit */}
+        <Silicone className="rounded-full border border-black/10 bg-white/35 shadow-[0_8px_32px_rgba(0,0,0,0.28),inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-2px_6px_rgba(255,255,255,0.12)] backdrop-blur-[18px] backdrop-saturate-150 dark:border-white/30 dark:bg-white/10">
+          {open ? <X className="size-7" strokeWidth={2.4} /> : <PawIcon glass className="size-[30px]" />}
+        </Silicone>
       </button>
 
       {open && <div className="fixed inset-0 z-[46] bg-black/60" onClick={() => setOpen(false)} aria-hidden />}

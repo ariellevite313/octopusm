@@ -160,11 +160,9 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
     key: "aura", label: "Aura City",
     node: (
       <div className="wc-card wc-aura">
-        <Chip />
-        <svg className="wc-deco" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" style={{ left: 70, top: 101 }} aria-hidden><path d="M8 8a6 6 0 0 1 0 8M11 5a10 10 0 0 1 0 14M14 2.5a14 14 0 0 1 0 19" /></svg>
         <div className="flex h-[30px] items-start justify-between">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/aura/aura-city.webp" alt="Aura City" className={`w-auto transition-[height] duration-500 ${!open && !expanded ? "-mt-1.5 h-[42px]" : "h-[62px]"}`} />
+          <img src="/aura/aura-city.svg" alt="Aura City" className={`w-auto transition-[height] duration-500 ${!open && !expanded ? "-mt-1.5 h-[42px]" : "h-[84px]"}`} />
           <span className="wc-aura-net text-[17px]">$AURA</span>
         </div>
         <p className="wc-emb absolute inset-x-4 top-[137px] font-mono text-[17px] font-semibold tracking-wide">•••• •••• •••• {wallet.slice(-4)}</p>

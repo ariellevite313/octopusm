@@ -1,5 +1,5 @@
 /**
- * Carte de partage OMDOTFUN (1080×1240) : cadre en verre incolore, en-tête (avatar, nom, badge, date), courbe avec
+ * Carte de partage OMDOTFUN (1080×1240) : cadre en verre blanc transparent, textes du cadre en noir, en-tête (avatar, nom, badge, date), courbe avec
  * marqueurs d'achats (B) et de ventes (S), encadré du gain, pied OMDOTFUN. Utilisée par :
  *  - /api/og/trade/[wallet]   : un trade sur un token (Terminal)
  *  - /api/og/profile/[wallet] : les gains d'un profil
@@ -18,6 +18,9 @@ const UP = "#3ddc84", DOWN = "#ff5d4d";
 export async function localImage(file: string) {
   try { return `data:image/png;base64,${(await readFile(path.join(process.cwd(), "public", file))).toString("base64")}`; } catch { return null; }
 }
+
+/** Logo du réseau sur la carte noire : dessin blanc seul, sans rond autour (Solana, Arc) ; les autres gardent leur logo. */
+export const chainMark = (chain: string) => localImage(`chains/${chain}${chain === "solana" || chain === "arc" ? "-white" : ""}.png`);
 
 /** Image distante en data URI (une image injoignable ne casse pas la carte). */
 export async function remoteImage(url: string | null, origin: string): Promise<string | null> {
@@ -49,16 +52,16 @@ async function remoteImageOnce(url: string | null, origin: string) {
       buf = Buffer.from(await r.arrayBuffer());
     }
     // L'image OG (satori) ne lit que PNG et JPEG : un logo WebP, AVIF, SVG… faisait planter toute l'image.
-    // On le convertit en PNG 128 px ; s'il est illisible, on ne met pas de logo.
+    // On le convertit en PNG 256 px ; s'il est illisible, on ne met pas de logo.
     if (/^image\/(png|jpe?g)$/.test(type)) return `data:${type};base64,${buf.toString("base64")}`;
     return await toPng(buf);
   } catch { return null; }
 }
 
-async function toPng(buf: Buffer): Promise<string | null> {
+export async function toPng(buf: Buffer): Promise<string | null> {
   try {
     const sharp = (await import("sharp")).default;
-    const png = await sharp(buf, { animated: false }).resize(128, 128, { fit: "cover" }).png().toBuffer();
+    const png = await sharp(buf, { animated: false }).resize(256, 256, { fit: "cover" }).png().toBuffer();
     return `data:image/png;base64,${png.toString("base64")}`;
   } catch { return null; }
 }
@@ -123,7 +126,11 @@ function PnlCard({ name, avatar, badge, dateMs, chainLogos, series: rawSeries, c
   const vmin = candles ? Math.min(...vs) : Math.min(...vs, 0), vmax = candles ? Math.max(...vs) : Math.max(...vs, 0);
   const pad = (vmax - vmin) * (candles ? 0.12 : 0.08) || 1;
   const lo = candles ? Math.max(0, vmin - pad) : vmin < 0 ? vmin - pad : 0, hi = vmax + pad;
-  const x = (t: number) => ((t - t0) / Math.max(t1 - t0, 1)) * CW;
+  // Bougies : une case égale chacune, dans l'ordre. Placées à l'heure exacte, elles se chevauchaient dès qu'il manquait des périodes
+  // sans trade (petits tokens). Les marqueurs et les dates suivent la même échelle.
+  const slot = candles ? CW / candles.length : 0;
+  const slotOf = (t: number) => { let k = 0; if (candles) for (let i = 0; i < candles.length; i++) { if (candles[i].t <= t) k = i; else break; } return k; };
+  const x = (t: number) => candles ? (slotOf(t) + 0.5) * slot : ((t - t0) / Math.max(t1 - t0, 1)) * CW;
   const y = (v: number) => CH - ((v - lo) / Math.max(hi - lo, 1e-12)) * CH;
   const valueAt = (t: number) => { let best = series[0]; for (const q of series) { if (q.t <= t) best = q; else break; } return best.v; };
   const line = series.map((q, i) => `${i ? "L" : "M"}${x(q.t).toFixed(1)} ${y(q.v).toFixed(1)}`).join(" ");
@@ -136,20 +143,20 @@ function PnlCard({ name, avatar, badge, dateMs, chainLogos, series: rawSeries, c
   for (const m0 of rawMarks) {
     const m = { x: x(m0.t), y: y(valueAt(m0.t)), side: m0.side, label: m0.label, usd: m0.usd };
     const prev = marks[marks.length - 1];
-    if (prev && prev.side === m.side && Math.abs(prev.x - m.x) < 14 && Math.abs(prev.y - m.y) < 14) continue;
+    if (prev && prev.side === m.side && Math.abs(prev.x - m.x) < 30 && Math.abs(prev.y - m.y) < 30) continue;
     marks.push(m);
   }
   const shown = marks.slice(-60);
   // Montant affiché au-dessus des plus gros trades (3 au plus), comme « $541 » sur les cartes des plateformes
   const big = new Set(shown.map((m, i) => [m.usd ?? 0, i] as const).filter(([u]) => u >= 1).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, i]) => i));
-  const ticks = [0.08, 0.36, 0.64, 0.92].map((f) => t0 + (t1 - t0) * f);
+  const ticks = [0.08, 0.36, 0.64, 0.92].map((f) => candles ? candles[Math.min(candles.length - 1, Math.floor(f * candles.length))].t : t0 + (t1 - t0) * f);
   const grid = [1, 2 / 3, 1 / 3].map((f) => lo + (hi - lo) * f);
-  const glass = "linear-gradient(150deg, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.10) 22%, rgba(255,255,255,0.03) 48%, rgba(255,255,255,0.09) 72%, rgba(255,255,255,0.26) 100%)";
+  const glass = "linear-gradient(150deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.45) 24%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0.55) 76%, rgba(255,255,255,0.92) 100%)";
   const logos = chainLogos.filter(Boolean) as string[];
 
   return (
-    <div style={{ display: "flex", width: CARD_W, height: CARD_H, fontFamily: "Inter", color: "#fff", background: "radial-gradient(circle at 18% 8%, #2a2a33 0%, #0b0b0f 45%, #050506 100%)", padding: 44 }}>
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, borderRadius: 64, background: glass, border: "2px solid rgba(255,255,255,0.42)", boxShadow: "inset 0 2px 0 rgba(255,255,255,0.55), inset 0 -2px 0 rgba(255,255,255,0.12), 0 30px 80px rgba(0,0,0,0.6)", padding: 22 }}>
+    <div style={{ display: "flex", width: CARD_W, height: CARD_H, fontFamily: "Inter", color: "#fff", background: "linear-gradient(155deg, #ffffff 0%, #eceef2 38%, #dfe2e8 62%, #f7f8fa 100%)", padding: 34 }}>
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, borderRadius: 64, background: glass, border: "3px solid #ffffff", boxShadow: "0 0 0 1px rgba(20,24,40,0.10), 0 22px 60px rgba(20,24,40,0.20)", padding: 22 }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, borderRadius: 46, background: "#07070a", border: "1px solid rgba(255,255,255,0.10)", padding: "40px 42px 32px" }}>
           <div style={{ display: "flex", alignItems: "center" }}>
             {avatar
@@ -164,7 +171,7 @@ function PnlCard({ name, avatar, badge, dateMs, chainLogos, series: rawSeries, c
               <div style={{ display: "flex", fontSize: 26, color: "rgba(255,255,255,0.45)" }}>{day(dateMs)}, {new Date(dateMs).getUTCFullYear()}</div>
               <div style={{ display: "flex", marginTop: 18 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {logos.slice(0, 3).map((l, i) => <img key={i} src={l} alt="" width={40} height={40} style={{ marginLeft: i ? 8 : 0, borderRadius: 40, opacity: 0.85 }} />)}
+                {logos.slice(0, 3).map((l, i) => <img key={i} src={l} alt="" width={44} height={44} style={{ marginLeft: i ? 8 : 0, objectFit: "contain" }} />)}
               </div>
             </div>
           </div>
@@ -176,7 +183,7 @@ function PnlCard({ name, avatar, badge, dateMs, chainLogos, series: rawSeries, c
               <path d={`M0 ${y(last.v).toFixed(1)} H${CW}`} stroke="rgba(255,255,255,0.35)" strokeWidth={2} strokeDasharray="10 10" />
               {lo < 0 && <path d={`M0 ${y(0).toFixed(1)} H${CW}`} stroke="rgba(255,255,255,0.12)" strokeWidth={2} />}
               {candles ? candles.map((c, i) => {
-                const cx = x(c.t) + (CW / candles.length) / 2, w = Math.max(3, (CW / candles.length) * 0.62), up = c.c >= c.o, col = up ? UP : DOWN;
+                const cx = (i + 0.5) * slot, w = Math.min(30, Math.max(2, slot * 0.62)), up = c.c >= c.o, col = up ? UP : DOWN;
                 const top = y(Math.max(c.o, c.c)), bot = y(Math.min(c.o, c.c));
                 return (
                   <g key={i}>
@@ -196,7 +203,7 @@ function PnlCard({ name, avatar, badge, dateMs, chainLogos, series: rawSeries, c
             <div style={{ display: "flex", position: "absolute", left: CW + 30, top: 10 + CH - 24, fontSize: 24, color: "rgba(255,255,255,0.3)" }}>{axisLabel(lo)}</div>
             {grid.filter((g) => Math.abs(y(g) - y(last.v)) > 40).map((g, i) => <div key={i} style={{ display: "flex", position: "absolute", left: CW + 30, top: 10 + y(g) - 16, fontSize: 24, color: "rgba(255,255,255,0.3)" }}>{axisLabel(g)}</div>)}
             <div style={{ display: "flex", position: "absolute", left: 0, top: CH + 32, width: CW, justifyContent: "space-between", fontSize: 24, color: "rgba(255,255,255,0.4)" }}>
-              {ticks.map((t, i) => <span key={i}>{tick(t, t1 - t0)}</span>)}
+              {ticks.map((t) => tick(t, t1 - t0)).map((l, i, all) => <span key={i}>{all.indexOf(l) === i ? l : " "}</span>)}
             </div>
           </div>
 
@@ -208,7 +215,13 @@ function PnlCard({ name, avatar, badge, dateMs, chainLogos, series: rawSeries, c
                 ? <img src={box.logo} alt="" width={62} height={62} style={{ borderRadius: 62, objectFit: "cover" }} />
                 : <div style={{ display: "flex", width: 62, height: 62, borderRadius: 62, background: "rgba(255,255,255,0.12)" }} />)}
               <div style={{ display: "flex", marginLeft: box.logo !== undefined ? 18 : 0, fontSize: 44, fontWeight: 600 }}>{box.title}</div>
-              {box.verified && <div style={{ display: "flex", marginLeft: 14, width: 34, height: 34, borderRadius: 34, background: "rgba(255,255,255,0.9)", color: "#07070a", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 800 }}>✓</div>}
+              {/* Puce de vérification bleue, coche blanche */}
+              {box.verified && (
+                <svg width={46} height={46} viewBox="0 0 24 24" style={{ marginLeft: 14 }}>
+                  <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" fill="#1d9bf0" />
+                  <path d="m8 12.2 2.7 2.7 5.3-5.4" fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
             </div>
             <div style={{ display: "flex", alignItems: "center", marginTop: 18 }}>
               <div style={{ display: "flex", fontSize: 76, fontWeight: 600, letterSpacing: -2, color: tone }}>{`${good ? "+" : "-"}${money(box.amount)}`}</div>
@@ -232,11 +245,11 @@ function PnlCard({ name, avatar, badge, dateMs, chainLogos, series: rawSeries, c
           <div style={{ display: "flex", alignItems: "center" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {logo && <img src={logo} alt="" width={60} height={60} style={{ objectFit: "contain" }} />}
-            <div style={{ display: "flex", marginLeft: 18, fontSize: 60, fontWeight: 800, letterSpacing: -1 }}>OMDOTFUN</div>
+            <div style={{ display: "flex", marginLeft: 18, fontSize: 60, fontWeight: 800, letterSpacing: -1, color: "#07070a" }}>OMDOTFUN</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-            <div style={{ display: "flex", fontSize: 26, color: "rgba(255,255,255,0.6)" }}>Start trading at</div>
-            <div style={{ display: "flex", fontSize: 36, fontWeight: 800 }}>omdot.fun</div>
+            <div style={{ display: "flex", fontSize: 26, color: "rgba(7,7,10,0.6)" }}>Start trading at</div>
+            <div style={{ display: "flex", fontSize: 36, fontWeight: 800, color: "#07070a" }}>omdot.fun</div>
           </div>
         </div>
       </div>

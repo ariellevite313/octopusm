@@ -3803,5 +3803,11 @@ const p: Record<string, string> = {
   "The fee payment failed on-chain. Click Retry.": "El pago de la comisión falló en la cadena. Haz clic en Reintentar.",
   "Paste the link of an @omdotfun post": "Pega el enlace de una publicación de @omdotfun",
   "This must be a link to an @omdotfun post": "Debe ser el enlace de una publicación de @omdotfun",
+  "Connect a Solana wallet to send $AURA": "Conecta una wallet de Solana para enviar $AURA",
+  "Tip in $AURA": "Propina en $AURA",
+  "Not enough $AURA": "No tienes suficientes $AURA",
+  "Send {n} $AURA": "Enviar {n} $AURA",
+  "sent you {n} $AURA": "te envió {n} $AURA",
+  "Hi! Welcome to OM": "¡Hola! Bienvenido a OM",
 };
 export default p;

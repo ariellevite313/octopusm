@@ -2,6 +2,7 @@
 
 /**
  * ShareSheet, bottom sheet de partage (marchés, tokens).
+ * Fenêtre fixe, sans défilement : la carte prend toute la place libre et tous les boutons restent visibles.
  * Carte aperçu (image générée par le serveur = celle des liens partagés),
  * gains de parrainage, puis actions : copier le lien, X, Telegram, Discord, copier l'image.
  */
@@ -212,21 +213,21 @@ export function ShareSheet({
     } finally { setBusy(false); }
   }
 
-  const circle = "flex size-14 shrink-0 items-center justify-center rounded-full bg-black/[0.06] text-black transition-colors hover:bg-black/[0.1]";
+  const circle = "flex size-9 shrink-0 min-[400px]:size-10 items-center justify-center rounded-full bg-black/[0.06] text-black transition-colors hover:bg-black/[0.1]";
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" className="relative max-h-[94vh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-white text-[#0b0b11] shadow-2xl">
-        <button onClick={onClose} aria-label={tr("Close")} className="mx-auto flex h-7 w-full items-center justify-center">
+      <div role="dialog" aria-modal="true" className={`relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] ${portrait && imgs.length ? "h-[96dvh] max-h-[860px]" : "max-h-[96dvh]"} bg-white text-[#0b0b11] shadow-2xl`}>
+        <button onClick={onClose} aria-label={tr("Close")} className="mx-auto flex h-6 w-full shrink-0 items-center justify-center">
           <span className="h-1.5 w-12 rounded-full bg-black/15" />
         </button>
 
         {/* ── Carrousel de cartes ─────────────────────────────────────── */}
-        <div className={`${imgs.length ? "" : "hidden"} ${portrait ? "bg-[linear-gradient(180deg,rgba(0,0,0,0.06),rgba(0,0,0,0.01))]" : "bg-[linear-gradient(180deg,rgba(255,122,26,0.12),rgba(255,122,26,0.03))]"} py-5`}>
-          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none]"
+        <div className={`${imgs.length ? "" : "hidden"} ${portrait ? "bg-[linear-gradient(180deg,rgba(0,0,0,0.06),rgba(0,0,0,0.01))]" : "bg-[linear-gradient(180deg,rgba(255,122,26,0.12),rgba(255,122,26,0.03))]"} ${portrait ? "min-h-0 flex-1 py-2 [container-type:size]" : "shrink-0 py-4"}`}>
+          <div className={`flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] ${portrait ? "h-full items-center px-2" : "px-5"}`}
             onScroll={(e) => { const el = e.currentTarget; setIdx(Math.round(el.scrollLeft / (el.clientWidth * 0.9))); }}>
             {imgs.map((src) => (
-              <div key={src} className={`relative ${portrait ? "mx-auto aspect-[1080/1240] w-[68%] max-w-[320px] rounded-[22px] bg-[#0b0b0f] shadow-[0_18px_44px_-18px_rgba(0,0,0,0.6)]" : `aspect-[1200/630] ${imgs.length > 1 ? "w-[90%]" : "w-full"} rounded-2xl bg-white shadow-[0_14px_40px_-16px_rgba(255,122,26,0.6)] ring-1 ring-black/5`} shrink-0 snap-center overflow-hidden`}>
+              <div key={src} className={`relative ${portrait ? "mx-auto aspect-[1080/1240] w-[min(96cqw,calc((100cqh-8px)*0.871))] rounded-[22px] bg-[#eceef2] shadow-[0_18px_44px_-18px_rgba(0,0,0,0.45)]" : `aspect-[1200/630] ${imgs.length > 1 ? "w-[90%]" : "w-full"} rounded-2xl bg-white shadow-[0_14px_40px_-16px_rgba(255,122,26,0.6)] ring-1 ring-black/5`} shrink-0 snap-center overflow-hidden`}>
                 {!ready[src] && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2"><Mirage className="size-6 text-[#ff7a1a]" />{loaded[src] && <span className="text-[12px] text-neutral-500">{tr("Image unavailable")}</span>}</div>}
                 {/* Montrée seulement une fois complète (logo et graphique compris) */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -242,15 +243,14 @@ export function ShareSheet({
         </div>
 
         {/* ── Gains de parrainage (aucun quand perks est vide) ─────────── */}
-        {perks.length > 0 && <div className="px-6 pt-6">
-          <Flame className="size-9 fill-[#ff7a1a] text-[#ff7a1a]" />
-          <h2 className="mt-3 text-[28px] font-extrabold leading-[1.1] tracking-tight">
-            {tr("Share & earn")}<br />{tr("when your friends trade")}
+        {perks.length > 0 && <div className="shrink-0 px-5 pt-2.5">
+          <h2 className="flex items-start gap-1.5 text-[16px] font-extrabold leading-[1.2] tracking-tight">
+            <Flame className="size-[19px] shrink-0 fill-[#ff7a1a] text-[#ff7a1a]" /><span>{tr("Share & earn")} {tr("when your friends trade")}</span>
           </h2>
-          <ul className="mt-5 divide-y divide-black/10">
+          <ul className="mt-1 divide-y divide-black/10">
             {perks.map((p, i) => (
-              <li key={i} className="flex items-center gap-3 py-4 text-[16px] text-black/55 [&_b]:font-extrabold [&_b]:text-[#0b0b11]">
-                {p.icon === "users" ? <Users className="size-6 shrink-0 text-black" strokeWidth={1.6} /> : <Coins className="size-6 shrink-0 text-black" strokeWidth={1.6} />}
+              <li key={i} className="flex items-center gap-2.5 py-[5px] text-[12.5px] leading-snug text-black/55 [&_b]:font-extrabold [&_b]:text-[#0b0b11]">
+                {p.icon === "users" ? <Users className="size-[18px] shrink-0 text-black" strokeWidth={1.6} /> : <Coins className="size-[18px] shrink-0 text-black" strokeWidth={1.6} />}
                 <span><Rich>{tr(p.text)}</Rich></span>
               </li>
             ))}
@@ -258,18 +258,18 @@ export function ShareSheet({
         </div>}
 
         {/* ── Aperçu du lien : image ou animation ─────────────────────── */}
-        <div className="flex gap-2 px-6 pt-5">
+        <div className="flex shrink-0 gap-2 px-5 pt-2">
           {([[false, tr("Image")], [true, tr("Animation")]] as const).map(([v, label]) => (
             <button key={label} onClick={() => setAnim(v)} aria-pressed={anim === v}
-              className={`h-10 rounded-full px-5 text-[14px] font-bold ${anim === v ? "bg-black text-white" : "bg-black/[0.06] text-black"}`}>{label}</button>
+              className={`h-11 shrink-0 rounded-full px-3.5 text-[13px] font-bold ${anim === v ? "bg-black/[0.12] text-black ring-1 ring-inset ring-black" : "bg-black/[0.06] text-black/60"}`}>{label}</button>
           ))}
+          <button onClick={copyLink} className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-black px-2.5 text-[14px] font-bold text-white">
+            <Link2 className="size-[18px] shrink-0" /><span className="truncate">{tr("Copy link")}</span>
+          </button>
         </div>
 
         {/* ── Actions ─────────────────────────────────────────────────── */}
-        <div className="flex gap-3 overflow-x-auto px-6 pb-[max(24px,env(safe-area-inset-bottom))] pt-4 [scrollbar-width:none]">
-          <button onClick={copyLink} className="flex h-14 shrink-0 items-center gap-3 rounded-full bg-black px-7 text-[17px] font-bold text-white">
-            <Link2 className="size-5" />{tr("Copy link")}
-          </button>
+        <div className="flex shrink-0 justify-between px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-2.5 [&_svg]:!size-[18px]">
           {feed && <button onClick={postToFeed} className={circle} aria-label={tr("Post on the feed")} title={tr("Post on the feed")}><MessageSquare className="size-6" /></button>}
           <button onClick={shareX} className={circle} aria-label="X"><XIcon /></button>
           <button onClick={shareTg} className={circle} aria-label="Telegram"><TgIcon /></button>

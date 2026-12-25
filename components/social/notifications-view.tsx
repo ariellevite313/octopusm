@@ -1,5 +1,6 @@
 "use client";
 
+import { AURA_COIN } from "@/lib/aura";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/providers/auth-provider";
@@ -11,7 +12,7 @@ import { Mirage } from "@/components/shared/mirage";
 type Ann = { id: string; template: string; vars: Record<string, string | number>; href: string | null; publish_at: string; read: boolean };
 
 const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(2)}`);
-type N = { id: string; kind: "follow" | "mention" | "reply" | "like" | "repost" | "quote" | "reply_like" | "reply_reply" | "tip" | "chill" | "weekly_box" | "ambassador" | "price_alert" | "wallet_trade" | "rug_alert" | "referral_gain" | "referral_recap" | "nft" | "warren" | "security" | "payout"; actor: string; data?: { reason?: string; before?: number; now?: number; soldPct?: number; symbol?: string | null; mcap?: number; value?: number; kind?: string; chain?: string; label?: string | null; side?: string; mint?: string; usd?: number | null; amount?: number; clt?: number; friends?: number; event?: string; price?: number; currency?: string; name?: string; cashback?: boolean } | null; actor_name: string | null; actor_avatar: string | null; post_id: string | null; excerpt: string | null; read: boolean; created_at: string };
+type N = { id: string; kind: "follow" | "mention" | "reply" | "like" | "repost" | "quote" | "reply_like" | "reply_reply" | "tip" | "chill" | "weekly_box" | "ambassador" | "price_alert" | "wallet_trade" | "rug_alert" | "referral_gain" | "referral_recap" | "nft" | "warren" | "security" | "payout"; actor: string; data?: { token?: string; reason?: string; before?: number; now?: number; soldPct?: number; symbol?: string | null; mcap?: number; value?: number; kind?: string; chain?: string; label?: string | null; side?: string; mint?: string; usd?: number | null; amount?: number; clt?: number; friends?: number; event?: string; price?: number; currency?: string; name?: string; cashback?: boolean } | null; actor_name: string | null; actor_avatar: string | null; post_id: string | null; excerpt: string | null; read: boolean; created_at: string };
 
 function ago(iso: string, tr: (s: string, v?: Record<string, string | number>) => string) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -53,6 +54,7 @@ export function NotificationsView() {
     : n.kind === "reply_like" ? tr("liked your reply")
     : n.kind === "tip" ? tr("sent you OMERO on your post")
     : n.kind === "warren" && n.data?.cashback ? tr("Cashback: you received {n} $WARREN for your trading", { n: Number(n.data?.amount ?? 0).toLocaleString("en-US", { maximumFractionDigits: 2 }) })
+    : n.kind === "warren" && n.data?.token === "AURA" ? tr("sent you {n} $AURA", { n: Number(n.data?.amount ?? 0).toLocaleString("en-US") })
     : n.kind === "warren" ? tr("sent you {n} $WARREN", { n: Number(n.data?.amount ?? 0).toLocaleString("en-US") })
     : n.kind === "chill" ? tr("traded through your bag, you earned your share of the fee")
     : n.kind === "weekly_box" ? tr("your weekly box result is in. Your OMERO is credited.")
@@ -123,7 +125,7 @@ export function NotificationsView() {
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{name[0]?.toUpperCase()}</span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] text-foreground"><span className="font-bold">{name}</span> {text(n)}{n.kind === "warren" && <>{" "}{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/warren.png" alt="" className="inline size-5 align-[-4px]" /></>}</p>
+                    <p className="text-[15px] text-foreground"><span className="font-bold">{name}</span> {text(n)}{n.kind === "warren" && <>{" "}{/* eslint-disable-next-line @next/next/no-img-element */}<img src={n.data?.token === "AURA" ? AURA_COIN : "/warren.png"} alt="" className="inline size-5 align-[-4px]" /></>}</p>
                     {n.excerpt && <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{n.excerpt}</p>}
                     <p className="mt-0.5 text-xs text-muted-foreground">{ago(n.created_at, tr)}</p>
                   </div>

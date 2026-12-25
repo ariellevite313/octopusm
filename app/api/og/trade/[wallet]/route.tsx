@@ -5,8 +5,9 @@
  * wide=1 : version 1200×630 pour l'aperçu des liens (X, Telegram, WhatsApp…).
  */
 import { limited } from "@/lib/limit";
+import { tokenLogo } from "@/lib/og/token-logo";
 import { getTradeCard } from "@/lib/trade-card";
-import { localImage, money, pnlCardResponse, remoteImage } from "@/lib/og/pnl-card";
+import { chainMark, money, pnlCardResponse, remoteImage } from "@/lib/og/pnl-card";
 
 export async function GET(req: Request, { params }: { params: Promise<{ wallet: string }> }) {
   { const lim = await limited(req, "og-trade", 30); if (lim) return lim; }
@@ -16,10 +17,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ wallet: 
   const load = () => (mint ? getTradeCard(decodeURIComponent(wallet), mint).catch(() => null) : Promise.resolve(null));
   let card = await load();
   if (mint && (!card || card.series.length < 2)) { await new Promise((r) => setTimeout(r, 1500)); card = (await load()) ?? card; }
-  const [avatar, tokenLogo, chainLogo] = await Promise.all([
-    remoteImage(card?.avatar ?? null, url.origin), remoteImage(card?.logo ?? null, url.origin), localImage(`chains/${card?.chain ?? "solana"}.png`),
+  const [avatar, coin, chainLogo] = await Promise.all([
+    remoteImage(card?.avatar ?? null, url.origin), tokenLogo(mint, card?.logo ?? null, url.origin), chainMark(card?.chain ?? "solana"),
   ]);
-  const ready = !!card && card.series.length >= 2 && (!card.logo || !!tokenLogo) && (!card.avatar || !!avatar);
+  const ready = !!card && card.series.length >= 2 && (!card.logo || !!coin) && (!card.avatar || !!avatar);
   return pnlCardResponse({
     name: card?.name ?? "Trader",
     avatar,
@@ -30,7 +31,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ wallet: 
     candles: card?.candles,
     marks: (card?.trades ?? []).map((t) => ({ t: t.tsMs, side: t.side, usd: t.usd })),
     box: {
-      logo: tokenLogo, title: card?.symbol ?? "TOKEN", verified: card?.verified, amount: card?.pnl ?? 0, pct: card ? card.pct : 0,
+      logo: coin, title: card?.symbol ?? "TOKEN", verified: card?.verified, amount: card?.pnl ?? 0, pct: card ? card.pct : 0,
       // Comme les cartes des plateformes d'échange : montant investi, entrée moyenne (capitalisation), capitalisation actuelle
       details: card ? [
         { label: "Invested", value: money(card.bought) },
