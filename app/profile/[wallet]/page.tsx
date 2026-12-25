@@ -34,6 +34,7 @@ import { ProfileAnim } from "@/components/profile/profile-anim";
 import { TradeBorderWrap } from "@/components/profile/trade-border";
 import { borderOf } from "@/lib/trade-borders";
 import { animOf, type AnimId } from "@/lib/profile-anims";
+import { LevelBadge } from "@/components/levels/level-badge";
 import { LevelsButton } from "@/components/profile/levels-sheet";
 import { frameOf, levelIndex, type FrameId } from "@/lib/profile-cosmetics";
 import { OCTO_TIERS } from "@/components/leaderboard/octo-tier-badge";
@@ -308,6 +309,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
               {displayName}
             </h1>
             <OctoBadge totalOcto={data.stats.octo_balance} size={24} wallet={wallet} />
+            <LevelBadge wallet={wallet} size={30} />
             <FeaturedTokenControl wallet={wallet} token={featured} />
           </div>
           {squad && featured?.kind !== "squad" && (

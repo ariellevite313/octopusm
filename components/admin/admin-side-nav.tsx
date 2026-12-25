@@ -33,6 +33,7 @@ const GROUPS = [
   { title: "Rewards", items: [
     { href: "/admin/tasks", label: "Tasks", icon: CheckSquare },
     { href: "/admin/rewards", label: "Rewards", icon: Gift },
+    { href: "/admin/levels", label: "Levels", icon: Trophy },
     { href: "/admin/weekly-box", label: "Weekly box", icon: Gift },
   ] },
   { title: "Labs", items: [

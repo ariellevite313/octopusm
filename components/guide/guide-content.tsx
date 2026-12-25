@@ -76,7 +76,7 @@ const GUIDE: Step[] = [
     title: T("7. Earn Omero"),
     steps: [
       T("Do your daily tasks: post, share a market, invite someone."),
-      T("Invite friends with your link: you get 10% of the platform fee on each of their trades."),
+      T("Invite friends with your link: you get 10% to 30% of the platform fee on each of their trades."),
       T("Open the weekly box: your activity of the week gives Omero, and sometimes SOL, depending on your rank."),
       T("Climb the leaderboards: creators, traders, predicts and Chill your bag."),
     ],

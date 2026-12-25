@@ -50,7 +50,7 @@ export function ReferralSection({
   const cltTotal  = referrals.reduce((s, r) => s + r.clt_commission, 0);
   const WAYS: { icon: typeof UserPlus; title: string; text: string }[] = [
     { icon: UserPlus,      title: T("A friend joins"),        text: T("You get 200 OMERO, they get 50 OMERO.") },
-    { icon: TrendingUp,    title: T("They buy tokens"),       text: T("10% of our fee on every buy, for life. Paid in USDC.") },
+    { icon: TrendingUp,    title: T("They buy tokens"),       text: T("10% to 30% of our fee on every buy, for life. Paid in USDC.") },
     { icon: CircleDollarSign, title: T("They predict"),       text: T("1% of every bet they place, in the bet's currency.") },
     { icon: MessageSquare, title: T("You share on the feed"), text: T("1% of our fee when someone buys from your post's Trade button.") },
   ];

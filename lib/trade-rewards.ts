@@ -1,6 +1,6 @@
 /**
  * Gains sur les achats de tokens, payés sur ce que la plateforme gagne (jamais plus que ses frais) :
- *  - parrain : 10 % des frais de la plateforme sur les achats de ses filleuls (ambassadeur actif : 30 % à 50 % selon son grade)
+ *  - parrain : 10 % à 30 % des frais de la plateforme sur les achats de ses filleuls, selon son niveau de gains (ambassadeur actif : 30 % à 50 % selon son grade)
  *  - post    : 1 % des frais de la plateforme sur les achats faits depuis un post (bouton Trade)
  * Tous les taux sont ici, à un seul endroit.
  *
@@ -17,6 +17,7 @@ import { isBanned } from "@/lib/moderation";
 import { awardOcto } from "@/lib/octo";
 import { notifyReferralGain } from "@/lib/referrals/notify-gain";
 import { holderLevel } from "@/lib/swap/chill-server";
+import { levelShare } from "@/lib/earning-levels-server";
 import { gradeFor } from "@/lib/ambassadors";
 
 export const REFERRER_SHARE_OF_FEE = 0.1;
@@ -138,7 +139,8 @@ export async function awardTradeRewards(db: Db, buy: Buy): Promise<{ referral: n
     const referrer: string | null = ref?.referrer_wallet && normWallet(ref.referrer_wallet) !== trader ? ref.referrer_wallet : null;
     const attAt = att ? new Date(att.created_at).getTime() : 0;
     const postOk = !!att && att.sharer !== trader && buy.tsMs >= attAt && buy.tsMs - attAt <= ATTRIBUTION_DAYS * 86_400_000;
-    const share = referrer ? await ambassadorShare(db, referrer) : null;
+    // Ambassadeur : part de son grade (30 à 50 %) ; sinon part de son niveau de gains (10 à 30 %)
+    const share = referrer ? (await ambassadorShare(db, referrer)) ?? (await levelShare(db, referrer)) : null;
     const r = computeTradeRewards(buy.chain, buy.volumeUsd, { hasReferrer: !!referrer, hasPost: postOk, ambassadorShare: share ?? undefined }, buy.feeRate);
     const pay = async (kind: "referral" | "post", who: string, amount: number) => {
       if (amount <= 0) return 0;

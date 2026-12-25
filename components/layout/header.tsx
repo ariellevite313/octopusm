@@ -11,6 +11,7 @@ import { BrandLogo } from "@/components/shared/brand-logo";
 import { usePathname } from "next/navigation";
 import { X, User as UserIcon } from "lucide-react";
 import { WalletButton } from "./wallet-button";
+import { LevelBadge } from "@/components/levels/level-badge";
 import { MenuFooter, MenuSettingsPanel } from "@/components/layout/menu-settings";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
@@ -190,7 +191,8 @@ export function Header() {
                 </button>
               </div>
               {isAuthenticated && walletAddress && (
-                <Link href={`/profile/${walletAddress}`} onClick={() => setOpen(false)} className="mt-2 block">
+                <div className="mt-2 flex items-start gap-2">
+                <Link href={`/profile/${walletAddress}`} onClick={() => setOpen(false)} className="block min-w-0 flex-1">
                   <p className="truncate text-[17px] font-extrabold text-foreground">{me?.display_name || me?.username || `${walletAddress.slice(0, 4)}…${walletAddress.slice(-4)}`}</p>
                   {me?.username && <p className="truncate text-[14px] text-muted-foreground">@{me.username}</p>}
                   {counts && (
@@ -200,6 +202,9 @@ export function Header() {
                     </p>
                   )}
                 </Link>
+                {/* Niveau de gains, à droite du nom */}
+                {open && <LevelBadge wallet={walletAddress} size={44} mine onClick={() => setOpen(false)} />}
+                </div>
               )}
             </div>
             {/* Wallet, only reachable from this menu on mobile */}

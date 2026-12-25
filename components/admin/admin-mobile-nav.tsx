@@ -37,6 +37,7 @@ const MORE_ITEMS = [
   { href: "/admin/pools",       label: "Pools",       icon: Layers },
   { href: "/admin/updown",      label: "Up/Down",     icon: TrendingUp },
   { href: "/admin/withdrawals", label: "Withdrawals", icon: ArrowDownToLine },
+  { href: "/admin/levels", label: "Levels", icon: ArrowDownToLine },
   { href: "/admin/launches",    label: "Launches",    icon: Rocket },
   { href: "/admin/tasks",       label: "Tasks",       icon: CheckSquare },
   { href: "/admin/reports",     label: "Reports",     icon: Flag },
