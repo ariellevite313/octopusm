@@ -20,7 +20,7 @@ import type { FeedPost } from "@/lib/social/posts";
 import type { FeaturedToken } from "@/lib/social/featured-token";
 import { OctoBadge } from "@/components/leaderboard/octo-tier-badge";
 import { BurstHeart } from "@/components/motion/moments";
-import { WarrenTipButton } from "@/components/warren/warren";
+import { OmeroTipButton } from "@/components/social/tip-hub";
 import { buildThreads } from "@/lib/social/reply-threads";
 import { useContentTranslation } from "./translate-toggle";
 import { TokenPill } from "./token-pill";
@@ -210,7 +210,7 @@ export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; o
               </button>
               <span className="num min-w-[1ch] text-[13px]">{(r.like_count ?? 0) > 0 ? r.like_count : ""}</span>
             </span>
-            <span className="flex min-w-[18px] items-center"><WarrenTipButton to={r.author} name={name(r)} postId={post.id} replyId={r.id} size={18} total={r.warren_total ?? 0} tippedByMe={!!r.warren_by_me} /></span>
+            <span className="flex min-w-[18px] items-center"><OmeroTipButton to={r.author} name={name(r)} postId={post.id} replyId={r.id} size={18} total={r.warren_total ?? 0} tippedByMe={!!r.warren_by_me} /></span>
             <span className="flex items-center gap-1.5" title={tr("Views")}>
               <BarChart2 className="size-[17px]" strokeWidth={1.8} />
               <span className="num min-w-[1ch] text-[13px]">{(r.view_count ?? 0) > 0 ? r.view_count : ""}</span>

@@ -24,6 +24,7 @@ export class FakeDb {
       select: () => q, insert: (p: Row | Row[]) => { act = "insert"; patch = p; return q; }, update: (p: Row) => { act = "update"; patch = p; return q; },
       eq: (c: string, v: unknown) => { f.push((r) => r[c] === v); return q; }, neq: (c: string, v: unknown) => { f.push((r) => r[c] !== v); return q; },
       in: (c: string, v: unknown[]) => { f.push((r) => v.includes(r[c])); return q; }, not: (c: string) => { f.push((r) => r[c] != null); return q; },
+      ilike: (c: string, v: string) => { f.push((r) => String(r[c]).toLowerCase() === v.toLowerCase()); return q; },
       is: (c: string, v: unknown) => { f.push((r) => (r[c] ?? null) === v); return q; }, lte: (c: string, v: string) => { f.push((r) => String(r[c]) <= v); return q; },
       order: (c: string) => { by = c; return q; }, limit: (n: number) => { range = [0, Math.min(n, 1000) - 1]; return q; }, range: (a: number, b: number) => { range = [a, Math.min(b, a + 999)]; return q; },
       single: one, maybeSingle: one, then: (ok: (v: unknown) => unknown) => Promise.resolve(run()).then(ok),

@@ -17,7 +17,8 @@ import { Tr } from "@/lib/i18n";
 import { MemberSince } from "@/components/profile/member-since";
 import { FollowButton, FollowCounts, BannerCamera, ProfileMenu, EditProfileButton } from "@/components/profile/profile-social";
 import { ProfileTopBar } from "@/components/profile/profile-top-bar";
-import { WarrenCardButton, WarrenTipButton } from "@/components/warren/warren";
+import { WarrenCardButton } from "@/components/warren/warren";
+import { OmeroTipButton } from "@/components/social/tip-hub";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getFeaturedTokens } from "@/lib/social/featured-token";
 import { FeaturedTokenControl } from "@/components/profile/featured-token";
@@ -354,7 +355,7 @@ async function ProfileContent({ wallet }: { wallet: string }) {
             <MessageButton wallet={wallet} />
             <FollowButton wallet={wallet} />
             <EditProfileButton wallet={wallet} banner={bannerSrc} />
-            <WarrenTipButton to={wallet} name={displayName} variant="pill" className="!flex-none" />
+            <OmeroTipButton to={wallet} name={displayName} variant="pill" className="!flex-none" />
           </div>
 
 

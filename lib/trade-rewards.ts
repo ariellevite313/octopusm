@@ -12,6 +12,7 @@
  *  - le gain est toujours plus petit que les frais payés par le trader : faire tourner de faux trades coûte plus qu'il ne rapporte.
  */
 import { createAdminClient } from "@/lib/supabase/server";
+import { allRows } from "@/lib/supabase/all-rows";
 import { isBanned } from "@/lib/moderation";
 import { awardOcto } from "@/lib/octo";
 import { notifyReferralGain } from "@/lib/referrals/notify-gain";
@@ -41,10 +42,10 @@ export const normWallet = (w: string) => (/^0x[0-9a-fA-F]{40}$/.test(w) ? w.toLo
 const round6 = (n: number) => Math.floor(n * 1_000_000) / 1_000_000;
 
 /** Calcul pur des montants (en USDC) pour un achat. */
-export function computeTradeRewards(chain: Chain, volumeUsd: number, opts: { hasReferrer: boolean; hasPost: boolean; ambassador?: boolean; ambassadorShare?: number }, feeRate?: number) {
+export function computeTradeRewards(chain: Chain | "evm", volumeUsd: number, opts: { hasReferrer: boolean; hasPost: boolean; ambassador?: boolean; ambassadorShare?: number }, feeRate?: number) {
   if (!Number.isFinite(volumeUsd) || volumeUsd < MIN_VOLUME_USD) return { fee: 0, referral: 0, post: 0 };
   // Taux réel du token si connu (jamais au-dessus de 1,5 % du volume), sinon le taux prudent de la chaîne
-  const rate = feeRate !== undefined && Number.isFinite(feeRate) && feeRate > 0 && feeRate <= 0.015 ? feeRate : PLATFORM_FEE_RATE[chain];
+  const rate = feeRate !== undefined && Number.isFinite(feeRate) && feeRate > 0 && feeRate <= 0.015 ? feeRate : chain === "evm" ? 0 : PLATFORM_FEE_RATE[chain];
   const fee = volumeUsd * rate;
   return {
     fee,
@@ -57,9 +58,9 @@ export function computeTradeRewards(chain: Chain, volumeUsd: number, opts: { has
 /** Volume total acheté sur OM par les filleuls de ce parrain (en $), d'après les gains de parrainage déjà versés. */
 export async function referredVolume(db: Db, wallet: string): Promise<number> {
   try {
-    const { data, error } = await db.from("trade_rewards").select("volume_usd").eq("kind", "referral").ilike("beneficiary", normWallet(wallet)).limit(100_000);
-    if (error) return 0;
-    return ((data ?? []) as { volume_usd: number }[]).reduce((a, r) => a + (Number(r.volume_usd) || 0), 0);
+    // Page par page : la base coupe à 1 000 lignes, et le grade de l'ambassadeur ne montait plus après 1 000 achats
+    const rows = await allRows<{ volume_usd: number }>(() => db.from("trade_rewards").select("id, volume_usd").eq("kind", "referral").ilike("beneficiary", normWallet(wallet)).order("id"));
+    return rows.reduce((a, r) => a + (Number(r.volume_usd) || 0), 0);
   } catch { return 0; }
 }
 
@@ -122,7 +123,8 @@ export async function awardSwapOmero(db: Db, t: { txId: string; trader: string; 
   } catch (e) { console.error("[trade-rewards] swap omero:", e); return 0; }
 }
 
-export type Buy = { chain: Chain; tokenId: string; txId: string; trader: string; volumeUsd: number; tsMs: number; feeRate?: number };
+/** `tokenId` : token du launchpad, ou null pour un token d'ailleurs échangé dans le Terminal */
+export type Buy = { chain: Chain | "evm"; tokenId: string | null; txId: string; trader: string; volumeUsd: number; tsMs: number; feeRate?: number };
 
 /** Verse les gains d'un achat vérifié. Idempotent. Ne lève jamais d'erreur. Retourne les montants versés. */
 export async function awardTradeRewards(db: Db, buy: Buy): Promise<{ referral: number; post: number }> {
@@ -131,7 +133,7 @@ export async function awardTradeRewards(db: Db, buy: Buy): Promise<{ referral: n
     const trader = normWallet(buy.trader);
     const [{ data: ref }, { data: att }] = await Promise.all([
       db.from("referrals").select("referrer_wallet").ilike("referred_wallet", trader).maybeSingle(),
-      db.from("trade_attributions").select("sharer, created_at").eq("token_id", buy.tokenId).eq("trader", trader).maybeSingle(),
+      buy.tokenId ? db.from("trade_attributions").select("sharer, created_at").eq("token_id", buy.tokenId).eq("trader", trader).maybeSingle() : Promise.resolve({ data: null }),
     ]);
     const referrer: string | null = ref?.referrer_wallet && normWallet(ref.referrer_wallet) !== trader ? ref.referrer_wallet : null;
     const attAt = att ? new Date(att.created_at).getTime() : 0;

@@ -13,6 +13,7 @@ import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
 import { Mirage } from "@/components/shared/mirage";
 import { Aurora, HoloEmblem } from "@/components/shared/card-fx";
+import { TipCard, TipPicker, type TipKind } from "@/components/social/tip-parts";
 import { PendingTipError, sendSplToken } from "@/lib/solana/send-spl";
 import { AURA_COIN, AURA_MINT, AURA_TIP_AMOUNTS } from "@/lib/aura";
 import { WARREN_MINT, WARREN_SUPPLY, WARREN_TIP_AMOUNTS } from "@/lib/warren";
@@ -47,16 +48,13 @@ function useWarrenHolding(wallet: string | null, aura = false) {
 }
 
 /** Fenêtre de pourboire en $WARREN ou $AURA (envoi direct de wallet à wallet, OM ne prend rien). */
-export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, onSent }: { to: string; name: string; postId?: string; replyId?: string; initial?: number; onClose: () => void; onSent?: (amount: number) => void }) {
+export function WarrenTipSheet({ to, name, postId, replyId, initial, token = "WARREN", pick, onClose, onSent }: { token?: "WARREN" | "AURA"; /** Choix du token (voir components/social/tip-hub.tsx) ; absent : $WARREN seul */ pick?: { kinds: TipKind[]; onKind: (k: TipKind) => void }; to: string; name: string; postId?: string; replyId?: string; initial?: number; onClose: () => void; onSent?: (amount: number) => void }) {
   const { tr } = useT();
   const { walletAddress, walletType } = useAuth();
-  const [token, setToken] = useState<"WARREN" | "AURA">("WARREN");
   const aura = token === "AURA", mint = aura ? AURA_MINT : WARREN_MINT;
   const amounts = aura ? AURA_TIP_AMOUNTS : WARREN_TIP_AMOUNTS, Logo = aura ? AuraLogo : WarrenLogo;
-  const { h: mineW } = useWarrenHolding(walletAddress);
-  const { h: mineA } = useWarrenHolding(aura ? walletAddress : null, true);
-  const mine = aura ? mineA : mineW;
-  const [amount, setAmount] = useState<number>(initial ?? WARREN_TIP_AMOUNTS[0]);
+  const { h: mine } = useWarrenHolding(walletAddress, aura);
+  const [amount, setAmount] = useState<number>(initial ?? amounts[0]);
   const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -70,7 +68,6 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, on
   const price = mine?.price ?? (aura ? null : them?.price) ?? null;
   // $AURA sans prix connu (peu de liquidité) : on ne montre pas de valeur plutôt qu'une fausse
   const noPrice = aura && mine != null && price == null;
-  const pick = (t: "WARREN" | "AURA") => { if (busy || t === token) return; setToken(t); setCustom(""); setAmount(t === "AURA" ? AURA_TIP_AMOUNTS[0] : initial ?? WARREN_TIP_AMOUNTS[0]); };
   const usdVal = price && value > 0 ? value * price : null;
   const tooMuch = bal != null && value > bal;
   const ok = !!mint && value > 0 && !tooMuch && !busy;
@@ -123,8 +120,8 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, on
   if (!mounted) return null;
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-[2px]" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-      <div role="dialog" aria-modal="true" className="w-full max-w-lg rounded-t-[28px] border-t border-border bg-card px-5 pb-8 pt-2 text-foreground shadow-2xl">
-        <button onClick={() => { if (!busy) onClose(); }} aria-label={tr("Close")} className="mx-auto mb-3 flex h-6 w-full items-center justify-center">
+      <div role="dialog" aria-modal="true" className="max-h-[96dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[28px] border-t border-border bg-card px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-1 text-foreground shadow-2xl">
+        <button onClick={() => { if (!busy) onClose(); }} aria-label={tr("Close")} className="mx-auto mb-1.5 flex h-6 w-full items-center justify-center">
           <span className="h-1.5 w-11 rounded-full bg-muted-foreground/30" />
         </button>
         {done ? (
@@ -136,23 +133,9 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, on
           </div>
         ) : (
           <>
-            <div className="mb-5 flex items-center gap-3">
-              <Logo size={52} />
-              <div className="min-w-0">
-                <p className="text-lg font-bold">{tr(aura ? "Tip in $AURA" : "Tip in $WARREN")}</p>
-                <p className="truncate text-[13px] text-muted-foreground">{tr("to {name}, straight to their wallet", { name })}</p>
-              </div>
-            </div>
-            {/* Choix du token ($AURA bloqué si lib/aura.ts n'a pas d'adresse) */}
-            <div className="mb-4 grid grid-cols-2 gap-2">
-              {(["WARREN", "AURA"] as const).map((k) => (
-                <button key={k} type="button" aria-pressed={token === k} disabled={busy || (k === "AURA" && !AURA_MINT)} onClick={() => pick(k)}
-                  className={`flex h-12 items-center gap-2 rounded-2xl px-3 text-[14px] font-bold ${token === k ? "border-2 border-foreground" : "border border-border text-muted-foreground hover:bg-muted"}`}>
-                  {k === "AURA" ? <AuraLogo size={24} /> : <WarrenLogo size={24} />}${k}
-                  {k === "AURA" && !AURA_MINT && <span className="ml-auto truncate rounded-full bg-muted px-2 py-0.5 text-[11px]">{tr("Soon")}</span>}
-                </button>
-              ))}
-            </div>
+            <TipCard kind={aura ? "aura" : "warren"} balance={bal} usd={bal != null && price ? bal * price : null} />
+            {pick && <TipPicker kinds={pick.kinds} kind={aura ? "aura" : "warren"} onKind={pick.onKind} disabled={busy} />}
+            <p className="mb-2.5 truncate text-[13px] text-muted-foreground"><b className="text-[15px] text-foreground">{tr(aura ? "Tip in $AURA" : "Tip in $WARREN")}</b> {tr("to {name}, straight to their wallet", { name })}</p>
             <div className="grid grid-cols-4 gap-2">
               {amounts.map((a) => (
                 <button key={a} onClick={() => { setAmount(a); setCustom(""); }}
@@ -167,11 +150,7 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, on
               <span className="text-[13px] font-semibold text-muted-foreground">{tr("Value")}</span>
               <span className="num text-[20px] font-extrabold text-foreground">{usdVal != null ? `≈ ${fmtUsd(usdVal)}` : price ? "$0.00" : "…"}</span>
             </div>}
-            <div className="mt-3 flex items-center justify-between text-[13px] text-muted-foreground">
-              <span className="flex items-center gap-1.5"><Logo size={16} />{tr("Your balance")}</span>
-              <span className={`num font-semibold ${tooMuch ? "text-down" : "text-foreground"}`}>{bal == null ? "…" : fmtW(bal)}</span>
-            </div>
-            <p className="mt-1 text-[12px] text-muted-foreground">{tr("0% fee. OM takes nothing, everything goes to {name}.", { name })}</p>
+            <p className="mt-2 text-[12px] text-muted-foreground">{tr("0% fee. OM takes nothing, everything goes to {name}.", { name })}</p>
             <button onClick={send} disabled={!ok} className="mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-[15px] font-bold text-background disabled:opacity-40">
               {busy ? <Mirage className="size-5" /> : tooMuch ? tr(aura ? "Not enough $AURA" : "Not enough $WARREN") : tr(aura ? "Send {n} $AURA" : "Send {n} $WARREN", { n: fmtW(value || 0) })}
             </button>
@@ -180,81 +159,6 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, on
       </div>
     </div>,
     document.body,
-  );
-}
-
-/** Bouton « pièce Warren » : ouvre la fenêtre de pourboire. */
-export function WarrenTipButton({ to, name, postId, replyId, size = 21, variant = "icon", className = "", total, tippedByMe = false }: { to: string; name: string; postId?: string; replyId?: string; size?: number; variant?: "icon" | "pill"; className?: string; total?: number; tippedByMe?: boolean }) {
-  const { tr } = useT();
-  const { isAuthenticated, walletAddress } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [tipped, setTipped] = useState(tippedByMe);
-  // Quantité de $WARREN reçue sur le post (s'ajoute tout de suite après mon tip)
-  const [sum, setSum] = useState(total ?? 0);
-  useEffect(() => { setSum(total ?? 0); }, [total]);
-  const box = useRef<HTMLSpanElement>(null);
-  const own = !!walletAddress && walletAddress === to;
-  if (!isSol(to)) return null;
-  // Sur son propre post : seulement le total reçu (pas de bouton), et rien si personne n'a encore tippé
-  if (own) {
-    if (variant === "pill" || !(sum > 0)) return null;
-    return (
-      <span className={`flex shrink-0 items-center gap-1 ${className}`} aria-label={tr("$WARREN received")}>
-        <span className="block overflow-hidden rounded-full"><WarrenLogo size={size} /></span>
-        <span className="num text-[13px] font-semibold text-muted-foreground">{fmtW(sum)}</span>
-      </span>
-    );
-  }
-  const go = (e: React.MouseEvent) => {
-    e.stopPropagation(); e.preventDefault();
-    if (!isAuthenticated) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; }
-    setOpen(true);
-  };
-  // Comme le like : la pièce s'écrase puis rebondit, un anneau doré s'ouvre et des éclats partent en cercle
-  const celebrate = (amount?: number) => {
-    setTipped(true);
-    if (amount && amount > 0) setSum((n) => n + amount);
-    const el = box.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.querySelector<HTMLElement>("[data-coin]")?.animate([{ scale: "1" }, { scale: ".7" }, { scale: "1.3", rotate: "-12deg" }, { scale: ".95", rotate: "6deg" }, { scale: "1", rotate: "0deg" }], { duration: 560, easing: "ease-out" });
-    el.querySelector<HTMLElement>("[data-ring]")?.animate([{ scale: ".4", opacity: .9 }, { scale: "1.7", opacity: 0 }], { duration: 560, easing: "cubic-bezier(.2,.7,.3,1)" });
-    el.querySelectorAll<HTMLElement>("[data-spark]").forEach((sp, k, all) => {
-      const a = (k / all.length) * Math.PI * 2 + 0.2, d = (k % 2 ? 0.8 : 1.05) * 22;
-      sp.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.2)`, opacity: 0 }], { duration: 600, delay: 60, easing: "cubic-bezier(.15,.75,.3,1)" });
-    });
-  };
-  const sheet = open && <WarrenTipSheet to={to} name={name} postId={postId} replyId={replyId} onSent={celebrate} onClose={() => setOpen(false)} />;
-  if (variant === "pill") return (
-    <>
-      <button onClick={go} className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-bold text-foreground transition-colors hover:bg-muted ${className}`}>
-        <span ref={box} className="relative inline-grid place-items-center"><span data-coin className="block"><WarrenLogo size={18} /></span><TipBurstParts /></span>{tr("Tip")}
-      </button>
-      {sheet}
-    </>
-  );
-  return (
-    <>
-      <button onClick={go} aria-label={tr("Tip in $WARREN")} className={`wtip relative flex shrink-0 items-center ${className}`}>
-        <span ref={box} className="relative inline-grid place-items-center">
-          <span data-coin className={`wtip-coin relative block overflow-hidden rounded-full ${tipped ? "ring-2 ring-[#f5c84c]" : ""}`}><WarrenLogo size={size} /><span className="wtip-glint" /></span>
-          <TipBurstParts />
-        </span>
-        {sum > 0 && <span className={`num ml-1 text-[13px] font-semibold ${tipped ? "text-[#d4a72c]" : "text-muted-foreground"}`}>{fmtW(sum)}</span>}
-      </button>
-      {sheet}
-    </>
-  );
-}
-
-/** Anneau et éclats dorés de l'animation de tip (cachés au repos). */
-function TipBurstParts() {
-  return (
-    <>
-      <span data-ring aria-hidden className="pointer-events-none absolute -inset-1 rounded-full border-2 border-[#f5c84c] opacity-0" />
-      {Array.from({ length: 8 }, (_, k) => (
-        <i key={k} data-spark aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 rounded-full opacity-0" style={{ width: k % 2 ? 4 : 6, height: k % 2 ? 4 : 6, margin: k % 2 ? -2 : -3, background: k % 2 ? "#ffe9a8" : "#f5c84c" }} />
-      ))}
-    </>
   );
 }
 

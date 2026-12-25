@@ -10,7 +10,7 @@ import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { EVM_CHAINS, NATIVE, isAddr, isEvmChain, type EvmChain } from "@/lib/swap/evm";
 import { dataHash, verifyRef } from "@/lib/swap/chill-evm";
 import { nativeUsd } from "@/lib/agent-wallet/server";
-import { awardSwapOmero } from "@/lib/trade-rewards";
+import { awardSwapOmero, awardTradeRewards } from "@/lib/trade-rewards";
 import { limited } from "@/lib/limit";
 
 export const dynamic = "force-dynamic";
@@ -65,5 +65,7 @@ export async function POST(req: Request) {
   const session = (await getWalletAddress().catch(() => null))?.toLowerCase() ?? null;
   let omero = 0;
   if (inserted?.length && session === wallet && feeUsd > 0 && volumeUsd) omero = await awardSwapOmero(db, { txId: hash.toLowerCase(), trader: wallet, volumeUsd, feeUsd });
+  // Parrain ou ambassadeur : l'achat d'un filleul compte aussi sur les réseaux EVM (une seule fois par transaction)
+  if (side === "buy" && session === wallet && feeUsd > 0 && volumeUsd) await awardTradeRewards(db, { chain: "evm", tokenId: null, txId: hash.toLowerCase(), trader: wallet, volumeUsd, tsMs: Date.now(), feeRate: feeUsd / volumeUsd });
   return NextResponse.json({ recorded: !!inserted?.length, omero });
 }

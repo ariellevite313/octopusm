@@ -3,10 +3,10 @@
 /** Fenêtre d'envoi d'un tip : OMERO actif, OMUSD (stablecoin de la plateforme) grisé pour l'instant. */
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import Image from "next/image";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import { TIP_DAILY_CAP, TIP_MIN_ACCOUNT_DAYS, type TipErrorCode } from "@/lib/social/tips";
+import { TipCard, TipPicker, type TipKind } from "@/components/social/tip-parts";
 import { BonbonIcon } from "@/components/shared/bonbon-icon";
 import { BONBON_ORANGE, BONBON_WHITE, bonbonsValue } from "@/lib/bonbons";
 import { TxButton, TxProgress, useTxSteps, type TxPhase } from "@/components/shared/tx-progress";
@@ -14,17 +14,9 @@ import { TxButton, TxProgress, useTxSteps, type TxPhase } from "@/components/sha
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 
-/** Position des bonbons du bandeau (en % de la largeur pour suivre l'écran). */
-const CANDIES: { k: "o" | "w"; h: number; l: string; t: number; r: number; o?: number }[] = [
-  { k: "o", h: 84, l: "40%", t: 24, r: -8 },
-  { k: "w", h: 62, l: "17%", t: 44, r: 14 },
-  { k: "w", h: 40, l: "72%", t: 14, r: -20, o: 0.9 },
-  { k: "o", h: 48, l: "73%", t: 70, r: 18 },
-  { k: "o", h: 30, l: "5%", t: 10, r: -24, o: 0.85 },
-  { k: "w", h: 26, l: "32%", t: 96, r: 30, o: 0.8 },
-];
-
-export function TipSheet({ postId, recipientName, onClose, onSent }: {
+export function TipSheet({ postId, recipientName, pick, onClose, onSent }: {
+  /** Choix du token (fenêtre commune, voir tip-hub.tsx) */
+  pick: { kinds: TipKind[]; onKind: (k: TipKind) => void };
   postId: string;
   recipientName: string;
   onClose: () => void;
@@ -95,27 +87,14 @@ export function TipSheet({ postId, recipientName, onClose, onSent }: {
   if (!mounted) return null;
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-[2px]" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" className="w-full max-w-lg rounded-t-[28px] border-t border-border bg-card px-5 pb-8 pt-2 text-foreground shadow-2xl">
-        <button onClick={onClose} aria-label={tr("Close")} className="mx-auto mb-3 flex h-6 w-full items-center justify-center">
+      <div role="dialog" aria-modal="true" className="max-h-[96dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[28px] border-t border-border bg-card px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-1 text-foreground shadow-2xl">
+        <button onClick={onClose} aria-label={tr("Close")} className="mx-auto mb-1.5 flex h-6 w-full items-center justify-center">
           <span className="h-1.5 w-11 rounded-full bg-muted-foreground/30" />
         </button>
 
-        {/* Bandeau : bonbons qui flottent */}
-        <div aria-hidden className="tip-hero relative mb-4 h-[130px] overflow-hidden rounded-[22px]">
-          {CANDIES.map((c, n) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={n} src={c.k === "o" ? "/bonbon-orange.png" : "/bonbon-white.png"} alt="" className="tip-candy"
-              style={{ height: c.h, left: c.l, top: c.t, rotate: `${c.r}deg`, opacity: c.o ?? 1, animationDelay: `${n * -0.7}s`, animationDuration: `${4 + (n % 3) * 0.8}s` }} />
-          ))}
-        </div>
-
-        <div className="mb-4 flex items-center gap-3">
-          <Image src="/octo-coin.png" alt="" width={44} height={44} className="size-11 shrink-0 rounded-full object-cover" unoptimized />
-          <div className="min-w-0">
-            <p className="text-lg font-bold">{tr("Send a tip")}</p>
-            <p className="truncate text-[13px] text-muted-foreground">{tr("to {name}, for this post", { name: recipientName })}</p>
-          </div>
-        </div>
+        <TipCard kind="omero" balance={balance} />
+        <TipPicker kinds={pick.kinds} kind="omero" onKind={pick.onKind} disabled={busy || phase !== null} />
+        <p className="mb-2.5 truncate text-[13px] text-muted-foreground"><b className="text-[15px] text-foreground">{tr("Send a tip")}</b> {tr("to {name}, for this post", { name: recipientName })}</p>
 
         {phase !== null ? (
           <TxProgress
@@ -131,31 +110,13 @@ export function TipSheet({ postId, recipientName, onClose, onSent }: {
             ]}
           />
         ) : <>
-        {/* Monnaie */}
-        <div className="mb-3 grid grid-cols-2 gap-2.5">
-          <div className="flex items-center gap-2.5 rounded-2xl border-2 border-foreground bg-muted/50 p-3">
-            <Image src="/octo-coin.png" alt="" width={34} height={34} className="size-[34px] rounded-full object-cover" unoptimized />
-            <span className="min-w-0">
-              <span className="block text-[15px] font-bold">OMERO</span>
-              <span className="block text-xs text-muted-foreground">{balance === null ? "…" : balance.toLocaleString()}</span>
-            </span>
-          </div>
-          <div aria-disabled="true" className="pointer-events-none flex select-none items-center gap-2.5 rounded-2xl border-2 border-transparent bg-muted/50 p-3 opacity-40 grayscale">
-            <Image src="/omusd.png" alt="" width={34} height={34} className="size-[34px] rounded-full" unoptimized />
-            <span className="min-w-0">
-              <span className="block text-[15px] font-bold">OMUSD</span>
-              <span className="block text-xs text-muted-foreground">{tr("Stablecoin")}</span>
-            </span>
-          </div>
-        </div>
-
         {/* Bonbons : blanc = 10 OMERO, orange = 100 OMERO */}
         <div className="space-y-2.5">
           {([["white", BONBON_WHITE, white, setWhite], ["orange", BONBON_ORANGE, orange, setOrange]] as const).map(([kind, worth, n, set]) => {
             const canAdd = value + worth <= max;
             return (
-              <div key={kind} className="flex items-center gap-3 rounded-2xl border-2 border-border bg-muted/40 px-3 py-2.5">
-                <BonbonIcon kind={kind} className="h-16" />
+              <div key={kind} className="flex items-center gap-3 rounded-2xl border-2 border-border bg-muted/40 px-3 py-1.5">
+                <BonbonIcon kind={kind} className="h-12" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-bold">{kind === "white" ? tr("White bonbon") : tr("Orange bonbon")}</span>
                   <span className="block text-xs text-muted-foreground">{worth} OMERO</span>
@@ -170,7 +131,7 @@ export function TipSheet({ postId, recipientName, onClose, onSent }: {
           })}
         </div>
 
-        <p className="my-3 flex items-center justify-between rounded-2xl border-2 border-foreground px-4 py-3">
+        <p className="mt-3 flex items-center justify-between rounded-2xl bg-muted/60 px-4 py-2">
           <span className="text-sm font-semibold text-muted-foreground">{tr("Total")}</span>
           <span className="num text-2xl font-extrabold">{value.toLocaleString()} <span className="text-sm font-semibold text-muted-foreground">OMERO</span></span>
         </p>

@@ -5,6 +5,8 @@
  *  - les $WARREN sont rachetés avec du SOL du wallet cashback (alimenté par les frais), puis envoyés.
  * Le cashback reste toujours plus petit que les frais payés : faire de faux trades coûte plus qu'il ne rapporte.
  */
+import { allRows } from "@/lib/supabase/all-rows";
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
 
@@ -27,8 +29,8 @@ export async function accrueWarrenCashback(db: Db, t: { txId: string; trader: st
 
 /** Cashback d'une personne : en attente (en $ et volume) et déjà reçu (en $WARREN) */
 export async function cashbackOf(db: Db, wallet: string) {
-  const { data } = await db.from("warren_cashback").select("status, volume_usd, cashback_usd, warren_amount").eq("wallet", wallet).limit(20000);
-  const rows = (data ?? []) as { status: string; volume_usd: number; cashback_usd: number; warren_amount: number | null }[];
+  const rows = await allRows<{ status: string; volume_usd: number; cashback_usd: number; warren_amount: number | null }>(
+    () => db.from("warren_cashback").select("id, status, volume_usd, cashback_usd, warren_amount").eq("wallet", wallet).order("id"));
   let pendingUsd = 0, pendingVolume = 0, paidWarren = 0;
   for (const r of rows) {
     if (r.status === "pending" || r.status === "sending") { pendingUsd += Number(r.cashback_usd); pendingVolume += Number(r.volume_usd); }

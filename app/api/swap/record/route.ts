@@ -16,7 +16,7 @@ import { waitTx } from "@/lib/solana/wait-tx";
 import { fetchTokenUsd } from "@/lib/launch/onchain-price";
 import { boundedUsd, marketPriceOf, recordTrade } from "@/lib/hackathon/record";
 import { isOmToken } from "@/lib/swap/server";
-import { awardSwapOmero } from "@/lib/trade-rewards";
+import { awardSwapOmero, awardTradeRewards } from "@/lib/trade-rewards";
 import { accrueWarrenCashback } from "@/lib/warren-cashback";
 import { emitWebhook } from "@/lib/v1/webhooks";
 
@@ -117,7 +117,13 @@ export async function POST(req: Request) {
   const volUsd = toUsd(baseMint, baseRaw);
   if (inserted?.length && feeUsd && volUsd) await awardSwapOmero(db, { txId: b.signature, trader: who.wallet, volumeUsd: volUsd, feeUsd });
   // Cashback $WARREN : 10 % des frais d'OM, envoyé automatiquement en $WARREN
-  if (inserted?.length && feeUsd && volUsd) await accrueWarrenCashback(db, { txId: b.signature, trader: who.wallet, volumeUsd: volUsd, feeUsd });
+  if (feeUsd && volUsd) await accrueWarrenCashback(db, { txId: b.signature, trader: who.wallet, volumeUsd: volUsd, feeUsd });
+  // Parrain (10 % des frais) ou ambassadeur (30 à 50 %) : chaque achat du Terminal compte, comme sur le launchpad.
+  // Une seule fois par transaction (clé unique) ; au taux de frais réellement encaissé par OM.
+  if (side === "buy" && feeUsd && volUsd) {
+    const { data: lt } = await db.from("launchpad_tokens").select("id").eq("mint_address", traded).maybeSingle();
+    await awardTradeRewards(db, { chain: "solana", tokenId: lt?.id ?? null, txId: b.signature, trader: who.wallet, volumeUsd: volUsd, tsMs: tx.blockTime * 1000, feeRate: feeUsd / volUsd });
+  }
   // Webhook partenaires : gros achat ou vente (1 000 $ et plus)
   if (inserted?.length && volUsd != null && volUsd >= 1000) void emitWebhook("swap.large", { signature: b.signature, chain: "solana", mint: traded, side, volume_usd: Math.round(volUsd), wallet: who.wallet });
   if (ref && inserted?.length) await notify([{ wallet: ref.wallet, kind: "chill", actor: who.wallet, postId: ref.post }]);

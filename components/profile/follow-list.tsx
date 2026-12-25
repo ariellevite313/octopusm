@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
 import { Mirage } from "@/components/shared/mirage";
-import { WarrenTipButton } from "@/components/warren/warren";
+import { OmeroTipButton } from "@/components/social/tip-hub";
 
 export type FollowKind = "followers" | "following" | "mutual";
 type U = { wallet: string; name: string; username: string | null; avatar: string; i_follow: boolean; me: boolean };
@@ -71,7 +71,7 @@ export function FollowListSheet({ wallet, initial, onClose }: { wallet: string; 
                   </Link>
                   {!u.me && (
                     <>
-                      <WarrenTipButton to={u.wallet} name={u.name} className="size-9 justify-center rounded-full border border-border" />
+                      <OmeroTipButton to={u.wallet} name={u.name} className="size-9 justify-center rounded-full border border-border" />
                       <button onClick={() => toggle(u)} className={`h-9 w-[96px] shrink-0 rounded-full text-[13px] font-bold ${u.i_follow ? "border border-border text-foreground" : "bg-foreground text-background"}`}>
                         {u.i_follow ? tr("btn:Following") : tr("Follow")}
                       </button>

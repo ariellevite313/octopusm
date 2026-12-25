@@ -30,8 +30,7 @@ import { SafeLink } from "@/components/shared/safe-link";
 import { useContentTranslation } from "./translate-toggle";
 import { ShareSheet, POST_PERKS } from "@/components/shared/share-sheet";
 import { OmeroHeadIcon } from "@/components/shared/omero-head-icon";
-import { TipSheet } from "./tip-sheet";
-import { WarrenTipButton } from "@/components/warren/warren";
+import { OmeroTipButton, TipHub, WarrenSum } from "./tip-hub";
 import { SupportersSheet } from "./supporters-sheet";
 import { FrameWrap } from "@/components/profile/profile-flair";
 import { FlairAvatar } from "@/components/profile/flair-avatar";
@@ -369,12 +368,12 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
   const actions = (
     <>
       <span className="flex shrink-0 items-center gap-1 text-foreground">
-        <button onClick={openTip} aria-label={tr("Send OMERO")} className="flex items-center">
-          <OmeroHeadIcon filled={post.tipped_by_me} className="size-[22px]" />
+        <button onClick={openTip} aria-label={tr("Send a tip")} className="flex items-center">
+          <OmeroHeadIcon filled={post.tipped_by_me || post.warren_by_me} className="size-[22px]" />
         </button>
         {count(post.tip_total ?? 0, () => setSupporters("tips"))}
+        {(post.warren_total ?? 0) > 0 && <WarrenSum n={post.warren_total!} />}
       </span>
-      <WarrenTipButton to={post.author} name={name} postId={post.id} total={post.warren_total ?? 0} tippedByMe={post.warren_by_me} />
       <span className="flex shrink-0 items-center gap-1 text-foreground">
         <button onClick={like} aria-label={tr("Like")} className="flex items-center">
           <BurstHeart liked={!!post.liked_by_me} size={22} className="text-foreground" />
@@ -433,8 +432,8 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
   const sheets = (
     <>
       {tipping && (
-        <TipSheet postId={post.id} recipientName={name} onClose={() => setTipping(false)}
-          onSent={(total) => setPost((p) => ({ ...p, tip_total: total, tipped_by_me: true }))} />
+        <TipHub to={post.author} postId={post.id} name={name} onClose={() => setTipping(false)}
+          onSent={(kind, v) => setPost((p) => (kind === "omero" ? { ...p, tip_total: v, tipped_by_me: true } : kind === "warren" ? { ...p, warren_total: (p.warren_total ?? 0) + v, warren_by_me: true } : p))} />
       )}
       {supporters && <SupportersSheet postId={post.id} initialTab={supporters} onClose={() => setSupporters(null)} />}
     </>
@@ -608,7 +607,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
                 <p className="line-clamp-4 whitespace-pre-line break-words text-[15px] leading-snug text-foreground">{post.top_reply.body}</p>
                 {/* Mêmes actions que sous un post, comme sur X : tip $WARREN, j'aime, réponses, vues */}
                 <div onClick={(e) => e.stopPropagation()} className="num mt-2 flex cursor-default items-center gap-5 text-[14px] text-foreground">
-                  <WarrenTipButton to={post.top_reply.author} name={post.top_reply.name ?? shortAddress(post.top_reply.author)} postId={post.id} replyId={post.top_reply.id} size={20} total={post.top_reply.warren_total ?? 0} tippedByMe={!!post.top_reply.warren_by_me} />
+                  <OmeroTipButton to={post.top_reply.author} name={post.top_reply.name ?? shortAddress(post.top_reply.author)} postId={post.id} replyId={post.top_reply.id} size={20} total={post.top_reply.warren_total ?? 0} tippedByMe={!!post.top_reply.warren_by_me} />
                   <span className="flex items-center gap-1">
                     <button onClick={likeTopReply} aria-label={tr("Like")} aria-pressed={!!post.top_reply.liked_by_me} className="flex items-center"><BurstHeart liked={!!post.top_reply.liked_by_me} size={20} className="text-foreground" /></button>
                     {post.top_reply.like_count > 0 && <span>{compactCount(post.top_reply.like_count)}</span>}

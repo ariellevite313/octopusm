@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
+import { OmeroLive } from "@/components/shared/omero-live";
 import { useT } from "@/lib/i18n";
 import { useSlides } from "./feed-promo-carousel";
 
@@ -28,16 +29,11 @@ const Big = ({ children, sub }: { children: React.ReactNode; sub: string }) => (
     <p className="mt-2 text-[15px] font-semibold text-white/70">{sub}</p>
   </div>
 );
-/** Omero vivant : il respire, bouge la tête et salue de la main (corps, bras et tête sont trois calques, voir .omw dans globals.css). */
+/** Omero vivant : vidéo détourée où il respire, cligne des yeux et salue de la main. */
 function OmeroHello({ hello }: { hello: string }) {
   return (
     <>
-      <div aria-hidden className="omw pointer-events-none absolute -right-3 top-1 h-[92%] select-none">
-        <div className="omw-body">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {(["body", "arm", "head"] as const).map((k) => <img key={k} src={`/omero/wave-${k}.webp`} alt="" className={`omw-${k === "body" ? "torso" : k}`} />)}
-        </div>
-      </div>
+      <div className="omw absolute -right-3 top-1 h-[92%]"><OmeroLive className="relative h-full" /></div>
       <p className="omw-say absolute left-0 top-[9%] z-10 max-w-[38%] rounded-[20px] rounded-br-[5px] bg-white px-3.5 py-2.5 text-[15px] font-extrabold leading-tight text-black">{hello}</p>
     </>
   );

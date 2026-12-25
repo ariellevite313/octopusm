@@ -11,6 +11,8 @@ import bs58 from "bs58";
 import { Keypair, PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, createTransferCheckedInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { createAdminClient } from "@/lib/supabase/server";
+import { allRows } from "@/lib/supabase/all-rows";
+import { claimRows } from "@/lib/supabase/claim-rows";
 import { cronDenied } from "@/lib/auth/cron";
 import { rateHit } from "@/lib/rate-limit";
 import { solanaConnection } from "@/lib/solana/rpc";
@@ -49,8 +51,8 @@ export async function GET(req: Request) {
 
   // 0. Envois restés « sending » (confirmation perdue, coupure) : on relit la chaîne avant tout nouvel envoi
   {
-    const { data: sending } = await db.from("warren_cashback").select("id, payout_sig, claimed_at").eq("status", "sending").limit(5000);
-    const rows = (sending ?? []) as { id: string; payout_sig: string | null; claimed_at: string | null }[];
+    const rows = await allRows<{ id: string; wallet: string; warren_amount: number | null; payout_sig: string | null; claimed_at: string | null }>(
+      () => db.from("warren_cashback").select("id, wallet, warren_amount, payout_sig, claimed_at").eq("status", "sending").order("id"));
     const sigs = [...new Set(rows.map((r) => r.payout_sig).filter(Boolean))] as string[];
     for (let k = 0; k < sigs.length; k += 200) {
       const part = sigs.slice(k, k + 200);
@@ -60,19 +62,23 @@ export async function GET(req: Request) {
         const v = st.value[i];
         const ids = rows.filter((r) => r.payout_sig === part[i]);
         if (v && !v.err && (v.confirmationStatus === "confirmed" || v.confirmationStatus === "finalized")) {
-          await db.from("warren_cashback").update({ status: "paid", paid_at: new Date().toISOString() }).in("id", ids.map((r) => r.id)).eq("status", "sending");
+          await db.from("warren_cashback").update({ status: "paid", paid_at: new Date().toISOString() }).eq("payout_sig", part[i]).eq("status", "sending");
+          // La personne est prévenue aussi quand la confirmation arrive en retard
+          const got = new Map<string, number>();
+          for (const r of ids) got.set(r.wallet, (got.get(r.wallet) ?? 0) + Number(r.warren_amount ?? 0));
+          for (const [wallet, amount] of got) if (amount > 0) await db.from("notifications").insert({ wallet, kind: "warren", actor: payer.publicKey.toBase58(), ref: part[i], data: { amount, cashback: true, sig: part[i] } }).then(() => {}, () => {});
         } else if (v?.err || (!v && ids.every((r) => r.claimed_at && Date.now() - Date.parse(r.claimed_at) > 10 * 60_000))) {
           // Échec on-chain, ou introuvable 10 min après (blockhash expiré) : rien n'est parti, on remet en attente
-          await db.from("warren_cashback").update({ status: "pending", payout_sig: null, claimed_at: null }).in("id", ids.map((r) => r.id)).eq("status", "sending");
+          await db.from("warren_cashback").update({ status: "pending", payout_sig: null, claimed_at: null, warren_amount: null }).eq("payout_sig", part[i]).eq("status", "sending");
         }
       }
     }
   }
 
   // 1. Qui est prêt à être payé
-  const { data } = await db.from("warren_cashback").select("id, wallet, volume_usd, cashback_usd").eq("status", "pending").limit(20000);
+  const pending = await allRows<Row>(() => db.from("warren_cashback").select("id, wallet, volume_usd, cashback_usd").eq("status", "pending").order("id"));
   const byWallet = new Map<string, { ids: string[]; usd: number; vol: number }>();
-  for (const r of (data ?? []) as Row[]) {
+  for (const r of pending) {
     const w = byWallet.get(r.wallet) ?? { ids: [], usd: 0, vol: 0 };
     w.ids.push(r.id); w.usd += Number(r.cashback_usd); w.vol += Number(r.volume_usd);
     byWallet.set(r.wallet, w);
@@ -139,21 +145,23 @@ export async function GET(req: Request) {
       tx.feePayer = payer.publicKey; tx.recentBlockhash = blockhash; tx.sign(payer);
       const sig = bs58.encode(tx.signature!);
       // On réserve les lignes AVANT d'envoyer : si une seule n'est plus « pending », ce groupe n'est pas envoyé
-      const ids = parts.flatMap((x) => x.w.ids);
-      const { data: claimed } = await db.from("warren_cashback").update({ status: "sending", payout_sig: sig, claimed_at: new Date().toISOString() }).in("id", ids).eq("status", "pending").select("id");
-      if ((claimed ?? []).length !== ids.length) {
+      // Chaque ligne garde déjà sa part du montant : il n'est pas perdu si la confirmation arrive en retard
+      let claimed = 0, asked = 0;
+      for (const { w, raw } of parts) {
+        asked += w.ids.length;
+        claimed += await claimRows(db, "warren_cashback", w.ids, { status: "sending", payout_sig: sig, claimed_at: new Date().toISOString(), warren_amount: Number(raw) / 10 ** decimals / w.ids.length }, (q) => q.eq("status", "pending"));
+      }
+      if (claimed !== asked) {
         // Un autre passage les a prises : on rend celles qu'on a réservées
-        await db.from("warren_cashback").update({ status: "pending", payout_sig: null, claimed_at: null }).in("id", ((claimed ?? []) as { id: string }[]).map((r) => r.id)).eq("payout_sig", sig);
+        await db.from("warren_cashback").update({ status: "pending", payout_sig: null, claimed_at: null, warren_amount: null }).eq("payout_sig", sig).eq("status", "sending");
         continue;
       }
       await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3 });
       // En cas d'erreur ici, les lignes restent « sending » : le passage suivant relit la signature (étape 0)
       await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
-      const now = new Date().toISOString();
-      for (const { wallet, w, raw } of parts) {
+      await db.from("warren_cashback").update({ status: "paid", paid_at: new Date().toISOString() }).eq("payout_sig", sig).eq("status", "sending");
+      for (const { wallet, raw } of parts) {
         const amount = Number(raw) / 10 ** decimals;
-        // Chaque ligne garde sa part du montant envoyé
-        for (const id of w.ids) await db.from("warren_cashback").update({ status: "paid", paid_at: now, warren_amount: amount / w.ids.length }).eq("id", id).eq("status", "sending");
         await db.from("notifications").insert({ wallet, kind: "warren", actor: payer.publicKey.toBase58(), ref: sig, data: { amount, cashback: true, sig } }).then(() => {}, () => {});
         results.push({ wallet, amount, sig });
       }

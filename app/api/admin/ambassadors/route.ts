@@ -70,7 +70,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
   if (b.action === "remove") {
-    await db.from("ambassadors").update({ active: false }).eq("wallet", wallet);
+    // Retiré : dès l'achat suivant d'un filleul il retombe à 10 %, le badge et les paiements automatiques s'arrêtent.
+    // On vérifie que la ligne a vraiment changé, au lieu d'afficher « Done » pour rien.
+    const { data: off, error } = await db.from("ambassadors").update({ active: false }).ilike("wallet", wallet).select("wallet");
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!off?.length) return NextResponse.json({ error: "This wallet is not an ambassador" }, { status: 404 });
     await db.from("ambassador_applications").update({ status: "removed", decided_at: now, note }).eq("wallet", wallet);
     return NextResponse.json({ ok: true });
   }

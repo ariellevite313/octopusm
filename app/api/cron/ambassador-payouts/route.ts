@@ -12,6 +12,8 @@ import bs58 from "bs58";
 import { Keypair, PublicKey, Transaction } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, createTransferCheckedInstruction, getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { createAdminClient } from "@/lib/supabase/server";
+import { allRows } from "@/lib/supabase/all-rows";
+import { claimRows } from "@/lib/supabase/claim-rows";
 import { cronDenied } from "@/lib/auth/cron";
 import { rateHit } from "@/lib/rate-limit";
 import { solanaConnection } from "@/lib/solana/rpc";
@@ -44,8 +46,8 @@ export async function GET(req: Request) {
 
   // 0. Envois restés « sending » : on relit la chaîne avant tout nouvel envoi
   {
-    const { data: sending } = await db.from("trade_rewards").select("id, beneficiary, payout_sig, claimed_at").eq("payout_status", "sending").limit(5000);
-    const rows = (sending ?? []) as { id: string; beneficiary: string; payout_sig: string; claimed_at: string | null }[];
+    const rows = await allRows<{ id: string; payout_sig: string; claimed_at: string | null }>(
+      () => db.from("trade_rewards").select("id, payout_sig, claimed_at").eq("payout_status", "sending").order("id"));
     const sigs = [...new Set(rows.map((r) => r.payout_sig).filter(Boolean))];
     for (let k = 0; k < sigs.length; k += 200) {
       const part = sigs.slice(k, k + 200);
@@ -53,13 +55,12 @@ export async function GET(req: Request) {
       if (!st) continue;
       for (let i = 0; i < part.length; i++) {
         const v = st.value[i];
-        const ids = rows.filter((r) => r.payout_sig === part[i]).map((r) => r.id);
         if (v && !v.err && (v.confirmationStatus === "confirmed" || v.confirmationStatus === "finalized")) {
-          await db.from("trade_rewards").update({ payout_status: "paid", paid_at: new Date().toISOString() }).in("id", ids).eq("payout_status", "sending");
+          await db.from("trade_rewards").update({ payout_status: "paid", paid_at: new Date().toISOString() }).eq("payout_sig", part[i]).eq("payout_status", "sending");
           await db.from("withdrawal_requests").update({ status: "paid", paid_at: new Date().toISOString() }).eq("paid_tx", part[i]).eq("status", "approved");
         } else if (v?.err || (!v && rows.filter((r) => r.payout_sig === part[i]).every((r) => r.claimed_at && Date.now() - Date.parse(r.claimed_at) > 10 * 60_000))) {
           // Échec ou introuvable 10 min après : rien n'est parti, on remet en attente
-          await db.from("trade_rewards").update({ payout_status: null, payout_sig: null, claimed_at: null }).in("id", ids).eq("payout_status", "sending");
+          await db.from("trade_rewards").update({ payout_status: null, payout_sig: null, claimed_at: null }).eq("payout_sig", part[i]).eq("payout_status", "sending");
           await db.from("withdrawal_requests").delete().eq("paid_tx", part[i]).eq("status", "approved").eq("reviewed_by", "auto");
         }
       }
@@ -70,9 +71,9 @@ export async function GET(req: Request) {
   const { data: ambs } = await db.from("ambassadors").select("wallet").eq("active", true);
   const active = new Set(((ambs ?? []) as { wallet: string }[]).map((a) => a.wallet).filter(isSol));
   if (!active.size) return NextResponse.json({ ok: true, paid: 0 });
-  const { data: unpaid } = await db.from("trade_rewards").select("id, beneficiary, amount_usdc").eq("kind", "referral").is("payout_status", null).in("beneficiary", [...active]).limit(20000);
+  const unpaid = await allRows<Reward>(() => db.from("trade_rewards").select("id, beneficiary, amount_usdc").eq("kind", "referral").is("payout_status", null).in("beneficiary", [...active]).order("id"));
   const byWallet = new Map<string, { ids: string[]; owed: number }>();
-  for (const r of (unpaid ?? []) as Reward[]) {
+  for (const r of unpaid) {
     const w = byWallet.get(r.beneficiary) ?? { ids: [], owed: 0 };
     w.ids.push(r.id); w.owed += Number(r.amount_usdc) || 0;
     byWallet.set(r.beneficiary, w);
@@ -115,8 +116,8 @@ export async function GET(req: Request) {
       const sig = bs58.encode(tx.signature!);
       // On réserve les gains AVANT d'envoyer : si un seul n'est plus libre, ce groupe n'est pas envoyé
       const ids = group.flatMap((r) => r.ids);
-      const { data: claimed } = await db.from("trade_rewards").update({ payout_status: "sending", payout_sig: sig, claimed_at: new Date().toISOString() }).in("id", ids).is("payout_status", null).select("id");
-      if ((claimed ?? []).length !== ids.length) {
+      const claimed = await claimRows(db, "trade_rewards", ids, { payout_status: "sending", payout_sig: sig, claimed_at: new Date().toISOString() }, (q) => q.is("payout_status", null));
+      if (claimed !== ids.length) {
         await db.from("trade_rewards").update({ payout_status: null, payout_sig: null, claimed_at: null }).eq("payout_sig", sig);
         continue;
       }
