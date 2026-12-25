@@ -30,7 +30,7 @@
     "@solana/kit": "8.6.0",
     "@solana/spl-token": "0.4.15",
     "@solana/wallet-adapter-react": "^0.15.40",
-    "@solana/web3.js": "^1.98.4",
+    "@solana/web3.js": "^3.2.1",
     "@stripe/stripe-js": "^10.5.1",
     "@supabase/ssr": "^0.5.0",
     "@supabase/supabase-js": "^2.108.2",
