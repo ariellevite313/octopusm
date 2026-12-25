@@ -21,6 +21,7 @@ const NAV_LINKS = [
   { href: "/hackathon",              label: T("Hackathon"),   badge: undefined, disabled: false },
   { href: "/",                        label: T("Feed"),        badge: undefined, disabled: false },
   { href: "/discover",                label: T("Store"),    badge: undefined, disabled: false },
+  { href: "/gaming",                  label: T("Gaming"),      badge: undefined, disabled: false },
   { href: "/communities",             label: T("Communities"), badge: undefined, disabled: false },
   { href: "/prediction",              label: T("Markets"),     badge: undefined, disabled: false },
   { href: "/leaderboard", label: T("Leaderboard"), badge: undefined, disabled: false },

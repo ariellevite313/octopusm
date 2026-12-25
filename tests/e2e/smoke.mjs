@@ -9,7 +9,7 @@ const { chromium } = require(process.env.PLAYWRIGHT ?? "playwright");
 const OPEN = "11111111-1111-4111-8111-111111111111", CLOSED = "22222222-2222-4222-8222-222222222222";
 const BASE = process.env.BASE ?? "http://127.0.0.1:3100", SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-const PAGES = ["/", "/launchpad", "/launchpad/coming-soon", "/launchpad/create", "/terminal", "/messages", "/pools", "/updown", "/hackathon", "/hackathon/candidater", "/hackathon/classement", "/hackathon/infos", "/hackathon/projets", "/dashboard", "/discover", "/notifications", "/leaderboard", "/ambassadors", "/faq", "/guide", "/nft", "/packs"];
+const PAGES = ["/", "/launchpad", "/launchpad/coming-soon", "/launchpad/create", "/terminal", "/messages", "/pools", "/updown", "/hackathon", "/hackathon/candidater", "/hackathon/classement", "/hackathon/infos", "/hackathon/projets", "/dashboard", "/discover", "/notifications", "/leaderboard", "/ambassadors", "/faq", "/gaming", "/guide", "/nft", "/packs"];
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "fr-FR", bypassCSP: true });

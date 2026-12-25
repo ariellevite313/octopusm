@@ -10,7 +10,7 @@ import { FeedTokens } from "@/components/social/feed-tokens";
 
 const COLUMN = [
   "/", "/feed",
-  "/discover", "/communities", "/c/", "/squads", "/packs", "/support", "/studio", "/ambassadors", "/profile/", "/post/",
+  "/discover", "/gaming", "/communities", "/c/", "/squads", "/packs", "/support", "/studio", "/ambassadors", "/profile/", "/post/",
   "/notifications", "/messages", "/bookmarks", "/settings", "/agents", "/developers", "/faq", "/guide", "/policy", "/privacy", "/article",
   "/activity", "/hackathon", "/leaderboard", "/archive", "/a/", "/share/",
 ];
