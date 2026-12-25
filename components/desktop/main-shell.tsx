@@ -6,6 +6,7 @@
  */
 import { usePathname } from "next/navigation";
 import { FeedRightRail } from "@/components/social/feed-right-rail";
+import { GamingRails } from "@/components/gaming/gaming-side";
 import { FeedTokens } from "@/components/social/feed-tokens";
 
 const COLUMN = [
@@ -22,10 +23,15 @@ export function MainShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-1">
       <main className="min-h-screen w-full min-w-0 flex-1 pb-28 md:pb-0 lg:border-r lg:border-border xl:w-[600px] xl:flex-none 2xl:w-[700px]">{children}</main>
-      <FeedRightRail />
-      <aside className="sticky top-0 hidden h-screen min-w-0 flex-1 overflow-y-auto scrollbar-none py-3 pl-5 pr-4 xl:block">
-        <FeedTokens />
-      </aside>
+      {/* Gaming : ses propres colonnes (jeux et $AURA), pas les tendances du fil */}
+      {pathname === "/gaming" ? <GamingRails /> : (
+        <>
+          <FeedRightRail />
+          <aside className="sticky top-0 hidden h-screen min-w-0 flex-1 overflow-y-auto scrollbar-none py-3 pl-5 pr-4 xl:block">
+            <FeedTokens />
+          </aside>
+        </>
+      )}
     </div>
   );
 }

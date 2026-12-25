@@ -1,29 +1,14 @@
 "use client";
 
 /** Page Gaming (maquette validée), dans le style du Store : image à la une, en vedette, recommandés, populaires. */
-import { useEffect, useState } from "react";
-import { Play, Search } from "lucide-react";
+import { useState } from "react";
+import { Search } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n-mark";
-import { byPlays, FEATURED, GAMES, type Game } from "@/lib/games";
-
-/** Le jeu s'ouvre dans un nouvel onglet ; le comptage part à côté et ne bloque rien. */
-const count = (id: string) => { void fetch("/api/games", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }), keepalive: true }).catch(() => {}); };
-
-function PlayButton({ g, className = "" }: { g: { id: string; name: string; url: string }; className?: string }) {
-  const { tr } = useT();
-  return (
-    <a href={g.url} target="_blank" rel="noopener noreferrer" onClick={() => count(g.id)} aria-label={`${tr("Play now")} · ${tr(g.name)}`}
-      className={`flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-[14px] font-bold text-background transition-opacity hover:opacity-90 ${className}`}>
-      <Play className="size-3.5" fill="currentColor" />{tr("Play now")}
-    </a>
-  );
-}
-
-function Cover({ g, className = "" }: { g: Game; className?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={g.image} alt="" loading="lazy" className={`aspect-[2/1] w-full bg-muted object-cover ${className}`} />;
-}
+import { byPlays, isNew, type Game } from "@/lib/games";
+import { Mirage } from "@/components/shared/mirage";
+import { Cover, PlayButton, useGames } from "@/components/gaming/game-bits";
+import { AuraCard, GameModes, NextGames, StoreGames } from "@/components/gaming/gaming-side";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return <section><h2 className="mb-3 text-[20px] font-bold text-foreground sm:text-[22px]">{title}</h2>{children}</section>;
@@ -32,21 +17,23 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function Gaming() {
   const { tr, lang } = useT();
   const [q, setQ] = useState("");
-  const [plays, setPlays] = useState<Record<string, number>>({});
-  useEffect(() => { fetch("/api/games").then((r) => r.json()).then((j) => setPlays(j.plays ?? {})).catch(() => { /* la page marche sans les compteurs */ }); }, []);
+  const { data, isError, refetch } = useGames();
 
+  const all = data ?? [];
+  const top = all.find((g) => g.place === "top");
+  const games = all.filter((g) => g.place === "main" && g.status === "live");
   const word = q.trim().toLowerCase();
-  const found = GAMES.filter((g) => `${g.name} ${tr(g.name)} ${tr(g.category)} ${tr(g.text)}`.toLowerCase().includes(word));
-  const meta = (g: Game) => [tr(g.category), tr("Free"), plays[g.id] ? tr("{n} plays", { n: plays[g.id].toLocaleString(LOCALES[lang]) }) : null].filter(Boolean).join(" · ");
+  const found = all.filter((g) => g.place !== "top" && `${g.name} ${tr(g.name)} ${tr(g.category)} ${tr(g.description)}`.toLowerCase().includes(word));
+  const meta = (g: Game, plays = false) => [isNew(g) && g.status === "live" ? tr("New game") : null, g.category ? tr(g.category) : null, tr("Free"), plays && g.plays === 1 ? tr("1 play") : plays && g.plays ? tr("{n} plays", { n: g.plays.toLocaleString(LOCALES[lang]) }) : null].filter(Boolean).join(" · ");
 
-  const list = (games: readonly Game[]) => (
+  const list = (l: Game[]) => (
     <ul className="space-y-1">
-      {games.map((g) => (
+      {l.map((g) => (
         <li key={g.id} className="flex items-center gap-3.5 py-2">
-          <Cover g={g} className="!w-[96px] shrink-0 rounded-xl sm:!w-[120px]" />
+          <Cover g={g} className="aspect-[2/1] w-[96px] shrink-0 rounded-xl sm:w-[120px]" />
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 text-[15px] font-semibold leading-tight text-foreground">{tr(g.name)}</p>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">{meta(g)}</p>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">{meta(g, true)}</p>
           </div>
           <PlayButton g={g} />
         </li>
@@ -63,53 +50,66 @@ export function Gaming() {
           className="min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-none placeholder:text-muted-foreground" />
       </label>
 
-      {word ? (
+      {isError ? (
+        <div className="py-12 text-center">
+          <p className="text-[15px] text-muted-foreground">{tr("Could not load the games, try again")}</p>
+          <button onClick={() => void refetch()} className="mt-4 rounded-full bg-foreground px-5 py-2.5 text-[14px] font-bold text-background">{tr("Try again")}</button>
+        </div>
+      ) : !data ? <div className="flex justify-center py-16"><Mirage className="size-5 text-muted-foreground" /></div> : word ? (
         <Section title={tr("Results")}>{found.length ? list(found) : <p className="py-8 text-center text-[15px] text-muted-foreground">{tr("No game found")}</p>}</Section>
       ) : (
         <>
-          <section className="-mx-4 sm:mx-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={FEATURED.image} alt="Aura City, OM × Sefaco" width={1080} height={607} className="aspect-video w-full bg-muted object-cover sm:rounded-[28px]" />
-            <div className="flex items-center gap-3 px-4 pt-3 sm:px-1">
-              <div className="min-w-0 flex-1">
-                <p className="text-[18px] font-bold leading-tight text-foreground">{FEATURED.name}</p>
-                <p className="text-[13px] text-muted-foreground">3D · {tr("Free")}</p>
+          {top && (
+            <section className="-mx-4 sm:mx-0">
+              <Cover g={top} className="aspect-video w-full sm:rounded-[28px]" />
+              <div className="flex items-center gap-3 px-4 pt-3 sm:px-1">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[18px] font-bold leading-tight text-foreground">{tr(top.name)}</p>
+                  <p className="text-[13px] text-muted-foreground">{meta(top)}</p>
+                </div>
+                <PlayButton g={top} className="px-6 py-2.5" />
               </div>
-              <PlayButton g={FEATURED} className="px-6 py-2.5" />
-            </div>
-          </section>
+            </section>
+          )}
 
-          <Section title={tr("Featured games")}>
-            <div className="-mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 scrollbar-none px-4 sm:mx-0 sm:scroll-px-0 sm:px-0">
-              {GAMES.map((g) => (
-                <div key={g.id} className="w-[220px] shrink-0 snap-start">
-                  <Cover g={g} className="rounded-[18px]" />
-                  <p className="mt-2 truncate text-[15px] font-semibold text-foreground">{tr(g.name)}</p>
-                  <p className="text-[13px] text-muted-foreground">{tr(g.category)} · {tr("Free")}</p>
-                  <PlayButton g={g} className="mt-2.5" />
-                </div>
-              ))}
-            </div>
-          </Section>
-
-          <Section title={tr("Recommended games")}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {[...GAMES].reverse().map((g) => (
-                <div key={g.id} className="flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-border bg-card">
-                  <Cover g={g} />
-                  <div className="flex flex-1 items-center gap-3 p-3.5">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[15px] font-semibold text-foreground">{tr(g.name)}</p>
-                      <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{tr(g.text)}</p>
+          {games.length > 0 && (
+            <>
+              <Section title={tr("Featured games")}>
+                <div className="-mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 scrollbar-none px-4 sm:mx-0 sm:scroll-px-0 sm:px-0">
+                  {games.slice(0, 6).map((g) => (
+                    <div key={g.id} className="w-[220px] shrink-0 snap-start">
+                      <Cover g={g} className="aspect-[2/1] w-full rounded-[18px]" />
+                      <p className="mt-2 truncate text-[15px] font-semibold text-foreground">{tr(g.name)}</p>
+                      <p className="truncate text-[13px] text-muted-foreground">{meta(g)}</p>
+                      <PlayButton g={g} className="mt-2.5" />
                     </div>
-                    <PlayButton g={g} />
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </Section>
+              </Section>
 
-          <Section title={tr("Popular")}>{list(byPlays(plays))}</Section>
+              <Section title={tr("Recommended games")}>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {[...games].reverse().map((g) => (
+                    <div key={g.id} className="flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-border bg-card">
+                      <Cover g={g} className="aspect-[2/1] w-full" />
+                      <div className="flex flex-1 items-center gap-3 p-3.5">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[15px] font-semibold text-foreground">{tr(g.name)}</p>
+                          <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{tr(g.description)}</p>
+                        </div>
+                        <PlayButton g={g} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Section>
+
+              <Section title={tr("Popular")}>{list(byPlays(games).slice(0, 10))}</Section>
+            </>
+          )}
+
+          {/* Sur ordinateur, ces blocs sont dans les colonnes de droite */}
+          <div className="space-y-8 xl:hidden"><GameModes /><NextGames /><AuraCard /><StoreGames /></div>
         </>
       )}
       <p className="text-center text-[13px] leading-relaxed text-muted-foreground">{tr("In partnership with Sefaco. The games open on sefaco.xyz.")}</p>

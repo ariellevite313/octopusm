@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ArrowDownToLine, Award, BarChart3, CheckSquare, Coins, CreditCard, Flag, Gavel, Gift, LayoutDashboard, Layers, Plug, Rocket,
+  ArrowDownToLine, Award, BarChart3, CheckSquare, Coins, CreditCard, Flag, Gamepad2, Gavel, Gift, LayoutDashboard, Layers, Plug, Rocket,
   ShieldAlert, TestTube, TrendingUp, Trophy, User, Users,
 } from "lucide-react";
 
@@ -28,6 +28,7 @@ const GROUPS = [
     { href: "/admin/reports", label: "Reports", icon: Flag },
     { href: "/admin/moderation", label: "Moderation", icon: ShieldAlert },
     { href: "/admin/ambassadors", label: "Ambassadors", icon: Award },
+    { href: "/admin/games", label: "Games", icon: Gamepad2 },
     { href: "/admin/leaderboards", label: "Leaderboards", icon: Trophy },
   ] },
   { title: "Rewards", items: [
