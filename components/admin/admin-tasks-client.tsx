@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { TaskRow } from "@/lib/supabase/types";
 
-const TASK_TYPES = ["social", "trade", "hold", "refer", "other"];
+const TASK_TYPES = ["social", "x_post", "trade", "hold", "refer", "other"];
 
 export function AdminTasksClient({ tasks }: { tasks: TaskRow[] }) {
   const router = useRouter();

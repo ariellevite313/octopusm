@@ -3805,5 +3805,7 @@ const p: Record<string, string> = {
   "The live price on the chart is indicative. The result uses the Binance price at the exact end of the round.": "图表上的实时价格仅供参考。结果采用本轮结束时刻的币安价格。",
   "Your payment is not visible yet. Wait a few seconds, then tap Retry. You will not pay twice.": "尚未看到你的付款。请等待几秒后点击重试。你不会重复付款。",
   "The fee payment failed on-chain. Click Retry.": "费用支付在链上失败。请点击重试。",
+  "Paste the link of an @omdotfun post": "粘贴 @omdotfun 帖子的链接",
+  "This must be a link to an @omdotfun post": "这必须是 @omdotfun 帖子的链接",
 };
 export default p;

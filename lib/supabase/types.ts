@@ -528,6 +528,7 @@ export interface UserTaskCompletionRow {
   wallet_address: string;
   task_id: string;
   completed_at: string;
+  proof_link: string | null;
 }
 
 export interface TaskWithCompletion extends TaskRow {

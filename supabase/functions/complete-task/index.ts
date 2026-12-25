@@ -56,11 +56,11 @@ serve(async (req: Request) => {
     }
 
     // ── Lire le body ─────────────────────────────────────────────────────────
-    let body: { task_id?: string };
+    let body: { task_id?: string; proof_link?: string };
     try { body = await req.json(); }
     catch { return json({ error: "Invalid JSON body" }, 400); }
 
-    const { task_id } = body;
+    const { task_id, proof_link } = body;
     if (!task_id) return json({ error: "task_id required" }, 400);
 
     // ── Client admin (bypass RLS) ─────────────────────────────────────────────
@@ -78,12 +78,23 @@ serve(async (req: Request) => {
     // ── Vérifier que la tâche existe et est active ────────────────────────────
     const { data: task, error: taskErr } = await admin
       .from("tasks")
-      .select("id, title, reward_octo, is_active")
+      .select("id, title, reward_octo, is_active, task_type, external_link")
       .eq("id", task_id)
       .maybeSingle();
 
     if (taskErr || !task) return json({ error: "Task not found" }, 404);
     if (!task.is_active) return json({ error: "Task is no longer active" }, 400);
+
+    // Tâche X : le lien collé doit être un post du compte indiqué (ex. x.com/omdotfun/status/123)
+    let proof: string | null = null;
+    if (task.task_type === "x_post") {
+      const handle = String(task.external_link ?? "").match(/(?:x|twitter)\.com\/([^\/?#]+)/i)?.[1]?.toLowerCase();
+      if (!handle) return json({ error: "This task is misconfigured" }, 500);
+      const link = String(proof_link ?? "").trim();
+      const ok = new RegExp("^https?://(www\\.)?(x|twitter)\\.com/" + handle + "/status/\\d+", "i").test(link);
+      if (!ok) return json({ error: "This must be a link to an @omdotfun post" }, 400);
+      proof = link.slice(0, 300);
+    }
 
     // ── Vérifier si déjà complété (idempotent guard) ──────────────────────────
     const { data: existing } = await admin
@@ -103,6 +114,7 @@ serve(async (req: Request) => {
       wallet_address: walletAddress,
       task_id,
       completed_at: new Date().toISOString(),
+      proof_link: proof,
     });
     if (compErr) {
       // Race condition : un autre appel concurrent a déjà inséré

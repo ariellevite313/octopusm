@@ -31,7 +31,19 @@ function getTaskLogo(task: TaskWithCompletion): string | null {
   }
 }
 
-async function claimTaskClient(taskId: string): Promise<{ error?: string }> {
+/** Compte X d'une tâche x_post, tiré de son lien (ex. https://x.com/omdotfun -> omdotfun). */
+function handleFromLink(link: string | null): string | null {
+  if (!link) return null;
+  const m = link.match(/(?:x|twitter)\.com\/([^/?#]+)/i);
+  return m ? m[1].toLowerCase() : null;
+}
+
+/** Le lien collé est-il bien un post de ce compte (…/handle/status/123) ? */
+function isValidPostLink(link: string, handle: string): boolean {
+  return new RegExp(`^https?://(www\\.)?(x|twitter)\\.com/${handle}/status/\\d+`, "i").test(link.trim());
+}
+
+async function claimTaskClient(taskId: string, proofLink?: string): Promise<{ error?: string }> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const supabase = createClient();
   const { data: { session } } = await supabase.auth.getSession();
@@ -43,7 +55,7 @@ async function claimTaskClient(taskId: string): Promise<{ error?: string }> {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${session.access_token}`,
     },
-    body: JSON.stringify({ task_id: taskId }),
+    body: JSON.stringify({ task_id: taskId, proof_link: proofLink }),
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({})) as { error?: string };
@@ -57,6 +69,7 @@ export function TasksSection({ tasks }: { tasks: TaskWithCompletion[] }) {
   const [claiming, setClaiming]   = useState<Set<string>>(new Set());
   const [localDone, setLocalDone] = useState<Set<string>>(new Set());
   const [visited, setVisited]     = useState<Set<string>>(new Set());
+  const [proofs, setProofs]       = useState<Record<string, string>>({});
 
   const isDone      = (t: TaskWithCompletion) => t.completed || localDone.has(t.id);
   const isClaiming  = (id: string) => claiming.has(id);
@@ -69,8 +82,20 @@ export function TasksSection({ tasks }: { tasks: TaskWithCompletion[] }) {
 
   async function handleClaim(task: TaskWithCompletion) {
     if (isDone(task) || isClaiming(task.id)) return;
+
+    let proofLink: string | undefined;
+    if (task.task_type === "x_post") {
+      const handle = handleFromLink(task.external_link);
+      const link = (proofs[task.id] ?? "").trim();
+      if (!handle || !isValidPostLink(link, handle)) {
+        toast.error(tr("This must be a link to an @omdotfun post"));
+        return;
+      }
+      proofLink = link;
+    }
+
     setClaiming((prev) => new Set(prev).add(task.id));
-    const { error } = await claimTaskClient(task.id);
+    const { error } = await claimTaskClient(task.id, proofLink);
     setClaiming((prev) => { const s = new Set(prev); s.delete(task.id); return s; });
     if (error) { toast.error(tr(error)); return; }
     setLocalDone((prev) => new Set(prev).add(task.id));
@@ -88,49 +113,74 @@ export function TasksSection({ tasks }: { tasks: TaskWithCompletion[] }) {
           const logo       = getTaskLogo(task);
           const needFollow = !!task.external_link && !hasVisited(task.id);
           const claiming_  = isClaiming(task.id);
+          const isXPost    = task.task_type === "x_post";
 
           return (
-            <div key={task.id} className="flex items-center gap-3 px-4 py-3.5">
-              {logo ? (
-                <Image src={logo} alt="" width={20} height={20} className="size-5 shrink-0 rounded-xl object-contain" unoptimized />
-              ) : (
-                <Circle className="size-5 shrink-0 text-muted-foreground/40" />
-              )}
-
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">{task.title}</p>
-                {task.description && (
-                  <p className="mt-0.5 text-xs text-muted-foreground line-clamp-1">{task.description}</p>
+            <div key={task.id} className="px-4 py-3.5">
+              <div className="flex items-center gap-3">
+                {logo ? (
+                  <Image src={logo} alt="" width={20} height={20} className="size-5 shrink-0 rounded-xl object-contain" unoptimized />
+                ) : (
+                  <Circle className="size-5 shrink-0 text-muted-foreground/40" />
                 )}
-              </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <div className="flex items-center gap-1 rounded-full bg-muted dark:bg-muted px-2 py-0.5 border border-border">
-                  <Image src="/octo-coin.png" alt="OMERO" width={12} height={12} className="rounded-full" />
-                  <span className="text-xs font-semibold text-foreground dark:text-foreground">
-                    +{task.reward_octo}
-                  </span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{task.title}</p>
+                  {task.description && (
+                    <p className="mt-0.5 text-xs text-muted-foreground line-clamp-1">{task.description}</p>
+                  )}
                 </div>
 
-                {needFollow ? (
-                  <button
-                    type="button"
-                    onClick={() => handleFollow(task)}
-                    className="rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-700 transition-colors dark:bg-zinc-700 dark:hover:bg-zinc-600"
-                  >
-                    {tr("Follow")}
-                  </button>
-                ) : (
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1 rounded-full bg-muted dark:bg-muted px-2 py-0.5 border border-border">
+                    <Image src="/octo-coin.png" alt="OMERO" width={12} height={12} className="rounded-full" />
+                    <span className="text-xs font-semibold text-foreground dark:text-foreground">
+                      +{task.reward_octo}
+                    </span>
+                  </div>
+
+                  {needFollow ? (
+                    <button
+                      type="button"
+                      onClick={() => handleFollow(task)}
+                      className="rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-700 transition-colors dark:bg-zinc-700 dark:hover:bg-zinc-600"
+                    >
+                      {tr("Follow")}
+                    </button>
+                  ) : !isXPost ? (
+                    <button
+                      type="button"
+                      disabled={claiming_}
+                      onClick={() => void handleClaim(task)}
+                      className="rounded-xl bg-foreground px-3 py-1.5 text-xs font-bold text-background hover:opacity-90 disabled:opacity-50 transition-colors btn-primary"
+                    >
+                      {claiming_ ? tr("Claiming...") : tr("Claim")}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              {/* Tâche X : coller le lien d'un post @omdotfun, puis réclamer */}
+              {isXPost && !needFollow && (
+                <div className="mt-3 flex gap-2">
+                  <input
+                    type="url"
+                    inputMode="url"
+                    value={proofs[task.id] ?? ""}
+                    onChange={(e) => setProofs((p) => ({ ...p, [task.id]: e.target.value }))}
+                    placeholder={tr("Paste the link of an @omdotfun post")}
+                    className="flex-1 min-w-0 rounded-xl border border-border bg-muted px-3 py-2 text-xs text-foreground outline-none focus:border-muted-foreground/40"
+                  />
                   <button
                     type="button"
                     disabled={claiming_}
                     onClick={() => void handleClaim(task)}
-                    className="rounded-xl bg-foreground px-3 py-1.5 text-xs font-bold text-background hover:opacity-90 disabled:opacity-50 transition-colors btn-primary"
+                    className="shrink-0 rounded-xl bg-foreground px-3 py-2 text-xs font-bold text-background hover:opacity-90 disabled:opacity-50 transition-colors btn-primary"
                   >
                     {claiming_ ? tr("Claiming...") : tr("Claim")}
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           );
         })}
