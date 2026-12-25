@@ -1,6 +1,6 @@
 # OM Floor, dossier pour l'audit externe
 
-Programme : `program/src/lib.rs` (handlers), `program/src/sim.rs` (comptabilité, utilisée par lib.rs et le fuzz),
+Programme : `program/src/lib.rs` (handlers), `program/src/sim.rs` (modèle de la comptabilité, utilisé par le fuzz seulement ; à comparer ligne à ligne avec lib.rs),
 `program/src/math.rs` (formules pures). Rien n'est déployé.
 
 ## Modèle de menace
@@ -29,7 +29,7 @@ Hypothèses :
 ## Ce qui a été testé ici (ne remplace pas un audit)
 
 - `math.rs` : 5 M+ tirages par formule.
-- `program/tests/fuzz.rs` : 30 M d'opérations, 12,7 M d'attaques, 207 k contrôles du plancher. Invariants vérifiés après
+- `program/tests/fuzz.rs` : sur le modèle sim.rs, pas sur le programme compilé : 30 M d'opérations, 12,7 M en mode attaque (10,1 M refusées), 207 k contrôles du plancher. Invariants vérifiés après
   CHAQUE opération : conservation de l'argent, coffre suffisant, plancher non décroissant, pas de débordement,
   annulation atomique sur échec (comme une transaction Solana).
 

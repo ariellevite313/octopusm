@@ -14,6 +14,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { Mirage } from "@/components/shared/mirage";
 import { Aurora, HoloEmblem } from "@/components/shared/card-fx";
 import { PendingTipError, sendSplToken } from "@/lib/solana/send-spl";
+import { AURA_COIN } from "@/lib/aura";
 import { WARREN_MINT, WARREN_SUPPLY, WARREN_TIP_AMOUNTS } from "@/lib/warren";
 
 const isSol = (w: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w);
@@ -126,6 +127,14 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, onClose, on
                 <p className="text-lg font-bold">{tr("Tip in $WARREN")}</p>
                 <p className="truncate text-[13px] text-muted-foreground">{tr("to {name}, straight to their wallet", { name })}</p>
               </div>
+            </div>
+            {/* Choix du token : $AURA est annoncé, bloqué tant qu'il n'est pas lancé (lib/aura.ts) */}
+            <div className="mb-4 grid grid-cols-2 gap-2">
+              <span aria-current="true" className="flex h-12 items-center gap-2 rounded-2xl border-2 border-foreground px-3 text-[14px] font-bold"><WarrenLogo size={24} />$WARREN</span>
+              <button type="button" disabled className="flex h-12 items-center gap-2 rounded-2xl border border-border px-3 text-[14px] font-bold text-muted-foreground">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={AURA_COIN} alt="" className="size-6 shrink-0 object-contain" />$AURA<span className="ml-auto truncate rounded-full bg-muted px-2 py-0.5 text-[11px]">{tr("Soon")}</span>
+              </button>
             </div>
             <div className="grid grid-cols-4 gap-2">
               {WARREN_TIP_AMOUNTS.map((a) => (

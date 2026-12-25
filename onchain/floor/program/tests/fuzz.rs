@@ -1,5 +1,5 @@
-//! Fuzz de la comptabilité : 2 millions d'opérations au hasard, honnêtes et malveillantes, sur la logique EXACTE
-//! des handlers (sim.rs, que lib.rs utilise). Après chaque opération, toutes les règles de sécurité sont vérifiées.
+//! Fuzz de la comptabilité : 2 millions d'opérations au hasard, honnêtes et malveillantes, sur le modèle
+//! de la comptabilité (sim.rs), pas sur le programme compilé. Après chaque opération, toutes les règles de sécurité sont vérifiées.
 //! Lancé par `cargo test --release fuzz_2m -- --nocapture`. Variable OM_FUZZ pour changer le nombre.
 
 use om_floor::math::*;

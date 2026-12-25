@@ -19,10 +19,12 @@ export async function GET() {
   const db = createAdminClient() as any;
   const by = isEvm(wallet) ? "ilike" : "eq";
 
-  const [{ data: lb }, { data: tx }, { data: bets }] = await Promise.all([
+  const [{ data: lb }, { data: tx }, { data: bets }, { data: me }] = await Promise.all([
     db.from("leaderboard_octo").select("total_octo")[by]("wallet_address", wallet).order("total_octo", { ascending: false }).limit(1).maybeSingle(),
     db.from("octo_transactions").select("amount")[by]("wallet_address", wallet).limit(50_000),
     db.from("mutuel_bets").select("market_id, option_id, amount, token, mutuel_markets(title, slug, status, options, betting_closes_at)")[by]("wallet_address", wallet).order("created_at", { ascending: false }).limit(60),
+    // Nom du titulaire, écrit sur la carte AURA
+    db.from("wallets").select("display_name, username")[by]("address", wallet).limit(1).maybeSingle(),
   ]);
 
   const total = Number(lb?.total_octo ?? 0);
@@ -77,6 +79,7 @@ export async function GET() {
   });
 
   return NextResponse.json({
+    name: me?.display_name || me?.username || null,
     omero: { balance, total, level: idx >= 0 ? OCTO_TIERS[idx].label : null, next: next?.label ?? null, left: next ? Math.max(0, next.min - total) : null, rank },
     predictions,
   });

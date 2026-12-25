@@ -18,8 +18,9 @@ Chacun peut rendre ses tokens contre sa part du coffre, à tout moment. Rien n'e
 ## Ce qui a été testé ici
 
 - `math.rs` : plus de 5 millions de tirages sur chaque formule (remboursement, rachat, limite 24 h, vesting).
-- `program/tests/fuzz.rs` : 30 millions d'opérations au hasard sur la comptabilité EXACTE des handlers (sim.rs, que lib.rs
-  utilise), dont 12,7 millions d'attaques. Vérifié après chaque opération : conservation de l'argent, coffre suffisant,
+- `program/tests/fuzz.rs` : 30 millions d'opérations au hasard sur un MODÈLE de la comptabilité (sim.rs). lib.rs partage
+  les formules (math.rs) et les constantes, mais n'appelle pas sim.rs : ses handlers eux-mêmes n'ont pas été exécutés. Sur
+  12,7 millions d'opérations tirées en mode attaque, 10,1 millions refusées, les autres acceptées sans casser une règle. Vérifié après chaque opération : conservation de l'argent, coffre suffisant,
   plancher par token qui ne baisse jamais (207 000 contrôles), pas de débordement, annulation propre en cas d'échec.
 - Le programme compile pour Solana (`cargo-build-sbf`).
 

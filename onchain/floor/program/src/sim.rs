@@ -1,5 +1,5 @@
-//! Source unique de la comptabilité d'argent. lib.rs appelle EXACTEMENT ces fonctions dans ses handlers,
-//! et le fuzz (tests) les martèle. Si une règle casse ici, elle casse à la chaîne, et inversement.
+//! Modèle de la comptabilité d'argent, écrit pour suivre les handlers de lib.rs (qui ne l'appelle pas : tout changement
+//! dans l'un doit être reporté dans l'autre). Les formules, elles, sont les mêmes (math.rs).
 //! Tout est en u64 avec checked_*, comme à la chaîne. Rien ici ne touche Solana : testable par millions.
 
 use crate::math::*;

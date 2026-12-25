@@ -15,11 +15,12 @@ import type { WalletType } from "@/lib/wallet/adapters";
 import { ArcMark, SolanaMark } from "@/components/shared/solana-mark";
 import { prefersPhantomEvm } from "@/lib/wallet/evm-provider";
 import { Aurora, HoloEmblem } from "@/components/shared/card-fx";
+import { AURA_MINT, AURA_SITE } from "@/lib/aura";
 
 type Bag = { id: string; chain: "solana" | "arc"; symbol: string; name: string; logo: string | null; amount: number; value: number | null; change24h?: number | null; href: string | null };
 type Bags = { chain: "solana" | "arc"; main: Bag[]; small: Bag[]; total: number; change24h: number };
 type Pred = { title: string; slug: string; choice: string; stake: number; token: string; gain: number | null; chance: number | null; closes: string };
-type Summary = { omero: { balance: number; total: number; level: string | null; next: string | null; left: number | null; rank: number | null }; predictions: Pred[] };
+type Summary = { name?: string | null; omero: { balance: number; total: number; level: string | null; next: string | null; left: number | null; rank: number | null }; predictions: Pred[] };
 
 const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const SOL_MINT = "So11111111111111111111111111111111111111112";
@@ -104,7 +105,8 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
   const sol = all.find((b) => b.chain === "solana" && b.id === "native");
   const usdc = arc ? all.find((b) => b.chain === "arc" && b.id === "native") : all.find((b) => b.id === USDC_MINT);
   const warren = arc ? undefined : all.find((b) => b.id === WARREN_MINT);
-  const tokens = (bags?.main ?? []).filter((b) => b !== sol && b !== usdc && b !== warren && b.amount > 0);
+  const aura = arc || !AURA_MINT ? undefined : all.find((b) => b.id === AURA_MINT);
+  const tokens = (bags?.main ?? []).filter((b) => b !== sol && b !== usdc && b !== warren && b !== aura && b.amount > 0);
   const tokensTotal = tokens.reduce((s, b) => s + (b.value ?? 0), 0);
   // Session EVM ouverte avec Phantom : carte aux couleurs de Phantom (le reste du site la traite comme MetaMask)
   const brand = (walletType === "metamask" && prefersPhantomEvm() ? BRAND.phantom_evm : BRAND[walletType ?? (arc ? "metamask" : "phantom")]) ?? BRAND.phantom;
@@ -151,6 +153,30 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
     details: {
       rows: [[tr("Balance"), `${qty(warren?.amount ?? 0)} WARREN`], [tr("Value"), `$${n2(warren?.value ?? 0)}`], [tr("Supply"), "21,000,000"]],
       actions: [{ label: tr("Trade"), href: `/terminal?mint=${WARREN_MINT}` }, { label: tr("Support OM"), href: "/support" }, { label: tr("My profile"), href: `/profile/${wallet}` }],
+    },
+  });
+  // Carte AURA (token partenaire de Sefaco) : carte bancaire sur le ciel d'Aura City ; « Soon » tant que le token n'est pas lancé
+  if (!arc) cards.push({
+    key: "aura", label: "Aura City",
+    node: (
+      <div className="wc-card wc-aura">
+        <Chip />
+        <svg className="wc-deco" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" style={{ left: 70, top: 101 }} aria-hidden><path d="M8 8a6 6 0 0 1 0 8M11 5a10 10 0 0 1 0 14M14 2.5a14 14 0 0 1 0 19" /></svg>
+        <div className="flex h-[30px] items-start justify-between">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/aura/aura-city.webp" alt="Aura City" className={`w-auto transition-[height] duration-500 ${!open && !expanded ? "-mt-1.5 h-[42px]" : "h-[62px]"}`} />
+          <span className="wc-aura-net text-[17px]">$AURA</span>
+        </div>
+        <p className="wc-emb absolute inset-x-4 top-[137px] font-mono text-[17px] font-semibold tracking-wide">•••• •••• •••• {wallet.slice(-4)}</p>
+        <div className="absolute inset-x-4 bottom-[13px] flex items-end justify-between gap-3">
+          <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[.1em] opacity-85">{tr("Holder")}</p><p className="truncate text-[14px] font-bold">{sum?.name || `${wallet.slice(0, 4)}…${wallet.slice(-4)}`}</p></div>
+          <div className="shrink-0 text-right"><p className="text-[10px] font-semibold uppercase tracking-[.1em] opacity-85">{tr("Balance")}</p><p className="num text-[16px] font-extrabold">{AURA_MINT ? `${qty(aura?.amount ?? 0)} AURA` : tr("Soon")}</p></div>
+        </div>
+      </div>
+    ),
+    details: {
+      rows: AURA_MINT ? [[tr("Balance"), `${qty(aura?.amount ?? 0)} AURA`], [tr("Value"), `$${n2(aura?.value ?? 0)}`]] : [["$AURA", tr("Soon")]],
+      actions: [...(AURA_MINT ? [{ label: tr("Trade"), href: `/terminal?mint=${AURA_MINT}` }] : []), { label: "sefaco.xyz", href: AURA_SITE }],
     },
   });
   if (!arc) cards.push({
@@ -267,6 +293,11 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
   // Ordre : celui gardé sur l'appareil, puis les cartes nouvelles à la fin
   const keys = cards.map((c) => c.key);
   const ordered = [...order.filter((k) => keys.includes(k)), ...keys.filter((k) => !order.includes(k))];
+  // Ordre gardé avant l'arrivée de la carte AURA : elle se range juste après Warren
+  if (order.length > 0 && !order.includes("aura") && order.includes("warren") && keys.includes("aura")) {
+    ordered.splice(ordered.indexOf("aura"), 1);
+    ordered.splice(ordered.indexOf("warren") + 1, 0, "aura");
+  }
   const N = ordered.length;
   const openCard = cards.find((c) => c.key === open) ?? null;
   // Carte ouverte : elle seule reste visible, les autres s'effacent (aucun mélange avec les détails)

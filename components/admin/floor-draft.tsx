@@ -16,7 +16,8 @@ const RULES = [
 
 const TESTS = [
   ["Formules d'argent", "5 M+ de tirages, aucune faille"],
-  ["Comptabilité des handlers", "30 M d'opérations dont 12,7 M d'attaques, tout tient"],
+  ["Modèle de la comptabilité", "30 M d'opérations, aucune règle cassée"],
+  ["Programme Solana réel", "pas encore attaqué"],
   ["Plancher par token", "207 000 contrôles, jamais de baisse"],
   ["Compilation Solana", "OK (cargo-build-sbf)"],
 ];
