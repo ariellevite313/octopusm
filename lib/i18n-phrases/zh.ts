@@ -3828,7 +3828,7 @@ const p: Record<string, string> = {
   "OMdot.fun never offers an investment, a deposit, a savings product or the management of your money. Nobody may present it that way.": "OMdot.fun 从不提供投资、存款、储蓄产品或资金管理服务。任何人都不得以这种方式介绍它。",
   "Nothing here is advice: not prices, charts, scores, badges, rankings, posts, AI answers or messages from the team. Decide for yourself, or ask a qualified professional.": "这里的一切都不构成建议：包括价格、图表、评分、徽章、排名、帖子、AI 回答以及团队消息。请自行决定，或咨询合格的专业人士。",
   "No promise of money": "不承诺任何收益",
-  "We promise no gain, no income and no price. You can lose everything you put in. Never use money you need.": "我们不承诺任何收益、收入或价格。你可能会失去投入的全部资金。切勿使用你需要的钱。",
+  "No gain is promised. Trading and the other activities carry risks, and you can lose what you put in. Go at your own pace, with an amount you can afford.": "我们不承诺任何收益。交易及其他活动存在风险，你可能会失去投入的资金。请按自己的节奏，使用你能承受的金额。",
   "Amounts shown in examples, levels or rankings are not a promise. Past gains say nothing about future ones.": "示例、等级或排名中显示的金额并非承诺。过去的收益不代表未来的收益。",
   "Rewards, levels and bonuses are optional and subject to conditions. They can change or stop at any time.": "奖励、等级和奖金均为可选，并受条件限制，可能随时变更或终止。",
   "Your responsibility": "你的责任",

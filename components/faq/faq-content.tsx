@@ -23,7 +23,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: T("Am I sure to earn money?"),
-        a: [T("No, never."), T("We promise no gain, no income and no price. You can lose everything you put in. Never use money you need."), T("Amounts shown in examples, levels or rankings are not a promise. Past gains say nothing about future ones.")],
+        a: [T("No, never."), T("No gain is promised. Trading and the other activities carry risks, and you can lose what you put in. Go at your own pace, with an amount you can afford."), T("Amounts shown in examples, levels or rankings are not a promise. Past gains say nothing about future ones.")],
       },
       {
         q: T("Is what I read on OMdot.fun advice?"),

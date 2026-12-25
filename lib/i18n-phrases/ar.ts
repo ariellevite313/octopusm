@@ -3828,7 +3828,7 @@ const p: Record<string, string> = {
   "OMdot.fun never offers an investment, a deposit, a savings product or the management of your money. Nobody may present it that way.": "لا يقدم OMdot.fun أبدًا استثمارًا أو إيداعًا أو منتج ادخار أو إدارة لأموالك. ولا يحق لأحد تقديمه على هذا النحو.",
   "Nothing here is advice: not prices, charts, scores, badges, rankings, posts, AI answers or messages from the team. Decide for yourself, or ask a qualified professional.": "لا شيء هنا يُعد نصيحة: لا الأسعار ولا الرسوم البيانية ولا التقييمات ولا الشارات ولا التصنيفات ولا المنشورات ولا إجابات الذكاء الاصطناعي ولا رسائل الفريق. قرر بنفسك أو استشر مختصًا مؤهلًا.",
   "No promise of money": "لا وعد بالمال",
-  "We promise no gain, no income and no price. You can lose everything you put in. Never use money you need.": "لا نعد بأي ربح أو دخل أو سعر. قد تخسر كل ما تضعه. لا تستخدم أبدًا مالًا تحتاج إليه.",
+  "No gain is promised. Trading and the other activities carry risks, and you can lose what you put in. Go at your own pace, with an amount you can afford.": "لا نعد بأي ربح. ينطوي التداول والأنشطة الأخرى على مخاطر، وقد تخسر ما تضعه. تقدّم على مهلك وبمبلغ يمكنك تحمّله.",
   "Amounts shown in examples, levels or rankings are not a promise. Past gains say nothing about future ones.": "المبالغ المعروضة في الأمثلة أو المستويات أو التصنيفات ليست وعدًا. والأرباح السابقة لا تدل على الأرباح المستقبلية.",
   "Rewards, levels and bonuses are optional and subject to conditions. They can change or stop at any time.": "المكافآت والمستويات والعلاوات اختيارية وخاضعة لشروط، وقد تتغير أو تتوقف في أي وقت.",
   "Your responsibility": "مسؤوليتك",

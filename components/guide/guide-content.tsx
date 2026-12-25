@@ -106,7 +106,7 @@ const GUIDE: Step[] = [
     steps: [
       T("Each person uses the platform under the laws of their own country. Before acting, it is up to you to check that tokens, prediction markets and crypto payments are allowed where you live."),
       T("OMdot.fun never offers an investment, a deposit, a savings product or the management of your money. Nobody may present it that way."),
-      T("We promise no gain, no income and no price. You can lose everything you put in. Never use money you need."),
+      T("No gain is promised. Trading and the other activities carry risks, and you can lose what you put in. Go at your own pace, with an amount you can afford."),
       T("Whoever uses the platform is fully responsible for their actions, their wallet, their keys, their transactions and what they create or publish."),
       T("Whoever brings people to the platform is fully responsible for what they tell them. Promising gains, hiding the risks or speaking in the name of OMdot.fun is forbidden."),
     ],

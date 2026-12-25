@@ -34,7 +34,7 @@ const LEGAL: { id: string; title: string; text: string[] }[] = [
   {
     id: "no-promise", title: T("No promise of money"),
     text: [
-      T("We promise no gain, no income and no price. You can lose everything you put in. Never use money you need."),
+      T("No gain is promised. Trading and the other activities carry risks, and you can lose what you put in. Go at your own pace, with an amount you can afford."),
       T("Amounts shown in examples, levels or rankings are not a promise. Past gains say nothing about future ones."),
       T("Rewards, levels and bonuses are optional and subject to conditions. They can change or stop at any time."),
     ],
