@@ -29,7 +29,7 @@ const TradeReplay = dynamic(() => import("@/components/replay/trade-replay").the
 const boxLoading = () => <div className="flex justify-center py-10"><Mirage className="size-5 text-muted-foreground" /></div>;
 const SwapBox = dynamic(() => import("@/components/swap/swap-box").then((m) => m.SwapBox), { ssr: false, loading: boxLoading });
 const EvmSwapBox = dynamic(() => import("@/components/swap/evm-swap-box").then((m) => m.EvmSwapBox), { ssr: false, loading: boxLoading });
-const ArcTradeBox = dynamic(() => import("@/components/swap/arc-trade-box").then((m) => m.ArcTradeBox), { ssr: false, loading: boxLoading });
+const ArcBox = dynamic(() => import("@/components/swap/arc-box").then((m) => m.ArcBox), { ssr: false, loading: boxLoading });
 
 const MIN_USD = 1;
 const TokenSwapDBC = dynamic(() => import("@/components/launchpad/token-swap-dbc").then((m) => m.TokenSwapDBC), { ssr: false });
@@ -39,12 +39,7 @@ function BagTrade({ mint, symbol, logo, side, postId, chain, onDone }: { mint: s
   const { tr } = useT();
   const [curve, setCurve] = useState<string | null | undefined>(undefined);
   useEffect(() => { if (isEvmChain(chain) || chain === "arc") return; fetch(`/api/swap/token?mint=${mint}`).then((r) => r.json()).then((j) => setCurve(j.token?.om_curve ?? null)).catch(() => setCurve(null)); }, [mint, chain]);
-  if (chain === "arc") return (
-    <div>
-      {postId && <p className="mb-3 text-xs text-muted-foreground">{tr("Includes a 0.5% OM fee, part of it goes to the holder who posted this bag.")}</p>}
-      <ArcTradeBox token={mint} symbol={symbol} refPost={postId} />
-    </div>
-  );
+  if (chain === "arc") return <ArcBox token={mint} symbol={symbol} refPost={postId} />;
   if (isEvmChain(chain)) return (
     <div>
       {postId && <p className="mb-3 text-xs text-muted-foreground">{tr("Includes a 0.3% OM fee, part of it goes to the holder who posted this bag.")}</p>}

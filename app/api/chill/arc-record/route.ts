@@ -11,6 +11,7 @@ import { chillSharePct } from "@/lib/swap/chill";
 import { holderLevel } from "@/lib/swap/chill-server";
 import { ARC_CHILL_FEE_BPS, arcTradeUsdc } from "@/lib/swap/chill-arc";
 import { arcChillTag } from "@/lib/swap/chill-arc-tag";
+import { isOmArcToken } from "@/lib/swap/arc-om";
 import { rateHit } from "@/lib/rate-limit";
 import { getIp } from "@/lib/v1/helpers";
 
@@ -29,6 +30,12 @@ export async function POST(req: Request) {
   const holder = String(post?.bag_holder ?? "").toLowerCase();
   const token = String(post?.bag_mint ?? "").toLowerCase();
   if (!post || post.hidden || post.bag_chain !== "arc" || !isAddr(token) || !isAddr(holder)) return NextResponse.json({ error: "Unknown post" }, { status: 404 });
+
+  // Le routeur d'OM ne prend un frais que sur les tokens lancés sur OM (dans leur pool). Sur un autre token, OM ne touche rien :
+  // il n'y a donc rien à partager (ces tokens passent par 0x et chill/evm-record, où le frais est bien pris).
+  const om = await isOmArcToken(token);
+  if (om === null) return NextResponse.json({ error: "Try again in a moment" }, { status: 202 });
+  if (!om) return NextResponse.json({ ok: true, skipped: true });
 
   const t = await arcTradeUsdc(hash as `0x${string}`, token, arcChillTag(postId));
   if (!t.ok) return NextResponse.json({ error: t.error }, { status: t.retry ? 202 : 400 });

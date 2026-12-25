@@ -9,7 +9,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { getProviderByType } from "@/lib/wallet/adapters";
 import { toRaw, fromRaw } from "@/lib/swap/client";
-import { EVM_CHAINS, type EvmChain } from "@/lib/swap/evm";
+import { SWAP_CHAINS, type SwapChain } from "@/lib/swap/evm";
 import { prefetchWalletConnect } from "@/lib/wallet/walletconnect";
 import { prepareEvmWallet, connectEvmTrader, disconnectEvmTrader, restoreEvmTrader, type TradingAccount } from "@/lib/wallet/evm-trading";
 import { ensureAccount, ensureNetwork, WalletError, type Eth } from "@/lib/wallet/evm-network";
@@ -18,7 +18,7 @@ import { Mirage } from "@/components/shared/mirage";
 type Info = { token: { address: string; decimals: number; symbol: string }; balances: { native: string; token: string } | null };
 type Quote = { buyAmount: string; minBuyAmount: string; feeBps: number; feeNative: string | null; route: string[]; allowanceSpender: string | null; balanceShort: boolean; tx: { to: string; data: string; value: string; gas: string | null } | null };
 
-const GAS_RESERVE: Record<EvmChain, bigint> = { base: 300_000_000_000_000n, bnb: 2_000_000_000_000_000n, hyperliquid: 20_000_000_000_000_000n, ethereum: 3_000_000_000_000_000n, arbitrum: 300_000_000_000_000n, polygon: 50_000_000_000_000_000n, avalanche: 20_000_000_000_000_000n, ink: 300_000_000_000_000n };
+const GAS_RESERVE: Record<SwapChain, bigint> = { base: 300_000_000_000_000n, bnb: 2_000_000_000_000_000n, hyperliquid: 20_000_000_000_000_000n, ethereum: 3_000_000_000_000_000n, arbitrum: 300_000_000_000_000n, polygon: 50_000_000_000_000_000n, avalanche: 20_000_000_000_000_000n, ink: 300_000_000_000_000n, arc: 30_000_000_000_000_000n };
 const fmt = (n: number) => !Number.isFinite(n) ? "0" : n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : n >= 1 ? n.toLocaleString("en-US", { maximumFractionDigits: 4 }) : n.toPrecision(4).replace(/\.?0+$/, "");
 
 /** true : confirmée ; false : toujours en attente après 2 minutes. Échec : erreur. */
@@ -31,16 +31,16 @@ async function waitReceipt(eth: Eth, hash: string): Promise<boolean> {
   return false;
 }
 
-export function EvmSwapBox({ chain, token, refPost }: { chain: EvmChain; token: string; refPost?: string }) {
+export function EvmSwapBox({ chain, token, refPost }: { chain: SwapChain; token: string; refPost?: string }) {
   const { tr } = useT();
   const { walletAddress, isAuthenticated } = useAuth();
   const evm = isAuthenticated && !!walletAddress && walletAddress.startsWith("0x");
   // Connecté avec un wallet Solana : on signe avec un wallet EVM relié ici (extension ou WalletConnect)
   const [trader, setTrader] = useState<TradingAccount | null>(null);
-  useEffect(() => { if (!evm) void restoreEvmTrader(EVM_CHAINS[chain].id).then(setTrader); }, [evm, chain]);
-  useEffect(() => { prefetchWalletConnect(); prepareEvmWallet(EVM_CHAINS[chain].id); }, [chain]);
+  useEffect(() => { if (!evm) void restoreEvmTrader(SWAP_CHAINS[chain].id).then(setTrader); }, [evm, chain]);
+  useEffect(() => { prefetchWalletConnect(); prepareEvmWallet(SWAP_CHAINS[chain].id); }, [chain]);
   const addr = evm ? walletAddress! : trader?.address ?? null;
-  const c = EVM_CHAINS[chain];
+  const c = SWAP_CHAINS[chain];
   const [info, setInfo] = useState<Info | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [side, setSide] = useState<"buy" | "sell">("buy");

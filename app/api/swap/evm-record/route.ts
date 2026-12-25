@@ -7,7 +7,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
-import { EVM_CHAINS, NATIVE, isAddr, isEvmChain, type EvmChain } from "@/lib/swap/evm";
+import { SWAP_CHAINS, NATIVE, isAddr, isSwapChain, type SwapChain } from "@/lib/swap/evm";
 import { dataHash, verifyRef } from "@/lib/swap/chill-evm";
 import { nativeUsd } from "@/lib/agent-wallet/server";
 import { awardSwapOmero, awardTradeRewards } from "@/lib/trade-rewards";
@@ -15,9 +15,9 @@ import { limited } from "@/lib/limit";
 
 export const dynamic = "force-dynamic";
 
-async function rpc<T>(chain: EvmChain, method: string, params: unknown[]): Promise<T | null> {
+async function rpc<T>(chain: SwapChain, method: string, params: unknown[]): Promise<T | null> {
   try {
-    const r = await fetch(EVM_CHAINS[chain].rpc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(8000), cache: "no-store" });
+    const r = await fetch(SWAP_CHAINS[chain].rpc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(8000), cache: "no-store" });
     const j = await r.json().catch(() => ({}));
     return (j.result ?? null) as T | null;
   } catch { return null; }
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   { const lim = await limited(req, "evm-record", 60); if (lim) return lim; }
   const b = (await req.json().catch(() => ({}))) as Record<string, string>;
   const { chain, hash, token, to, data, side, sellAmount, buyAmount, feeNative, taker, rec } = b;
-  if (!isEvmChain(chain) || !/^0x[0-9a-fA-F]{64}$/.test(hash ?? "") || !isAddr(token) || !isAddr(to) || !isAddr(taker) || typeof data !== "string"
+  if (!isSwapChain(chain) || !/^0x[0-9a-fA-F]{64}$/.test(hash ?? "") || !isAddr(token) || !isAddr(to) || !isAddr(taker) || typeof data !== "string"
     || (side !== "buy" && side !== "sell") || !/^\d{1,60}$/.test(sellAmount ?? "") || !/^\d{1,60}$/.test(buyAmount ?? "") || !/^\d{1,40}$/.test(feeNative ?? "") || typeof rec !== "string")
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   if (!verifyRef({ postId: `rec:${side}:${sellAmount}:${buyAmount}`, chain, taker, to, data, feeNative, holder: token }, rec))

@@ -55,7 +55,7 @@ import { TokenTable } from "./token-table";
 const boxLoading = () => <div className="flex justify-center py-10"><Mirage className="size-5 text-muted-foreground" /></div>;
 const SwapBox = dynamic(() => import("@/components/swap/swap-box").then((m) => m.SwapBox), { ssr: false, loading: boxLoading });
 const EvmSwapBox = dynamic(() => import("@/components/swap/evm-swap-box").then((m) => m.EvmSwapBox), { ssr: false, loading: boxLoading });
-const ArcTradeBox = dynamic(() => import("@/components/swap/arc-trade-box").then((m) => m.ArcTradeBox), { ssr: false, loading: boxLoading });
+const ArcBox = dynamic(() => import("@/components/swap/arc-box").then((m) => m.ArcBox), { ssr: false, loading: boxLoading });
 const LimitSheet = dynamic(() => import("./limit-sheet").then((m) => m.LimitSheet), { ssr: false, loading: boxLoading });
 const PostCard = dynamic(() => import("@/components/social/post-card").then((m) => m.PostCard), { ssr: false });
 const BoostTokenSheet = dynamic(() => import("@/components/social/boost-token-sheet").then((m) => m.BoostTokenSheet), { ssr: false });
@@ -865,12 +865,12 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
                     ? <div className="rounded-2xl border border-border p-4"><LimitSheet mint={mint} symbol={t.symbol} mcap={t.mcap ?? null} walletType={walletType} preset={preset} activity /></div>
                     : <button onClick={() => window.dispatchEvent(new CustomEvent("open-wallet-connect"))} className="h-12 w-full rounded-2xl bg-foreground text-[15px] font-bold text-background">{tr("Connect a Solana wallet")}</button>)
                 : <SwapBox mint={mint} />}
-            </> : isEvmChain(chain) ? <EvmSwapBox chain={chain} token={mint} /> : chain === "arc" ? <ArcTradeBox token={mint} symbol={t.symbol} /> : <SoonTrade chain={chain} />}
+            </> : isEvmChain(chain) ? <EvmSwapBox chain={chain} token={mint} /> : chain === "arc" ? <ArcBox token={mint} symbol={t.symbol} /> : <SoonTrade chain={chain} />}
           </div>
         </aside>
       </div>
 
-      {sheet === "swap" && <Sheet title={`$${t.symbol}`} onClose={() => setSheet(null)}>{isEvmChain(chain) ? <EvmSwapBox chain={chain} token={mint} /> : chain === "arc" ? <ArcTradeBox token={mint} symbol={t.symbol} /> : <SwapBox mint={mint} initialSide={sellOpen ? "sell" : "buy"} onSwapped={() => setSheet(null)} />}</Sheet>}
+      {sheet === "swap" && <Sheet title={`$${t.symbol}`} onClose={() => setSheet(null)}>{isEvmChain(chain) ? <EvmSwapBox chain={chain} token={mint} /> : chain === "arc" ? <ArcBox token={mint} symbol={t.symbol} /> : <SwapBox mint={mint} initialSide={sellOpen ? "sell" : "buy"} onSwapped={() => setSheet(null)} />}</Sheet>}
       {sheet === "limit" && walletType && <Sheet title={`${tr("Limit and TWAP")} $${t.symbol}`} onClose={() => { setSheet(null); setPreset(null); }}><LimitSheet mint={mint} symbol={t.symbol} mcap={t.mcap ?? null} walletType={walletType} preset={preset} /></Sheet>}
       {sheet === "quick" && walletType && <Sheet title={tr("Quick buy")} onClose={() => setSheet(null)}><QuickBuy mint={mint} symbol={t.symbol} feeBps={info?.fee_bps ?? 30} walletType={walletType} onDone={() => setSheet(null)} /></Sheet>}
       {/* Type de wallet perdu (stockage du navigateur vidé) : on le dit au lieu de ne rien ouvrir */}

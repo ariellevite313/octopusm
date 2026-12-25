@@ -23,8 +23,9 @@ import { POST as launchPrepareRoute } from "@/app/api/v1/launch/[id]/route";
 import { POST as launchConfirmRoute } from "@/app/api/v1/launch/[id]/confirm/route";
 import { POST as predictRoute } from "@/app/api/pools/predict/route";
 import { evmAccount, newWallets, solKeypair } from "@/lib/agent-wallet/keys";
-import { checkEvmInput, EVM_CHAINS, EvmSwapError, isEvmChain, zeroX, type EvmChain } from "@/lib/swap/evm";
+import { checkEvmInput, EVM_CHAINS, EvmSwapError, isSwapChain, SWAP_CHAINS, zeroX, type EvmChain, type SwapChain } from "@/lib/swap/evm";
 import { RESERVE_ERRORS, type AgentKind } from "@/lib/agent-wallet/limits";
+import { isOmArcToken } from "@/lib/swap/arc-om";
 import { ARC_DIRECT_ROUTER_ABI, ARC_DIRECT_ROUTER_ADDRESS } from "@/lib/arc-launchpad";
 import { filterBlock } from "@/lib/agent-wallet/rules";
 
@@ -76,8 +77,9 @@ async function solToUsd(sol: number): Promise<number> {
 }
 
 const CG_NATIVE: Record<EvmChain, string> = { base: "ETH", ethereum: "ETH", arbitrum: "ETH", bnb: "BNB", polygon: "POL", avalanche: "AVAX", ink: "ETH", hyperliquid: "HYPE" };
-const evmChainDef = (c: EvmChain) => defineChain({ id: EVM_CHAINS[c].id, name: EVM_CHAINS[c].name, nativeCurrency: { name: EVM_CHAINS[c].native, symbol: EVM_CHAINS[c].native, decimals: 18 }, rpcUrls: { default: { http: [EVM_CHAINS[c].rpc] } } });
-export async function nativeUsd(c: EvmChain): Promise<number> {
+const evmChainDef = (c: SwapChain) => defineChain({ id: SWAP_CHAINS[c].id, name: SWAP_CHAINS[c].name, nativeCurrency: { name: SWAP_CHAINS[c].native, symbol: SWAP_CHAINS[c].native, decimals: 18 }, rpcUrls: { default: { http: [SWAP_CHAINS[c].rpc] } } });
+export async function nativeUsd(c: SwapChain): Promise<number> {
+  if (c === "arc") return 1; // USDC natif
   const sym = CG_NATIVE[c];
   try {
     const r = await fetch(`https://api.coinbase.com/v2/prices/${sym}-USD/spot`, { signal: AbortSignal.timeout(4000), cache: "no-store" });
@@ -273,14 +275,14 @@ export async function aiSwap(w: AgentWallet, p: { mint: string; side: "buy" | "s
 
 /** Swap EVM via 0x (Base, BNB, HyperEVM, Ethereum, Arbitrum, Polygon, Avalanche, Ink). Achat avec le natif de la chaîne, vente contre le natif. */
 export async function aiSwapEvm(w: AgentWallet, p: { chain: string; token: string; side: "buy" | "sell"; amount: number; slippage_bps?: number }) {
-  if (!isEvmChain(p.chain)) throw new AgentWalletError("Unsupported EVM network");
+  if (!isSwapChain(p.chain)) throw new AgentWalletError("Unsupported EVM network");
   if (!Number.isFinite(p.amount) || p.amount <= 0) throw new AgentWalletError("amount must be positive");
-  const chain: EvmChain = p.chain;
-  const pc = createPublicClient({ chain: evmChainDef(chain), transport: http(EVM_CHAINS[chain].rpc) });
+  const chain: SwapChain = p.chain;
+  const pc = createPublicClient({ chain: evmChainDef(chain), transport: http(SWAP_CHAINS[chain].rpc) });
   let decimals = 18, usd = 0;
   if (p.side === "buy") {
     const px = await nativeUsd(chain);
-    if (!px) throw new AgentWalletError(`${EVM_CHAINS[chain].native} price unavailable right now, try again in a minute`);
+    if (!px) throw new AgentWalletError(`${SWAP_CHAINS[chain].native} price unavailable right now, try again in a minute`);
     usd = Math.round(p.amount * px * 100) / 100;
   } else {
     decimals = Number(await pc.readContract({ address: p.token as Hex, abi: erc20Abi, functionName: "decimals" }).catch(() => { throw new AgentWalletError("Unknown token on this network"); }));
@@ -288,19 +290,19 @@ export async function aiSwapEvm(w: AgentWallet, p: { chain: string; token: strin
   const raw = BigInt(Math.floor(p.amount * 10 ** (p.side === "buy" ? 18 : decimals)));
   const c = checkEvmInput({ chain, token: p.token, side: p.side, amount: raw.toString(), slippageBps: p.slippage_bps ?? 100 }, w.evm_address);
   if (!c.ok) throw new AgentWalletError(c.error);
-  return guarded(w, "swap", usd, `${p.side} ${p.amount} ${p.side === "buy" ? EVM_CHAINS[chain].native : "tokens"} of ${p.token} on ${EVM_CHAINS[chain].name}`, async () => {
+  return guarded(w, "swap", usd, `${p.side} ${p.amount} ${p.side === "buy" ? SWAP_CHAINS[chain].native : "tokens"} of ${p.token} on ${SWAP_CHAINS[chain].name}`, async () => {
     let q;
     try { q = await zeroX(c.v, "quote"); } catch (e) { if (e instanceof EvmSwapError) throw new AgentWalletError(e.message); throw e; }
     if (!q.tx) throw new AgentWalletError("No route for this pair right now");
     if (q.balanceShort && p.side === "sell") throw new AgentWalletError("Not enough tokens in the wallet");
-    const wc = createWalletClient({ account: evmAccount(w.evm_secret), chain: evmChainDef(chain), transport: http(EVM_CHAINS[chain].rpc) });
+    const wc = createWalletClient({ account: evmAccount(w.evm_secret), chain: evmChainDef(chain), transport: http(SWAP_CHAINS[chain].rpc) });
     if (p.side === "sell" && q.allowanceSpender) {
       const ah = await wc.sendTransaction({ to: p.token as Hex, data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [q.allowanceSpender as Hex, raw] }), value: 0n });
       if ((await pc.waitForTransactionReceipt({ hash: ah, timeout: 90_000 })).status !== "success") throw new AgentWalletError("The token approval failed");
     }
     const hash = await wc.sendTransaction({ to: q.tx.to as Hex, data: q.tx.data as Hex, value: BigInt(q.tx.value || "0"), ...(q.tx.gas ? { gas: BigInt(q.tx.gas) } : {}) });
     if ((await pc.waitForTransactionReceipt({ hash, timeout: 90_000 })).status !== "success") throw new AgentWalletError("The swap failed on-chain");
-    return { tx: hash, explorer: `${EVM_CHAINS[chain].explorer}/tx/${hash}`, out_estimate: q.buyAmount };
+    return { tx: hash, explorer: `${SWAP_CHAINS[chain].explorer}/tx/${hash}`, out_estimate: q.buyAmount };
   });
 }
 
@@ -315,6 +317,11 @@ export async function aiSwapArc(w: AgentWallet, p: { token: string; side: "buy" 
   if (!ARC_DIRECT_ROUTER_ADDRESS) throw new AgentWalletError("Arc trading is not available yet");
   if (!/^0x[0-9a-fA-F]{40}$/.test(p.token)) throw new AgentWalletError("token must be an Arc contract address");
   if (!Number.isFinite(p.amount) || p.amount <= 0) throw new AgentWalletError("amount must be positive");
+  // Token non lancé sur OM : par 0x avec le frais OM, si 0x a une route ; sinon le routeur d'OM ci-dessous
+  if ((await isOmArcToken(p.token)) === false) {
+    const probe = checkEvmInput({ chain: "arc", token: p.token, side: "buy", amount: "1000000000000000000", slippageBps: 100 }, null);
+    if (probe.ok && (await zeroX(probe.v, "price").then(() => true, () => false))) return aiSwapEvm(w, { ...p, chain: "arc" });
+  }
   const router = ARC_DIRECT_ROUTER_ADDRESS as Hex, token = p.token as Hex;
   const pc = createPublicClient({ chain: arc, transport: http(ARC_RPC) });
   const decimals = Number(await pc.readContract({ address: token, abi: erc20Abi, functionName: "decimals" }).catch(() => { throw new AgentWalletError("Unknown token on Arc"); }));

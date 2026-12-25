@@ -16,6 +16,17 @@ export const EVM_CHAINS: Record<EvmChain, { id: number; name: string; native: st
   avalanche: { id: 43114, name: "Avalanche", native: "AVAX", rpc: "https://api.avax.network/ext/bc/C/rpc", explorer: "https://snowtrace.io", logo: "/chains/avalanche.png" },
   ink: { id: 57073, name: "Ink", native: "ETH", rpc: "https://rpc-gel.inkonchain.com", explorer: "https://explorer.inkonchain.com", logo: "/chains/ink.png" },
 };
+/**
+ * Arc passe aussi par 0x pour les tokens non lancés sur OM. Il reste hors de EVM_CHAINS : le reste du site le traite à part
+ * (USDC natif, 18 décimales côté natif ; l'adresse 0x3600… est le même solde vu en ERC-20 à 6 décimales, jamais utilisée ici).
+ */
+export type SwapChain = EvmChain | "arc";
+export const ARC_USDC_ERC20 = "0x3600000000000000000000000000000000000000";
+export const SWAP_CHAINS: Record<SwapChain, (typeof EVM_CHAINS)[EvmChain]> = {
+  ...EVM_CHAINS,
+  arc: { id: 5042, name: "Arc", native: "USDC", rpc: "https://rpc.mainnet.arc.io", explorer: "https://explorer.arc.io", logo: "/chains/arc.png" },
+};
+export const isSwapChain = (c: unknown): c is SwapChain => typeof c === "string" && Object.hasOwn(SWAP_CHAINS, c);
 export const isEvmChain = (c: unknown): c is EvmChain => typeof c === "string" && c in EVM_CHAINS;
 
 import { MAJOR_FEE_BPS, isMajorEvm } from "./majors";
@@ -27,13 +38,14 @@ export const EVM_FEE_WALLET = process.env.EVM_FEE_WALLET ?? process.env.NEXT_PUB
 
 export const isAddr = (s: unknown): s is string => typeof s === "string" && /^0x[0-9a-fA-F]{40}$/.test(s);
 
-export type EvmSwapInput = { chain: EvmChain; side: "buy" | "sell"; token: string; amount: string; slippageBps: number; taker: string | null;
+export type EvmSwapInput = { chain: SwapChain; side: "buy" | "sell"; token: string; amount: string; slippageBps: number; taker: string | null;
   /** Porteur de couronne (top 5 des gains) : frais réduits de 25 % (pas sur un trade « Chill ton sac ») */
   crown?: boolean };
 
 export function checkEvmInput(b: Record<string, unknown>, taker: string | null): { ok: true; v: EvmSwapInput } | { ok: false; error: string } {
-  if (!isEvmChain(b.chain)) return { ok: false, error: "Unsupported network" };
+  if (!isSwapChain(b.chain)) return { ok: false, error: "Unsupported network" };
   if (!isAddr(b.token) || String(b.token).toLowerCase() === NATIVE.toLowerCase()) return { ok: false, error: "Invalid token" };
+  if (b.chain === "arc" && String(b.token).toLowerCase() === ARC_USDC_ERC20) return { ok: false, error: "Invalid token" };
   const side = b.side === "sell" ? "sell" : b.side === "buy" ? "buy" : null;
   if (!side) return { ok: false, error: "Invalid side" };
   const amount = String(b.amount ?? "");
@@ -46,7 +58,7 @@ export function checkEvmInput(b: Record<string, unknown>, taker: string | null):
 /** Paramètres 0x : vente du natif (achat) ou du token (vente), frais OM en natif. */
 export function zeroXParams(v: EvmSwapInput): URLSearchParams {
   const p = new URLSearchParams({
-    chainId: String(EVM_CHAINS[v.chain].id),
+    chainId: String(SWAP_CHAINS[v.chain].id),
     sellToken: v.side === "buy" ? NATIVE : v.token,
     buyToken: v.side === "buy" ? v.token : NATIVE,
     sellAmount: v.amount,

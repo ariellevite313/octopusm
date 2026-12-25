@@ -5,24 +5,24 @@
  *   que nous avons émis pour ce post, donc que la part du détenteur est légitime.
  */
 import { createHmac, createHash, timingSafeEqual } from "crypto";
-import { EVM_CHAINS, type EvmChain } from "./evm";
+import { SWAP_CHAINS, type SwapChain } from "./evm";
 
 export const CHILL_EVM_SHARE_BPS = 4000; // 40 % des frais OM
-export const DS_EVM: Record<EvmChain, string> = { base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", ink: "ink" };
+export const DS_EVM: Record<SwapChain, string> = { base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", ink: "ink", arc: "arc" };
 
-async function rpc<T>(chain: EvmChain, method: string, params: unknown[]): Promise<T> {
-  const r = await fetch(EVM_CHAINS[chain].rpc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(8000), cache: "no-store" });
+async function rpc<T>(chain: SwapChain, method: string, params: unknown[]): Promise<T> {
+  const r = await fetch(SWAP_CHAINS[chain].rpc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(8000), cache: "no-store" });
   const j = await r.json();
   if (j.error) throw new Error(j.error.message ?? "rpc error");
   return j.result as T;
 }
 const pad = (a: string) => a.toLowerCase().replace(/^0x/, "").padStart(64, "0");
-export const ethCall = (chain: EvmChain, to: string, data: string) => rpc<string>(chain, "eth_call", [{ to, data }, "latest"]);
+export const ethCall = (chain: SwapChain, to: string, data: string) => rpc<string>(chain, "eth_call", [{ to, data }, "latest"]);
 
 type DsPair = { priceUsd?: string; liquidity?: { usd?: number }; baseToken?: { address?: string; name?: string; symbol?: string }; info?: { imageUrl?: string } };
 
 /** Nom, symbole, logo et prix d'un token EVM (pool la plus liquide où le token est la base). */
-export async function evmTokenMeta(chain: EvmChain, token: string): Promise<{ name: string; symbol: string; logo: string | null; price: number | null } | null> {
+export async function evmTokenMeta(chain: SwapChain, token: string): Promise<{ name: string; symbol: string; logo: string | null; price: number | null } | null> {
   try {
     const r = await fetch(`https://api.dexscreener.com/tokens/v1/${DS_EVM[chain]}/${token}`, { signal: AbortSignal.timeout(7000), cache: "no-store" });
     const pairs = ((r.ok ? await r.json() : []) as DsPair[]).filter((p) => (p.baseToken?.address ?? "").toLowerCase() === token.toLowerCase());
@@ -35,7 +35,7 @@ export async function evmTokenMeta(chain: EvmChain, token: string): Promise<{ na
 }
 
 /** Valeur en $ détenue par `holder` pour `token` (solde sur la chaîne × prix). */
-export async function evmHolding(chain: EvmChain, holder: string, token: string): Promise<{ amount: number; usd: number | null; price: number | null; meta: Awaited<ReturnType<typeof evmTokenMeta>> }> {
+export async function evmHolding(chain: SwapChain, holder: string, token: string): Promise<{ amount: number; usd: number | null; price: number | null; meta: Awaited<ReturnType<typeof evmTokenMeta>> }> {
   const [bal, dec, meta] = await Promise.all([
     ethCall(chain, token, "0x70a08231" + pad(holder)).catch(() => "0x0"),
     ethCall(chain, token, "0x313ce567").catch(() => "0x12"),

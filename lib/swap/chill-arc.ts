@@ -1,6 +1,6 @@
 /**
  * « Chill ton sac » sur Arc. Serveur uniquement.
- * Arc n'est pas un réseau 0x : les achats et ventes passent par le routeur Uniswap V4 d'OM. Le frais OM est la part « plateforme »
+ * Tokens lancés sur OM : achats et ventes par le routeur Uniswap V4 d'OM (les autres tokens d'Arc passent par 0x, voir arc-om.ts). Le frais OM est la part « plateforme »
  * des plans de frais d'Arc (0,5 % du montant en USDC) ; le détenteur du post en reçoit 40 %, cumulés dans chill_rewards.
  */
 import { createPublicClient, decodeFunctionData, http, parseAbi } from "viem";
