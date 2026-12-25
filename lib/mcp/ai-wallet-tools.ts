@@ -33,7 +33,7 @@ const slip = (v: unknown) => (v === undefined ? undefined : Math.min(1000, Math.
 export const AI_WALLET_TOOLS: McpTool[] = [
   {
     name: "ai_wallet",
-    description: "Your own OMdotfun wallet (created by your human; one permanent wallet per human, its address never changes, even if you are reconnected): Solana address and EVM address (same address on Arc, Base, BNB Chain, HyperEVM, Ethereum, Arbitrum, Polygon, Avalanche), balances on every chain, limits per action and per day, what you are allowed to do, and whether it is paused.",
+    description: "Your own OMdotfun wallet (created by your human; one permanent wallet per human, its address never changes, even if you are reconnected): Solana address and EVM address (same address on Arc, Base, BNB Chain, HyperEVM, Ethereum, Arbitrum, Polygon, Avalanche, Ink), balances on every chain, limits per action and per day, what you are allowed to do, and whether it is paused.",
     readOnly: true,
     inputSchema: S({}),
     run: async (_a, ctx) => {
@@ -99,10 +99,10 @@ export const AI_WALLET_TOOLS: McpTool[] = [
   },
   {
     name: "ai_swap_evm",
-    description: "Buy or sell any token on an EVM network (base, bnb, hyperliquid, ethereum, arbitrum, polygon, avalanche) with your wallet, routed by 0x with the usual OM fee. Buy: amount = native coin to spend (ETH, BNB, HYPE, POL, AVAX). Sell: number of tokens, you receive the native coin. Fund the EVM address first (see ai_wallet).",
+    description: "Buy or sell any token on an EVM network (base, bnb, hyperliquid, ethereum, arbitrum, polygon, avalanche, ink) with your wallet, routed by 0x with the usual OM fee. Buy: amount = native coin to spend (ETH, BNB, HYPE, POL, AVAX). Sell: number of tokens, you receive the native coin. Fund the EVM address first (see ai_wallet).",
     readOnly: false,
     inputSchema: S({
-      chain: { type: "string", enum: ["base", "bnb", "hyperliquid", "ethereum", "arbitrum", "polygon", "avalanche"] },
+      chain: { type: "string", enum: ["base", "bnb", "hyperliquid", "ethereum", "arbitrum", "polygon", "avalanche", "ink"] },
       token: { type: "string", description: "Token contract address (0x...)" },
       side: { type: "string", enum: ["buy", "sell"] },
       amount: { type: "number" },

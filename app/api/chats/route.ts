@@ -7,7 +7,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { currentAgentWallet, requireWallet } from "@/lib/social/session";
 import { limited } from "@/lib/limit";
 import { moderateText } from "@/lib/moderation";
-import { CHAT_DESC_MAX, CHAT_NAME_MAX, isVerified } from "@/lib/chats";
+import { CHAT_DESC_MAX, CHAT_NAME_MAX, isVerified, readFrom } from "@/lib/chats";
+import { OFFICIAL_CHANNEL_OWNER } from "@/lib/official";
 import { getProfiles } from "@/lib/profiles";
 
 export const dynamic = "force-dynamic";
@@ -19,25 +20,28 @@ export async function GET() {
   if ("error" in s) return s.error;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
-  const { data: mine, error } = await db.from("chat_members").select("chat_id, role, last_read_at").eq("wallet", s.wallet).limit(300);
+  const { data: mine, error } = await db.from("chat_members").select("chat_id, role, last_read_at, joined_at").eq("wallet", s.wallet).limit(300);
   if (error) return NextResponse.json({ items: [], verified: await isVerified(db, s.wallet).catch(() => false) });
-  const m = (mine ?? []) as { chat_id: string; role: string; last_read_at: string }[];
+  const m = ((mine ?? []) as { chat_id: string; role: string; last_read_at: string; joined_at: string }[]).map((x) => ({ ...x, last_read_at: readFrom(x.last_read_at, x.joined_at) }));
   const ids = m.map((x) => x.chat_id);
-  const [{ data: chats }, verified] = await Promise.all([
+  const [{ data: chats }, { data: official }, verified] = await Promise.all([
     ids.length ? db.from("chats").select("*").in("id", ids) : Promise.resolve({ data: [] }),
+    // La chaîne officielle est montrée à tous, même à qui n'y est pas abonné
+    db.from("chats").select("*").eq("kind", "channel").eq("owner", OFFICIAL_CHANNEL_OWNER).limit(20),
     isVerified(db, s.wallet).catch(() => false),
   ]);
   const read = new Map(m.map((x) => [x.chat_id, x]));
-  const rows = (chats ?? []) as Row[];
+  const joined = (chats ?? []) as Row[];
+  const rows = [...joined, ...((official ?? []) as Row[]).filter((c) => !joined.some((x) => x.id === c.id))];
   // Non-lus (comme Telegram) : messages arrivés depuis ma dernière lecture, sans compter les miens
   const minRead = m.reduce((a, x) => (x.last_read_at < a ? x.last_read_at : a), new Date().toISOString());
   const { data: fresh } = rows.length ? await db.from("chat_messages").select("chat_id, sender, created_at").in("chat_id", rows.map((c) => c.id)).gt("created_at", minRead).neq("sender", s.wallet).limit(5000) : { data: [] };
   const unread = new Map<string, number>();
-  for (const f of (fresh ?? []) as { chat_id: string; created_at: string }[]) if (f.created_at > (read.get(f.chat_id)?.last_read_at ?? "")) unread.set(f.chat_id, (unread.get(f.chat_id) ?? 0) + 1);
+  for (const f of (fresh ?? []) as { chat_id: string; created_at: string }[]) if (read.has(f.chat_id) && f.created_at > (read.get(f.chat_id)?.last_read_at ?? "")) unread.set(f.chat_id, (unread.get(f.chat_id) ?? 0) + 1);
   const senders = await getProfiles(db, [...new Set(rows.map((c) => c.last_sender).filter((x): x is string => !!x))]);
   const items = rows
     .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at))
-    .map((c) => ({ ...c, role: read.get(c.id)?.role ?? "member", unread: unread.get(c.id) ?? 0, last_sender_name: c.last_sender ? (c.last_sender === s.wallet ? "me" : senders.get(c.last_sender)?.name ?? null) : null }));
+    .map((c) => ({ ...c, role: read.get(c.id)?.role ?? null, unread: unread.get(c.id) ?? 0, last_sender_name: c.last_sender ? (c.last_sender === s.wallet ? "me" : senders.get(c.last_sender)?.name ?? null) : null }));
   return NextResponse.json({ items, verified });
 }
 

@@ -230,7 +230,7 @@ export const USER_TOOLS: McpTool[] = [
   },
   {
     name: "get_terminal_tokens",
-    description: "Tokens listed in the OMdotfun Terminal for one or more networks (solana, arc, base, bnb, hyperliquid, ethereum, arbitrum, polygon, avalanche): trending, new, top volume or big crypto, or a search by name or address. On Arc it includes tokens listed on Uniswap (TOLLY, ARGUS...) and OMdotfun launches.",
+    description: "Tokens listed in the OMdotfun Terminal for one or more networks (solana, arc, base, bnb, hyperliquid, ethereum, arbitrum, polygon, avalanche, ink): trending, new, top volume or big crypto, or a search by name or address. On Arc it includes tokens listed on Uniswap (TOLLY, ARGUS...) and OMdotfun launches.",
     readOnly: true,
     inputSchema: S({
       chains: { type: "string", description: "Comma separated, default all" },
@@ -332,7 +332,7 @@ export const USER_TOOLS: McpTool[] = [
 ];
 
 export const USER_INSTRUCTIONS =
-  "You are connected to the user's OMdotfun account (token launchpad on Solana and Arc + prediction markets + a multi-chain trading Terminal: Solana, Arc, Base, BNB, Ethereum, Arbitrum, Polygon, Avalanche, HyperEVM). " +
+  "You are connected to the user's OMdotfun account (token launchpad on Solana and Arc + prediction markets + a multi-chain trading Terminal: Solana, Arc, Base, BNB, Ethereum, Arbitrum, Polygon, Avalanche, Ink, HyperEVM). " +
   "Terminal: read token security (get_token_security), Pulse (get_pulse), predictions on a token (get_token_predictions), the order book of a Solana token (get_order_book), the user's open limit and TWAP orders (list_my_orders); manage market cap alerts (set_price_alert) and tracked wallets (track_wallet) for the user. Swaps through OMdotfun pay a 0.3% fee and earn 1 OMERO per $1 swapped. " +
   `Discover (showcase of websites paid with an OM token): list_discover_apps (top, new, recommended), get_discover_app, the user's own projects (list_my_discover_apps). When you present a project, share its Discover page; the website opens only from there. boost_discover_app puts the user's project in Recommended for ${BOOST_DAYS} days for ${BOOST_COST_OMERO} Omero (Omero only), and only when the user asks. Listings by OMdotfun (official) or without a token show only their network.` +
   "You can read everything (including their notifications), post with images, quote, repost, reply, like, follow and edit the profile (name, X handle, picture, banner, featured token) in their name. " +

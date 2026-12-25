@@ -34,6 +34,10 @@ const SECTIONS: Section[] = [
         a: [T("Whoever uses the platform is fully responsible for their actions, their wallet, their keys, their transactions and what they create or publish."), T("Whoever brings people to the platform is fully responsible for what they tell them. Promising gains, hiding the risks or speaking in the name of OMdot.fun is forbidden.")],
       },
       {
+        q: T("Can the OM team contact me?"),
+        a: [T("No OM team will contact you first."), T("Anyone who writes to you or calls you in the name of OM is pretending to be us."), T("OM will never write to you to ask for your personal information or your wallet phrase."), T("OM has no physical office.")],
+      },
+      {
         q: T("What does the team control?"),
         a: [T("OMdot.fun is a door: an interface that gives access to public blockchains and to protocols run by others. Tokens, markets and posts are created by users."), T("The team maintains the site and moderates it as described on this page. It cannot reverse a transaction confirmed on a blockchain, and it never has the keys of your own wallet."), T("For prediction markets, stakes go through the platform wallet until the result, then the winners are paid.")],
       },
@@ -133,7 +137,7 @@ const SECTIONS: Section[] = [
         a: [
           T("Each person uses the platform under the laws of their own country. Before acting, it is up to you to check that tokens, prediction markets and crypto payments are allowed where you live."),
           T("If they are forbidden in your country, do not use them. You declare your gains and pay your taxes yourself."),
-          T("The platform is not available where these activities are forbidden, including the United States."),
+          T("The platform is not available where these activities are forbidden, nor in the United Kingdom or the United States."),
         ],
       },
     ],
@@ -377,7 +381,7 @@ const SECTIONS: Section[] = [
     items: [
       {
         q: T("What is the Terminal?"),
-        a: [T("The Terminal is where you trade any token, not only the ones launched on OMdot.fun: Solana, Base, BNB Chain, HyperEVM, Ethereum, Arbitrum, Polygon and Avalanche. You see the price, the chart, the top 100 holders, bundle detection and the posts about the token, then buy or sell in one place.")],
+        a: [T("The Terminal is where you trade any token, not only the ones launched on OMdot.fun: Solana, Base, BNB Chain, HyperEVM, Ethereum, Arbitrum, Polygon, Avalanche and Ink. You see the price, the chart, the top 100 holders, bundle detection and the posts about the token, then buy or sell in one place.")],
       },
       {
         q: T("What are the swap fees?"),

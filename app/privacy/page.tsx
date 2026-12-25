@@ -90,7 +90,7 @@ export default function PrivacyPage() {
         {/* Content */}
         <article className="flex-1 min-w-0">
           <h1 className="text-3xl font-bold text-foreground mb-1">{tr("Privacy Policy")}</h1>
-          <p className="text-sm text-muted-foreground mb-12">{tr("Last updated: October 21, 2026")}</p>
+          <p className="text-sm text-muted-foreground mb-12">{tr("Last updated: December 25, 2026")}</p>
 
           <div className="space-y-14 text-[15px] leading-7 text-muted-foreground">
 
@@ -229,6 +229,7 @@ export default function PrivacyPage() {
               <p>
                 {tr("OMdotfun is not available to users in jurisdictions where prediction markets, token trading, or related financial services are prohibited by law, including but not limited to the United States. By using the platform, you represent that you are not located in a restricted jurisdiction and that your use complies with all applicable local laws.")}
               </p>
+              <p className="mt-4 font-medium text-foreground">{tr("The platform is not available where these activities are forbidden, nor in the United Kingdom or the United States.")}</p>
             </section>
 
             <section id="your-rights">

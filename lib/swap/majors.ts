@@ -59,6 +59,12 @@ export const EVM_MAJORS: Record<string, Set<string>> = {
     "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e", // USDC
     "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7", // USDT
   ]),
+  ink: new Set([
+    "0x4200000000000000000000000000000000000006", // WETH
+    "0x0200c29006150606b650577bbe7b6248f58470c1", // USDT0
+    "0x2d270e6886d130d724215a266106e6832161eaed", // USDC
+    "0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98", // kBTC (Kraken)
+  ]),
   hyperliquid: new Set([
     "0x5555555555555555555555555555555555555555", // WHYPE
     "0x9fdbda0a5e284c32744d2f17ee5c74b284993463", // UBTC

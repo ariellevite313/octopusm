@@ -14,7 +14,7 @@ export const revalidate = 60;
 
 const DS: Partial<Record<TerminalChain, string>> = {
   solana: "solana", base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "ethereum",
-  arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche",
+  arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", ink: "ink",
 };
 
 type Stats = { symbol?: string | null; name?: string | null; logo?: string | null; price: number | null; mcap: number | null; volume24h: number | null; liquidity: number | null; change24h: number | null; createdAt: string | null; pool: string | null; dex?: { paid: boolean | null; boost: number; website: string | null; socials: { type: string; url: string }[] } };

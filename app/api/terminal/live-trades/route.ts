@@ -8,7 +8,7 @@ import { NextResponse } from "next/server";
 import { limited } from "@/lib/limit";
 import { solanaConnection, solanaRpcConfigured } from "@/lib/solana/rpc";
 
-const NETS = new Set(["solana", "base", "bsc", "hyperevm", "eth", "arbitrum", "polygon_pos", "avax", "elysium", "robinhood"]);
+const NETS = new Set(["solana", "base", "bsc", "hyperevm", "eth", "arbitrum", "polygon_pos", "avax", "ink", "elysium", "robinhood"]);
 const ADDR = /^([1-9A-HJ-NP-Za-km-z]{32,44}|0x[0-9a-fA-F]{40})$/;
 
 type GtTrade = { attributes: {

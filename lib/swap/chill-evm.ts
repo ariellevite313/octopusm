@@ -8,7 +8,7 @@ import { createHmac, createHash, timingSafeEqual } from "crypto";
 import { EVM_CHAINS, type EvmChain } from "./evm";
 
 export const CHILL_EVM_SHARE_BPS = 4000; // 40 % des frais OM
-export const DS_EVM: Record<EvmChain, string> = { base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche" };
+export const DS_EVM: Record<EvmChain, string> = { base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", ink: "ink" };
 
 async function rpc<T>(chain: EvmChain, method: string, params: unknown[]): Promise<T> {
   const r = await fetch(EVM_CHAINS[chain].rpc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(8000), cache: "no-store" });

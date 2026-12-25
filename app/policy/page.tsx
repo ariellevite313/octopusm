@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";
+import { KnowByHeart } from "@/components/legal/know-by-heart";
 
 /** Responsabilité et limites : en tête de page, avant les règles du launchpad et des marchés */
 const LEGAL: { id: string; title: string; text: string[] }[] = [
@@ -12,6 +13,12 @@ const LEGAL: { id: string; title: string; text: string[] }[] = [
     text: [
       T("OMdot.fun is a door: an interface that gives access to public blockchains and to protocols run by others. Tokens, markets and posts are created by users."),
       T("The team maintains the site and moderates it as described on this page. It cannot reverse a transaction confirmed on a blockchain, and it never has the keys of your own wallet."),
+      T("OM has no physical office."),
+      T("No OM team will contact you first."),
+      T("Anyone who writes to you or calls you in the name of OM is pretending to be us."),
+      T("OM will never write to you to ask for your personal information or your wallet phrase."),
+      T("My money stays in my wallet. OM does not keep it."),
+      T("Two exceptions: what I put on a prediction market, until payment or withdrawal, and the wallet I choose to give to my AI."),
       T("For prediction markets, stakes go through the platform wallet until the result, then the winners are paid."),
     ],
   },
@@ -21,7 +28,7 @@ const LEGAL: { id: string; title: string; text: string[] }[] = [
       T("Each person uses the platform under the laws of their own country. Before acting, it is up to you to check that tokens, prediction markets and crypto payments are allowed where you live."),
       T("If they are forbidden in your country, do not use them. You declare your gains and pay your taxes yourself."),
       T("The platform is reserved for people aged 18 or over, or of legal age in their country if it is higher."),
-      T("The platform is not available where these activities are forbidden, including the United States."),
+      T("The platform is not available where these activities are forbidden, nor in the United Kingdom or the United States."),
     ],
   },
   {
@@ -149,6 +156,8 @@ export default function PolicyPage() {
           <h1 className="text-3xl font-bold text-foreground mb-1">{tr("ŌM Policy")}</h1>
           <p className="text-sm text-muted-foreground">{tr("Rules, Prohibitions, Removals")}</p>
           <p className="text-sm text-muted-foreground mb-12">{tr("Last updated: December 25, 2026")}</p>
+
+          <KnowByHeart className="mb-14" />
 
           <div className="space-y-14 text-[15px] leading-7">
 

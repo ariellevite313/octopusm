@@ -13,6 +13,7 @@ import { moderateText } from "@/lib/moderation";
 import { GIPHY_RE } from "@/lib/social/posts";
 import { encodeFile, parseFile, type ChatFile } from "@/lib/chat-files";
 import { encodeAudio, looksLikeReply, parseAudio, previewOf, splitReply, withReply, type ChatAudio } from "@/lib/chat-extras";
+import { allRows } from "@/lib/supabase/all-rows";
 import { dangerousLinkIn } from "@/lib/link-safety-server";
 import { canPost, CHAT_DESC_MAX, CHAT_MSG_MAX, CHAT_NAME_MAX, GROUP_MAX, myRole, UUID_RE, type ChatKind } from "@/lib/chats";
 
@@ -58,7 +59,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const quoted = new Map(((quotedRows ?? []) as { id: string; sender: string; body: string }[]).map((q) => [q.id, q]));
   const [profiles, { data: members }, { data: reacts }, { data: pin }] = await Promise.all([
     getProfiles(db, [...new Set([...list.map((m) => m.sender), ...[...quoted.values()].map((q) => q.sender)])]),
-    db.from("chat_members").select("wallet, role, last_read_at").eq("chat_id", id).limit(5000),
+    // Groupe : tous les membres (200 au plus). Chaîne : seulement les admins, car elle peut réunir tous les comptes
+    chat.kind === "channel" ? db.from("chat_members").select("wallet, role, last_read_at").eq("chat_id", id).in("role", ["owner", "admin"]).limit(200) : db.from("chat_members").select("wallet, role, last_read_at").eq("chat_id", id).limit(GROUP_MAX),
     ids.length ? db.from("chat_reactions").select("message_id, wallet, kind").in("message_id", ids) : Promise.resolve({ data: [] }),
     chat.pinned_id ? db.from("chat_messages").select("id, body").eq("id", chat.pinned_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
@@ -71,7 +73,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     if (r.wallet === s.wallet) { const m = mineRx.get(r.message_id) ?? new Set(); m.add(r.kind); mineRx.set(r.message_id, m); }
   }
   // Vues d'une chaîne : les abonnés qui ont ouvert la chaîne après la publication
-  const reads = chat.kind === "channel" ? mem.map((x) => x.last_read_at).sort() : [];
+  const reads = chat.kind === "channel" && list.length
+    ? (await allRows<{ last_read_at: string }>(() => db.from("chat_members").select("wallet, last_read_at").eq("chat_id", id).gte("last_read_at", list[0].created_at).order("wallet")).catch(() => [])).map((x) => x.last_read_at).sort()
+    : [];
   const viewsAt = (at: string) => { let lo = 0, hi = reads.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (reads[mid] < at) lo = mid + 1; else hi = mid; } return reads.length - lo; };
   if (role) await db.from("chat_members").update({ last_read_at: new Date().toISOString() }).eq("chat_id", id).eq("wallet", s.wallet);
   return NextResponse.json({
@@ -191,6 +195,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (b.action === "promote" || b.action === "demote" || b.action === "kick") {
     const target = String(b.wallet ?? "");
     if (!target || target === s.wallet) return NextResponse.json({ error: "Invalid member" }, { status: 400 });
+    if (role !== "owner" && role !== "admin") return NextResponse.json({ error: "Only admins can remove members" }, { status: 403 });
     const tRole = await myRole(db, id, target);
     if (!tRole) return NextResponse.json({ error: "Not a member" }, { status: 404 });
     if (tRole === "owner") return NextResponse.json({ error: "The creator cannot be changed" }, { status: 403 });

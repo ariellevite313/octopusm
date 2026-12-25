@@ -75,7 +75,7 @@ async function solToUsd(sol: number): Promise<number> {
   return Math.round(sol * p * 100) / 100;
 }
 
-const CG_NATIVE: Record<EvmChain, string> = { base: "ETH", ethereum: "ETH", arbitrum: "ETH", bnb: "BNB", polygon: "POL", avalanche: "AVAX", hyperliquid: "HYPE" };
+const CG_NATIVE: Record<EvmChain, string> = { base: "ETH", ethereum: "ETH", arbitrum: "ETH", bnb: "BNB", polygon: "POL", avalanche: "AVAX", ink: "ETH", hyperliquid: "HYPE" };
 const evmChainDef = (c: EvmChain) => defineChain({ id: EVM_CHAINS[c].id, name: EVM_CHAINS[c].name, nativeCurrency: { name: EVM_CHAINS[c].native, symbol: EVM_CHAINS[c].native, decimals: 18 }, rpcUrls: { default: { http: [EVM_CHAINS[c].rpc] } } });
 export async function nativeUsd(c: EvmChain): Promise<number> {
   const sym = CG_NATIVE[c];
@@ -271,7 +271,7 @@ export async function aiSwap(w: AgentWallet, p: { mint: string; side: "buy" | "s
   });
 }
 
-/** Swap EVM via 0x (Base, BNB, HyperEVM, Ethereum, Arbitrum, Polygon, Avalanche). Achat avec le natif de la chaîne, vente contre le natif. */
+/** Swap EVM via 0x (Base, BNB, HyperEVM, Ethereum, Arbitrum, Polygon, Avalanche, Ink). Achat avec le natif de la chaîne, vente contre le natif. */
 export async function aiSwapEvm(w: AgentWallet, p: { chain: string; token: string; side: "buy" | "sell"; amount: number; slippage_bps?: number }) {
   if (!isEvmChain(p.chain)) throw new AgentWalletError("Unsupported EVM network");
   if (!Number.isFinite(p.amount) || p.amount <= 0) throw new AgentWalletError("amount must be positive");

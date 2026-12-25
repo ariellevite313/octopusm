@@ -14,7 +14,7 @@ const LIQ_DROP = 0.4, LIQ_MIN = 2_000;
 const RECHECK_MS = 5 * 60_000, DEV_RECHECK_MS = 15 * 60_000, MAX_DEV_PER_RUN = 8;
 
 type Liq = { liquidity: number | null; symbol: string | null };
-const DS: Record<string, string> = { solana: "solana", base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche" };
+const DS: Record<string, string> = { solana: "solana", base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", ink: "ink" };
 async function liquidity(chain: string, mints: string[]): Promise<Map<string, Liq>> {
   const out = new Map<string, Liq>();
   if (!DS[chain]) return out;

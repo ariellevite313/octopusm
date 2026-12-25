@@ -15,8 +15,8 @@ import { getBook } from "@/lib/terminal-book";
 const S = (properties: Record<string, unknown>, required: string[] = []): McpTool["inputSchema"] => ({ type: "object", properties, required });
 const ADDR = /^([1-9A-HJ-NP-Za-km-z]{32,44}|0x[0-9a-fA-F]{40})$/;
 const SOL = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-const CHAINS = ["solana", "arc", "base", "bnb", "hyperliquid", "ethereum", "arbitrum", "polygon", "avalanche"];
-const ALERT_CHAINS = new Set(["solana", "base", "bnb", "ethereum", "arbitrum", "polygon", "avalanche", "hyperliquid"]);
+const CHAINS = ["solana", "arc", "base", "bnb", "hyperliquid", "ethereum", "arbitrum", "polygon", "avalanche", "ink"];
+const ALERT_CHAINS = new Set(["solana", "base", "bnb", "ethereum", "arbitrum", "polygon", "avalanche", "ink", "hyperliquid"]);
 const CHAIN = { type: "string", enum: CHAINS, description: "Network, default solana" };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = () => createAdminClient() as any;

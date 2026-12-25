@@ -69,6 +69,7 @@ export function AgeGate() {
           </div>
         </div>
         <h2 className="text-lg font-bold text-foreground">{tr("Notice before you enter")}</h2>
+        <p className="text-sm font-bold leading-relaxed text-foreground">{tr("OMdot.fun is not for people under 18, nor for people in the United Kingdom or the United States.")}</p>
         <p className="text-sm leading-relaxed text-foreground">
           {tr("OMdotfun is not intended for anyone under 18. By entering, you confirm that you are at least 18 years old (or of legal age in your country) and that prediction markets and token trading are allowed where you live.")}
         </p>

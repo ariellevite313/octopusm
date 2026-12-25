@@ -14,6 +14,7 @@ const UPSTREAM: Record<string, string[]> = {
   "137": ["https://polygon-bor-rpc.publicnode.com", "https://polygon-rpc.com"],
   "42161": ["https://arb1.arbitrum.io/rpc", "https://arbitrum-one-rpc.publicnode.com"],
   "43114": ["https://api.avax.network/ext/bc/C/rpc", "https://avalanche-c-chain-rpc.publicnode.com"],
+  "57073": ["https://rpc-gel.inkonchain.com", "https://ink.drpc.org"],
   "999": ["https://rpc.hyperliquid.xyz/evm"],
 };
 

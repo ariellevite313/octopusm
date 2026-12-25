@@ -10,14 +10,14 @@ import { PrivyProvider, usePrivy, useLogin } from "@privy-io/react-auth";
 import { useSignMessage, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { useWallets as useEvmWallets } from "@privy-io/react-auth";
 import type { SolanaProvider } from "@/lib/wallet/adapters";
-import { arbitrum, avalanche, base, bsc, mainnet, polygon } from "viem/chains";
+import { arbitrum, avalanche, base, bsc, ink, mainnet, polygon } from "viem/chains";
 import { defineChain } from "viem";
 import { arc } from "@/lib/arc-chain";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 
 /** Réseaux EVM du wallet OM (envoi de fonds) : ceux qu'OM gère */
 const hyperEvm = defineChain({ id: 999, name: "HyperEVM", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: ["https://rpc.hyperliquid.xyz/evm"] } }, blockExplorers: { default: { name: "HyperEVMScan", url: "https://hyperevmscan.io" } } });
-const RAW_EVM_NETS = [arc, mainnet, base, bsc, polygon, arbitrum, avalanche, hyperEvm];
+const RAW_EVM_NETS = [arc, mainnet, base, bsc, polygon, arbitrum, avalanche, ink, hyperEvm];
 /** Dans le navigateur, chaque réseau passe par le relais du site (les RPC publics refusent les navigateurs). */
 const EVM_NETS = RAW_EVM_NETS.map((c) => (typeof window === "undefined" ? c : defineChain({ ...c, rpcUrls: { ...c.rpcUrls, default: { http: [`${window.location.origin}/api/evm-rpc/${c.id}`] } } })));
 import { useAuth } from "@/providers/auth-provider";

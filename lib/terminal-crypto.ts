@@ -13,7 +13,7 @@ const SOL_USDC_POOL = "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2";
 /** Plateformes CoinGecko → nos réseaux (ordre = préférence quand un token existe sur plusieurs) */
 const PLATFORMS: [string, TerminalChain][] = [
   ["solana", "solana"], ["base", "base"], ["ethereum", "ethereum"], ["binance-smart-chain", "bnb"],
-  ["arbitrum-one", "arbitrum"], ["polygon-pos", "polygon"], ["avalanche", "avalanche"], ["hyperevm", "hyperliquid"],
+  ["arbitrum-one", "arbitrum"], ["polygon-pos", "polygon"], ["avalanche", "avalanche"], ["hyperevm", "hyperliquid"], ["ink", "ink"],
 ];
 const STABLE = /^(usd|dai$|fdusd|pyusd|usde|susde|eurc|eurt|tusd|busd|frax|lusd|gho|usdd|usds|rlusd)/i;
 /** Jetons enveloppés du natif (ils servent de monnaie d'échange, on ne les liste pas) */

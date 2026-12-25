@@ -8,8 +8,8 @@ export type StatusGroup = { wallet: string; name: string | null; username: strin
 
 type Row = { id: string; wallet: string; kind: "image" | "text"; media_url: string | null; body: string; bg: string | null; created_at: string };
 
-/** Un groupe par compte (statuts du plus ancien au plus récent) ; ordre : moi, puis non vus des comptes suivis, autres non vus, puis vus. */
-export function groupStatuses(rows: Row[], opts: { me: string | null; following: Set<string>; seen: Set<string>; profile: (w: string) => { name: string | null; username: string | null; avatar: string | null } }): StatusGroup[] {
+/** Un groupe par compte (statuts du plus ancien au plus récent) ; ordre : moi, les comptes officiels, puis non vus des comptes suivis, autres non vus, puis vus. */
+export function groupStatuses(rows: Row[], opts: { me: string | null; following: Set<string>; seen: Set<string>; official?: ReadonlySet<string>; profile: (w: string) => { name: string | null; username: string | null; avatar: string | null } }): StatusGroup[] {
   const by = new Map<string, Row[]>();
   for (const r of rows) { const l = by.get(r.wallet) ?? []; l.push(r); by.set(r.wallet, l); }
   const groups: StatusGroup[] = [...by.entries()].map(([wallet, list]) => {
@@ -17,6 +17,6 @@ export function groupStatuses(rows: Row[], opts: { me: string | null; following:
     const items = list.map((r) => ({ id: r.id, kind: r.kind, media_url: r.media_url, body: r.body, bg: r.bg, created_at: r.created_at, seen: wallet === opts.me || opts.seen.has(r.id) }));
     return { wallet, ...opts.profile(wallet), items, unseen: items.some((i) => !i.seen), latest: list[list.length - 1].created_at };
   });
-  const rank = (g: StatusGroup) => (g.wallet === opts.me ? 0 : g.unseen ? (opts.following.has(g.wallet) ? 1 : 2) : 3);
+  const rank = (g: StatusGroup) => (g.wallet === opts.me ? 0 : opts.official?.has(g.wallet) ? (g.unseen ? 0.4 : 0.6) : g.unseen ? (opts.following.has(g.wallet) ? 1 : 2) : 3);
   return groups.sort((a, b) => rank(a) - rank(b) || b.latest.localeCompare(a.latest));
 }

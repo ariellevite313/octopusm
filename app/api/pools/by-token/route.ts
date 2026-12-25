@@ -6,7 +6,7 @@ import { limited } from "@/lib/limit";
 
 export const revalidate = 0;
 
-const CHAINS = new Set(["solana", "arc", "base", "bnb", "ethereum", "arbitrum", "polygon", "avalanche", "hyperliquid"]);
+const CHAINS = new Set(["solana", "arc", "base", "bnb", "ethereum", "arbitrum", "polygon", "avalanche", "ink", "hyperliquid"]);
 
 export async function GET(req: Request) {
   { const lim = await limited(req, "pools-by-token", 60); if (lim) return lim; }

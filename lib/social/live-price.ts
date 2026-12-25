@@ -21,7 +21,7 @@ const NAMES: Record<string, string> = {
   APT: "Aptos", ARB: "Arbitrum", OP: "Optimism", WIF: "dogwifhat", BONK: "Bonk", HYPE: "Hyperliquid", UNI: "Uniswap", ATOM: "Cosmos", XLM: "Stellar",
 };
 const STABLES = new Set(["USDT", "USDC", "DAI", "FDUSD", "USDE"]);
-const GT_NETWORK: Record<string, string> = { solana: "solana", ethereum: "eth", bsc: "bsc", base: "base", arbitrum: "arbitrum", polygon: "polygon_pos", avalanche: "avax", optimism: "optimism" };
+const GT_NETWORK: Record<string, string> = { solana: "solana", ethereum: "eth", bsc: "bsc", base: "base", arbitrum: "arbitrum", polygon: "polygon_pos", avalanche: "avax", ink: "ink", optimism: "optimism" };
 
 const BINANCE = "https://api.binance.com/api/v3";
 const cache = new Map<string, { at: number; q: LiveQuote | null }>();

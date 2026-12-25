@@ -39,9 +39,9 @@ export type TerminalToken = {
 
 export type DexInfo = { paid: boolean; boost: number; website: string | null; socials: { type: string; url: string }[] };
 
-export type TerminalChain = "solana" | "arc" | "base" | "bnb" | "hyperliquid" | "ethereum" | "arbitrum" | "polygon" | "avalanche" | "elysium" | "robinhood";
+export type TerminalChain = "solana" | "arc" | "base" | "bnb" | "hyperliquid" | "ethereum" | "arbitrum" | "polygon" | "avalanche" | "ink" | "elysium" | "robinhood";
 /** Réseau GeckoTerminal de chaque chaîne (null : pas encore disponible) */
-export const GT_NET: Record<TerminalChain, string | null> = { solana: "solana", base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "eth", arbitrum: "arbitrum", polygon: "polygon_pos", avalanche: "avax", arc: null, elysium: "elysium", robinhood: "robinhood" };
+export const GT_NET: Record<TerminalChain, string | null> = { solana: "solana", base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "eth", arbitrum: "arbitrum", polygon: "polygon_pos", avalanche: "avax", ink: "ink", arc: null, elysium: "elysium", robinhood: "robinhood" };
 /** Explorateurs des reseaux suivis dans le Terminal mais pas encore tradables (0x ne les gere pas) */
 export const EXTRA_EXPLORERS: Partial<Record<TerminalChain, string>> = { robinhood: "https://robinhoodchain.blockscout.com" };
 /** Logos choisis par OM pour certains tokens (prioritaires sur ceux des sources) */
@@ -60,6 +60,7 @@ export const CHAINS: { id: TerminalChain; name: string; logo: string; ready: boo
   { id: "arbitrum", name: "Arbitrum", logo: "/chains/arbitrum.png", ready: true },
   { id: "polygon", name: "Polygon", logo: "/chains/polygon.png", ready: true },
   { id: "avalanche", name: "Avalanche", logo: "/chains/avalanche.png", ready: true },
+  { id: "ink", name: "Ink", logo: "/chains/ink.png", ready: true },
   { id: "elysium", name: "Elysium", logo: "/chains/elysium.png", ready: true },
   { id: "robinhood", name: "Robinhood", logo: "/chains/robinhood.png", ready: true },
 ];
@@ -125,7 +126,7 @@ export type ListKind = "trending" | "new" | "volume" | "crypto" | "search";
 /** Onglet Crypto : seuil de capitalisation */
 export const CRYPTO_MIN_MCAP = 50_000_000;
 /** Réseaux tradables chez nous (Elysium et Robinhood : pas encore de swap) */
-export const TRADABLE: TerminalChain[] = ["solana", "arc", "base", "bnb", "hyperliquid", "ethereum", "arbitrum", "polygon", "avalanche"];
+export const TRADABLE: TerminalChain[] = ["solana", "arc", "base", "bnb", "hyperliquid", "ethereum", "arbitrum", "polygon", "avalanche", "ink"];
 const STABLE = /^(usd|dai$|fdusd|pyusd|usde|susde|eurc|tusd|busd|frax|lusd|gho)/i;
 const SOL_USDC_POOL = "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2";
 

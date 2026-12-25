@@ -15,7 +15,7 @@ type Db = any;
 const MIN_MCAP = 10_000, MIN_LIQ = 3_000;
 /** Une semaine : un ×10 en 24 h serait presque toujours « Non » */
 const DURATION_MS = 7 * 24 * 3_600_000;
-const DS: Record<string, string> = { solana: "solana", base: "base", bnb: "bsc", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", hyperliquid: "hyperevm" };
+const DS: Record<string, string> = { solana: "solana", base: "base", bnb: "bsc", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", ink: "ink", hyperliquid: "hyperevm" };
 const creator = () => process.env.TOKEN_POOL_CREATOR_WALLET || SWAP_FEE_WALLET;
 
 export type TokenMarket = { mcap: number | null; liquidity: number | null; symbol: string | null; logo: string | null };

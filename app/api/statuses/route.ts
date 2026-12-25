@@ -12,6 +12,7 @@ import { getProfiles } from "@/lib/profiles";
 import { moderateImage, moderateText, sniffImage } from "@/lib/moderation";
 import { imageComplete, INCOMPLETE_IMAGE } from "@/lib/image-check";
 import { dangerousLinkIn } from "@/lib/link-safety-server";
+import { OFFICIAL_STORY_WALLETS } from "@/lib/official";
 import { groupStatuses, STATUS_BGS, STATUS_MAX_BODY, STATUS_MAX_BYTES } from "@/lib/statuses";
 
 export const dynamic = "force-dynamic";
@@ -21,9 +22,11 @@ export async function GET() {
   const admin = createAdminClient() as any;
   const raw = await getWalletAddress().catch(() => null);
   const me = raw && /^0x[0-9a-fA-F]{40}$/.test(raw) ? raw.toLowerCase() : raw;
-  const { data: rows } = await admin.from("statuses").select("id, wallet, kind, media_url, body, bg, created_at")
-    .eq("hidden", false).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(400);
-  const list = (rows ?? []) as { id: string; wallet: string; kind: "image" | "text"; media_url: string | null; body: string; bg: string | null; created_at: string }[];
+  const active = () => admin.from("statuses").select("id, wallet, kind, media_url, body, bg, created_at").eq("hidden", false).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false });
+  // Les stories officielles sont lues à part : elles restent visibles par tous, même avec des centaines d'autres statuts
+  const [{ data: recent }, { data: official }] = await Promise.all([active().limit(400), active().in("wallet", [...OFFICIAL_STORY_WALLETS]).limit(60)]);
+  const rows = [...new Map([...(official ?? []), ...(recent ?? [])].map((r: { id: string }) => [r.id, r])).values()];
+  const list = rows as { id: string; wallet: string; kind: "image" | "text"; media_url: string | null; body: string; bg: string | null; created_at: string }[];
   const wallets = [...new Set(list.map((r) => r.wallet))];
   const [profiles, seenRes, followRes] = await Promise.all([
     getProfiles(admin, wallets),
@@ -32,6 +35,7 @@ export async function GET() {
   ]);
   const groups = groupStatuses(list, {
     me,
+    official: OFFICIAL_STORY_WALLETS,
     seen: new Set(((seenRes.data ?? []) as { status_id: string }[]).map((x) => x.status_id)),
     following: new Set(((followRes.data ?? []) as { following: string }[]).map((x) => x.following)),
     profile: (w) => { const p = profiles.get(w); return { name: p?.name ?? null, username: p?.username ?? null, avatar: p?.avatar_src ?? null }; },

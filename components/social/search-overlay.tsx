@@ -50,7 +50,7 @@ export function SearchButton({ className = "" }: { className?: string }) {
   );
 }
 
-const CHAIN_NAME: Record<string, string> = { solana: "Solana", arc: "Arc", base: "Base", bnb: "BNB", hyperliquid: "HyperEVM", ethereum: "Ethereum", arbitrum: "Arbitrum", polygon: "Polygon", avalanche: "Avalanche" };
+const CHAIN_NAME: Record<string, string> = { solana: "Solana", arc: "Arc", base: "Base", bnb: "BNB", hyperliquid: "HyperEVM", ethereum: "Ethereum", arbitrum: "Arbitrum", polygon: "Polygon", avalanche: "Avalanche", ink: "Ink" };
 
 export function SearchOverlay() {
   const { tr } = useT();

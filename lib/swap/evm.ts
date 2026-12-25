@@ -1,9 +1,9 @@
 /**
- * Swaps EVM du Terminal (Base, BNB Chain, HyperEVM, Ethereum, Arbitrum, Polygon, Avalanche) via l'API 0x (AllowanceHolder).
+ * Swaps EVM du Terminal (Base, BNB Chain, HyperEVM, Ethereum, Arbitrum, Polygon, Avalanche, Ink) via l'API 0x (AllowanceHolder).
  * Frais OM 0,3 % pris par 0x dans la même transaction, en jeton natif, vers le portefeuille EVM de la plateforme.
  * Paires : jeton natif (ETH / BNB / HYPE / POL / AVAX) contre le token. Le portefeuille de l'utilisateur signe toujours.
  */
-export type EvmChain = "base" | "bnb" | "hyperliquid" | "ethereum" | "arbitrum" | "polygon" | "avalanche";
+export type EvmChain = "base" | "bnb" | "hyperliquid" | "ethereum" | "arbitrum" | "polygon" | "avalanche" | "ink";
 export const NATIVE = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
 
 export const EVM_CHAINS: Record<EvmChain, { id: number; name: string; native: string; rpc: string; explorer: string; logo: string }> = {
@@ -14,6 +14,7 @@ export const EVM_CHAINS: Record<EvmChain, { id: number; name: string; native: st
   arbitrum: { id: 42161, name: "Arbitrum", native: "ETH", rpc: "https://arb1.arbitrum.io/rpc", explorer: "https://arbiscan.io", logo: "/chains/arbitrum.png" },
   polygon: { id: 137, name: "Polygon", native: "POL", rpc: "https://polygon-bor-rpc.publicnode.com", explorer: "https://polygonscan.com", logo: "/chains/polygon.png" },
   avalanche: { id: 43114, name: "Avalanche", native: "AVAX", rpc: "https://api.avax.network/ext/bc/C/rpc", explorer: "https://snowtrace.io", logo: "/chains/avalanche.png" },
+  ink: { id: 57073, name: "Ink", native: "ETH", rpc: "https://rpc-gel.inkonchain.com", explorer: "https://explorer.inkonchain.com", logo: "/chains/ink.png" },
 };
 export const isEvmChain = (c: unknown): c is EvmChain => typeof c === "string" && c in EVM_CHAINS;
 

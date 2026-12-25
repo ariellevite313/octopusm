@@ -9,7 +9,7 @@ const API = "https://api.dexscreener.com";
 
 /** Réseau DexScreener → réseau du Terminal */
 export const DS_TO_CHAIN: Record<string, TerminalChain> = {
-  solana: "solana", base: "base", bsc: "bnb", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", hyperevm: "hyperliquid", arc: "arc",
+  solana: "solana", base: "base", bsc: "bnb", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", ink: "ink", hyperevm: "hyperliquid", arc: "arc",
 };
 export const CHAIN_TO_DS: Partial<Record<TerminalChain, string>> = Object.fromEntries(Object.entries(DS_TO_CHAIN).map(([k, v]) => [v, k]));
 

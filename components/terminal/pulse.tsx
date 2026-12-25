@@ -13,7 +13,7 @@ function age(iso: string | null): string {
   return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`;
 }
 const DEX: Record<string, string> = { om: "OMdotfun", "aerodrome-base": "Aerodrome", "aerodrome-slipstream": "Aerodrome", bags: "Bags", "pump-fun": "Pump", "meteora-dbc": "Meteora", "letsbonk-fun": "Bonk", "raydium-launchlab": "LaunchLab", pumpswap: "PumpSwap", "meteora-damm-v2": "Meteora", meteora: "Meteora", raydium: "Raydium", "raydium-cpmm": "Raydium", uniswap_v4_base: "Uniswap", "uniswap-v4-base": "Uniswap", aerodrome: "Aerodrome", "pancakeswap-v3-bsc": "Pancake", "pancakeswap_v2": "Pancake" };
-const dexName = (id: string) => DEX[id] ?? id.replace(/[-_](v\d.*|base|bsc|eth|arbitrum|polygon|avax)$/i, "").replace(/[-_]/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+const dexName = (id: string) => DEX[id] ?? id.replace(/[-_](v\d.*|base|bsc|eth|arbitrum|polygon|avax|ink)$/i, "").replace(/[-_]/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
 /** Logos des plateformes (sans fond), affichés à la place de leur nom */
 const DEX_LOGO: Record<string, string> = { om: "/omdot-icon.png", bags: "/dex/bags.png", "letsbonk-fun": "/dex/bonk.png", raydium: "/dex/raydium.png", "raydium-cpmm": "/dex/raydium.png", "raydium-clmm": "/dex/raydium.png", "raydium-launchlab": "/dex/raydium.png", "pump-fun": "/dex/pump.png", pumpswap: "/dex/pump.png", "meteora-dbc": "/dex/meteora.png", "meteora-damm-v2": "/dex/meteora.png", meteora: "/dex/meteora.png" };

@@ -17,7 +17,7 @@ type Post = { id: string; body: string; image: string | null; created_at: string
 type Range = "1d" | "1w" | "1m" | "1y" | "all";
 
 /** Réseaux GeckoTerminal (même table que lib/terminal) */
-const GT: Record<string, string> = { solana: "solana", base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "eth", arbitrum: "arbitrum", polygon: "polygon_pos", avalanche: "avax", elysium: "elysium", robinhood: "robinhood" };
+const GT: Record<string, string> = { solana: "solana", base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "eth", arbitrum: "arbitrum", polygon: "polygon_pos", avalanche: "avax", ink: "ink", elysium: "elysium", robinhood: "robinhood" };
 const RANGES: { k: Range; label: string; tf: string; agg: number; limit: number }[] = [
   { k: "1d", label: "1 day", tf: "minute", agg: 15, limit: 96 },
   { k: "1w", label: "1 wk.", tf: "hour", agg: 4, limit: 42 },

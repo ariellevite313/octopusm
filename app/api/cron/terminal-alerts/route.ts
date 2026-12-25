@@ -18,7 +18,7 @@ import { runAgentExits } from "@/lib/agent-wallet/exits";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const DS_CHAIN: Record<string, string> = { solana: "solana", base: "base", bnb: "bsc", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", hyperliquid: "hyperevm" };
+const DS_CHAIN: Record<string, string> = { solana: "solana", base: "base", bnb: "bsc", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", ink: "ink", hyperliquid: "hyperevm" };
 // Ni SOL enveloppé ni stablecoins : ce ne sont pas des « trades » de token
 const QUOTES = new Set(["So11111111111111111111111111111111111111112", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
 

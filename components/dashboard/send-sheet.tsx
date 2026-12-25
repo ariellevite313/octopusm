@@ -48,6 +48,7 @@ const EVM_NETS = [
   { id: 137, name: "Polygon", coin: "POL", logo: "/chains/polygon.png", rpc: "https://polygon-bor-rpc.publicnode.com" },
   { id: 42161, name: "Arbitrum", coin: "ETH", logo: "/chains/arbitrum.png", rpc: "https://arb1.arbitrum.io/rpc" },
   { id: 43114, name: "Avalanche", coin: "AVAX", logo: "/chains/avalanche.png", rpc: "https://api.avax.network/ext/bc/C/rpc" },
+  { id: 57073, name: "Ink", coin: "ETH", logo: "/chains/ink.png", rpc: "https://rpc-gel.inkonchain.com" },
 ];
 
 async function rpcBalance(rpc: string, addr: string, id?: number): Promise<bigint> {

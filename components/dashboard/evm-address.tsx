@@ -27,6 +27,7 @@ const NETS: Net[] = [
   { name: "Robinhood", logo: "/chains/robinhood.png", phantom: true },
   { name: "Arbitrum", logo: "/chains/arbitrum.png", phantom: false },
   { name: "Avalanche", logo: "/chains/avalanche.png", phantom: false },
+  { name: "Ink", logo: "/chains/ink.png", phantom: false },
 ];
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const phantomEth = () => (typeof window === "undefined" ? null : (window as unknown as { phantom?: { ethereum?: EvmProvider } }).phantom?.ethereum ?? null);

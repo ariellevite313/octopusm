@@ -25,7 +25,7 @@ export type TradeCard = {
 
 const isEvm = (s: string) => /^0x[0-9a-fA-F]{40}$/.test(s);
 /** Identifiant DexScreener de chaque réseau du Terminal */
-const DS_ID: Partial<Record<TerminalChain, string>> = { solana: "solana", base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche" };
+const DS_ID: Partial<Record<TerminalChain, string>> = { solana: "solana", base: "base", bnb: "bsc", hyperliquid: "hyperevm", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", ink: "ink" };
 const USDC_SOL = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wfGEPwvwyD1v";
 
 type DsPair = { pairAddress?: string; priceUsd?: string; marketCap?: number; fdv?: number; liquidity?: { usd?: number }; baseToken?: { address?: string; symbol?: string }; info?: { imageUrl?: string } };

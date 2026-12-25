@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useT, Rich } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";
+import { KnowByHeart } from "@/components/legal/know-by-heart";
 import { PolicyNote } from "@/components/legal/policy-note";
 
 type Step = { title: string; steps: string[]; link?: { href: string; label: string } };
@@ -132,6 +133,7 @@ export default function GuideContent() {
         <p className="text-sm leading-relaxed text-muted-foreground">{tr("Everything you need to get started on OMdot.fun, step by step.")}</p>
         <PolicyNote />
       </div>
+      <KnowByHeart />
       {GUIDE.map((g) => (
         <section key={g.title} className="rounded-3xl border border-border p-5">
           <h2 className="text-[18px] font-bold text-foreground">{tr(g.title)}</h2>

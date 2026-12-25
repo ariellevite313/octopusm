@@ -8,7 +8,7 @@ import { getWalletAddress } from "@/lib/auth/get-wallet";
 
 export const dynamic = "force-dynamic";
 const ADDR = /^([1-9A-HJ-NP-Za-km-z]{32,44}|0x[0-9a-fA-F]{40})$/;
-const CHAINS = new Set(["solana", "base", "bnb", "ethereum", "arbitrum", "polygon", "avalanche", "hyperliquid"]);
+const CHAINS = new Set(["solana", "base", "bnb", "ethereum", "arbitrum", "polygon", "avalanche", "ink", "hyperliquid"]);
 const MAX = 20;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = () => createAdminClient() as any;
