@@ -5,7 +5,60 @@ import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";
 
+/** Responsabilité et limites : en tête de page, avant les règles du launchpad et des marchés */
+const LEGAL: { id: string; title: string; text: string[] }[] = [
+  {
+    id: "access", title: T("What OMdot.fun is"),
+    text: [
+      T("OMdot.fun is a door: an interface that gives access to public blockchains and to protocols run by others. Tokens, markets and posts are created by users."),
+      T("The team maintains the site and moderates it as described on this page. It cannot reverse a transaction confirmed on a blockchain, and it never has the keys of your own wallet."),
+      T("For prediction markets, stakes go through the platform wallet until the result, then the winners are paid."),
+    ],
+  },
+  {
+    id: "country", title: T("The law of your country"),
+    text: [
+      T("Each person uses the platform under the laws of their own country. Before acting, it is up to you to check that tokens, prediction markets and crypto payments are allowed where you live."),
+      T("If they are forbidden in your country, do not use them. You declare your gains and pay your taxes yourself."),
+      T("The platform is reserved for people aged 18 or over, or of legal age in their country if it is higher."),
+      T("The platform is not available where these activities are forbidden, including the United States."),
+    ],
+  },
+  {
+    id: "no-advice", title: T("No investment, no advice"),
+    text: [
+      T("OMdot.fun never offers an investment, a deposit, a savings product or the management of your money. Nobody may present it that way."),
+      T("Nothing here is advice: not prices, charts, scores, badges, rankings, posts, AI answers or messages from the team. Decide for yourself, or ask a qualified professional."),
+    ],
+  },
+  {
+    id: "no-promise", title: T("No promise of money"),
+    text: [
+      T("We promise no gain, no income and no price. You can lose everything you put in. Never use money you need."),
+      T("Amounts shown in examples, levels or rankings are not a promise. Past gains say nothing about future ones."),
+      T("Rewards, levels and bonuses are optional and subject to conditions. They can change or stop at any time."),
+    ],
+  },
+  {
+    id: "responsibility", title: T("Your responsibility"),
+    text: [
+      T("Whoever uses the platform is fully responsible for their actions, their wallet, their keys, their transactions and what they create or publish."),
+      T("Whoever brings people to the platform is fully responsible for what they tell them. Promising gains, hiding the risks or speaking in the name of OMdot.fun is forbidden."),
+      T("Referral has a single level. Its rewards come from the fees the platform collects, never from an entry payment."),
+    ],
+  },
+  {
+    id: "limits", title: T("Limits of our responsibility"),
+    text: [
+      T("The platform is provided as is, with no guarantee that it will always work or be free of errors. As far as the law allows, OMdot.fun is not liable for losses linked to prices, tokens, users, wallets, blockchains, other services, hacks or interruptions."),
+      T("If you do not agree with these rules, do not use the platform. The rights that the law of your country guarantees you remain yours."),
+      T("This page can change. By continuing to use the platform, you accept the current version."),
+    ],
+  },
+];
+
 const SECTIONS = [
+  ...LEGAL.map((l) => ({ id: l.id, label: l.title })),
   { id: "single-model",    label: T("Single model") },
   { id: "prohibited-lp",  label: T("Launchpad, Prohibited") },
   { id: "prohibited-pm",  label: T("Prediction markets, Prohibited") },
@@ -63,7 +116,7 @@ function Em({ text, cls }: { text: string; cls: string }) {
 
 export default function PolicyPage() {
   const { tr } = useT();
-  const [active, setActive] = useState("single-model");
+  const [active, setActive] = useState(LEGAL[0].id);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -94,9 +147,19 @@ export default function PolicyPage() {
 
         <article className="flex-1 min-w-0">
           <h1 className="text-3xl font-bold text-foreground mb-1">{tr("ŌM Policy")}</h1>
-          <p className="text-sm text-muted-foreground mb-12">{tr("Rules, Prohibitions, Removals")}</p>
+          <p className="text-sm text-muted-foreground">{tr("Rules, Prohibitions, Removals")}</p>
+          <p className="text-sm text-muted-foreground mb-12">{tr("Last updated: December 25, 2026")}</p>
 
           <div className="space-y-14 text-[15px] leading-7">
+
+            {LEGAL.map((l) => (
+              <section key={l.id} id={l.id} className="scroll-mt-24">
+                <h2 className="text-xl font-semibold text-foreground mb-4">{tr(l.title)}</h2>
+                <div className="space-y-3 text-muted-foreground">
+                  {l.text.map((x) => <p key={x}>{tr(x)}</p>)}
+                </div>
+              </section>
+            ))}
 
             <section id="single-model">
               <h2 className="text-xl font-semibold text-foreground mb-4">{tr("Single model")}</h2>

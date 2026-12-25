@@ -14,7 +14,7 @@ const PAGES = ["/", "/launchpad", "/launchpad/coming-soon", "/launchpad/create",
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "fr-FR", bypassCSP: true });
 // Les fenêtres d'accueil (âge, visite guidée) sont déjà passées ; langue française
-await ctx.addInitScript(() => { try { for (const [k, v] of Object.entries({ "octo-lang": "fr", om_age_ok_v1: "1" })) localStorage.setItem(k, v); sessionStorage.setItem("om-splash", "1"); } catch { /* ignore */ } });
+await ctx.addInitScript(() => { try { for (const [k, v] of Object.entries({ "octo-lang": "fr", om_age_ok_v2: "1" })) localStorage.setItem(k, v); sessionStorage.setItem("om-splash", "1"); } catch { /* ignore */ } });
 let failed = 0;
 const ok = (name, cond, more = "") => { console.log(`${cond ? "ok  " : "FAIL"} ${name}${more ? ` : ${more}` : ""}`); if (!cond) failed++; };
 

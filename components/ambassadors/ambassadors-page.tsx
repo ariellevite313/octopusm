@@ -1,6 +1,7 @@
 "use client";
 
 /** Page /ambassadors : le programme, les places restantes et le formulaire de candidature. */
+import { PolicyNote } from "@/components/legal/policy-note";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { IconBadge, IconCommunity, IconFlag, IconGift, IconLink, IconSeek, IconShare, IconTiers, WorldDots } from "./amb-icons";
@@ -196,6 +197,7 @@ export function AmbassadorsPage() {
       </section>
 
       <p className="text-[12px] leading-relaxed text-muted-foreground/80">{tr("The program, its rewards and its conditions can change at any time. Ambassadors act independently: being an ambassador creates no employment or partnership relationship with OMdotfun. Rewards depend only on the real activity of the users you bring.")}</p>
+      <PolicyNote />
     </main>
   );
 }

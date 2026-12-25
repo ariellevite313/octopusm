@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { useT, Rich } from "@/lib/i18n";
+import { PolicyNote } from "@/components/legal/policy-note";
 import { startDeeplinkConnect } from "@/lib/wallet/phantom-deeplink";
 import { X_LOGIN_ENABLED, XLogo, GithubLogo, TwitchLogo } from "@/components/auth/x-login";
 import type { SocialMethod } from "@/components/auth/x-login-flow";
@@ -162,6 +163,7 @@ export function WalletSelectDialog({ wallets, onSelect, onClose, onX }: Props) {
         <p className="mt-4 text-center text-xs text-muted-foreground">
           <Rich linkClass="text-primary hover:underline">{tr("New to Solana? [Get started with Phantom](https://phantom.app)")}</Rich>
         </p>
+        <PolicyNote className="mt-3 text-center" />
       </div>
     </div>
   );

@@ -152,7 +152,7 @@ export function PromoStories() {
     const id = setInterval(() => {
       if (Date.now() - Number(read(LAST_KEY) ?? 0) < EVERY) { clearInterval(id); return; }
       if (splashLeft()) return; // après l'animation d'entrée
-      if (read("om_age_ok_v1") !== "1") return;
+      if (read("om_age_ok_v2") !== "1") return;
       if (walletAddress && (read(`onboarding_seen_${walletAddress}`) !== "1" || read(`om_tour_v2_${walletAddress}`) !== "1")) return;
       if (document.querySelector('[role="dialog"]')) return;
       clearInterval(id);

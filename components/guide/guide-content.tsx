@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useT, Rich } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";
+import { PolicyNote } from "@/components/legal/policy-note";
 
 type Step = { title: string; steps: string[]; link?: { href: string; label: string } };
 
@@ -101,6 +102,17 @@ const GUIDE: Step[] = [
     link: { href: "/discover", label: T("Open Discover") },
   },
   {
+    title: T("Know the rules"),
+    steps: [
+      T("Each person uses the platform under the laws of their own country. Before acting, it is up to you to check that tokens, prediction markets and crypto payments are allowed where you live."),
+      T("OMdot.fun never offers an investment, a deposit, a savings product or the management of your money. Nobody may present it that way."),
+      T("We promise no gain, no income and no price. You can lose everything you put in. Never use money you need."),
+      T("Whoever uses the platform is fully responsible for their actions, their wallet, their keys, their transactions and what they create or publish."),
+      T("Whoever brings people to the platform is fully responsible for what they tell them. Promising gains, hiding the risks or speaking in the name of OMdot.fun is forbidden."),
+    ],
+    link: { href: "/policy", label: T("Read the policy") },
+  },
+  {
     title: T("Stay safe"),
     steps: [
       T("Never share your secret phrase or private key. OMdot.fun will never ask for it."),
@@ -118,6 +130,7 @@ export default function GuideContent() {
       <div className="space-y-2">
         <h1 className="text-2xl font-bold text-foreground">{tr("User guide")}</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">{tr("Everything you need to get started on OMdot.fun, step by step.")}</p>
+        <PolicyNote />
       </div>
       {GUIDE.map((g) => (
         <section key={g.title} className="rounded-3xl border border-border p-5">

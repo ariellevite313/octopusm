@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { useT, Rich } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";
+import { PolicyNote } from "@/components/legal/policy-note";
 
 type Block = string | { ol: string[]; cls: string } | { ul: string[]; cls: string };
 
@@ -13,6 +14,31 @@ type Section = {
 };
 
 const SECTIONS: Section[] = [
+  {
+    title: T("Rules and responsibility"),
+    items: [
+      {
+        q: T("Does OMdot.fun offer investments?"),
+        a: [T("No, never."), T("OMdot.fun never offers an investment, a deposit, a savings product or the management of your money. Nobody may present it that way.")],
+      },
+      {
+        q: T("Am I sure to earn money?"),
+        a: [T("No, never."), T("We promise no gain, no income and no price. You can lose everything you put in. Never use money you need."), T("Amounts shown in examples, levels or rankings are not a promise. Past gains say nothing about future ones.")],
+      },
+      {
+        q: T("Is what I read on OMdot.fun advice?"),
+        a: [T("No, never."), T("Nothing here is advice: not prices, charts, scores, badges, rankings, posts, AI answers or messages from the team. Decide for yourself, or ask a qualified professional.")],
+      },
+      {
+        q: T("Who is responsible for what I do and for the people I invite?"),
+        a: [T("Whoever uses the platform is fully responsible for their actions, their wallet, their keys, their transactions and what they create or publish."), T("Whoever brings people to the platform is fully responsible for what they tell them. Promising gains, hiding the risks or speaking in the name of OMdot.fun is forbidden.")],
+      },
+      {
+        q: T("What does the team control?"),
+        a: [T("OMdot.fun is a door: an interface that gives access to public blockchains and to protocols run by others. Tokens, markets and posts are created by users."), T("The team maintains the site and moderates it as described on this page. It cannot reverse a transaction confirmed on a blockchain, and it never has the keys of your own wallet."), T("For prediction markets, stakes go through the platform wallet until the result, then the winners are paid.")],
+      },
+    ],
+  },
   {
     title: T("Prediction markets"),
     items: [
@@ -26,6 +52,7 @@ const SECTIONS: Section[] = [
         q: T("How does the payout work?"),
         a: [
           T("Each market outcome has a price that reflects the community's estimated probability. If an outcome is trading at 30%, you can buy a share for ~$0.30 and receive $1 if it resolves YES, a 3× return. If it trades at 70%, the payout is smaller because the community sees it as more likely.<br/><br/>Example: you bet $10 on an outcome at 25%. If it resolves YES, you receive ~$40. If it resolves NO, you lose your $10. There is no minimum bet, the only lower limit is the Solana network fee (~$0.001)."),
+          T("This is only an example, not a promise. You can lose your whole stake."),
         ],
       },
       {
@@ -104,7 +131,9 @@ const SECTIONS: Section[] = [
       {
         q: T("Is OMdot.fun available in my country?"),
         a: [
-          T("OMdot.fun is accessible globally. It is your responsibility to ensure that using a prediction market platform complies with the laws of your jurisdiction. Nothing on this platform constitutes financial advice or a regulated financial product. If in doubt, consult a legal professional in your country."),
+          T("Each person uses the platform under the laws of their own country. Before acting, it is up to you to check that tokens, prediction markets and crypto payments are allowed where you live."),
+          T("If they are forbidden in your country, do not use them. You declare your gains and pay your taxes yourself."),
+          T("The platform is not available where these activities are forbidden, including the United States."),
         ],
       },
     ],
@@ -450,7 +479,7 @@ const SECTIONS: Section[] = [
     items: [
       {
         q: T("Is OMdot.fun on-chain?"),
-        a: [T("Yes. Creation and trading happen on-chain on Solana. This means no central server controls your funds, everything is settled by smart contracts and verifiable by anyone.")],
+        a: [T("Yes for tokens and swaps: they are settled on the blockchain and anyone can check them."), T("For prediction markets, stakes go through the platform wallet until the result, then the winners are paid.")],
       },
       {
         q: T("Which wallets should I use?"),
@@ -530,7 +559,7 @@ export default function FaqContent() {
       <div className="space-y-2">
         <h1 className="text-2xl font-bold text-foreground">{tr("Official FAQ")}</h1>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          {tr("We are building an on-chain platform on Solana that brings together prediction markets and a Launchpad. Our goal is simple: let you create, trade, and earn on the real activity of your community.")}
+          {tr("OMdot.fun brings together tokens, prediction markets and a social feed. Create, trade and take part in your community. Nothing here is a promise of money.")}
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
           <a
@@ -550,6 +579,8 @@ export default function FaqContent() {
         </div>
       </div>
 
+      <PolicyNote />
+
       {/* Sections */}
       {SECTIONS.map((section) => (
         <section key={section.title} className="space-y-3">
@@ -563,7 +594,7 @@ export default function FaqContent() {
                 <div className="text-sm text-muted-foreground leading-relaxed">
                   {item.a.map((b, bi) =>
                     typeof b === "string" ? (
-                      <Rich key={bi}>{tr(b)}</Rich>
+                      <p key={bi} className="mt-1.5 first:mt-0"><Rich>{tr(b)}</Rich></p>
                     ) : "ol" in b ? (
                       <ol key={bi} className={b.cls}>{b.ol.map(renderLi)}</ol>
                     ) : (
@@ -580,7 +611,7 @@ export default function FaqContent() {
       {/* Disclaimer */}
       <p className="text-xs text-muted-foreground border-t border-border pt-6">
         <Rich linkClass="text-violet-600 dark:text-violet-400 hover:underline">
-          {tr("Trading prediction markets and launching a token involve a risk of loss. Always check the current terms on [omdot.fun](/) before acting.")}
+          {tr("Tokens and prediction markets carry a risk of loss. Nothing here is advice, an investment offer or a promise of money. Each person follows the laws of their country. Read [our policy](/policy) before acting.")}
         </Rich>
       </p>
     </main>

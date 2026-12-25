@@ -1,5 +1,6 @@
 "use client";
 
+import { PolicyNote } from "@/components/legal/policy-note";
 import { useState, useEffect } from "react";
 import { CreateTokenWizard } from "@/components/launchpad/create-token-wizard";
 import { useAuth } from "@/providers/auth-provider";
@@ -34,6 +35,7 @@ export function CreatePageClient({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         initialData={initialData as any}
       />
+      <PolicyNote className="mt-4 text-center" />
     </main>
   );
 }

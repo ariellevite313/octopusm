@@ -5,7 +5,7 @@ import { afterSplash } from "@/lib/splash";
 import { usePathname } from "next/navigation";
 import { useT, Rich, LANGS, type Lang } from "@/lib/i18n";
 
-const KEY = "om_age_ok_v1";
+const KEY = "om_age_ok_v2";
 
 /** Entry notice: 18+ only and no-liability clause. Shown once per browser. */
 export function AgeGate() {
@@ -55,7 +55,7 @@ export function AgeGate() {
 
   return (
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-background p-6 shadow-xl">
+      <div className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-background p-6 shadow-xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
         {/* Langue choisie dès l'entrée : les guides et les annonces qui suivent s'affichent dans cette langue */}
         <div>
           <p className="mb-2 text-[13px] font-semibold text-muted-foreground">{tr("Choose your language")}</p>
@@ -74,6 +74,9 @@ export function AgeGate() {
         </p>
         <p className="text-xs leading-relaxed text-muted-foreground">
           {tr("OMdotfun is a platform for peer-to-peer markets and tokens created by users. We give no financial advice and do not guarantee any result or profit. Crypto assets are volatile: you can lose everything. You act at your own risk and are solely responsible for your decisions, your wallet and your taxes. OMdotfun is not liable for any loss or damage.")}
+        </p>
+        <p className="text-xs leading-relaxed text-foreground">
+          {tr("OMdot.fun never offers investments and promises no money. You follow the laws of your country, and you answer for your actions and for what you tell the people you bring.")}
         </p>
         <p className="text-xs text-muted-foreground">
           <Rich linkClass="underline underline-offset-2 text-foreground">{tr("Read the [rules](/policy) and the [privacy policy](/privacy).")}</Rich>

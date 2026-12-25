@@ -21,7 +21,7 @@ type Last = {
   mine: { rank: number; points: number; omero: number } | null;
   box: { prizeSol: number; status: "won" | "claimed" | "paid" | "none"; paidTx: string | null } | null;
 };
-const AGE_KEY = "om_age_ok_v1";
+const AGE_KEY = "om_age_ok_v2";
 const seenKey = (w: string, wallet: string) => `om_wbox_popup_${w}_${wallet}`;
 const read = (k: string) => { try { return localStorage.getItem(k) === "1"; } catch { return false; } };
 const save = (k: string) => { try { localStorage.setItem(k, "1"); } catch { /* stockage indisponible */ } };

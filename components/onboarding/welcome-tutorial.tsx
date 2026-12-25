@@ -15,7 +15,7 @@ import { useT, Tr } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";
 import { BonbonIcon } from "@/components/shared/bonbon-icon";
 
-const AGE_KEY = "om_age_ok_v1";
+const AGE_KEY = "om_age_ok_v2";
 const seenKey = (w: string) => `om_tour_v1_${w}`;
 const read = (k: string) => { try { return localStorage.getItem(k) === "1"; } catch { return false; } };
 const save = (k: string) => { try { localStorage.setItem(k, "1"); } catch { /* stockage indisponible */ } };
