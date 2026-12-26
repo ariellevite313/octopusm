@@ -8,6 +8,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ExternalLink, Settings2, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
+import Link from "next/link";
+import { AURA_MINT } from "@/lib/aura";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { SOL_MINT, USDC_MINT, USDT_MINT, WARREN_BASE_MINT } from "@/lib/swap/mints";
@@ -34,6 +36,8 @@ function fmt(n: number, max = 6): string {
 
 export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { mint: string; onSwapped?: (sig: string) => void; initialSide?: "buy" | "sell"; refPost?: string }) {
   const { tr } = useT();
+  // $AURA sert à jouer, pas à investir : on « recharge » ou on « convertit », et la règle est rappelée ici, partout où la boîte s'ouvre
+  const aura = mint === AURA_MINT;
   const { walletAddress, walletType, isAuthenticated } = useAuth();
   const solWallet = isAuthenticated && !!walletAddress && !walletAddress.startsWith("0x");
 
@@ -137,7 +141,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
     setBusy(true);
     try {
       const sig = await executeSwap({ inputMint: inMint, outputMint: outMint, amount: raw, slippageBps: slip, ref: refPost }, walletType);
-      toast.success(side === "buy" ? tr("Bought {symbol}", { symbol: token.symbol }) : tr("Sold {symbol}", { symbol: token.symbol }), {
+      toast.success(side === "buy" ? tr(aura ? "Topped up {symbol}" : "Bought {symbol}", { symbol: token.symbol }) : tr(aura ? "Converted {symbol}" : "Sold {symbol}", { symbol: token.symbol }), {
         action: { label: "Solscan", onClick: () => window.open(`https://solscan.io/tx/${sig}`, "_blank", "noopener") },
       });
       setAmount("");
@@ -162,7 +166,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
   const outSym = side === "buy" ? token.symbol : base;
   const impactHigh = (quote?.priceImpactPct ?? 0) > 5;
 
-  let label = side === "buy" ? tr("Buy {symbol}", { symbol: token.symbol }) : tr("Sell {symbol}", { symbol: token.symbol });
+  let label = side === "buy" ? tr(aura ? "Top up {symbol}" : "Buy {symbol}", { symbol: token.symbol }) : tr(aura ? "Convert {symbol}" : "Sell {symbol}", { symbol: token.symbol });
   let disabled = busy || quoting || !quote;
   if (!solWallet) { label = isAuthenticated ? tr("Connect a Solana wallet to swap") : tr("Connect wallet"); disabled = isAuthenticated; }
   else if (!raw) { label = tr("Enter an amount"); disabled = true; }
@@ -180,7 +184,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
           {(["buy", "sell"] as const).map((s) => (
             <button key={s} onClick={() => { setSide(s); setAmount(""); }}
               className={`flex-1 rounded-xl py-2 text-[15px] font-bold transition-colors ${side === s ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}>
-              {s === "buy" ? tr("Buy") : tr("Sell")}
+              {s === "buy" ? tr(aura ? "Top up" : "Buy") : tr(aura ? "Convert" : "Sell")}
             </button>
           ))}
         </div>
@@ -249,6 +253,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
         className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-[16px] font-bold text-background transition-opacity active:opacity-80 disabled:opacity-40">
         {busy && <Mirage className="size-4" />}{label}
       </button>
+      {aura && <p className="mt-3 px-1 text-[13px] font-semibold leading-snug">{tr("Holding $AURA is like buying a game. It is for playing, not for investing: its price can fall to zero.")} <Link href="/policy#aura" className="underline">{tr("Rules")}</Link></p>}
       {token.om_id && (
         <a href={`/launchpad/${token.om_id}`} className="mt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground hover:text-foreground">{tr("OM token page")}<ExternalLink className="size-3" /></a>
       )}

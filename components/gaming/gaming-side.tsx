@@ -2,6 +2,8 @@
 
 /** À droite de la page Gaming (en bas sur téléphone) : $AURA, prochains jeux. */
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +21,7 @@ const SwapBox = dynamic(() => import("@/components/swap/swap-box").then((m) => m
 
 const h2 = "text-xl font-extrabold tracking-tight";
 
-/** Vrai à partir de 1280 px : le graphique et la boîte d'achat ne sont montés qu'une fois (colonne ou bas de page) */
+/** Vrai à partir de 1280 px : le graphique et la boîte d'achat ne sont montés que sur ordinateur */
 export function useWide(): boolean | null {
   const [wide, setWide] = useState<boolean | null>(null);
   useEffect(() => {
@@ -58,7 +60,7 @@ function useAura() {
 /** $AURA : prix, puis le graphique du Terminal (bougies, indicateurs, plein écran) */
 export function AuraChart() {
   const { tr, lang } = useT();
-  const { stats, held } = useAura();
+  const { stats } = useAura();
   const s = stats.data;
   if (!AURA_MINT) return null;
   const n = (v: number) => v.toLocaleString(LOCALES[lang], { maximumFractionDigits: 0 });
@@ -79,7 +81,6 @@ export function AuraChart() {
           </p>
         )}
       </div>
-      {!!held && !!s?.holders && s.holders < PIONEERS && <p className="mt-2 text-[14px] font-semibold">{tr("You are one of the pioneers.")}</p>}
       <div className="mt-3 flex h-[380px] flex-col [&>*]:min-h-0 [&>*]:flex-1">
         {s?.pool
           ? <ProChart compact mint={AURA_MINT} chain="solana" pool={s.pool} title="AURA" logo={AURA_COIN} mcapPerPrice={s.mcap && s.price ? s.mcap / s.price : null} />
@@ -92,7 +93,8 @@ export function AuraChart() {
 /** Achat et vente de $AURA sur place : la même boîte que le Terminal, signée par le wallet de la personne */
 export function AuraTrade() {
   const { tr, lang } = useT();
-  const { held } = useAura();
+  const { stats, held } = useAura();
+  const holders = stats.data?.holders;
   const qc = useQueryClient();
   if (!AURA_MINT) return null;
   const n = (v: number) => v.toLocaleString(LOCALES[lang], { maximumFractionDigits: 0 });
@@ -100,7 +102,8 @@ export function AuraTrade() {
   return (
     <section>
       <SwapBox mint={AURA_MINT} onSwapped={after} />
-      <p className="mt-3 text-[13px] leading-snug text-muted-foreground">
+      {!!held && !!holders && holders < PIONEERS && <p className="mt-3 text-[14px] font-semibold">{tr("You are one of the pioneers.")}</p>}
+      <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
         {held != null && held >= ONLINE_AURA
           ? tr("You have enough $AURA to play online in Sefaco 3D.")
           : tr("To play online in Sefaco 3D, the game asks for at least {n} $AURA in your wallet.", { n: n(ONLINE_AURA) })}
@@ -108,6 +111,33 @@ export function AuraTrade() {
       </p>
       <Link href={`/terminal?mint=${AURA_MINT}`} className="mt-2 inline-block text-[13px] font-semibold hover:underline">{tr("Open in the Terminal")}</Link>
     </section>
+  );
+}
+
+/** Téléphone : un seul bouton ; l'achat s'ouvre dans une fenêtre en bas de l'écran */
+export function BuyAura() {
+  const { tr } = useT();
+  const [open, setOpen] = useState(false);
+  // Ouvert depuis la carte Aura City du wallet : /gaming?topup=1
+  useEffect(() => { if (new URLSearchParams(window.location.search).has("topup")) setOpen(true); }, []);
+  if (!AURA_MINT) return null;
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[16px] font-bold text-background transition-opacity active:opacity-80">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={AURA_COIN} alt="" className="size-6 object-contain" />{tr("Top up AURA on my card")}
+      </button>
+      {open && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-[2px] md:items-center" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+          <div role="dialog" aria-modal="true" aria-label="$AURA" className="max-h-[92vh] w-full max-w-md overflow-y-auto scrollbar-none rounded-t-[28px] border-t border-border bg-background px-4 pb-8 pt-2 md:rounded-[28px] md:border">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[17px] font-bold">{tr("Top up AURA on my card")}</span>
+              <button onClick={() => setOpen(false)} aria-label={tr("Close")} className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
+            </div>
+            <AuraTrade />
+          </div>
+        </div>, document.body)}
+    </>
   );
 }
 

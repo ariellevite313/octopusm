@@ -39,6 +39,14 @@ const LEGAL: { id: string; title: string; text: string[] }[] = [
     ],
   },
   {
+    id: "aura", title: T("$AURA is for playing, not for investing"),
+    text: [
+      T("$AURA is the token of the Sefaco games. Holding $AURA is like buying a game: it is for playing, for example to enter the online mode of Sefaco 3D."),
+      T("$AURA must never be seen, or presented to others, as an investment. OMdot.fun promises no gain on it, and its price can fall to zero."),
+      T("Top up only what you need to play, with an amount you can afford to lose."),
+    ],
+  },
+  {
     id: "no-promise", title: T("No promise of money"),
     text: [
       T("No gain is promised. Trading and the other activities carry risks, and you can lose what you put in. Go at your own pace, with an amount you can afford."),
@@ -155,7 +163,7 @@ export default function PolicyPage() {
         <article className="flex-1 min-w-0">
           <h1 className="text-3xl font-bold text-foreground mb-1">{tr("ŌM Policy")}</h1>
           <p className="text-sm text-muted-foreground">{tr("Rules, Prohibitions, Removals")}</p>
-          <p className="text-sm text-muted-foreground mb-12">{tr("Last updated: December 25, 2026")}</p>
+          <p className="text-sm text-muted-foreground mb-12">{tr("Last updated: December 26, 2026")}</p>
 
           <KnowByHeart className="mb-14" />
 

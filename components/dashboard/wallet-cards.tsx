@@ -174,7 +174,7 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
     ),
     details: {
       rows: AURA_MINT ? [[tr("Balance"), `${qty(aura?.amount ?? 0)} AURA`], [tr("Value"), `$${n2(aura?.value ?? 0)}`]] : [["$AURA", tr("Soon")]],
-      actions: [...(AURA_MINT ? [{ label: tr("Trade"), href: `/terminal?mint=${AURA_MINT}` }] : []), { label: "sefaco.xyz", href: AURA_SITE }],
+      actions: [...(AURA_MINT ? [{ label: tr("Top up"), href: "/gaming?topup=1" }] : []), { label: "sefaco.xyz", href: AURA_SITE }],
     },
   });
   if (!arc) cards.push({

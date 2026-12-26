@@ -8,7 +8,7 @@ import { LOCALES } from "@/lib/i18n-mark";
 import { byPlays, isNew, type Game } from "@/lib/games";
 import { Mirage } from "@/components/shared/mirage";
 import { Cover, PlayButton, useGames } from "@/components/gaming/game-bits";
-import { AuraChart, AuraTrade, NextGames, useWide } from "@/components/gaming/gaming-side";
+import { BuyAura, NextGames, useWide } from "@/components/gaming/gaming-side";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return <section><h2 className="mb-3 text-[20px] font-bold text-foreground sm:text-[22px]">{title}</h2>{children}</section>;
@@ -73,6 +73,8 @@ export function Gaming() {
             </section>
           )}
 
+          {wide === false && <BuyAura />}
+
           {games.length > 0 && (
             <>
               <Section title={tr("Featured games")}>
@@ -110,8 +112,8 @@ export function Gaming() {
             </>
           )}
 
-          {/* Sur ordinateur, ces blocs sont dans les colonnes de droite */}
-          {wide === false && <div className="space-y-8"><AuraChart /><AuraTrade /><NextGames /></div>}
+          {/* Sur ordinateur, ce bloc est dans la colonne de droite */}
+          {wide === false && <NextGames />}
         </>
       )}
       <p className="text-center text-[13px] leading-relaxed text-muted-foreground">{tr("In partnership with Sefaco. The games open on sefaco.xyz.")}</p>

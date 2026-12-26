@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Maximize2, PanelLeftClose, PanelLeftOpen, Activity, AlertTriangle, ArrowDownUp, ArrowLeftRight, BadgeCheck, Bell, Crosshair, CandlestickChart, Check, ChevronLeft, ExternalLink, Rocket, Search, SlidersHorizontal, Share2, Star, Trophy, X, Zap } from "lucide-react";
 import { toast } from "sonner";
+import { AURA_MINT } from "@/lib/aura";
 import { useAuth } from "@/providers/auth-provider";
 import { getWalletProfile } from "@/services/wallet-service";
 import { useQuery } from "@tanstack/react-query";
@@ -701,7 +702,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
                 {(["swap", "limit"] as const).map((k) => (
                   <button key={k} onClick={() => setDeskTab(k)}
                     className={`h-10 rounded-full px-6 text-[15px] font-bold ${deskTab === k ? "bg-foreground text-background" : "border border-border text-foreground hover:bg-muted"}`}>
-                    {k === "swap" ? tr("Buy") : mint === SOL_MINT ? tr("Limit") : tr("Limit and TWAP")}
+                    {k === "swap" ? tr(mint === AURA_MINT ? "Top up" : "Buy") : mint === SOL_MINT ? tr("Limit") : tr("Limit and TWAP")}
                   </button>
                 ))}
               </div>
@@ -810,12 +811,12 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
           <div className="px-4 pb-1 pt-2 lg:hidden">
             {!isSol ? (
               isEvmChain(chain) || chain === "arc"
-                ? <button onClick={() => toggleSheet("swap")} className="h-14 w-full rounded-2xl bg-foreground text-[17px] font-bold text-background">{tr("Buy")} / {tr("Sell")}</button>
+                ? <button onClick={() => toggleSheet("swap")} className="h-14 w-full rounded-2xl bg-foreground text-[17px] font-bold text-background">{tr(mint === AURA_MINT ? "Top up" : "Buy")} / {tr(mint === AURA_MINT ? "Convert" : "Sell")}</button>
                 : <SoonTrade chain={chain} />
             ) : (
               <>
                 <div className="mt-2 flex gap-2">
-                  <button onClick={() => toggleSheet("swap")} className={`h-14 flex-1 rounded-2xl text-[17px] font-bold ${sheet === "swap" ? "border border-border text-foreground" : "bg-foreground text-background"}`}>{tr("Buy")} / {tr("Sell")}</button>
+                  <button onClick={() => toggleSheet("swap")} className={`h-14 flex-1 rounded-2xl text-[17px] font-bold ${sheet === "swap" ? "border border-border text-foreground" : "bg-foreground text-background"}`}>{tr(mint === AURA_MINT ? "Top up" : "Buy")} / {tr(mint === AURA_MINT ? "Convert" : "Sell")}</button>
                   <button onClick={() => (isAuthenticated && walletAddress && !walletAddress.startsWith("0x") ? toggleSheet("quick") : window.dispatchEvent(new CustomEvent("open-wallet-connect")))} aria-pressed={sheet === "quick"}
                     aria-label={tr("Quick buy")} className={`flex size-14 items-center justify-center rounded-2xl ${sheet === "quick" ? "bg-foreground text-background" : "bg-muted text-foreground"}`}><Zap className="size-6 fill-current" /></button>
                   <button onClick={() => (isAuthenticated && walletAddress && !walletAddress.startsWith("0x") ? toggleSheet("limit") : window.dispatchEvent(new CustomEvent("open-wallet-connect")))} aria-pressed={sheet === "limit"}
