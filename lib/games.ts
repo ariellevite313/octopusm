@@ -6,7 +6,7 @@ export const STATUSES = ["live", "soon", "hidden"] as const;
 export type Game = { id: string; name: string; description: string; category: string; image: string | null; url: string | null; place: (typeof PLACES)[number]; status: (typeof STATUSES)[number]; pos: number; plays: number; created_at: string };
 export type GameInput = Pick<Game, "name" | "description" | "category" | "image" | "url" | "place" | "status">;
 
-/** Jeu en ligne de Sefaco 3D : réservé aux wallets qui détiennent au moins ce montant (règle affichée par le jeu) */
+/** Jeux en ligne de Sefaco : réservés aux wallets qui détiennent au moins ce montant (règle donnée par OM) */
 export const ONLINE_AURA = 100_000;
 const NEW_DAYS = 14;
 

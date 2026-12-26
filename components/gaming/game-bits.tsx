@@ -14,7 +14,7 @@ export function useGames() {
 }
 
 /** Le jeu s'ouvre dans un nouvel onglet ; le comptage part à côté et ne bloque rien. */
-const count = (id: string) => { void fetch("/api/games", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }), keepalive: true }).catch(() => {}); };
+export const count = (id: string) => { void fetch("/api/games", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }), keepalive: true }).catch(() => {}); };
 
 export function PlayButton({ g, className = "" }: { g: Game; className?: string }) {
   const { tr } = useT();
