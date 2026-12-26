@@ -4014,5 +4014,13 @@ const p: Record<string, string> = {
   "Convert": "Обменять",
   "Convert {symbol}": "Обменять {symbol}",
   "Converted {symbol}": "{symbol} обменян",
+  "Gamer": "Геймер",
+  "Gamers": "Геймеры",
+  "1 Gamer": "Геймеров: 1",
+  "{n} Gamers": "Геймеров: {n}",
+  "Top 10 Gamers": "Топ-10 геймеров",
+  "No Gamer yet.": "Пока нет геймеров.",
+  "Biggest Gamers, excluding pools and programs": "Крупнейшие геймеры, без пулов и программ",
+  "On OMdot.fun, a person who holds $AURA is called a Gamer. The number of Gamers is the number of wallets that hold $AURA.": "На OMdot.fun владелец $AURA называется геймером. Число геймеров равно числу кошельков с $AURA.",
 };
 export default p;

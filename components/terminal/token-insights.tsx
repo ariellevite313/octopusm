@@ -6,6 +6,7 @@
  * payé, boosts et transactions de la dernière heure. Une seule ligne qui défile, sans cases.
  * Vert : bon signe · rouge : risque · gris : inconnu. Le nom de chaque info est dans son infobulle.
  */
+import { AURA_MINT } from "@/lib/aura";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Boxes, ChefHat, Clock, Crosshair, Crown, Flame, Ghost, Globe, Percent, Rocket, Search, Send, ShieldCheck, Snowflake, Users, ArrowLeftRight, X } from "lucide-react";
@@ -106,8 +107,8 @@ export function TokenInsights({ t, chain, mint }: { t: TerminalToken; chain: Ter
       {t.dex?.website && <Item label={tr("Website")} href={t.dex.website}><Globe className="size-3.5" /></Item>}
       {tg && <Item label="Telegram" href={tg}><Send className="size-3.5" /></Item>}
       <Item label={tr("Search on X")} href={`https://x.com/search?q=${encodeURIComponent(mint)}&f=live`}><Search className="size-3.5" /></Item>
-      {sec?.holders != null && <Item label={tr("Holders")} tone="plain" help={tr("Number of wallets holding this token.")} onOpen={o}><Users className="size-3.5" />{int(sec.holders)}</Item>}
-      {top10 && top10.value !== "-" && <Item label={tr("Top 10 holders")} help={tr("Share of the supply held by the 10 largest wallets, pools and lockers excluded. Green below 30%.")} onOpen={o} tone={tone(top10.ok)}><Crown className="size-3.5" />{top10.value}</Item>}
+      {sec?.holders != null && <Item label={tr(mint === AURA_MINT ? "Gamers" : "Holders")} tone="plain" help={tr("Number of wallets holding this token.")} onOpen={o}><Users className="size-3.5" />{int(sec.holders)}</Item>}
+      {top10 && top10.value !== "-" && <Item label={tr(mint === AURA_MINT ? "Top 10 Gamers" : "Top 10 holders")} help={tr("Share of the supply held by the 10 largest wallets, pools and lockers excluded. Green below 30%.")} onOpen={o} tone={tone(top10.ok)}><Crown className="size-3.5" />{top10.value}</Item>}
       {dev && dev.value !== "-" && <Item label={tr("Dev holds")} help={tr("Share of the supply still held by the creator wallet. Green below 5%.")} onOpen={o} tone={tone(dev.ok)}><ChefHat className="size-3.5" />{dev.value}</Item>}
       {sol && bots && <Item label={tr("Snipers")} help={tr("Share of the supply held by bots that bought right after launch. Green below 10%.")} onOpen={o} tone={tone(bots.pct < 10)}><Crosshair className="size-3.5" />{fmtPct(bots.pct)}</Item>}
       {ins && ins.value !== "-" && <Item label={tr("Insiders")} help={tr("Wallets linked to each other by transfers: number of wallets, then the share of the supply they hold (RugCheck). Red from 10%: it can be one person spreading tokens over several wallets.")} onOpen={o} tone={tone(ins.ok)}><Ghost className="size-3.5" />{ins.value}</Item>}

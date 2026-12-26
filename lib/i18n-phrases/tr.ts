@@ -4014,5 +4014,13 @@ const p: Record<string, string> = {
   "Convert": "Dönüştür",
   "Convert {symbol}": "{symbol} dönüştür",
   "Converted {symbol}": "{symbol} dönüştürüldü",
+  "Gamer": "Oyuncu",
+  "Gamers": "Oyuncular",
+  "1 Gamer": "1 oyuncu",
+  "{n} Gamers": "{n} oyuncu",
+  "Top 10 Gamers": "İlk 10 oyuncu",
+  "No Gamer yet.": "Henüz oyuncu yok.",
+  "Biggest Gamers, excluding pools and programs": "Havuzlar ve programlar hariç en büyük oyuncular",
+  "On OMdot.fun, a person who holds $AURA is called a Gamer. The number of Gamers is the number of wallets that hold $AURA.": "OMdot.fun'da $AURA tutan kişiye oyuncu denir. Oyuncu sayısı, $AURA tutan cüzdan sayısıdır.",
 };
 export default p;

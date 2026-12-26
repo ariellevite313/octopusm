@@ -167,7 +167,7 @@ export function WalletCards({ wallet, onDeposit, onSend, refreshKey = 0 }: { wal
         </div>
         <p className="wc-emb absolute inset-x-4 top-[137px] font-mono text-[17px] font-semibold tracking-wide">•••• •••• •••• {wallet.slice(-4)}</p>
         <div className="absolute inset-x-4 bottom-[13px] flex items-end justify-between gap-3">
-          <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[.1em] opacity-85">{tr("Holder")}</p><p className="truncate text-[14px] font-bold">{sum?.name || `${wallet.slice(0, 4)}…${wallet.slice(-4)}`}</p></div>
+          <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[.1em] opacity-85">{tr("Gamer")}</p><p className="truncate text-[14px] font-bold">{sum?.name || `${wallet.slice(0, 4)}…${wallet.slice(-4)}`}</p></div>
           <div className="shrink-0 text-right"><p className="text-[10px] font-semibold uppercase tracking-[.1em] opacity-85">{tr("Balance")}</p><p className="num text-[16px] font-extrabold">{AURA_MINT ? `${qty(aura?.amount ?? 0)} AURA` : tr("Soon")}</p></div>
         </div>
       </div>

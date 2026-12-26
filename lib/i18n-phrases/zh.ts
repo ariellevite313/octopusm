@@ -4016,5 +4016,13 @@ const p: Record<string, string> = {
   "Convert": "兑换",
   "Convert {symbol}": "兑换 {symbol}",
   "Converted {symbol}": "已兑换 {symbol}",
+  "Gamer": "玩家",
+  "Gamers": "玩家",
+  "1 Gamer": "1 位玩家",
+  "{n} Gamers": "{n} 位玩家",
+  "Top 10 Gamers": "前 10 名玩家",
+  "No Gamer yet.": "还没有玩家。",
+  "Biggest Gamers, excluding pools and programs": "最大玩家，不含资金池和程序",
+  "On OMdot.fun, a person who holds $AURA is called a Gamer. The number of Gamers is the number of wallets that hold $AURA.": "在 OMdot.fun 上，持有 $AURA 的人称为玩家。玩家数量即持有 $AURA 的钱包数量。",
 };
 export default p;

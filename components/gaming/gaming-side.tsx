@@ -16,12 +16,11 @@ import { useT } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n-mark";
 
 const load = () => <div className="flex h-full min-h-[120px] items-center justify-center text-muted-foreground"><Mirage className="size-5" /></div>;
-const ProChart = dynamic(() => import("@/components/terminal/pro-chart").then((m) => m.ProChart), { ssr: false, loading: load });
 const SwapBox = dynamic(() => import("@/components/swap/swap-box").then((m) => m.SwapBox), { ssr: false, loading: load });
 
 const h2 = "text-xl font-extrabold tracking-tight";
 
-/** Vrai à partir de 1280 px : le graphique et la boîte d'achat ne sont montés que sur ordinateur */
+/** Vrai à partir de 1280 px : la recharge n'est montée en colonne que sur ordinateur */
 export function useWide(): boolean | null {
   const [wide, setWide] = useState<boolean | null>(null);
   useEffect(() => {
@@ -33,72 +32,47 @@ export function useWide(): boolean | null {
   return wide;
 }
 
-/** Nombre de holders sous lequel un détenteur est encore un pionnier */
+/** Un détenteur de $AURA s'appelle un « Gamer » (défini dans les règles). Sous ce nombre, il est encore un pionnier */
 const PIONEERS = 1000;
-type AuraStats = { price: number | null; mcap: number | null; pool: string | null; holders: number | null };
 
 function useAura() {
   const { walletAddress } = useAuth();
   const solana = !!walletAddress && !walletAddress.startsWith("0x");
-  const stats = useQuery({
-    queryKey: ["aura-stats"], staleTime: 30_000, refetchInterval: 60_000, enabled: !!AURA_MINT,
-    queryFn: async (): Promise<AuraStats> => {
-      const [a, b] = await Promise.all([
-        fetch(`/api/terminal/stats?chain=solana&mint=${AURA_MINT}`).then((r) => r.json()).catch(() => null),
-        fetch(`/api/launchpad/token-stats/${AURA_MINT}`).then((r) => r.json()).catch(() => null),
-      ]);
-      return { price: a?.stats?.price ?? b?.priceUsd ?? null, mcap: a?.stats?.mcap ?? b?.marketCap ?? null, pool: a?.stats?.pool ?? b?.pairAddress ?? null, holders: b?.holders ?? null };
-    },
+  const holders = useQuery({
+    queryKey: ["aura-holders"], staleTime: 300_000, enabled: !!AURA_MINT,
+    queryFn: () => fetch(`/api/launchpad/token-stats/${AURA_MINT}`).then((x) => x.json()).then((x) => (x.holders ?? null) as number | null),
   });
   const held = useQuery({
     queryKey: ["aura-held", walletAddress], staleTime: 30_000, enabled: solana && !!AURA_MINT,
     queryFn: () => fetch(`/api/warren/holding?wallet=${walletAddress}&token=aura`).then((r) => r.json()).then((h) => (h.amount ?? null) as number | null),
   });
-  return { stats, held: held.data ?? null };
+  return { holders: holders.data ?? null, held: held.data ?? null };
 }
 
-/** $AURA : prix, puis le graphique du Terminal (bougies, indicateurs, plein écran) */
-export function AuraChart() {
+/** En-tête $AURA : ni prix, ni graphique, ni capitalisation ici, car $AURA sert à jouer */
+function AuraHead() {
   const { tr, lang } = useT();
-  const { stats } = useAura();
-  const s = stats.data;
-  if (!AURA_MINT) return null;
-  const n = (v: number) => v.toLocaleString(LOCALES[lang], { maximumFractionDigits: 0 });
-  const usd = (v: number) => `$${v >= 1 ? n(v) : v.toLocaleString(LOCALES[lang], { maximumSignificantDigits: 3 })}`;
+  const { holders } = useAura();
   return (
-    <section>
-      <div className="flex items-center gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={AURA_COIN} alt="" className="size-11 shrink-0 object-contain" />
-        <div className="min-w-0 flex-1">
-          <h2 className={h2}>$AURA</h2>
-          <p className="text-[13px] text-muted-foreground">{tr("The token of the Sefaco games")}</p>
-        </div>
-        {!!s?.price && (
-          <p className="shrink-0 text-right">
-            <span className="num block text-[16px] font-bold">{usd(s.price)}</span>
-            <span className="num block text-[13px] text-muted-foreground">{[s.mcap ? `${tr("Market cap")} ${usd(s.mcap)}` : null, s.holders ? `${n(s.holders)} ${tr("Holders").toLowerCase()}` : null].filter(Boolean).join(" · ")}</span>
-          </p>
-        )}
+    <div className="mb-3 flex items-center gap-3">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={AURA_COIN} alt="" className="size-11 shrink-0 object-contain" />
+      <div className="min-w-0">
+        <h2 className={h2}>$AURA</h2>
+        <p className="text-[13px] text-muted-foreground">{tr("The token of the Sefaco games")}{holders ? ` · ${tr(holders === 1 ? "1 Gamer" : "{n} Gamers", { n: holders.toLocaleString(LOCALES[lang]) })}` : ""}</p>
       </div>
-      <div className="mt-3 flex h-[380px] flex-col [&>*]:min-h-0 [&>*]:flex-1">
-        {s?.pool
-          ? <ProChart compact mint={AURA_MINT} chain="solana" pool={s.pool} title="AURA" logo={AURA_COIN} mcapPerPrice={s.mcap && s.price ? s.mcap / s.price : null} />
-          : <div className="flex items-center justify-center text-sm text-muted-foreground">{stats.isPending ? <Mirage className="size-5" /> : tr("Chart unavailable")}</div>}
-      </div>
-    </section>
+    </div>
   );
 }
 
 /** Achat et vente de $AURA sur place : la même boîte que le Terminal, signée par le wallet de la personne */
 export function AuraTrade() {
   const { tr, lang } = useT();
-  const { stats, held } = useAura();
-  const holders = stats.data?.holders;
+  const { holders, held } = useAura();
   const qc = useQueryClient();
   if (!AURA_MINT) return null;
   const n = (v: number) => v.toLocaleString(LOCALES[lang], { maximumFractionDigits: 0 });
-  const after = () => { for (const ms of [3000, 9000]) setTimeout(() => { void qc.invalidateQueries({ queryKey: ["aura-held"] }); void qc.invalidateQueries({ queryKey: ["aura-stats"] }); }, ms); };
+  const after = () => { for (const ms of [3000, 9000]) setTimeout(() => { void qc.invalidateQueries({ queryKey: ["aura-held"] }); }, ms); };
   return (
     <section>
       <SwapBox mint={AURA_MINT} onSwapped={after} />
@@ -109,7 +83,6 @@ export function AuraTrade() {
           : tr("To play online in Sefaco 3D, the game asks for at least {n} $AURA in your wallet.", { n: n(ONLINE_AURA) })}
         {" "}{tr("On Solana, $AURA appears under the ticker AURB.")}
       </p>
-      <Link href={`/terminal?mint=${AURA_MINT}`} className="mt-2 inline-block text-[13px] font-semibold hover:underline">{tr("Open in the Terminal")}</Link>
     </section>
   );
 }
@@ -165,7 +138,7 @@ export function NextGames() {
   );
 }
 
-/** À droite sur ordinateur : le graphique $AURA sur toute la largeur, puis l'achat et les jeux en deux colonnes */
+/** À droite sur ordinateur : la recharge $AURA et les prochains jeux, en deux colonnes */
 export function GamingRails() {
   const { tr } = useT();
   const wide = useWide();
@@ -173,10 +146,9 @@ export function GamingRails() {
     <aside className="sticky top-0 hidden h-screen min-w-0 flex-1 overflow-y-auto scrollbar-none px-5 py-4 xl:block">
       {wide && (
         <>
-          <AuraChart />
-          <div className="mt-5 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-6 pb-6">
+          <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-6 pb-6">
             <div className="space-y-8">
-              <AuraTrade />
+              <div><AuraHead /><AuraTrade /></div>
               <p className="text-xs text-muted-foreground">
                 <Link href="/policy" className="hover:underline">{tr("ŌM Policy")}</Link> · <Link href="/privacy" className="hover:underline">{tr("Privacy Policy")}</Link> · <Link href="/faq" className="hover:underline">{tr("FAQ")}</Link> · © 2026 OMdotfun
               </p>

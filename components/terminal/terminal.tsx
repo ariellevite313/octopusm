@@ -837,7 +837,7 @@ function TokenView({ mint, chain, fromList, favs }: { mint: string; chain: Termi
 
           {/* Détenteurs | Fil | À propos */}
           <div className="scrollbar-none mt-2 flex overflow-x-auto border-b border-border px-2">
-            {([["trades", tr("Activity")], ["holders", holderCount ? `${tr("Holders")} (${holderCount >= 1e3 ? `${(holderCount / 1e3).toFixed(2)}K` : holderCount})` : tr("Holders")], ["traders", tr("Traders")], ...(isSol && mint !== SOL_MINT ? [["orders", tr("Orders")] as const] : []), ["chill", "Chill bags"], ["predict", tr("Predict")], ["feed", tr("Feed")], ["about", tr("About")]] as const).map(([k, label]) => (
+            {([["trades", tr("Activity")], ["holders", holderCount ? `${tr(mint === AURA_MINT ? "Gamers" : "Holders")} (${holderCount >= 1e3 ? `${(holderCount / 1e3).toFixed(2)}K` : holderCount})` : tr(mint === AURA_MINT ? "Gamers" : "Holders")], ["traders", tr("Traders")], ...(isSol && mint !== SOL_MINT ? [["orders", tr("Orders")] as const] : []), ["chill", "Chill bags"], ["predict", tr("Predict")], ["feed", tr("Feed")], ["about", tr("About")]] as const).map(([k, label]) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 whitespace-nowrap px-3 border-b-2 py-3 text-[15px] font-bold ${k === "trades" ? "lg:hidden" : ""} ${tab === k ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}>{label}</button>
             ))}
           </div>
@@ -1061,10 +1061,10 @@ function Holders({ mint, chain, price: p }: { mint: string; chain: TerminalChain
     fetch(`/api/terminal/holder-count?chain=${chain}&mint=${encodeURIComponent(mint)}`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (!off && typeof d?.count === "number") setCount(d.count); }).catch(() => {});
     return () => { off = true; };
   }, [mint, chain]);
-  const total = count != null ? <p className="mb-1 text-sm font-bold text-foreground">{count.toLocaleString("en-US")} {tr("holders")}</p> : null;
+  const total = count != null ? <p className="mb-1 text-sm font-bold text-foreground">{count.toLocaleString("en-US")} {tr(mint === AURA_MINT ? "Gamers" : "holders")}</p> : null;
   if (err) return <div className="py-8 text-center">{total}<p className="text-sm text-muted-foreground">{tr("Holders unavailable right now.")}</p></div>;
   if (!rows) return <div className="flex justify-center py-10"><Mirage className="size-5 text-muted-foreground" /></div>;
-  if (!rows.length) return <p className="py-8 text-center text-sm text-muted-foreground">{tr("No holders yet.")}</p>;
+  if (!rows.length) return <p className="py-8 text-center text-sm text-muted-foreground">{tr(mint === AURA_MINT ? "No Gamer yet." : "No holders yet.")}</p>;
   const people = rows.filter((h) => !h.isProgram);
   const bundleSet = new Set(bundle?.wallets ?? []);
   const botOf = new Map((bots?.wallets ?? []).map((b) => [b.owner, b.kind]));
@@ -1099,7 +1099,7 @@ function Holders({ mint, chain, price: p }: { mint: string; chain: TerminalChain
             </div>); })}
         </div>
       )}
-      <p className="mb-1 text-xs text-muted-foreground">{tr("Biggest holders, excluding pools and programs")}</p>
+      <p className="mb-1 text-xs text-muted-foreground">{tr(mint === AURA_MINT ? "Biggest Gamers, excluding pools and programs" : "Biggest holders, excluding pools and programs")}</p>
       {people.map((h) => (
         <Link key={h.owner} href={`/profile/${h.owner}`} className="flex items-center gap-3 py-2.5">
           {h.avatar
