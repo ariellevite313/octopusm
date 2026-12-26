@@ -3,7 +3,7 @@
 /** Avis et critiques des joueurs, pour améliorer les jeux. Un avis par jeu et par compte, modifiable. */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { SquarePen, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { Mirage } from "@/components/shared/mirage";
 import { ago } from "@/components/social/post-card";
@@ -75,7 +75,7 @@ export function GameReviews() {
       </div>
 
       {!write ? (
-        <button onClick={start} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[15px] font-bold text-background transition-opacity hover:opacity-90"><SquarePen className="size-4" />{tr("Write a review")}</button>
+        <button onClick={start} className="mt-3 flex h-12 w-full items-center justify-center rounded-full bg-foreground text-[15px] font-bold text-background transition-opacity hover:opacity-90">{tr("Write a review")}</button>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); void send("POST"); }} className="mt-3 rounded-[22px] border border-border bg-card p-4">
           <div role="group" aria-label={tr("Choose the game")} className="-mx-4 flex gap-2 overflow-x-auto scrollbar-none px-4">
