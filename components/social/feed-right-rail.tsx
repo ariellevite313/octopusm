@@ -6,9 +6,10 @@ import { Hash, Search } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
+import { OctoBadge } from "@/components/leaderboard/octo-tier-badge";
 
 type Trend = { kind: "tag" | "token"; label: string; count: number; href: string; logo: string | null; name: string | null };
-type Who = { wallet: string; username: string | null; name: string | null; avatar: string | null; followers: number };
+type Who = { wallet: string; username: string | null; name: string | null; avatar: string | null; followers: number; octo?: number };
 
 function Pic({ src, name, size = 40 }: { src: string | null; name: string; size?: number }) {
   return src ? (
@@ -97,7 +98,7 @@ export function FeedRightRail() {
                 <Link href={`/profile/${u.wallet}`} className="flex min-w-0 flex-1 items-center gap-3">
                   <Pic src={u.avatar} name={name} />
                   <span className="min-w-0">
-                    <span className="block truncate text-[15px] font-bold">{name}</span>
+                    <span className="flex min-w-0 items-center gap-1 text-[15px] font-bold"><span className="truncate">{name}</span><OctoBadge totalOcto={u.octo ?? 0} size={15} wallet={u.wallet} /></span>
                     <span className="block truncate text-sm text-muted-foreground">{u.username ? `@${u.username}` : shortAddress(u.wallet)}</span>
                   </span>
                 </Link>
@@ -156,7 +157,7 @@ export function WhoToFollowInline() {
               </button>
               <Link href={`/profile/${u.wallet}`} className="flex w-full flex-col items-center text-center">
                 <Pic src={u.avatar} name={name} size={92} />
-                <span className="mt-3 block w-full truncate text-[16px] font-semibold">{name}</span>
+                <span className="mt-3 flex w-full items-center justify-center gap-1 text-[16px] font-semibold"><span className="truncate">{name}</span><OctoBadge totalOcto={u.octo ?? 0} size={16} wallet={u.wallet} /></span>
                 <span className="mt-0.5 block w-full truncate text-[14px] text-muted-foreground">{u.username ?? shortAddress(u.wallet)}</span>
               </Link>
               <button onClick={() => follow(u.wallet)} className={`mt-4 h-10 w-full rounded-xl text-[15px] font-semibold ${on ? "border border-border text-foreground" : "bg-foreground text-background"}`}>

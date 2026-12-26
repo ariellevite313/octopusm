@@ -11,7 +11,7 @@ import { normWallet } from "@/lib/social/posts";
 export const dynamic = "force-dynamic";
 
 type Trend = { kind: "tag" | "token"; label: string; count: number; href: string; logo: string | null; name: string | null };
-type Who = { wallet: string; username: string | null; name: string | null; avatar: string | null; followers: number };
+type Who = { wallet: string; username: string | null; name: string | null; avatar: string | null; followers: number; octo: number };
 
 export async function GET() {
   const raw = await getWalletAddress();
@@ -63,16 +63,19 @@ export async function GET() {
       ids = ids.slice(0, 12);
     }
     if (ids.length) {
-      const [{ data: ws }, bans] = await Promise.all([
+      const [{ data: ws }, bans, lv] = await Promise.all([
         admin.from("wallets").select("address, username, display_name, avatar_src").in("address", ids),
         admin.from("banned_wallets").select("wallet").in("wallet", ids).then((r: { data: unknown }) => r, () => ({ data: [] })),
+        admin.from("leaderboard_octo").select("wallet_address, total_octo, peak_octo").in("wallet_address", ids).then((r: { data: unknown }) => r, () => ({ data: [] })),
       ]);
+      // Puce de certification : le plus haut niveau OMERO atteint, comme partout ailleurs
+      const octo = new Map(((lv.data ?? []) as { wallet_address: string; total_octo: number | null; peak_octo: number | null }[]).map((o) => [o.wallet_address, Math.max(Number(o.total_octo ?? 0), Number(o.peak_octo ?? 0))]));
       const banned = new Set(((bans.data ?? []) as { wallet: string }[]).map((b) => b.wallet));
       const byW = new Map(((ws ?? []) as { address: string; username: string | null; display_name: string | null; avatar_src: string | null }[]).map((w) => [w.address, w]));
       for (const id of ids) {
         const w = byW.get(id);
         if (!w || banned.has(id)) continue;
-        who.push({ wallet: id, username: w.username, name: w.display_name, avatar: w.avatar_src, followers: counts.get(id) ?? 0 });
+        who.push({ wallet: id, username: w.username, name: w.display_name, avatar: w.avatar_src, followers: counts.get(id) ?? 0, octo: octo.get(id) ?? 0 });
         if (who.length === 10) break; // 3 à droite sur grand écran, 10 dans le carrousel du fil
       }
     }
