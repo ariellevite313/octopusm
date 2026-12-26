@@ -8,7 +8,7 @@ import { LOCALES } from "@/lib/i18n-mark";
 import { byPlays, isNew, type Game } from "@/lib/games";
 import { Mirage } from "@/components/shared/mirage";
 import { Cover, PlayButton, useGames } from "@/components/gaming/game-bits";
-import { AuraCard, GameModes, NextGames, StoreGames } from "@/components/gaming/gaming-side";
+import { AuraChart, AuraTrade, GameModes, NextGames, StoreGames, useWide } from "@/components/gaming/gaming-side";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return <section><h2 className="mb-3 text-[20px] font-bold text-foreground sm:text-[22px]">{title}</h2>{children}</section>;
@@ -16,6 +16,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export function Gaming() {
   const { tr, lang } = useT();
+  const wide = useWide();
   const [q, setQ] = useState("");
   const { data, isError, refetch } = useGames();
 
@@ -109,7 +110,7 @@ export function Gaming() {
           )}
 
           {/* Sur ordinateur, ces blocs sont dans les colonnes de droite */}
-          <div className="space-y-8 xl:hidden"><GameModes /><NextGames /><AuraCard /><StoreGames /></div>
+          {wide === false && <div className="space-y-8"><AuraChart /><AuraTrade /><GameModes /><NextGames /><StoreGames /></div>}
         </>
       )}
       <p className="text-center text-[13px] leading-relaxed text-muted-foreground">{tr("In partnership with Sefaco. The games open on sefaco.xyz.")}</p>

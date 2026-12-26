@@ -4011,7 +4011,6 @@ const p: Record<string, string> = {
   "New game": "Новая игра",
   "Could not load the games, try again": "Не удалось загрузить игры, попробуйте ещё раз",
   "The token of the Sefaco games": "Токен игр Sefaco",
-  "In your wallet": "В вашем кошельке",
   "You have enough $AURA to play online in Sefaco 3D.": "У вас достаточно $AURA, чтобы играть онлайн в Sefaco 3D.",
   "To play online in Sefaco 3D, the game asks for at least {n} $AURA in your wallet.": "Чтобы играть онлайн в Sefaco 3D, нужно не менее {n} $AURA в кошельке.",
   "Coming next": "Скоро выйдут",
@@ -4021,5 +4020,7 @@ const p: Record<string, string> = {
   "Did you make a game? Show it on the OM Store.": "Сделали игру? Покажите её в OM Store.",
   "Add my game": "Добавить мою игру",
   "1 play": "Игр: 1",
+  "You are one of the pioneers.": "Вы один из первопроходцев.",
+  "On Solana, $AURA appears under the ticker AURB.": "В Solana $AURA отображается под тикером AURB.",
 };
 export default p;

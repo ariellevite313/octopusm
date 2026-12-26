@@ -1,37 +1,70 @@
 "use client";
 
 /** À droite de la page Gaming (en bas sur téléphone) : $AURA, prochains jeux, modes de jeu, jeux du Store. */
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppIcon, type AppCard } from "@/components/discover/app-bits";
 import { count, Cover, useGames } from "@/components/gaming/game-bits";
+import { Mirage } from "@/components/shared/mirage";
 import { useAuth } from "@/providers/auth-provider";
 import { AURA_COIN, AURA_MINT } from "@/lib/aura";
 import { ONLINE_AURA } from "@/lib/games";
 import { useT } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n-mark";
 
+const load = () => <div className="flex h-full min-h-[120px] items-center justify-center text-muted-foreground"><Mirage className="size-5" /></div>;
+const ProChart = dynamic(() => import("@/components/terminal/pro-chart").then((m) => m.ProChart), { ssr: false, loading: load });
+const SwapBox = dynamic(() => import("@/components/swap/swap-box").then((m) => m.SwapBox), { ssr: false, loading: load });
+
 const h2 = "text-xl font-extrabold tracking-tight";
 const row = "-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-muted/50";
 
-export function AuraCard() {
-  const { tr, lang } = useT();
+/** Vrai à partir de 1280 px : le graphique et la boîte d'achat ne sont montés qu'une fois (colonne ou bas de page) */
+export function useWide(): boolean | null {
+  const [wide, setWide] = useState<boolean | null>(null);
+  useEffect(() => {
+    const m = window.matchMedia("(min-width: 1280px)");
+    const on = () => setWide(m.matches);
+    on(); m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
+/** Nombre de holders sous lequel un détenteur est encore un pionnier */
+const PIONEERS = 1000;
+type AuraStats = { price: number | null; mcap: number | null; pool: string | null; holders: number | null };
+
+function useAura() {
   const { walletAddress } = useAuth();
-  const { data: s } = useQuery({
-    queryKey: ["aura-stats"], staleTime: 60_000, enabled: !!AURA_MINT,
-    queryFn: () => fetch(`/api/launchpad/token-stats/${AURA_MINT}`).then((r) => r.json()) as Promise<{ priceUsd?: number | null; marketCap?: number | null; priceChange?: number | null; holders?: number | null }>,
-  });
   const solana = !!walletAddress && !walletAddress.startsWith("0x");
-  const { data: h } = useQuery({
-    queryKey: ["aura-held", walletAddress], staleTime: 60_000, enabled: solana && !!AURA_MINT,
-    queryFn: () => fetch(`/api/warren/holding?wallet=${walletAddress}&token=aura`).then((r) => r.json()) as Promise<{ amount: number | null }>,
+  const stats = useQuery({
+    queryKey: ["aura-stats"], staleTime: 30_000, refetchInterval: 60_000, enabled: !!AURA_MINT,
+    queryFn: async (): Promise<AuraStats> => {
+      const [a, b] = await Promise.all([
+        fetch(`/api/terminal/stats?chain=solana&mint=${AURA_MINT}`).then((r) => r.json()).catch(() => null),
+        fetch(`/api/launchpad/token-stats/${AURA_MINT}`).then((r) => r.json()).catch(() => null),
+      ]);
+      return { price: a?.stats?.price ?? b?.priceUsd ?? null, mcap: a?.stats?.mcap ?? b?.marketCap ?? null, pool: a?.stats?.pool ?? b?.pairAddress ?? null, holders: b?.holders ?? null };
+    },
   });
+  const held = useQuery({
+    queryKey: ["aura-held", walletAddress], staleTime: 30_000, enabled: solana && !!AURA_MINT,
+    queryFn: () => fetch(`/api/warren/holding?wallet=${walletAddress}&token=aura`).then((r) => r.json()).then((h) => (h.amount ?? null) as number | null),
+  });
+  return { stats, held: held.data ?? null };
+}
+
+/** $AURA : prix, puis le graphique du Terminal (bougies, indicateurs, plein écran) */
+export function AuraChart() {
+  const { tr, lang } = useT();
+  const { stats, held } = useAura();
+  const s = stats.data;
   if (!AURA_MINT) return null;
-  const n = (v: number, d = 0) => v.toLocaleString(LOCALES[lang], { maximumFractionDigits: d });
-  const usd = (v: number) => `$${v >= 1 ? n(v) : v.toLocaleString(LOCALES[lang], { maximumSignificantDigits: 3, maximumFractionDigits: 12 })}`;
-  const stats: [string, string][] = [];
-  if (s?.marketCap) stats.push([tr("Market cap"), usd(s.marketCap)]);
-  if (s?.holders) stats.push([tr("Holders"), n(s.holders)]);
+  const n = (v: number) => v.toLocaleString(LOCALES[lang], { maximumFractionDigits: 0 });
+  const usd = (v: number) => `$${v >= 1 ? n(v) : v.toLocaleString(LOCALES[lang], { maximumSignificantDigits: 3 })}`;
   return (
     <section>
       <div className="flex items-center gap-3">
@@ -41,21 +74,41 @@ export function AuraCard() {
           <h2 className={h2}>$AURA</h2>
           <p className="text-[13px] text-muted-foreground">{tr("The token of the Sefaco games")}</p>
         </div>
-        {!!s?.priceUsd && (
+        {!!s?.price && (
           <p className="shrink-0 text-right">
-            <span className="num block text-[14px] font-semibold">{usd(s.priceUsd)}</span>
-            {s.priceChange != null && <span className={`num block text-[12px] font-semibold ${s.priceChange >= 0 ? "text-up" : "text-down"}`}>{s.priceChange >= 0 ? "+" : ""}{n(s.priceChange, 1)}%</span>}
+            <span className="num block text-[16px] font-bold">{usd(s.price)}</span>
+            <span className="num block text-[13px] text-muted-foreground">{[s.mcap ? `${tr("Market cap")} ${usd(s.mcap)}` : null, s.holders ? `${n(s.holders)} ${tr("Holders").toLowerCase()}` : null].filter(Boolean).join(" · ")}</span>
           </p>
         )}
       </div>
-      {stats.map(([a, b]) => <p key={a} className="mt-2 flex justify-between text-[14px]"><span className="text-muted-foreground">{a}</span><b className="num">{b}</b></p>)}
-      {solana && h?.amount != null && <p className="mt-2 flex justify-between text-[14px]"><span className="text-muted-foreground">{tr("In your wallet")}</span><b className="num">{n(h.amount)} $AURA</b></p>}
-      <p className="mt-3 text-[14px] leading-snug text-muted-foreground">
-        {solana && h?.amount != null && h.amount >= ONLINE_AURA
+      {!!held && !!s?.holders && s.holders < PIONEERS && <p className="mt-2 text-[14px] font-semibold">{tr("You are one of the pioneers.")}</p>}
+      <div className="mt-3 flex h-[380px] flex-col [&>*]:min-h-0 [&>*]:flex-1">
+        {s?.pool
+          ? <ProChart compact mint={AURA_MINT} chain="solana" pool={s.pool} title="AURA" logo={AURA_COIN} mcapPerPrice={s.mcap && s.price ? s.mcap / s.price : null} />
+          : <div className="flex items-center justify-center text-sm text-muted-foreground">{stats.isPending ? <Mirage className="size-5" /> : tr("Chart unavailable")}</div>}
+      </div>
+    </section>
+  );
+}
+
+/** Achat et vente de $AURA sur place : la même boîte que le Terminal, signée par le wallet de la personne */
+export function AuraTrade() {
+  const { tr, lang } = useT();
+  const { held } = useAura();
+  const qc = useQueryClient();
+  if (!AURA_MINT) return null;
+  const n = (v: number) => v.toLocaleString(LOCALES[lang], { maximumFractionDigits: 0 });
+  const after = () => { for (const ms of [3000, 9000]) setTimeout(() => { void qc.invalidateQueries({ queryKey: ["aura-held"] }); void qc.invalidateQueries({ queryKey: ["aura-stats"] }); }, ms); };
+  return (
+    <section>
+      <SwapBox mint={AURA_MINT} onSwapped={after} />
+      <p className="mt-3 text-[13px] leading-snug text-muted-foreground">
+        {held != null && held >= ONLINE_AURA
           ? tr("You have enough $AURA to play online in Sefaco 3D.")
           : tr("To play online in Sefaco 3D, the game asks for at least {n} $AURA in your wallet.", { n: n(ONLINE_AURA) })}
+        {" "}{tr("On Solana, $AURA appears under the ticker AURB.")}
       </p>
-      <Link href={`/terminal?mint=${AURA_MINT}`} className="mt-3 flex h-11 w-full items-center justify-center rounded-full bg-foreground text-[14px] font-bold text-background transition-opacity hover:opacity-90">{tr("Trade")} $AURA</Link>
+      <Link href={`/terminal?mint=${AURA_MINT}`} className="mt-2 inline-block text-[13px] font-semibold hover:underline">{tr("Open in the Terminal")}</Link>
     </section>
   );
 }
@@ -122,18 +175,26 @@ export function StoreGames() {
   );
 }
 
-/** Les deux colonnes de droite sur ordinateur */
+/** À droite sur ordinateur : le graphique $AURA sur toute la largeur, puis l'achat et les jeux en deux colonnes */
 export function GamingRails() {
   const { tr } = useT();
+  const wide = useWide();
   return (
-    <>
-      <aside className="sticky top-0 hidden h-screen w-[320px] shrink-0 space-y-8 overflow-y-auto scrollbar-none py-4 pl-6 xl:block">
-        <AuraCard /><NextGames /><StoreGames />
-        <p className="pb-6 text-xs text-muted-foreground">
-          <Link href="/policy" className="hover:underline">{tr("ŌM Policy")}</Link> · <Link href="/privacy" className="hover:underline">{tr("Privacy Policy")}</Link> · <Link href="/faq" className="hover:underline">{tr("FAQ")}</Link> · © 2026 OMdotfun
-        </p>
-      </aside>
-      <aside className="sticky top-0 hidden h-screen min-w-0 flex-1 overflow-y-auto scrollbar-none py-4 pl-7 pr-5 xl:block"><GameModes /></aside>
-    </>
+    <aside className="sticky top-0 hidden h-screen min-w-0 flex-1 overflow-y-auto scrollbar-none px-5 py-4 xl:block">
+      {wide && (
+        <>
+          <AuraChart />
+          <div className="mt-5 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-6 pb-6">
+            <div className="space-y-8">
+              <AuraTrade /><NextGames />
+              <p className="text-xs text-muted-foreground">
+                <Link href="/policy" className="hover:underline">{tr("ŌM Policy")}</Link> · <Link href="/privacy" className="hover:underline">{tr("Privacy Policy")}</Link> · <Link href="/faq" className="hover:underline">{tr("FAQ")}</Link> · © 2026 OMdotfun
+              </p>
+            </div>
+            <div className="space-y-8"><GameModes /><StoreGames /></div>
+          </div>
+        </>
+      )}
+    </aside>
   );
 }

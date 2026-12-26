@@ -4013,7 +4013,6 @@ const p: Record<string, string> = {
   "New game": "新游戏",
   "Could not load the games, try again": "游戏加载失败，请重试",
   "The token of the Sefaco games": "Sefaco 游戏的代币",
-  "In your wallet": "你的钱包中",
   "You have enough $AURA to play online in Sefaco 3D.": "你的 $AURA 足够在 Sefaco 3D 中在线游戏。",
   "To play online in Sefaco 3D, the game asks for at least {n} $AURA in your wallet.": "要在 Sefaco 3D 中在线游戏，钱包中至少需要 {n} $AURA。",
   "Coming next": "即将推出",
@@ -4023,5 +4022,7 @@ const p: Record<string, string> = {
   "Did you make a game? Show it on the OM Store.": "你做了游戏吗？在 OM Store 上展示它。",
   "Add my game": "添加我的游戏",
   "1 play": "1 次游玩",
+  "You are one of the pioneers.": "你是先驱者之一。",
+  "On Solana, $AURA appears under the ticker AURB.": "在 Solana 上，$AURA 显示的代码为 AURB。",
 };
 export default p;
