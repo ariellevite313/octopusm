@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { AdminGameReviews } from "@/components/admin/admin-game-reviews";
 import type { Game, GameInput } from "@/lib/games";
 
 const PLACE = { top: "Big image at the top", main: "Game list" } as const;
@@ -125,6 +126,7 @@ export function AdminGames() {
           </section>
         );
       })}
+      {games && <AdminGameReviews names={Object.fromEntries(games.map((g) => [g.id, g.name]))} />}
     </div>
   );
 }

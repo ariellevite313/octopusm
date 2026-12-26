@@ -9,6 +9,7 @@ import { isNew, type Game } from "@/lib/games";
 import { Mirage } from "@/components/shared/mirage";
 import { AURA_BANNER, AuraBanner } from "@/components/gaming/aura-banner";
 import { PlayButton, useGames } from "@/components/gaming/game-bits";
+import { GameReviews } from "@/components/gaming/game-reviews";
 import { BuyAura, useWide } from "@/components/gaming/gaming-side";
 
 /** Le cadre prend la forme de l'image : couchée (YouTube) sur deux colonnes, droite (TikTok) ou carrée sur une seule */
@@ -84,6 +85,8 @@ export function Gaming() {
             : <p className="py-8 text-center text-[15px] text-muted-foreground">{tr("No game found")}</p>}
         </>
       )}
+      {/* Sur ordinateur, les avis sont sous la recharge */}
+      {wide === false && !word && !!data && <GameReviews />}
       <p className="text-center text-[13px] leading-relaxed text-muted-foreground">{tr("In partnership with Sefaco. The games open on sefaco.xyz.")}</p>
     </div>
   );

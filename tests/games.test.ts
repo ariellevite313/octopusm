@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { checkGame, isGameId, isNew } from "@/lib/games";
+import { checkGame, checkReview, isGameId, isNew } from "@/lib/games";
 
 const ok = { name: " Moto  race ", description: "Fast", category: "Racing", image: "https://x.com/a.png", url: "https://sefaco.xyz/moto", place: "main", status: "live" };
 
@@ -24,5 +24,10 @@ describe("Page Gaming", () => {
     const imgs = readFileSync("supabase/migrations/20270157_games.sql", "utf8").match(/\/games\/[\w/-]+\.webp/g)!;
     expect(imgs.length).toBe(5);
     for (const i of imgs) expect(existsSync(`public${i}`)).toBe(true);
+  });
+  it("accepte un avis simple et refuse liens, adresses et avis vides", () => {
+    const r = { game: "race", rating: 4, body: "Super jeu. Il manque un volant. C'est tout." };
+    expect(checkReview(r)).toHaveProperty("review");
+    for (const x of [{ game: "A b" }, { rating: 0 }, { rating: 6 }, { rating: 4.5 }, { rating: "5" }, { body: " " }, { body: "a".repeat(601) }, { body: "va sur https://x.y" }, { body: "gagne sur evil.com vite" }, { body: "evil . xyz" }, { body: "envoie à 6fv4FDrPw8GRz8sb7Y7D2HeSdfGbRPqrPSSP5W2HUgom" }]) expect(checkReview({ ...r, ...x })).toHaveProperty("error");
   });
 });

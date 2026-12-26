@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mirage } from "@/components/shared/mirage";
+import { GameReviews } from "@/components/gaming/game-reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { AURA_COIN, AURA_MINT } from "@/lib/aura";
 import { useT } from "@/lib/i18n";
@@ -104,12 +105,12 @@ export function BuyAura() {
   );
 }
 
-/** À droite sur ordinateur : la recharge $AURA sur toute la largeur */
+/** À droite sur ordinateur : la recharge $AURA sur toute la largeur, puis les avis des joueurs */
 export function GamingRails() {
   const wide = useWide();
   return (
     <aside className="sticky top-0 hidden h-screen min-w-0 flex-1 overflow-y-auto scrollbar-none px-5 py-4 xl:block">
-      {wide && <div className="pb-6"><AuraHead /><AuraTrade /></div>}
+      {wide && <div className="space-y-8 pb-6"><div><AuraHead /><AuraTrade /></div><GameReviews /></div>}
     </aside>
   );
 }

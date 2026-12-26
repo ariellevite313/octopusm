@@ -36,4 +36,28 @@ from (values
   ('sefaco-3d', 'Sefaco 3D',           'An open city, monsters, races and evenings with friends, in 3D.', '3D',        '/games/sefaco-3d.webp',  'https://sefaco.xyz/3d',       'main', 4)
 ) as v(id, name, description, category, image, url, place, pos)
 where not exists (select 1 from public.games);
+-- Avis des joueurs : un par jeu et par compte. Lecture et écriture par le serveur seulement.
+create table if not exists public.game_reviews (
+  id          uuid primary key default gen_random_uuid(),
+  game        text not null references public.games (id) on delete cascade,
+  wallet      text not null,
+  rating      smallint not null check (rating between 1 and 5),
+  body        text not null check (char_length(body) between 3 and 600),
+  hidden      boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  unique (game, wallet)
+);
+create index if not exists idx_game_reviews_recent on public.game_reviews (updated_at desc) where not hidden;
+create index if not exists idx_game_reviews_wallet on public.game_reviews (wallet);
+alter table public.game_reviews enable row level security;
+revoke all on public.game_reviews from anon, authenticated;
+grant all on public.game_reviews to service_role;
+
+create or replace function public.game_reviews_summary() returns table (total bigint, average numeric)
+language sql stable security definer set search_path = public as $$
+  select count(*), round(avg(rating), 1) from public.game_reviews where not hidden;
+$$;
+revoke all on function public.game_reviews_summary() from public, anon, authenticated;
+grant execute on function public.game_reviews_summary() to service_role;
 notify pgrst, 'reload schema';
