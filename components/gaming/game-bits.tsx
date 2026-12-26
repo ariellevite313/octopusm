@@ -1,6 +1,6 @@
 "use client";
 
-/** Pièces communes de la page Gaming et de ses colonnes de droite. */
+/** Pièces communes de la page Gaming. */
 import { useQuery } from "@tanstack/react-query";
 import { Play } from "lucide-react";
 import { useT } from "@/lib/i18n";
@@ -25,10 +25,4 @@ export function PlayButton({ g, className = "" }: { g: Game; className?: string 
       <Play className="size-3.5" fill="currentColor" />{tr("Play now")}
     </a>
   );
-}
-
-/** Image entière : le cadre prend la forme de l'image, rien n'est coupé */
-export function Cover({ g, className = "" }: { g: Game; className?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return g.image ? <img src={g.image} alt="" loading="lazy" className={`bg-muted ${className}`} /> : <span className={`block bg-muted ${className} !aspect-[2/1]`} />;
 }

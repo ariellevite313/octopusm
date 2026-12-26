@@ -1,17 +1,14 @@
 "use client";
 
-/** À droite de la page Gaming (en bas sur téléphone) : $AURA, prochains jeux. */
+/** À droite de la page Gaming (en bas sur téléphone) : la recharge $AURA. */
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cover, useGames } from "@/components/gaming/game-bits";
 import { Mirage } from "@/components/shared/mirage";
 import { useAuth } from "@/providers/auth-provider";
 import { AURA_COIN, AURA_MINT } from "@/lib/aura";
-import { ONLINE_AURA } from "@/lib/games";
 import { useT } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n-mark";
 
@@ -67,22 +64,15 @@ function AuraHead() {
 
 /** Achat et vente de $AURA sur place : la même boîte que le Terminal, signée par le wallet de la personne */
 export function AuraTrade() {
-  const { tr, lang } = useT();
+  const { tr } = useT();
   const { holders, held } = useAura();
   const qc = useQueryClient();
   if (!AURA_MINT) return null;
-  const n = (v: number) => v.toLocaleString(LOCALES[lang], { maximumFractionDigits: 0 });
   const after = () => { for (const ms of [3000, 9000]) setTimeout(() => { void qc.invalidateQueries({ queryKey: ["aura-held"] }); }, ms); };
   return (
     <section>
       <SwapBox mint={AURA_MINT} onSwapped={after} />
       {!!held && !!holders && holders < PIONEERS && <p className="mt-3 text-[14px] font-semibold">{tr("You are one of the pioneers.")}</p>}
-      <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
-        {held != null && held >= ONLINE_AURA
-          ? tr("You have enough $AURA to play online in Sefaco 3D.")
-          : tr("To play online in Sefaco 3D, the game asks for at least {n} $AURA in your wallet.", { n: n(ONLINE_AURA) })}
-        {" "}{tr("On Solana, $AURA appears under the ticker AURB.")}
-      </p>
     </section>
   );
 }
@@ -114,49 +104,12 @@ export function BuyAura() {
   );
 }
 
-/** Annonces faites par l'admin ; sans annonce, une seule phrase */
-export function NextGames() {
-  const { tr } = useT();
-  const { data } = useGames();
-  const soon = (data ?? []).filter((g) => g.status === "soon");
-  if (!data) return null;
-  return (
-    <section>
-      <h2 className={h2}>{tr("Coming next")}</h2>
-      {soon.length === 0 ? <p className="mt-1 text-[14px] leading-snug text-muted-foreground">{tr("Sefaco is preparing new games. They will appear here.")}</p> : (
-        <ul className="mt-2 space-y-3">
-          {soon.map((g) => (
-            <li key={g.id}>
-              {g.image && <Cover g={g} className="h-auto w-full rounded-2xl" />}
-              <p className="mt-1.5 flex items-baseline justify-between gap-3 text-[15px] font-semibold"><span className="min-w-0 truncate">{tr(g.name)}</span><span className="shrink-0 text-[13px] text-muted-foreground">{tr("Soon")}</span></p>
-              {g.description && <p className="text-[13px] leading-snug text-muted-foreground">{tr(g.description)}</p>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-/** À droite sur ordinateur : la recharge $AURA et les prochains jeux, en deux colonnes */
+/** À droite sur ordinateur : la recharge $AURA sur toute la largeur */
 export function GamingRails() {
-  const { tr } = useT();
   const wide = useWide();
   return (
     <aside className="sticky top-0 hidden h-screen min-w-0 flex-1 overflow-y-auto scrollbar-none px-5 py-4 xl:block">
-      {wide && (
-        <>
-          <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-6 pb-6">
-            <div className="space-y-8">
-              <div><AuraHead /><AuraTrade /></div>
-              <p className="text-xs text-muted-foreground">
-                <Link href="/policy" className="hover:underline">{tr("ŌM Policy")}</Link> · <Link href="/privacy" className="hover:underline">{tr("Privacy Policy")}</Link> · <Link href="/faq" className="hover:underline">{tr("FAQ")}</Link> · © 2026 OMdotfun
-              </p>
-            </div>
-            <NextGames />
-          </div>
-        </>
-      )}
+      {wide && <div className="pb-6"><AuraHead /><AuraTrade /></div>}
     </aside>
   );
 }

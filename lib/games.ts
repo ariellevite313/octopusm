@@ -11,8 +11,6 @@ export const ONLINE_AURA = 100_000;
 const NEW_DAYS = 14;
 
 export const isNew = (g: Pick<Game, "created_at">, now = Date.now()) => now - Date.parse(g.created_at) < NEW_DAYS * 86_400_000;
-/** Les plus joués d'abord ; à égalité, l'ordre choisi par l'admin */
-export const byPlays = (list: Game[]): Game[] => [...list].sort((a, b) => b.plays - a.plays || a.pos - b.pos);
 export const isGameId = (v: unknown): v is string => typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v);
 
 /** Sécurité : Gaming n'ouvre que les jeux de Sefaco, sur https://sefaco.xyz exactement (vérifié ici, dans la base et à l'affichage) */

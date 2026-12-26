@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { byPlays, checkGame, isGameId, isNew, type Game } from "@/lib/games";
+import { checkGame, isGameId, isNew } from "@/lib/games";
 
 const ok = { name: " Moto  race ", description: "Fast", category: "Racing", image: "https://x.com/a.png", url: "https://sefaco.xyz/moto", place: "main", status: "live" };
 
@@ -12,10 +12,6 @@ describe("Page Gaming", () => {
   });
   it("refuse une fiche incomplète ou un lien dangereux", () => {
     for (const x of [{ name: " " }, { url: "" }, { image: null }, { url: "javascript:alert(1)" }, { url: "http://sefaco.xyz" }, { url: "https://evil.com/sefaco.xyz" }, { url: "https://sefaco.xyz.evil.com" }, { url: "https://sefaco.xyz@evil.com/" }, { url: "https://sefaco.xyz:8443/x" }, { url: "https://omdot.fun" }, { image: "/../x.webp" }, { place: "x" }, { status: "x" }]) expect(checkGame({ ...ok, ...x })).toHaveProperty("error");
-  });
-  it("classe par parties, puis garde l'ordre de l'admin", () => {
-    const g = (id: string, pos: number, plays: number) => ({ id, pos, plays }) as Game;
-    expect(byPlays([g("a", 1, 0), g("b", 2, 5), g("c", 0, 0)]).map((x) => x.id)).toEqual(["b", "c", "a"]);
   });
   it("marque un jeu neuf pendant 14 jours", () => {
     const now = Date.parse("2027-01-20");

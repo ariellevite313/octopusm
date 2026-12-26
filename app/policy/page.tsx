@@ -42,8 +42,11 @@ const LEGAL: { id: string; title: string; text: string[] }[] = [
     id: "aura", title: T("$AURA is for playing, not for investing"),
     text: [
       T("$AURA is the token of the Sefaco games. Holding $AURA is like buying a game: it is for playing, for example to enter the online mode of Sefaco 3D."),
+      T("The $AURA asked by a game are only for games played online with other people. The other games are free."),
+      T("Your $AURA stay in your wallet. They are not transferred to Sefaco or to OMdotfun, and you can take them out or convert them whenever you want."),
       T("On OMdot.fun, a person who holds $AURA is called a Gamer. The number of Gamers is the number of wallets that hold $AURA."),
       T("$AURA must never be seen, or presented to others, as an investment. OMdot.fun promises no gain on it, and its price can fall to zero."),
+      T("Trading $AURA is at the trader's own risk. Sefaco is here for the games, not for trading."),
       T("Top up only what you need to play, with an amount you can afford to lose."),
     ],
   },

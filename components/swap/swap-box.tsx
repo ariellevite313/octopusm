@@ -8,7 +8,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ExternalLink, Settings2, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { AuraInfo } from "@/components/shared/aura-info";
 import { AURA_MINT } from "@/lib/aura";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
@@ -38,6 +39,7 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
   const { tr } = useT();
   // $AURA sert à jouer, pas à investir : on « recharge » ou on « convertit », et la règle est rappelée ici, partout où la boîte s'ouvre
   const aura = mint === AURA_MINT;
+  const path = usePathname() ?? "";
   const { walletAddress, walletType, isAuthenticated } = useAuth();
   const solWallet = isAuthenticated && !!walletAddress && !walletAddress.startsWith("0x");
 
@@ -253,8 +255,10 @@ export function SwapBox({ mint, onSwapped, initialSide = "buy", refPost }: { min
         className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-[16px] font-bold text-background transition-opacity active:opacity-80 disabled:opacity-40">
         {busy && <Mirage className="size-4" />}{label}
       </button>
-      {aura && <p className="mt-3 px-1 text-[13px] font-semibold leading-snug">{tr("Holding $AURA is like buying a game. It is for playing, not for investing: its price can fall to zero.")} <Link href="/policy#aura" className="underline">{tr("Rules")}</Link></p>}
-      {token.om_id && (
+      {/* Terminal : le risque du trading reste visible sans rien ouvrir */}
+      {aura && path.startsWith("/terminal") && <p className="mt-3 px-1 text-[13px] leading-snug text-muted-foreground">{tr("Trading $AURA is at the trader's own risk. Sefaco is here for the games, not for trading.")}</p>}
+      {aura && <AuraInfo tokenPage={token.om_id ? `/launchpad/${token.om_id}` : null} />}
+      {!aura && token.om_id && (
         <a href={`/launchpad/${token.om_id}`} className="mt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground hover:text-foreground">{tr("OM token page")}<ExternalLink className="size-3" /></a>
       )}
     </div>
