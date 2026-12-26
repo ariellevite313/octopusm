@@ -10,7 +10,7 @@ import { LOCALES, T } from "@/lib/i18n-mark";
 import { ONLINE_AURA } from "@/lib/games";
 
 const ITEMS: [string, string][] = [
-  [T("Online games"), T("The {n} $AURA are only for games played online with other people. The game checks that they are in your wallet.")],
+  [T("Online games"), T("Coming soon: games played online with other people will ask for {n} $AURA in your wallet. For now, nothing is asked.")],
   [T("Free games"), T("The other games are free. You do not need $AURA to play them.")],
   [T("Your $AURA stay in your wallet"), T("They are not transferred to Sefaco or to OMdotfun. You can take them out or convert them whenever you want.")],
   [T("Not an investment"), T("Holding $AURA is like buying a game. There is no promise of gain, and its price can fall to zero.")],
