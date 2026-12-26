@@ -1,12 +1,11 @@
 "use client";
 
-/** À droite de la page Gaming (en bas sur téléphone) : $AURA, prochains jeux, modes de jeu, jeux du Store. */
+/** À droite de la page Gaming (en bas sur téléphone) : $AURA, prochains jeux. */
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AppIcon, type AppCard } from "@/components/discover/app-bits";
-import { count, Cover, useGames } from "@/components/gaming/game-bits";
+import { Cover, useGames } from "@/components/gaming/game-bits";
 import { Mirage } from "@/components/shared/mirage";
 import { useAuth } from "@/providers/auth-provider";
 import { AURA_COIN, AURA_MINT } from "@/lib/aura";
@@ -19,7 +18,6 @@ const ProChart = dynamic(() => import("@/components/terminal/pro-chart").then((m
 const SwapBox = dynamic(() => import("@/components/swap/swap-box").then((m) => m.SwapBox), { ssr: false, loading: load });
 
 const h2 = "text-xl font-extrabold tracking-tight";
-const row = "-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-muted/50";
 
 /** Vrai à partir de 1280 px : le graphique et la boîte d'achat ne sont montés qu'une fois (colonne ou bas de page) */
 export function useWide(): boolean | null {
@@ -126,51 +124,13 @@ export function NextGames() {
         <ul className="mt-2 space-y-3">
           {soon.map((g) => (
             <li key={g.id}>
-              {g.image && <Cover g={g} className="aspect-[2/1] w-full rounded-2xl" />}
+              {g.image && <Cover g={g} className="h-auto w-full rounded-2xl" />}
               <p className="mt-1.5 flex items-baseline justify-between gap-3 text-[15px] font-semibold"><span className="min-w-0 truncate">{tr(g.name)}</span><span className="shrink-0 text-[13px] text-muted-foreground">{tr("Soon")}</span></p>
               {g.description && <p className="text-[13px] leading-snug text-muted-foreground">{tr(g.description)}</p>}
             </li>
           ))}
         </ul>
       )}
-    </section>
-  );
-}
-
-export function GameModes() {
-  const { tr } = useT();
-  const modes = (useGames().data ?? []).filter((g) => g.place === "side" && g.status === "live" && g.url);
-  if (!modes.length) return null;
-  return (
-    <section>
-      <h2 className={`${h2} mb-1`}>{tr("Game modes")}</h2>
-      {modes.map((g) => (
-        <a key={g.id} href={g.url!} target="_blank" rel="noopener noreferrer" onClick={() => count(g.id)} className={row}>
-          <Cover g={g} className="size-14 shrink-0 rounded-xl" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-bold">{tr(g.name)}</span>
-            <span className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">{tr(g.description)}</span>
-          </span>
-        </a>
-      ))}
-    </section>
-  );
-}
-
-export function StoreGames() {
-  const { tr } = useT();
-  const { data } = useQuery({ queryKey: ["store-games"], staleTime: 60_000, queryFn: () => fetch("/api/discover/apps?category=gaming&sort=top").then((r) => r.json()).then((j) => (j.apps ?? []) as AppCard[]) });
-  return (
-    <section>
-      <h2 className={h2}>{tr("Games on the OM Store")}</h2>
-      {data?.slice(0, 4).map((a) => (
-        <Link key={a.id} href={`/discover/${a.id}`} className={row}>
-          <AppIcon app={a} className="size-12" />
-          <span className="min-w-0"><span className="block truncate text-[15px] font-bold">{a.name}</span><span className="block truncate text-[13px] text-muted-foreground">{a.tagline}</span></span>
-        </Link>
-      ))}
-      {data?.length === 0 && <p className="mt-1 text-[14px] leading-snug text-muted-foreground">{tr("Did you make a game? Show it on the OM Store.")}</p>}
-      <Link href="/discover/submit" className="mt-3 flex h-11 w-full items-center justify-center rounded-full border border-border text-[14px] font-bold transition-colors hover:bg-muted">{tr("Add my game")}</Link>
     </section>
   );
 }
@@ -186,12 +146,12 @@ export function GamingRails() {
           <AuraChart />
           <div className="mt-5 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-6 pb-6">
             <div className="space-y-8">
-              <AuraTrade /><NextGames />
+              <AuraTrade />
               <p className="text-xs text-muted-foreground">
                 <Link href="/policy" className="hover:underline">{tr("ŌM Policy")}</Link> · <Link href="/privacy" className="hover:underline">{tr("Privacy Policy")}</Link> · <Link href="/faq" className="hover:underline">{tr("FAQ")}</Link> · © 2026 OMdotfun
               </p>
             </div>
-            <div className="space-y-8"><GameModes /><StoreGames /></div>
+            <NextGames />
           </div>
         </>
       )}

@@ -8,7 +8,7 @@ import { LOCALES } from "@/lib/i18n-mark";
 import { byPlays, isNew, type Game } from "@/lib/games";
 import { Mirage } from "@/components/shared/mirage";
 import { Cover, PlayButton, useGames } from "@/components/gaming/game-bits";
-import { AuraChart, AuraTrade, GameModes, NextGames, StoreGames, useWide } from "@/components/gaming/gaming-side";
+import { AuraChart, AuraTrade, NextGames, useWide } from "@/components/gaming/gaming-side";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return <section><h2 className="mb-3 text-[20px] font-bold text-foreground sm:text-[22px]">{title}</h2>{children}</section>;
@@ -31,7 +31,7 @@ export function Gaming() {
     <ul className="space-y-1">
       {l.map((g) => (
         <li key={g.id} className="flex items-center gap-3.5 py-2">
-          <Cover g={g} className="aspect-[2/1] w-[96px] shrink-0 rounded-xl sm:w-[120px]" />
+          <Cover g={g} className="h-auto w-[96px] shrink-0 rounded-xl sm:w-[120px]" />
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 text-[15px] font-semibold leading-tight text-foreground">{tr(g.name)}</p>
             <p className="mt-0.5 text-[13px] text-muted-foreground">{meta(g, true)}</p>
@@ -62,7 +62,7 @@ export function Gaming() {
         <>
           {top && (
             <section className="-mx-4 sm:mx-0">
-              <Cover g={top} className="aspect-video w-full sm:rounded-[28px]" />
+              <Cover g={top} className="h-auto w-full sm:rounded-[28px]" />
               <div className="flex items-center gap-3 px-4 pt-3 sm:px-1">
                 <div className="min-w-0 flex-1">
                   <p className="text-[18px] font-bold leading-tight text-foreground">{tr(top.name)}</p>
@@ -78,10 +78,11 @@ export function Gaming() {
               <Section title={tr("Featured games")}>
                 <div className="-mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 scrollbar-none px-4 sm:mx-0 sm:scroll-px-0 sm:px-0">
                   {games.slice(0, 6).map((g) => (
-                    <div key={g.id} className="w-[220px] shrink-0 snap-start">
-                      <Cover g={g} className="aspect-[2/1] w-full rounded-[18px]" />
-                      <p className="mt-2 truncate text-[15px] font-semibold text-foreground">{tr(g.name)}</p>
-                      <p className="truncate text-[13px] text-muted-foreground">{meta(g)}</p>
+                    <div key={g.id} className="w-fit shrink-0 snap-start">
+                      <Cover g={g} className="h-[116px] w-auto min-w-[110px] max-w-none rounded-[18px]" />
+                      {/* w-0 min-w-full : le texte suit la largeur de l'image, jamais l'inverse */}
+                      <p className="mt-2 w-0 min-w-full truncate text-[15px] font-semibold text-foreground">{tr(g.name)}</p>
+                      <p className="w-0 min-w-full truncate text-[13px] text-muted-foreground">{meta(g)}</p>
                       <PlayButton g={g} className="mt-2.5" />
                     </div>
                   ))}
@@ -92,7 +93,7 @@ export function Gaming() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {[...games].reverse().map((g) => (
                     <div key={g.id} className="flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-border bg-card">
-                      <Cover g={g} className="aspect-[2/1] w-full" />
+                      <Cover g={g} className="h-auto w-full" />
                       <div className="flex flex-1 items-center gap-3 p-3.5">
                         <div className="min-w-0 flex-1">
                           <p className="text-[15px] font-semibold text-foreground">{tr(g.name)}</p>
@@ -110,7 +111,7 @@ export function Gaming() {
           )}
 
           {/* Sur ordinateur, ces blocs sont dans les colonnes de droite */}
-          {wide === false && <div className="space-y-8"><AuraChart /><AuraTrade /><GameModes /><NextGames /><StoreGames /></div>}
+          {wide === false && <div className="space-y-8"><AuraChart /><AuraTrade /><NextGames /></div>}
         </>
       )}
       <p className="text-center text-[13px] leading-relaxed text-muted-foreground">{tr("In partnership with Sefaco. The games open on sefaco.xyz.")}</p>

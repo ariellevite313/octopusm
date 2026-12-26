@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, ImagePlus, Pencil, Plus, Trash2 } from "lucide-reac
 import { toast } from "sonner";
 import type { Game, GameInput } from "@/lib/games";
 
-const PLACE = { top: "Big image at the top", main: "Game list", side: "Game modes (right column)" } as const;
+const PLACE = { top: "Big image at the top", main: "Game list" } as const;
 const STATUS = { live: "Live", soon: "Coming soon", hidden: "Hidden" } as const;
 const EMPTY: GameInput = { name: "", description: "", category: "", image: null, url: "", place: "main", status: "live" };
 const field = "h-11 w-full rounded-xl border border-border bg-background px-3 text-[15px] text-foreground outline-none focus:border-foreground";
@@ -56,7 +56,7 @@ export function AdminGames() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Games</h1>
-          <p className="text-sm text-muted-foreground">The Gaming page updates right away, no deployment needed.</p>
+          <p className="text-sm text-muted-foreground">The Gaming page updates right away, no deployment needed. Only games on sefaco.xyz.</p>
         </div>
         <button onClick={() => setEdit({ ...EMPTY })} className="flex shrink-0 items-center gap-1.5 rounded-full bg-foreground px-4 py-2.5 text-sm font-bold text-background"><Plus className="size-4" />Add a game</button>
       </div>
@@ -68,15 +68,15 @@ export function AdminGames() {
           <label className="flex cursor-pointer items-center gap-3">
             {edit.image
               // eslint-disable-next-line @next/next/no-img-element
-              ? <img src={edit.image} alt="" className="h-20 w-40 rounded-xl object-cover" />
+              ? <img src={edit.image} alt="" className="h-20 w-auto max-w-40 rounded-xl object-contain" />
               : <span className="flex h-20 w-40 items-center justify-center rounded-xl bg-muted text-muted-foreground"><ImagePlus className="size-6" /></span>}
-            <span className="text-sm font-semibold">{edit.image ? "Change the image" : "Add an image"}<span className="block font-normal text-muted-foreground">Wide image (2:1). Square for a game mode. 2 MB max.</span></span>
+            <span className="text-sm font-semibold">{edit.image ? "Change the image" : "Add an image"}<span className="block font-normal text-muted-foreground">Any shape, shown whole. 2 MB max.</span></span>
             <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void upload(e.target.files?.[0])} />
           </label>
           <input className={field} aria-label="Name" placeholder="Name" maxLength={60} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
           <input className={field} aria-label="Description" placeholder="Short description" maxLength={160} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} />
           <input className={field} aria-label="Category" placeholder="Category (Racing, Adventure, 3D…)" maxLength={30} value={edit.category} onChange={(e) => setEdit({ ...edit, category: e.target.value })} />
-          <input className={field} aria-label="Link" placeholder="Link https://… (optional if coming soon)" inputMode="url" value={edit.url ?? ""} onChange={(e) => setEdit({ ...edit, url: e.target.value })} />
+          <input className={field} aria-label="Link" placeholder="Link https://sefaco.xyz/… (optional if coming soon)" inputMode="url" value={edit.url ?? ""} onChange={(e) => setEdit({ ...edit, url: e.target.value })} />
           <div className="grid gap-3 sm:grid-cols-2">
             <select className={field} aria-label="Place" value={edit.place} onChange={(e) => setEdit({ ...edit, place: e.target.value as Game["place"] })}>{Object.entries(PLACE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
             <select className={field} aria-label="Status" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value as Game["status"] })}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
@@ -101,8 +101,8 @@ export function AdminGames() {
                 <li key={g.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
                   {g.image
                     // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={g.image} alt="" className={`h-11 shrink-0 rounded-lg object-cover ${place === "side" ? "w-11" : "w-20"} ${g.status === "hidden" ? "opacity-40" : ""}`} />
-                    : <span className={`h-11 shrink-0 rounded-lg bg-muted ${place === "side" ? "w-11" : "w-20"}`} />}
+                    ? <img src={g.image} alt="" className={`h-11 shrink-0 rounded-lg object-contain w-20 ${g.status === "hidden" ? "opacity-40" : ""}`} />
+                    : <span className="h-11 w-20 shrink-0 rounded-lg bg-muted" />}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-semibold">{g.name}</p>
                     <p className="text-[13px] text-muted-foreground"><b className={g.status === "live" ? "text-up" : "text-foreground"}>{STATUS[g.status]}</b> · {g.plays.toLocaleString("en-US")} plays</p>

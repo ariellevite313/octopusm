@@ -6,8 +6,8 @@ create table if not exists public.games (
   description text not null default '' check (char_length(description) <= 160),
   category    text not null default '' check (char_length(category) <= 30),
   image       text,
-  url         text,
-  place       text not null default 'main' check (place in ('top', 'main', 'side')),   -- grande image, liste, colonne « Game modes »
+  url         text check (url is null or url ~ '^https://sefaco\.xyz(/|$)'),   -- sécurité : seulement les jeux de Sefaco
+  place       text not null default 'main' check (place in ('top', 'main')),   -- grande image, liste
   status      text not null default 'live' check (status in ('live', 'soon', 'hidden')),
   pos         int  not null default 0,
   plays       bigint not null default 0,
@@ -33,15 +33,7 @@ from (values
   ('adventure', 'Go on an adventure',  'Harvest, sort, protect the forest and make briquettes.',          'Adventure', '/games/adventure.webp',  'https://sefaco.xyz/aventure', 'main', 1),
   ('monsters',  'Fight the monsters',  'Fight and capture the waste monsters.',                           'Combat',    '/games/monsters.webp',   'https://sefaco.xyz/combat',   'main', 2),
   ('race',      'Car race',            'Beat 3 opponents over 5 stages.',                                 'Racing',    '/games/race.webp',       'https://sefaco.xyz/course',   'main', 3),
-  ('sefaco-3d', 'Sefaco 3D',           'An open city, monsters, races and evenings with friends, in 3D.', '3D',        '/games/sefaco-3d.webp',  'https://sefaco.xyz/3d',       'main', 4),
-  ('3d-city',   'Open city',           'Cars and places to visit',      '3D', '/games/3d/city.webp',   'https://sefaco.xyz/3d', 'side', 1),
-  ('3d-adv',    'Sefaco Village',      'Adventure, villagers, houses',  '3D', '/games/3d/adv.webp',    'https://sefaco.xyz/3d', 'side', 2),
-  ('3d-mon',    'Monster hunt',        '10 levels, giants, combos',     '3D', '/games/3d/mon.webp',    'https://sefaco.xyz/3d', 'side', 3),
-  ('3d-race',   'Nitro race',          'Highway, tunnel, aqueduct',     '3D', '/games/3d/race.webp',   'https://sefaco.xyz/3d', 'side', 4),
-  ('3d-kj',     'The Prowler',         'Giant monster, flying, police', '3D', '/games/3d/kj.webp',     'https://sefaco.xyz/3d', 'side', 5),
-  ('3d-hant',   'Haunted house',       'Candles, creatures, chills',    '3D', '/games/3d/hant.webp',   'https://sefaco.xyz/3d', 'side', 6),
-  ('3d-villa',  'Villa party',         'Your house, pool, friends',     '3D', '/games/3d/villa.webp',  'https://sefaco.xyz/3d', 'side', 7),
-  ('3d-online', 'Play online',         'Real players, voice',           '3D', '/games/3d/online.webp', 'https://sefaco.xyz/3d', 'side', 8)
+  ('sefaco-3d', 'Sefaco 3D',           'An open city, monsters, races and evenings with friends, in 3D.', '3D',        '/games/sefaco-3d.webp',  'https://sefaco.xyz/3d',       'main', 4)
 ) as v(id, name, description, category, image, url, place, pos)
 where not exists (select 1 from public.games);
 notify pgrst, 'reload schema';
