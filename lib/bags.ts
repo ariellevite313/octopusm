@@ -60,7 +60,7 @@ export function pinClt(v: { main: Bag[]; small: Bag[]; total: number; change24h:
   const isClt = (b: Bag) => b.chain === "solana" && b.id === CLT_BAG_MINT;
   const held = v.main.find(isClt) ?? v.small.find(isClt);
   const clt: Bag = held
-    ? { ...held, name: "ClawdTrust", symbol: "CLT", logo: held.logo ?? "/clawdtrust-coin.png", price: held.price ?? price }
+    ? { ...held, name: "ClawdTrust", symbol: "CLT", logo: "/clawdtrust-coin.png", price: held.price ?? price }
     : { chain: "solana", id: CLT_BAG_MINT, symbol: "CLT", name: "ClawdTrust", logo: "/clawdtrust-coin.png", amount: 0, price, value: 0, change24h: null, href: null };
   const wasSmall = !!held && v.small.some(isClt);
   return {

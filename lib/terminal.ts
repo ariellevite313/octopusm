@@ -46,6 +46,7 @@ export const GT_NET: Record<TerminalChain, string | null> = { solana: "solana", 
 export const EXTRA_EXPLORERS: Partial<Record<TerminalChain, string>> = { robinhood: "https://robinhoodchain.blockscout.com" };
 /** Logos choisis par OM pour certains tokens (prioritaires sur ceux des sources) */
 export const LOGO_OVERRIDES: Record<string, string> = {
+  DjdyfQGdtiejPhaSgraS1qaiWVhgrEFTSnd9bVnYBAGS: "/clawdtrust-coin.png", // CLT, ClawdTrust (nouveau logo, décembre 2026)
   ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe: "/tokens/ant.png", // ANT, Anthropic (Backpack Securities)
 };
 /** Logo cherché par le serveur (contrat du token, GeckoTerminal…) quand la liste n'en a pas donné */

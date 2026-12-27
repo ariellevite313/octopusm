@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useHandle } from "@/components/profile/use-handle";
 import { profilePath } from "@/lib/profile-link";
 import { useRouter } from "next/navigation";
+import { AdminRemove } from "@/components/admin/admin-remove";
 import { Camera, Coins, Copy, Link2, MoreHorizontal, Share2, Trash2 } from "lucide-react";
 import { ProfileShareSheet } from "@/components/profile/profile-share";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -220,6 +221,9 @@ export function ProfileMenu({ wallet, hasFeatured = false, name, hasBanner = fal
                 <Coins className="size-4 text-muted-foreground" />{tr(hasFeatured ? "Change featured token" : "Add a featured token")}
               </button>
             )}
+            {/* Admins seulement (le composant ne montre rien aux autres) */}
+            <AdminRemove kind="wallet" id={wallet} name={name} label="Remove from leaderboards (admin)" onDone={() => setOpen(false)}
+              className="!h-auto w-full !gap-3 !rounded-xl !border-0 !px-3 py-2.5 !text-sm !font-medium" />
           </div>
         </>
       )}

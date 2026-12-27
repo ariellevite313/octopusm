@@ -8,7 +8,7 @@ import { currentAgentWallet, requireWallet } from "@/lib/social/session";
 import { limited } from "@/lib/limit";
 import { moderateText } from "@/lib/moderation";
 import { CHAT_DESC_MAX, CHAT_NAME_MAX, isVerified, readFrom } from "@/lib/chats";
-import { OFFICIAL_CHANNEL_OWNER } from "@/lib/official";
+import { OFFICIAL_CHANNEL_OWNER, OMERS_CHANNEL } from "@/lib/official";
 import { getProfiles } from "@/lib/profiles";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +26,8 @@ export async function GET() {
   const ids = m.map((x) => x.chat_id);
   const [{ data: chats }, { data: official }, verified] = await Promise.all([
     ids.length ? db.from("chats").select("*").in("id", ids) : Promise.resolve({ data: [] }),
-    // La chaîne officielle est montrée à tous, même à qui n'y est pas abonné
-    db.from("chats").select("*").eq("kind", "channel").eq("owner", OFFICIAL_CHANNEL_OWNER).limit(20),
+    // Les chaînes officielles et OMERS sont montrées à tous, même à qui n'y est pas abonné
+    db.from("chats").select("*").eq("kind", "channel").or(`owner.eq.${OFFICIAL_CHANNEL_OWNER},id.eq.${OMERS_CHANNEL}`).limit(20),
     isVerified(db, s.wallet).catch(() => false),
   ]);
   const read = new Map(m.map((x) => [x.chat_id, x]));

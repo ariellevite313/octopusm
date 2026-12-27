@@ -3933,6 +3933,7 @@ const p: Record<string, string> = {
   "Nothing to buy: everyone can reach it.": "无需购买：人人都能达到。",
   "One level only: the people they invite do not count": "仅一级：他们邀请的人不计入",
   "Only claims read on the blockchain count": "只计入在区块链上读取到的领取记录",
+  "Tokens held": "持有的代币",
   "Only what you earn from {date} counts. Everyone starts from zero that day.": "仅计算自 {date} 起的收益。当天所有人都从零开始。",
   "Paid to the wallet you are connected with.": "付款至你当前连接的钱包。",
   "Part of your earnings": "占你收益的比例",
