@@ -4,6 +4,7 @@
  * Classement sur ordinateur : podium 2-1-3 puis tableau large et aéré.
  * Utilisé en plus de la liste mobile (qui reste inchangée), visible seulement à partir de lg.
  */
+import { thumb } from "@/lib/thumb";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
@@ -55,7 +56,7 @@ function Avatar({ row, className, text }: { row: BoardRow; className: string; te
   if (row.avatar) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={row.avatar} alt={row.name} className={`${className} shrink-0 object-cover`} />
+      <img src={thumb(row.avatar, 64)} alt={row.name} className={`${className} shrink-0 object-cover`} />
     );
   }
   return (

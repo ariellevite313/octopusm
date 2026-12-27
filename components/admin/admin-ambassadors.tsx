@@ -1,6 +1,7 @@
 "use client";
 
 /** Admin : candidatures ambassadeur, validation (AMBASSADOR_MAX places), retrait. */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -57,7 +58,7 @@ export function AdminAmbassadors() {
   const who = (a: Amb) => (
     <Link href={a.username ? `/@${a.username}` : `/profile/${a.wallet}`} className="flex min-w-0 items-center gap-2.5 hover:underline">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={a.avatar || "/omdot-icon.png"} alt="" className="size-9 shrink-0 rounded-full bg-muted object-cover" />
+      <img src={thumb(a.avatar || "/omdot-icon.png", 36)} alt="" className="size-9 shrink-0 rounded-full bg-muted object-cover" />
       <span className="min-w-0">
         <span className="block truncate font-semibold">{a.name ?? short(a.wallet)}</span>
         <span className="block truncate text-xs text-muted-foreground">{a.username ? `@${a.username}` : short(a.wallet)}</span>

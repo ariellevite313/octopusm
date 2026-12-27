@@ -8,6 +8,12 @@ export function ImageRescue() {
     const fix = (el: EventTarget | null, e?: Event) => {
       if (!(el instanceof HTMLImageElement) || el.dataset.rescued) return;
       const src = el.getAttribute("src") ?? "";
+      // Petite version d'une photo impossible à faire : on montre l'originale
+      if (src.startsWith("/_next/image?")) {
+        const full = new URLSearchParams(src.slice(src.indexOf("?") + 1)).get("url");
+        if (full) { el.dataset.rescued = "1"; e?.stopImmediatePropagation(); el.src = full; }
+        return;
+      }
       const p = /^(ipfs|https?):/i.test(src) ? ipfsPath(src) : null;
       if (!p) return;
       el.dataset.rescued = "1";

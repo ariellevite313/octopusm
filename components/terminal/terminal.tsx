@@ -5,6 +5,7 @@
  * page d'un token avec graphique en ligne, Détenteurs / Fil / À propos et barre d'achat.
  * Frais OM 0,3 % (0 % sur les tokens OM), toujours signé par le portefeuille de l'utilisateur.
  */
+import { thumb } from "@/lib/thumb";
 import { useSwipe } from "@/lib/use-swipe";
 import { HoldersBubbles } from "@/components/launchpad/holders-bubbles";
 import { TokenHolders } from "@/components/launchpad/token-holders";
@@ -496,7 +497,7 @@ function TopTraders() {
               <p className="flex items-center gap-2 truncate text-[14px] font-semibold text-foreground">
                 {t.avatar
                   // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={t.avatar} alt="" className="size-5 rounded-full object-cover" />
+                  ? <img src={thumb(t.avatar, 20)} alt="" className="size-5 rounded-full object-cover" />
                   : <span className="size-5 rounded-full bg-muted" />}
                 <span className="truncate">{t.name ?? short(t.wallet)}</span>
               </p>
@@ -1104,7 +1105,7 @@ function Holders({ mint, chain, price: p }: { mint: string; chain: TerminalChain
         <Link key={h.owner} href={`/profile/${h.owner}`} className="flex items-center gap-3 py-2.5">
           {h.avatar
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={h.avatar} alt="" className="size-10 rounded-full object-cover" />
+            ? <img src={thumb(h.avatar, 40)} alt="" className="size-10 rounded-full object-cover" />
             : <span className="flex size-10 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">{h.rank}</span>}
           <div className="min-w-0 flex-1">
             <p className="truncate text-[16px] font-bold text-foreground">{h.name ?? short(h.owner)}{bundle?.wallets.includes(h.owner) && <span className="ml-2 rounded-md bg-down/15 px-1.5 py-0.5 text-[11px] font-semibold text-down">{tr("Bundle")}</span>}{botOf.has(h.owner) && <span className="ml-2 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">{botOf.get(h.owner) === "sniper" ? tr("Sniper") : tr("Bot")}</span>}</p>

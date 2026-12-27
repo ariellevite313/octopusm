@@ -5,6 +5,7 @@
  * Nouveaux, plus grosse capitalisation ou diplômés ; un geste ouvre le token dans le Terminal,
  * et le bouton « Lancer » mène au formulaire du launchpad.
  */
+import { thumb } from "@/lib/thumb";
 import { CoinsIcon } from "@/components/shared/coins-icon";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -51,7 +52,7 @@ export function OmLaunches({ onOpen }: { onOpen: (mint: string, chain: "solana" 
               <li key={t.id}>
                 <button onClick={() => onOpen(t.mint_address!, chain)} className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-muted/40">
                   <span className="relative shrink-0">
-                    {t.logo_url ? <img src={t.logo_url} alt="" className="size-12 rounded-2xl object-cover" /> : <span className="flex size-12 items-center justify-center rounded-2xl bg-muted text-[16px] font-bold">{t.ticker.slice(0, 2)}</span>}
+                    {t.logo_url ? <img src={thumb(t.logo_url, 48)} alt="" className="size-12 rounded-2xl object-cover" /> : <span className="flex size-12 items-center justify-center rounded-2xl bg-muted text-[16px] font-bold">{t.ticker.slice(0, 2)}</span>}
                     <span className="absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full bg-background ring-2 ring-background">{chain === "arc" ? <ArcMark className="size-3.5" /> : <SolanaMark className="size-3.5" />}</span>
                   </span>
                   <span className="min-w-0 flex-1">
@@ -62,7 +63,7 @@ export function OmLaunches({ onOpen }: { onOpen: (mint: string, chain: "solana" 
                     <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
                       <span className="font-semibold">${t.ticker}</span>
                       <span>·</span><span className="num">{age(t.created_at)}</span>
-                      {t.creator_avatar_src && <img src={t.creator_avatar_src} alt="" className="size-4 rounded-full object-cover" />}
+                      {t.creator_avatar_src && <img src={thumb(t.creator_avatar_src, 16)} alt="" className="size-4 rounded-full object-cover" />}
                       {t.creator_display_name && <span className="truncate">{t.creator_display_name}</span>}
                     </span>
                   </span>

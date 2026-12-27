@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
@@ -72,7 +73,7 @@ export function TokenCardView({ ticker, author, postId }: { ticker: string; auth
         <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
           {t.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={t.logo_url} alt="" className="size-9 shrink-0 rounded-full bg-muted object-cover" />
+            <img src={thumb(t.logo_url, 36)} alt="" className="size-9 shrink-0 rounded-full bg-muted object-cover" />
           ) : (
             <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold">{t.name[0]?.toUpperCase()}</div>
           )}

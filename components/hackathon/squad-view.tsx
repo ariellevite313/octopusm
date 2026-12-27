@@ -5,6 +5,7 @@
  * Voter (acheter le token du projet sur OM) fait rejoindre la squad et donne une part du prix si le projet gagne.
  * On peut afficher sa squad à côté de son nom et suivre tous les membres d'un coup.
  */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useState } from "react";
 import { AdminRemove } from "@/components/admin/admin-remove";
 import Link from "next/link";
@@ -125,7 +126,7 @@ export function SquadView({ id }: { id: string }) {
               <span className="block truncate text-[17px] font-bold">{r.name}</span>
               <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-muted-foreground">
                 <span className="truncate">{r.ticker ?? ""}</span>
-                <span className="flex shrink-0">{faces.map((m, i) => <img key={m.wallet} src={m.avatar} alt="" className="size-5 rounded-full object-cover ring-2 ring-background" style={{ marginLeft: i ? -6 : 0 }} />)}</span>
+                <span className="flex shrink-0">{faces.map((m, i) => <img key={m.wallet} src={thumb(m.avatar, 20)} alt="" className="size-5 rounded-full object-cover ring-2 ring-background" style={{ marginLeft: i ? -6 : 0 }} />)}</span>
                 {s.members.length > faces.length && <span className="shrink-0 text-[12px] font-bold text-foreground">{s.members.length - faces.length}+</span>}
               </span>
             </span>
@@ -179,7 +180,7 @@ function FollowDot({ wallet }: { wallet: string }) {
 function MemberRow({ m, tr }: { m: Squad["members"][number]; tr: (s: string, v?: Record<string, string | number>) => string }) {
   return (
     <Link href={`/profile/${m.wallet}`} className="flex items-center gap-3 py-2.5">
-      <img src={m.avatar} alt="" className="size-[52px] shrink-0 rounded-full object-cover ring-2 ring-border" />
+      <img src={thumb(m.avatar, 52)} alt="" className="size-[52px] shrink-0 rounded-full object-cover ring-2 ring-border" />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="truncate text-[16px] font-bold">{m.name}</span>

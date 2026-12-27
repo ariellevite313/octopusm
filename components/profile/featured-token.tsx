@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, X } from "lucide-react";
@@ -106,7 +107,7 @@ function Picker({ hasToken, startTab, onClose }: { hasToken: boolean; startTab: 
               <button key={q.id} onClick={() => save(q.id, "squad")} disabled={!!saving} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-muted">
                 {q.logo_url
                   // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={q.logo_url} alt="" className="size-10 rounded-[10px] border border-border object-cover" />
+                  ? <img src={thumb(q.logo_url, 40)} alt="" className="size-10 rounded-[10px] border border-border object-cover" />
                   : <span className="size-10 rounded-[10px] bg-muted" />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-foreground">{q.name}</span>
@@ -130,7 +131,7 @@ function Picker({ hasToken, startTab, onClose }: { hasToken: boolean; startTab: 
             <button key={t.id} onClick={() => save(t.id)} disabled={!!saving} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-muted">
               {t.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={t.logo_url} alt="" className="size-10 rounded-[10px] border border-border object-cover" />
+                <img src={thumb(t.logo_url, 40)} alt="" className="size-10 rounded-[10px] border border-border object-cover" />
               ) : <span className="size-10 rounded-[10px] bg-muted" />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold text-foreground">{t.name}</span>

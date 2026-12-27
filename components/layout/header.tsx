@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { StoreIcon } from "@/components/shared/store-icon";
 import { MessagesMenuLink, NotificationMenuLink, useUnreadNotifications } from "@/components/social/notification-bell";
 import { useEffect, useRef, useState } from "react";
@@ -141,7 +142,7 @@ export function Header() {
             <button data-tour="menu" onClick={() => setOpen(true)} aria-label={tr("Open navigation menu")} className="relative flex size-10 items-center justify-center text-foreground transition-transform active:scale-95">
               {isAuthenticated && me?.avatar_src ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={me.avatar_src} alt="" className="size-[34px] rounded-full object-cover" />
+                <img src={thumb(me.avatar_src, 34)} alt="" className="size-[34px] rounded-full object-cover" />
               ) : (
                 <span className="flex size-[34px] items-center justify-center rounded-full bg-muted"><UserIcon className="size-[18px]" /></span>
               )}
@@ -183,7 +184,7 @@ export function Header() {
                   <Link href={`/profile/${walletAddress}`} onClick={() => setOpen(false)}>
                     {me?.avatar_src ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={me.avatar_src} alt="" className="size-12 rounded-full object-cover" />
+                      <img src={thumb(me.avatar_src, 48)} alt="" className="size-12 rounded-full object-cover" />
                     ) : <span className="flex size-12 items-center justify-center rounded-full bg-muted"><UserIcon className="size-6" /></span>}
                   </Link>
                 ) : <span className="text-lg font-bold tracking-tight text-foreground">{tr("Menu")}</span>}

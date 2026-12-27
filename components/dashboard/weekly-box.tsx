@@ -4,6 +4,7 @@
  * Box de la semaine : mon score, mon rang, le compte à rebours, le top 10,
  * et pour le gagnant de la semaine passée la box à ouvrir, réclamer et partager.
  */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
@@ -39,7 +40,7 @@ const ORDER: Activity[] = ["trade", "bet", "launch", "article", "bag", "post", "
 function Avatar({ p, size = "size-9" }: { p: Person; size?: string }) {
   const n = p.name ?? shortAddress(p.wallet);
   // eslint-disable-next-line @next/next/no-img-element
-  return p.avatar ? <img src={p.avatar} alt="" className={`${size} shrink-0 rounded-full bg-muted object-cover`} />
+  return p.avatar ? <img src={thumb(p.avatar, 48)} alt="" className={`${size} shrink-0 rounded-full bg-muted object-cover`} />
     : <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold`}>{n.replace(/^@/, "").slice(0, 1).toUpperCase()}</span>;
 }
 

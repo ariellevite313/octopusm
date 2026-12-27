@@ -5,6 +5,7 @@
  * champ adresse avec « Coller », scan de QR code (navigateurs qui ont BarcodeDetector), carnet des adresses récentes
  * (nommables, gardées dans ce navigateur seulement) et recherche des comptes OM par @nom.
  */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useRef, useState } from "react";
 import { Pencil, ScanLine, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
@@ -42,7 +43,7 @@ export function Avatar({ r, size = 48 }: { r: Recipient; size?: number }) {
   const label = (r.name ?? "").replace(/^@/, "").trim();
   const initials = label ? label.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() : r.address.slice(0, 2);
   return r.avatar
-    ? <img src={r.avatar} alt="" style={{ width: size, height: size }} className="shrink-0 rounded-full object-cover" />
+    ? <img src={thumb(r.avatar, size)} alt="" style={{ width: size, height: size }} className="shrink-0 rounded-full object-cover" />
     : <span style={{ width: size, height: size }} className="flex shrink-0 items-center justify-center rounded-full bg-muted text-[15px] font-bold text-muted-foreground">{initials}</span>;
 }
 

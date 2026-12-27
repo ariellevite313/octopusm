@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
     cpus: 1,
   },
   images: {
+    // Les adresses des photos changent à chaque envoi (?t=…) : la petite version peut rester gardée un mois
+    minimumCacheTTL: 2_678_400,
     remotePatterns: [
       {
         protocol: "https",
@@ -66,6 +68,11 @@ const nextConfig: NextConfig = {
         // Pages HTML : toujours revalidées (jamais servies périmées par un CDN/navigateur après un déploiement)
         source: "/((?!_next/|api/|.*\\..*).*)",
         headers: [{ key: "Cache-Control", value: "private, no-cache, must-revalidate" }],
+      },
+      {
+        // Logos et images fixes du site : gardés un jour par le navigateur (avant : revérifiés à chaque visite)
+        source: "/:path*.(png|jpg|jpeg|webp|svg|avif)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       },
       {
         source: "/(.*)",

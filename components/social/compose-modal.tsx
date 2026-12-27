@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { useEffect, useRef, useState } from "react";
 import { AtSign, BarChart3, Check, ChevronDown, Globe, Hash, ImagePlus, SlidersHorizontal, X } from "lucide-react";
 import { useImageEditor } from "@/components/shared/image-editor";
@@ -227,7 +228,7 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
           <div className="flex gap-3">
             {me?.avatar_src
               // eslint-disable-next-line @next/next/no-img-element
-              ? <img src={me.avatar_src} alt="" className="size-10 shrink-0 rounded-full object-cover" />
+              ? <img src={thumb(me.avatar_src, 40)} alt="" className="size-10 shrink-0 rounded-full object-cover" />
               : <span className="size-10 shrink-0 rounded-full bg-muted" />}
             <div className="min-w-0 flex-1">
               {!quote && (
@@ -291,7 +292,7 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
                         <button type="button" onClick={() => pickUser(u)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted">
                           {u.avatar ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={u.avatar} alt="" className="size-8 rounded-full object-cover" />
+                            <img src={thumb(u.avatar, 32)} alt="" className="size-8 rounded-full object-cover" />
                           ) : <span className="size-8 rounded-full bg-muted" />}
                           <span className="min-w-0">
                             <span className="block truncate text-sm font-semibold text-foreground">{u.name ?? u.username}</span>
@@ -389,7 +390,7 @@ export function ComposeModal({ onClose, onPosted, initialBody = "", quote = null
                 <span className="relative shrink-0">
                   {c.logo_src
                     // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={c.logo_src} alt="" className="size-12 rounded-xl object-cover" />
+                    ? <img src={thumb(c.logo_src, 48)} alt="" className="size-12 rounded-xl object-cover" />
                     : <span className="flex size-12 items-center justify-center rounded-xl bg-muted text-[18px] font-bold">{c.name[0]?.toUpperCase()}</span>}
                   {target === c.slug && <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border-2 border-background bg-up text-white"><Check className="size-3" strokeWidth={3} /></span>}
                 </span>

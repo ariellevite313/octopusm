@@ -1,6 +1,7 @@
 "use client";
 
 /** /c/[slug]/members : Tous / Modérateurs, recherche, rôles, et actions de modération (nommer, retirer). */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, MoreHorizontal, Search } from "lucide-react";
@@ -83,7 +84,7 @@ export function CommunityMembers({ slug }: { slug: string }) {
             <li key={m.wallet} className="relative flex items-center gap-3 px-4 py-3">
               <Link href={`/profile/${m.wallet}`} className="flex min-w-0 flex-1 items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {m.avatar ? <img src={m.avatar} alt="" className="size-11 rounded-full object-cover" /> : <span className="flex size-11 items-center justify-center rounded-full bg-muted text-sm font-bold text-muted-foreground">{(m.name ?? m.wallet)[0]?.toUpperCase()}</span>}
+                {m.avatar ? <img src={thumb(m.avatar, 44)} alt="" className="size-11 rounded-full object-cover" /> : <span className="flex size-11 items-center justify-center rounded-full bg-muted text-sm font-bold text-muted-foreground">{(m.name ?? m.wallet)[0]?.toUpperCase()}</span>}
                 <span className="min-w-0">
                   <span className="flex items-center gap-2">
                     <span className="truncate text-[15px] font-bold text-foreground">{m.name ?? shortAddress(m.wallet)}</span>

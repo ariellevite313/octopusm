@@ -1,6 +1,7 @@
 "use client";
 
 /** Classement public : top 20 des parrains (gains versés), sur 30 jours ou depuis le début. Rafraîchi chaque minute. */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Trophy } from "lucide-react";
@@ -40,7 +41,7 @@ export function ReferralBoard() {
             <Link key={e.wallet} href={`/profile/${e.wallet}`} className="flex items-center gap-3 rounded-2xl px-2 py-2.5 hover:bg-muted/50">
               <span className="num w-6 text-center text-[14px] font-bold text-muted-foreground">{e.rank}</span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {e.avatar ? <img src={e.avatar} alt="" className="size-10 rounded-full object-cover" /> : <span className="flex size-10 items-center justify-center rounded-full bg-muted font-bold">{(e.name ?? e.wallet).slice(0, 1).toUpperCase()}</span>}
+              {e.avatar ? <img src={thumb(e.avatar, 40)} alt="" className="size-10 rounded-full object-cover" /> : <span className="flex size-10 items-center justify-center rounded-full bg-muted font-bold">{(e.name ?? e.wallet).slice(0, 1).toUpperCase()}</span>}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-semibold">{e.name ?? shortAddress(e.wallet)}</span>
                 <span className="num block text-[12px] text-muted-foreground">{tr("{n} paying friends", { n: e.friends })}</span>

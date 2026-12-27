@@ -4,6 +4,7 @@
  * Page d'une squad autour d'un token : même présentation que les squads du hackathon (bannière, carte SQUAD,
  * valeur détenue par les membres). On la rejoint en détenant au moins 1 $ du token.
  */
+import { thumb } from "@/lib/thumb";
 import { useCrop } from "@/components/shared/use-crop";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminRemove } from "@/components/admin/admin-remove";
@@ -129,7 +130,7 @@ export function TokenSquadView({ id }: { id: string }) {
             <div className="flex items-center justify-end py-3 text-[14px] font-bold text-muted-foreground">{tr("Holding")}</div>
             {members.map((m) => (
               <Link key={m.wallet} href={`/profile/${m.wallet}`} className="flex items-center gap-3 py-2.5">
-                <img src={m.avatar} alt="" className="size-[52px] shrink-0 rounded-full object-cover ring-2 ring-border" />
+                <img src={thumb(m.avatar, 52)} alt="" className="size-[52px] shrink-0 rounded-full object-cover ring-2 ring-border" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <span className="truncate text-[16px] font-bold">{m.name}</span>

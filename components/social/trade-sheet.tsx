@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { quoteOf } from "@/lib/solana/doge";
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
@@ -41,7 +42,7 @@ export function TradeSheet({ token, onClose, postId }: { token: TokenCard["token
         <div className="mb-3 flex items-center gap-3">
           {token.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={token.logo_url} alt="" className="size-10 rounded-full object-cover" />
+            <img src={thumb(token.logo_url, 40)} alt="" className="size-10 rounded-full object-cover" />
           ) : null}
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-bold text-foreground">{tr("Trade")} ${token.ticker}</p>

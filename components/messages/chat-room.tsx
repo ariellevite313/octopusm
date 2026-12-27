@@ -7,6 +7,7 @@
  * - Chaîne : publications avec le nom de la chaîne, réactions, vues et heure ; seuls les admins publient.
  * - Toucher un message : réactions, épingler (admins), copier.
  */
+import { thumb } from "@/lib/thumb";
 import { SaveStickerRow } from "@/components/social/sticker-save";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -259,7 +260,7 @@ export function ChatRoom({ id }: { id: string }) {
                 <div id={`m-${m.id}`} className={`flex items-end gap-1.5 rounded-xl ${right ? "justify-end" : "justify-start"} ${lastOfRun ? "mb-1.5" : ""}`}>
                   {/* Photo en bas de chaque série (groupe) */}
                   {!right && !isChannel && (lastOfRun
-                    ? <Link href={`/profile/${m.sender}`} className="shrink-0">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={avatarOr(m.avatar)} alt="" className="size-9 rounded-full object-cover" /></Link>
+                    ? <Link href={`/profile/${m.sender}`} className="shrink-0">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={thumb(avatarOr(m.avatar), 36)} alt="" className="size-9 rounded-full object-cover" /></Link>
                     : <span className="w-9 shrink-0" />)}
                   <button
                     onClick={() => setPicked(m)}

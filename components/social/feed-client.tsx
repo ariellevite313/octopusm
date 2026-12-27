@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, Hash, Plus, X } from "lucide-react";
 import Link from "next/link";
@@ -198,7 +199,7 @@ export function FeedClient() {
             <span className="flex">
               {fresh.avatars.map((a, i) => a.avatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} src={a.avatar} alt="" className={`size-7 rounded-full border-2 border-[#1d9bf0] object-cover ${i ? "-ml-2" : ""}`} />
+                <img key={i} src={thumb(a.avatar, 64)} alt="" className={`size-7 rounded-full border-2 border-[#1d9bf0] object-cover ${i ? "-ml-2" : ""}`} />
               ) : (
                 <span key={i} className={`flex size-7 items-center justify-center rounded-full border-2 border-[#1d9bf0] bg-muted text-[10px] text-foreground ${i ? "-ml-2" : ""}`}>{a.name?.[0]?.toUpperCase() ?? "?"}</span>
               ))}

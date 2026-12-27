@@ -6,6 +6,7 @@
  * - Bulles avec l'heure et les coches dedans (une coche : envoyé, deux : lu), jours en pastilles, liens cliquables.
  * - Bouton pour redescendre quand on remonte ; barre de saisie arrondie avec stickers et GIF.
  */
+import { thumb } from "@/lib/thumb";
 import { SaveStickerRow } from "@/components/social/sticker-save";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -131,7 +132,7 @@ export function Conversation({ wallet }: { wallet: string }) {
         <Link href={`/profile/${encodeURIComponent(wallet)}`} className="flex min-w-0 flex-1 items-center gap-3">
           <span className="relative shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={avatarOr(peer?.avatar ?? null)} alt="" className="size-11 rounded-full object-cover" />
+            <img src={thumb(avatarOr(peer?.avatar ?? null), 44)} alt="" className="size-11 rounded-full object-cover" />
             {online && <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-background bg-[#2fbf71]" />}
           </span>
           <span className="min-w-0">

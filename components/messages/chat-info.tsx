@@ -6,6 +6,7 @@
  * onglets Membres (Créateur / Admin, « en ligne », « vu à »), GIF et Liens.
  * Le créateur nomme les admins ; le créateur et les admins retirent un membre et modifient la fiche.
  */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -208,7 +209,7 @@ export function ChatInfo({ id }: { id: string }) {
                     <button key={m.wallet} onClick={() => setPicked(m)} className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-muted/50">
                       <span className="relative shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={avatarOr(m.avatar)} alt="" className="size-11 rounded-full object-cover" />
+                        <img src={thumb(avatarOr(m.avatar), 44)} alt="" className="size-11 rounded-full object-cover" />
                         {on && <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-card bg-[#2fbf71]" />}
                       </span>
                       <span className="min-w-0 flex-1 border-b border-border/40 py-1.5">

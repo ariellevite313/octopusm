@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
@@ -92,7 +93,7 @@ export function TokenHolders({ mint, chain = "solana", curve }: { mint: string; 
               <span className="num w-6 shrink-0 text-[13px] text-muted-foreground">{h.rank}</span>
               {named && (
                 // eslint-disable-next-line @next/next/no-img-element
-                h.avatar ? <img src={h.avatar} alt="" className="size-8 shrink-0 rounded-full object-cover" /> : <span className="size-8 shrink-0 rounded-full bg-muted" />
+                h.avatar ? <img src={thumb(h.avatar, 32)} alt="" className="size-8 shrink-0 rounded-full object-cover" /> : <span className="size-8 shrink-0 rounded-full bg-muted" />
               )}
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-[14px] text-foreground">

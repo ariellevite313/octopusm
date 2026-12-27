@@ -5,6 +5,7 @@
  * barre de mise en forme, couverture 5:2, titre, auteur, texte en direct (ce qu'on voit est ce qui sera publié).
  * Le brouillon est gardé sur l'appareil pendant l'écriture.
  */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -148,7 +149,7 @@ export function ArticleEditor() {
   const keep = (e: React.MouseEvent) => e.preventDefault(); // garde la sélection du texte en cliquant sur la barre
   const Avatar = ({ size }: { size: number }) => avatar
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img src={avatar} alt="" style={{ width: size, height: size }} className="shrink-0 rounded-full object-cover" />
+    ? <img src={thumb(avatar, size)} alt="" style={{ width: size, height: size }} className="shrink-0 rounded-full object-cover" />
     : <span style={{ width: size, height: size }} className="flex shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold">{name[0]?.toUpperCase()}</span>;
 
   return (

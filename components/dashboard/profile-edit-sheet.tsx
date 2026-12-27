@@ -5,6 +5,7 @@
  * changer la photo (on touche la photo), le nom affiché, le nom d'utilisateur et le compte X,
  * puis le niveau, l'Omero Map et les animations. Reprend aussi les liens de l'ancien panneau « Mon wallet ».
  */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useRef, useState } from "react";
 import { referralUrl } from "@/lib/referral-link";
 import { videoPoster, videoToGif } from "@/lib/video-gif";
@@ -150,7 +151,7 @@ export function ProfileEditSheet({ wallet, open, onClose, banner: bannerIn }: { 
                 <button type="button" onClick={() => file.current?.click()} disabled={uploading} aria-label={tr("Change photo")} className="absolute -bottom-11 left-4 rounded-full ring-4 ring-background disabled:opacity-60">
                   {avatar
                     // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={avatar} alt="" className="size-[84px] rounded-full object-cover" />
+                    ? <img src={thumb(avatar, 84)} alt="" className="size-[84px] rounded-full object-cover" />
                     // eslint-disable-next-line @next/next/no-img-element
                     : <img src="/omdot-icon.png" alt="" className="size-[84px] rounded-full bg-muted object-cover p-3" />}
                   <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/35 text-white">{uploading ? <Mirage className="size-5" /> : <Camera className="size-5" />}</span>
@@ -163,7 +164,7 @@ export function ProfileEditSheet({ wallet, open, onClose, banner: bannerIn }: { 
               <button type="button" onClick={() => file.current?.click()} disabled={uploading} aria-label={tr("Change photo")} className="relative rounded-full disabled:opacity-60">
                 {avatar
                   // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={avatar} alt="" className="size-24 rounded-full object-cover" />
+                  ? <img src={thumb(avatar, 96)} alt="" className="size-24 rounded-full object-cover" />
                   // eslint-disable-next-line @next/next/no-img-element
                   : <img src="/omdot-icon.png" alt="" className="size-24 rounded-full bg-muted object-cover p-3" />}
                 {uploading && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40"><Mirage className="size-5 text-white" /></span>}

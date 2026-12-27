@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { useState, useEffect, useCallback, type CSSProperties } from "react";
 import Link from "next/link";
 import { Trophy, ArrowLeft, Crown, ChevronDown, X } from "lucide-react";
@@ -32,7 +33,7 @@ function Avatar({ entry, size = "md" }: { entry: LeaderboardEntry; size?: "sm" |
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={entry.avatarSrc}
+        src={thumb(entry.avatarSrc, 64)}
         alt={entry.displayName ?? entry.walletAddress}
         className={`${dim} shrink-0 rounded-[28%] object-cover`}
       />
@@ -93,7 +94,7 @@ function FrameCard({ entry, tone, className = "", delay = "0s", winner = false }
       <div className="relative h-full w-full overflow-hidden rounded-[17px] bg-zinc-900">
         {entry.avatarSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={entry.avatarSrc} alt={displayLabel(entry)} className="h-full w-full object-cover" />
+          <img src={thumb(entry.avatarSrc, 64)} alt={displayLabel(entry)} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-800 to-zinc-950 text-3xl font-black text-white/80">
             {initials}
@@ -142,7 +143,7 @@ function ChillBoard({ period }: { period: Period }) {
           <span className="num w-7 shrink-0 text-center text-sm font-bold text-muted-foreground">{r.rank}</span>
           {r.avatar
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={r.avatar} alt="" className="size-10 rounded-full object-cover" />
+            ? <img src={thumb(r.avatar, 40)} alt="" className="size-10 rounded-full object-cover" />
             : <span className="size-10 rounded-full bg-muted" />}
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-bold text-foreground">{r.name ?? `${r.wallet.slice(0, 4)}…${r.wallet.slice(-4)}`}</p>

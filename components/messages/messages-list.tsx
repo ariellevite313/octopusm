@@ -1,6 +1,7 @@
 "use client";
 
 /** Mes conversations privées, et le réglage « J'accepte les messages ». */
+import { thumb } from "@/lib/thumb";
 import { StatusRow } from "@/components/social/status-row";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -199,7 +200,7 @@ export function MessagesList() {
           {shown.map((c) => (
             <Link key={c.wallet} href={`/messages/${encodeURIComponent(c.wallet)}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={avatarOr(c.avatar)} alt="" className="size-12 shrink-0 rounded-full object-cover" />
+              <img src={thumb(avatarOr(c.avatar), 48)} alt="" className="size-12 shrink-0 rounded-full object-cover" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-1.5">
                   <p className={`truncate text-[15px] ${c.unread ? "font-extrabold" : "font-bold"}`}>{c.name ?? shortAddress(c.wallet)}</p>

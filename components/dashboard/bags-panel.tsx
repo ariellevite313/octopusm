@@ -4,6 +4,7 @@
  * BAGS : le portefeuille connecté en lecture seule (solde, variation 24 h, actifs du plus gros au plus petit).
  * On peut acheter, vendre et swapper (Solana) ; aucun envoi de fonds depuis OM.
  */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { fetchCached, readCached } from "@/lib/wallet-cache";
 import { createPortal } from "react-dom";
@@ -129,7 +130,7 @@ export function BagsPanel({ tabs, embedded = false, octo }: { tabs?: React.React
         <div className="relative flex items-center gap-3">
           {me?.avatar_src
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={me.avatar_src} alt="" className="size-12 rounded-full object-cover" />
+            ? <img src={thumb(me.avatar_src, 48)} alt="" className="size-12 rounded-full object-cover" />
             : <span className="flex size-12 items-center justify-center rounded-full bg-foreground/10 text-[17px] font-bold text-foreground/80">{initials}</span>}
           <span className="min-w-0 truncate text-[19px] font-semibold text-foreground">{name}</span>
           <button onClick={copy} aria-label={tr("Copy address")} className="shrink-0 text-muted-foreground hover:text-foreground">{copied ? <Check className="size-[18px]" /> : <Copy className="size-[18px]" />}</button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -191,7 +192,7 @@ export function SearchOverlay() {
                       <Link key={p.id} href={`/post/${p.id}`} onClick={done} className="flex gap-3 border-b border-border px-4 py-3 hover:bg-muted/50">
                         {p.author_avatar ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={p.author_avatar} alt="" className="size-9 shrink-0 rounded-full object-cover" />
+                          <img src={thumb(p.author_avatar, 36)} alt="" className="size-9 shrink-0 rounded-full object-cover" />
                         ) : <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{name[0]?.toUpperCase()}</span>}
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5 text-sm font-bold">{name}<OctoBadge totalOcto={p.author_octo} size={14} /><span className="font-normal text-muted-foreground">· {ago(p.created_at)}</span></span>
@@ -215,7 +216,7 @@ export function SearchOverlay() {
                       <Link key={u.wallet} href={`/profile/${u.wallet}`} onClick={done} className="flex items-center gap-3 border-b border-border px-4 py-3 hover:bg-muted/50">
                         {u.avatar ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={u.avatar} alt="" className="size-10 rounded-full object-cover" />
+                          <img src={thumb(u.avatar, 40)} alt="" className="size-10 rounded-full object-cover" />
                         ) : <span className="flex size-10 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{name[0]?.toUpperCase()}</span>}
                         <span className="min-w-0">
                           <span className="flex items-center gap-1.5 font-bold"><Hl text={name} q={q} /><OctoBadge totalOcto={u.octo} size={15} /></span>

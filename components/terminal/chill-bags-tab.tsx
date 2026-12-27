@@ -4,6 +4,7 @@
  * Onglet « Chill bags » sous le graphique : les posts Chill bag du token, avec la capitalisation au moment du post
  * (prix de la bougie de l'heure du post × capitalisation / prix) et la variation depuis.
  */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
@@ -48,7 +49,7 @@ export function ChillBagsTab({ mint, pool, network, mcapPerPrice, mcNow }: { min
         const chg = then && mcNow ? ((mcNow - then) / then) * 100 : null;
         return (
           <Link key={p.id} href={`/post/${p.id}`} className="flex gap-3 py-4">
-            <img src={p.avatar} alt="" className="size-10 shrink-0 rounded-full object-cover" />
+            <img src={thumb(p.avatar, 40)} alt="" className="size-10 shrink-0 rounded-full object-cover" />
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-2 text-[14px]"><span className="truncate font-bold">{p.name}</span><span className="shrink-0 text-muted-foreground">{ago(p.time)}</span></p>
               {p.body && <p className="mt-0.5 line-clamp-3 text-[14px] text-foreground/90">{p.body}</p>}

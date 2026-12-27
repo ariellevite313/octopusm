@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/thumb";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -67,7 +68,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ addr
       {/* En-tête : photo, nom, identifiant, adresse, statuts */}
       <div className="flex flex-wrap items-center gap-4 rounded-3xl border border-border bg-card p-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={(w.avatar_src as string) || "/omdot-icon.png"} alt="" className="size-16 rounded-full bg-muted object-cover" />
+        <img src={thumb((w.avatar_src as string) || "/omdot-icon.png", 64)} alt="" className="size-16 rounded-full bg-muted object-cover" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-xl font-bold">{(w.display_name as string) || username || short(address)}</p>
           <p className="text-sm text-muted-foreground">{username ? `@${username}` : "No username"}</p>

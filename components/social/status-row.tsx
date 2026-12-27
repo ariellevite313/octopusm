@@ -5,6 +5,7 @@
  * « Ajouter un statut » pour soi, lecteur plein écran (barres, touche gauche/droite, appui long pour pause,
  * glisser vers le bas pour fermer) et la liste de qui a vu mes statuts. Chaque statut dure 24 h.
  */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -320,7 +321,7 @@ function Viewer({ groups, start, me, onClose }: { groups: StatusGroup[]; start: 
           </div>
           <div className="mt-3 flex items-center gap-2.5">
             <Link href={`/profile/${g.wallet}`} onClick={onClose} className="pointer-events-auto flex min-w-0 items-center gap-2.5">
-              {g.avatar ? <img src={g.avatar} alt="" className="size-9 rounded-full object-cover" /> : <span className="size-9 rounded-full bg-white/20" />}
+              {g.avatar ? <img src={thumb(g.avatar, 36)} alt="" className="size-9 rounded-full object-cover" /> : <span className="size-9 rounded-full bg-white/20" />}
               <span className="min-w-0">
                 <span className="block truncate text-[15px] font-bold">{mineG ? tr("My status") : label(g)}</span>
                 <span className="block text-[12px] text-white/70">{ago(item.created_at) === "now" ? tr("now") : ago(item.created_at)}</span>
@@ -353,7 +354,7 @@ function Viewer({ groups, start, me, onClose }: { groups: StatusGroup[]; start: 
             <p className="mb-2 text-[16px] font-extrabold">{tr("Viewed by")} <span className="num text-muted-foreground">{viewers.length}</span></p>
             {viewers.length === 0 ? <p className="py-6 text-center text-[13px] text-muted-foreground">{tr("No views yet.")}</p> : viewers.map((v) => (
               <Link key={v.wallet} href={`/profile/${v.wallet}`} onClick={onClose} className="flex items-center gap-3 py-2">
-                {v.avatar ? <img src={v.avatar} alt="" className="size-10 rounded-full object-cover" /> : <span className="size-10 rounded-full bg-muted" />}
+                {v.avatar ? <img src={thumb(v.avatar, 40)} alt="" className="size-10 rounded-full object-cover" /> : <span className="size-10 rounded-full bg-muted" />}
                 <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{label(v)}</span>
                 <span className="num text-[12px] text-muted-foreground">{ago(v.at) === "now" ? tr("now") : ago(v.at)}</span>
               </Link>

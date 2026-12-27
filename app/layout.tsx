@@ -1,3 +1,4 @@
+import { STALE_BUILD_BOOT } from "@/lib/stale-build";
 import { MainShell, FooterSlot } from "@/components/desktop/main-shell";
 import { MessageAlert } from "@/components/messages/message-alert";
 import type { Metadata, Viewport } from "next";
@@ -81,6 +82,7 @@ export default async function RootLayout({
       <body suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: COLOR_MODE_BOOT }} />
         <script dangerouslySetInnerHTML={{ __html: CARD_STYLE_BOOT }} />
+        <script dangerouslySetInnerHTML={{ __html: STALE_BUILD_BOOT }} />
         {/* Entrée comme l'app X : le chat Omero au centre sur fond uni, puis il grandit et s'efface sur le site. Une fois par session. */}
         <script dangerouslySetInnerHTML={{ __html: `try{if(sessionStorage.getItem("om-splash"))document.documentElement.classList.add("om-splashed");else sessionStorage.setItem("om-splash","1")}catch(e){document.documentElement.classList.add("om-splashed")}` }} />
         <div id="om-splash" aria-hidden="true">

@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { MediaViewer } from "./media-viewer";
 import { BurstHeart } from "@/components/motion/moments";
 import { avatarOr } from "@/lib/default-avatar";
@@ -65,7 +66,7 @@ function Avatar({ src, name, size = 44, ring = false }: { src: string | null; na
   void name;
   // Sans photo : chien bleu par défaut
   // eslint-disable-next-line @next/next/no-img-element
-  const inner = <img src={avatarOr(src)} alt="" loading="lazy" decoding="async" className="size-full rounded-full object-cover" />;
+  const inner = <img src={thumb(avatarOr(src), size)} alt="" loading="lazy" decoding="async" className="size-full rounded-full object-cover" />;
   return (
     <div
       style={{ width: size, height: size }}
@@ -498,7 +499,7 @@ export function PostCard({ post: initial, onRemoved, bar = false, onComments, hi
         <Link href={`/c/${post.community.slug}`} onClick={(e) => e.stopPropagation()} className="mb-1.5 flex items-center gap-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
           {post.community.logo_src
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={post.community.logo_src} alt="" className="size-4 rounded-[4px] object-cover" />
+            ? <img src={thumb(post.community.logo_src, 16)} alt="" className="size-4 rounded-[4px] object-cover" />
             : <Users className="size-4" />}
           <span className="truncate">{post.community.name}</span>
         </Link>

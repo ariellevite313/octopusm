@@ -1,6 +1,7 @@
 "use client";
 
 /** Profil : bio (modifiable par son propriétaire) et bloc « Communauté » épinglée, comme sur X. */
+import { thumb } from "@/lib/thumb";
 import { useState } from "react";
 import Link from "next/link";
 import { Pencil } from "lucide-react";
@@ -55,7 +56,7 @@ export function ProfileCommunity({ c }: { c: PinnedCommunity | null }) {
       <p className="mb-2 text-[15px] font-bold text-foreground">{tr("Communities")}</p>
       <Link href={`/c/${c.slug}`} className="flex items-center gap-3 rounded-2xl border border-border p-3 hover:bg-muted/40">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {c.logo_src ? <img src={c.logo_src} alt="" className="size-16 shrink-0 rounded-2xl object-cover" /> : <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-muted text-xl font-bold">{c.name[0]?.toUpperCase()}</span>}
+        {c.logo_src ? <img src={thumb(c.logo_src, 64)} alt="" className="size-16 shrink-0 rounded-2xl object-cover" /> : <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-muted text-xl font-bold">{c.name[0]?.toUpperCase()}</span>}
         <div className="min-w-0">
           <p className="truncate text-[16px] font-bold text-foreground">{c.name}</p>
           <div className="mt-1 flex items-center gap-2">

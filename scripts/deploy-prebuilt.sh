@@ -27,6 +27,11 @@ tar -xzf "$TMP/next-build.tgz" -C "$TMP/out"
 rm -rf .next.old
 [ -d .next ] && mv .next .next.old
 mv "$TMP/out/.next" .next
+# Les téléphones déjà ouverts sur le site demandent encore les fichiers d'avant : on les garde 7 jours, sinon leurs boutons ne répondent plus
+if [ -d .next.old/static ]; then
+  cp -an .next.old/static/. .next/static/ 2>/dev/null || true
+  find .next/static -type f -mtime +7 ! -newer .next/BUILD_ID -delete 2>/dev/null || true
+fi
 pm2 restart octopus --update-env
 rm -rf .next.old
 echo "Déployé : $SHA"

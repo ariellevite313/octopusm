@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { MatchStrip } from "@/components/sports/match-strip";
 import { captureVia } from "@/lib/social/share-via";
 import { useState, useEffect, useMemo } from "react";
@@ -555,7 +556,7 @@ export function PoolDetailClient({ market, initialBets, initialComments, isPrevi
                     >
                       {bet.avatar_src ? (
                         <img
-                          src={bet.avatar_src}
+                          src={thumb(bet.avatar_src, 24)}
                           alt=""
                           className="size-6 rounded-full object-cover shrink-0"
                           loading="lazy"

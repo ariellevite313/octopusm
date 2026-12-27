@@ -1,6 +1,7 @@
 "use client";
 
 /** Fenêtre « Abonnés / Abonnements / Mutuels » d'un profil, avec Suivre et pourboire $WARREN sur chaque ligne. */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -63,7 +64,7 @@ export function FollowListSheet({ wallet, initial, onClose }: { wallet: string; 
                 <li key={u.wallet} className="flex items-center gap-3 px-4 py-3">
                   <Link href={`/profile/${u.wallet}`} onClick={onClose} className="flex min-w-0 flex-1 items-center gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={u.avatar} alt="" className="size-11 shrink-0 rounded-full bg-muted object-cover" />
+                    <img src={thumb(u.avatar, 44)} alt="" className="size-11 shrink-0 rounded-full bg-muted object-cover" />
                     <span className="min-w-0">
                       <span className="block truncate text-[15px] font-bold">{u.name}</span>
                       <span className="block truncate text-[13px] text-muted-foreground">{u.username ? `@${u.username}` : `${u.wallet.slice(0, 4)}…${u.wallet.slice(-4)}`}</span>

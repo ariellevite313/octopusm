@@ -4,6 +4,7 @@
  * Bouton « Niveaux » du profil : niveau atteint, Omero restants jusqu'au suivant, nombre de personnes par niveau,
  * et (sur son propre profil) les animations : contours débloqués par niveau ou achetés en Omero, mascottes de la bannière.
  */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -26,13 +27,13 @@ const n = (x: number) => Math.round(x).toLocaleString("en-US");
 const short = (x: number) => x >= 1e9 ? `${+(x / 1e9).toFixed(1)}B` : x >= 1e6 ? `${+(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${+(x / 1e3).toFixed(1)}K` : String(x);
 function AvatarDot({ avatar, size }: { avatar: string | null; size: number }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return avatar ? <img src={avatar} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} /> : <span className="block rounded-full bg-muted" style={{ width: size, height: size }} />;
+  return avatar ? <img src={thumb(avatar, size)} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} /> : <span className="block rounded-full bg-muted" style={{ width: size, height: size }} />;
 }
 
 function Preview({ frame, avatar, size = 52 }: { frame: FrameId | null; avatar: string | null; size?: number }) {
   const inner = avatar
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img src={avatar} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} />
+    ? <img src={thumb(avatar, size)} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} />
     : <span className="block rounded-full bg-muted" style={{ width: size, height: size }} />;
   return frame ? <span className={`om-frame om-frame-${frame}`}>{inner}</span> : inner;
 }

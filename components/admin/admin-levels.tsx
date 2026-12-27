@@ -1,6 +1,7 @@
 "use client";
 
 /** Admin : niveaux de gains. Primes à payer (l'admin paie avec son wallet, puis confirme) et suivi de chaque personne. */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -54,7 +55,7 @@ export function AdminLevels() {
   const face = (w: Who & { wallet: string }) => (
     <Link href={`/profile/${w.wallet}`} className="flex min-w-0 items-center gap-2.5 hover:underline">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={w.avatar || "/omdot-icon.png"} alt="" className="size-8 shrink-0 rounded-full bg-muted object-cover" />
+      <img src={thumb(w.avatar || "/omdot-icon.png", 32)} alt="" className="size-8 shrink-0 rounded-full bg-muted object-cover" />
       <span className="truncate font-semibold">{w.name || (w.username ? `@${w.username}` : `${w.wallet.slice(0, 6)}…${w.wallet.slice(-4)}`)}</span>
     </Link>
   );

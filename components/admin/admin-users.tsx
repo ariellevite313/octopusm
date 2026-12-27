@@ -1,6 +1,7 @@
 "use client";
 
 /** Admin : base de tous les utilisateurs connectés. Recherche par adresse, @identifiant, nom, compte X ou GitHub. */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -71,7 +72,7 @@ export function AdminUsers() {
           <div key={u.address} className="flex items-start gap-3 border-t border-border py-3.5 first:border-0">
             <Link href={`/admin/wallets/${u.address}`} className="flex min-w-0 flex-1 items-start gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={u.avatar_src || "/omdot-icon.png"} alt="" className="size-11 shrink-0 rounded-full bg-muted object-cover" />
+              <img src={thumb(u.avatar_src || "/omdot-icon.png", 44)} alt="" className="size-11 shrink-0 rounded-full bg-muted object-cover" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
                   <span className="truncate font-bold">{u.display_name || u.username || "No name"}</span>

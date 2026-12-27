@@ -5,6 +5,7 @@
  * graphique qu'on parcourt du doigt (le prix et la date suivent le doigt), périodes 1 jour / 1 sem. / 1 mois / 1 an / Tout,
  * puis les posts qui parlent du token. En bas : Acheter et Vendre, qui ouvrent l'échange dans le Terminal.
  */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowUp, Share } from "lucide-react";
@@ -165,7 +166,7 @@ export function TokenSearchPanel({ token: t, onBack, onDone }: { token: SearchTo
             return (
               <Link key={p.id} href={`/post/${p.id}`} onClick={onDone} className="flex gap-3 border-b border-border px-4 py-3 hover:bg-muted/50">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {p.author_avatar ? <img src={p.author_avatar} alt="" className="size-9 shrink-0 rounded-full object-cover" /> : <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold">{name[0]?.toUpperCase()}</span>}
+                {p.author_avatar ? <img src={thumb(p.author_avatar, 36)} alt="" className="size-9 shrink-0 rounded-full object-cover" /> : <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold">{name[0]?.toUpperCase()}</span>}
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-bold">{name} <span className="font-normal text-muted-foreground">· {ago(p.created_at)}</span></span>
                   <span className="line-clamp-3 text-[14px] leading-snug">{p.body}</span>

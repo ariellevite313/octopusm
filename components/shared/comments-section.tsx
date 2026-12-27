@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Heart, MessageCircle } from "lucide-react";
@@ -32,7 +33,7 @@ function CommentAvatar({ user, size = "md" }: {
   const cls = size === "sm" ? "size-9" : "size-11";
   const initial = (user.username ?? user.wallet_address)?.[0]?.toUpperCase() ?? "?";
   return user.avatar_src ? (
-    <img src={user.avatar_src} alt="" className={`${cls} shrink-0 rounded-full object-cover`} loading="lazy" />
+    <img src={thumb(user.avatar_src, 64)} alt="" className={`${cls} shrink-0 rounded-full object-cover`} loading="lazy" />
   ) : (
     <div className={`${cls} shrink-0 flex items-center justify-center rounded-full bg-muted text-sm font-bold text-foreground`}>
       {initial}

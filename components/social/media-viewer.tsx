@@ -3,6 +3,7 @@
  * Visionneuse plein écran des images d'un post (comme sur X) : les images glissent de côté,
  * un appui masque ou montre les infos, glisser vers le bas ferme. En bas : auteur, texte, actions et réponse.
  */
+import { thumb } from "@/lib/thumb";
 import { Star } from "lucide-react";
 import { isSavableSticker, saveSticker } from "@/components/social/sticker-save";
 import { useEffect, useRef, useState } from "react";
@@ -78,7 +79,7 @@ export function MediaViewer({ images, start, onClose, author, text, actions, rep
       <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/85 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-10 transition-opacity ${ui ? "opacity-100" : "pointer-events-none opacity-0"}`}>
         <Link href={`/profile/${author.wallet}`} onClick={onClose} className="flex items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {author.avatar ? <img src={author.avatar} alt="" className="size-8 rounded-full object-cover" /> : <span className="flex size-8 items-center justify-center rounded-full bg-white/15 text-[13px] font-bold">{author.name.slice(0, 1).toUpperCase()}</span>}
+          {author.avatar ? <img src={thumb(author.avatar, 32)} alt="" className="size-8 rounded-full object-cover" /> : <span className="flex size-8 items-center justify-center rounded-full bg-white/15 text-[13px] font-bold">{author.name.slice(0, 1).toUpperCase()}</span>}
           <span className="truncate text-[15px] font-bold">{author.name}</span>
         </Link>
         {text && <p className="mt-1.5 line-clamp-2 text-[14px] leading-snug text-white/90">{text}</p>}

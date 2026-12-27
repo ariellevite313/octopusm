@@ -5,6 +5,7 @@
  * En haut, celle qu'on porte ; onglets Toutes / Débloquées / Verrouillées ; une bordure débloquée se porte d'un appui,
  * une verrouillée montre l'exploit à faire et où on en est.
  */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Check, Lock } from "lucide-react";
@@ -19,7 +20,7 @@ const TIER_NAME: Record<BorderTier, string> = { legendary: "Legendary", epic: "E
 
 function Face({ avatar, size }: { avatar: string | null; size: number }) {
   return avatar
-    ? <img src={avatar} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} />
+    ? <img src={thumb(avatar, size)} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} />
     : <span className="block rounded-full bg-muted" style={{ width: size, height: size }} />;
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 /** Page « Soutenir omdot.fun » : dons en $WARREN envoyés directement au wallet d'OM, avec les soutiens. */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
@@ -73,7 +74,7 @@ export function SupportView() {
               <Link href={`/profile/${u.wallet}`} className="flex items-center gap-3 py-3">
                 {tab === "top" && <span className="num w-5 text-center text-[13px] font-bold text-muted-foreground">{i + 1}</span>}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={u.avatar} alt="" className="size-10 rounded-full bg-muted object-cover" />
+                <img src={thumb(u.avatar, 40)} alt="" className="size-10 rounded-full bg-muted object-cover" />
                 <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{u.name}</span>
                 <span className="num flex items-center gap-1.5 text-[14px] font-bold"><WarrenLogo size={18} />{fmt(u.amount)}</span>
               </Link>

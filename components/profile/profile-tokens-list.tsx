@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { useState } from "react";
 import Link from "next/link";
 import type { CreatedToken } from "@/services/profile-service";
@@ -20,7 +21,7 @@ function ChainBadge({ chain }: { chain: "solana" | "arc" }) {
 function Logo({ token }: { token: CreatedToken }) {
   if (token.logo_url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={token.logo_url} alt="" className="size-10 shrink-0 rounded-full bg-muted object-cover" />;
+    return <img src={thumb(token.logo_url, 40)} alt="" className="size-10 shrink-0 rounded-full bg-muted object-cover" />;
   }
   return (
     <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold text-foreground">

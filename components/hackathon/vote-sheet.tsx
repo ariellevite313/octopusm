@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -62,7 +63,7 @@ export function VoteSheet({ row, onClose }: { row: BoardRow; onClose: () => void
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-card p-5 sm:rounded-[28px]">
         <div className="mb-3 flex items-center gap-3">
-          {t.logo_url ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={t.logo_url} alt="" className="size-11 rounded-xl object-cover" /> : null}
+          {t.logo_url ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={thumb(t.logo_url, 44)} alt="" className="size-11 rounded-xl object-cover" /> : null}
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-bold text-foreground">{tr("Vote for {name}", { name: row.name })}</p>
             <p className="text-[13px] text-muted-foreground">{tr("$1 invested = 1 vote")}</p>

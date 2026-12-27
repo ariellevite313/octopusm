@@ -4,6 +4,7 @@
  * Lister mon app sur Discover. Avec un token lancé sur OM (gratuit pour l'instant), l'app doit accepter ce token comme paiement.
  * Sans token : 80 $ en USDC pour un an (gratuit pour l'admin). Site web, icône, bannière et jusqu'à 6 images explicatives.
  */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -183,7 +184,7 @@ export function SubmitApp() {
         <label className="block"><span className={label}>{tr("Icon")}</span>
           <span className="relative flex size-24 cursor-pointer items-center justify-center overflow-hidden rounded-[22%] bg-muted">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {f.iconUrl || tok?.logo_url ? <img src={f.iconUrl || tok?.logo_url || ""} alt="" className="size-full object-cover" /> : <ImagePlus className="size-6 text-muted-foreground" />}
+            {f.iconUrl || tok?.logo_url ? <img src={thumb(f.iconUrl || tok?.logo_url || "", 96)} alt="" className="size-full object-cover" /> : <ImagePlus className="size-6 text-muted-foreground" />}
             {up === "icon" && <span className="absolute inset-0 flex items-center justify-center bg-black/40"><Mirage className="size-5" /></span>}
             <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => onFile("icon", e.target.files?.[0])} />
           </span></label>

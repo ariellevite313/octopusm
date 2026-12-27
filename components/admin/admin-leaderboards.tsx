@@ -5,6 +5,7 @@
  * Ajouter par adresse ou @identifiant (ex. l'ancien wallet d'un projet relancé), remettre en un toucher.
  * Les projets du hackathon se retirent depuis le classement du hackathon (bouton admin sur chaque projet).
  */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -51,7 +52,7 @@ export function AdminLeaderboards() {
           : rows.length === 0 ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">Nobody is removed.</p>
           : rows.map((r) => (
             <div key={r.wallet} className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-0">
-              <img src={r.avatar || "/omdot-icon.png"} alt="" className="size-10 shrink-0 rounded-full bg-muted object-cover" />
+              <img src={thumb(r.avatar || "/omdot-icon.png", 40)} alt="" className="size-10 shrink-0 rounded-full bg-muted object-cover" />
               <div className="min-w-0 flex-1">
                 <Link href={`/profile/${r.wallet}`} className="block truncate text-[14px] font-bold hover:underline">{r.name ?? `${r.wallet.slice(0, 4)}…${r.wallet.slice(-4)}`}</Link>
                 <p className="truncate text-[12px] text-muted-foreground">{r.reason ?? "No reason"} · {new Date(r.created_at).toLocaleDateString()}</p>

@@ -1,6 +1,7 @@
 "use client";
 
 /** Fiche d'une app Discover : en-tête, bouton Ouvrir, paiement en token, images, à propos, notes et avis, apps similaires. */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useState } from "react";
 import { AdminRemove } from "@/components/admin/admin-remove";
 import Link from "next/link";
@@ -350,7 +351,7 @@ export function AppDetail({ id }: { id: string }) {
                 <div key={r.wallet} className="w-[84vw] max-w-[360px] shrink-0 snap-start rounded-[22px] border border-border bg-card p-4 shadow-sm">
                   <div className="flex items-center gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {r.avatar ? <img src={r.avatar} alt="" className="size-7 rounded-full object-cover" /> : <span className="flex size-7 items-center justify-center rounded-full bg-muted text-[12px] font-bold">{(r.name ?? r.wallet).slice(0, 1).toUpperCase()}</span>}
+                    {r.avatar ? <img src={thumb(r.avatar, 28)} alt="" className="size-7 rounded-full object-cover" /> : <span className="flex size-7 items-center justify-center rounded-full bg-muted text-[12px] font-bold">{(r.name ?? r.wallet).slice(0, 1).toUpperCase()}</span>}
                     <span className="truncate text-[15px] font-bold">{r.name ?? shortAddress(r.wallet)}</span>
                   </div>
                   <div className="mt-1.5 flex items-center gap-2"><Stars n={r.rating} size="size-3.5" /><span className="text-[13px] text-muted-foreground">{new Date(r.at).toLocaleDateString()}</span></div>

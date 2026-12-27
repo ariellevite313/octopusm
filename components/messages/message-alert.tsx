@@ -5,6 +5,7 @@
  * une carte descend en haut de l'écran, comme une notification : photo, nom et début du message.
  * Un toucher ouvre la conversation. Rien sur les pages de la messagerie.
  */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
@@ -72,7 +73,7 @@ export function MessageAlert() {
         <span className="relative flex shrink-0">
           {a.convs.slice(0, 3).map((c, i) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={c.wallet} src={c.avatar || "/omdot-icon.png"} alt="" className={`size-11 rounded-full border-2 border-card bg-muted object-cover ${i ? "-ml-5" : ""}`} style={{ zIndex: 3 - i }} />
+            <img key={c.wallet} src={thumb(c.avatar || "/omdot-icon.png", 64)} alt="" className={`size-11 rounded-full border-2 border-card bg-muted object-cover ${i ? "-ml-5" : ""}`} style={{ zIndex: 3 - i }} />
           ))}
         </span>
         <span className="min-w-0 flex-1">

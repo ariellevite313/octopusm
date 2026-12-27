@@ -1,6 +1,7 @@
 "use client";
 
 /** Tableau de bord parrain : gains du jour / semaine / mois, estimation, liste des filleuls (volume et gains). */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Trophy } from "lucide-react";
@@ -57,7 +58,7 @@ export function ReferralStats() {
               <Link key={f.wallet} href={`/profile/${f.wallet}`} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-xl px-1 py-2 hover:bg-muted/50">
                 <span className="flex min-w-0 items-center gap-2.5">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {f.avatar ? <img src={f.avatar} alt="" className="size-8 shrink-0 rounded-full object-cover" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[12px] font-bold">{(f.name ?? f.wallet).slice(0, 1).toUpperCase()}</span>}
+                  {f.avatar ? <img src={thumb(f.avatar, 32)} alt="" className="size-8 shrink-0 rounded-full object-cover" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[12px] font-bold">{(f.name ?? f.wallet).slice(0, 1).toUpperCase()}</span>}
                   <span className="truncate text-[14px] font-semibold">{f.name ?? shortAddress(f.wallet)}</span>
                 </span>
                 <span className="num w-20 text-right text-[13px] text-muted-foreground">{usd(f.volume)}</span>

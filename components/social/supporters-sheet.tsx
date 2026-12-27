@@ -1,6 +1,7 @@
 "use client";
 
 /** Statistiques d'un post : qui a envoyé des OMERO (onglet Tips) et qui a liké (onglet Likes). */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -80,7 +81,7 @@ export function SupportersSheet({ postId, initialTab = "tips", onClose }: { post
                   <Link href={`/profile/${p.wallet}`} onClick={onClose} className="flex min-w-0 flex-1 items-center gap-3">
                     {p.avatar ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.avatar} alt="" className="size-9 shrink-0 rounded-full object-cover" />
+                      <img src={thumb(p.avatar, 36)} alt="" className="size-9 shrink-0 rounded-full object-cover" />
                     ) : (
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold">{(p.name ?? p.wallet)[0]?.toUpperCase()}</span>
                     )}

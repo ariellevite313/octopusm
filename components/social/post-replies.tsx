@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { TokenPill } from "./token-pill";
 import type { FeaturedToken } from "@/lib/social/featured-token";
 
@@ -137,7 +138,7 @@ export function PostReplies({ postId, onCount, page = false }: { postId: string;
                 <Link href={`/profile/${r.author}`} className="shrink-0">
                   {r.author_avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={r.author_avatar} alt="" className={`${child ? "size-8" : "size-10"} rounded-full object-cover`} />
+                    <img src={thumb(r.author_avatar, 64)} alt="" className={`${child ? "size-8" : "size-10"} rounded-full object-cover`} />
                   ) : (
                     <div className={`flex ${child ? "size-8 text-xs" : "size-10 text-sm"} items-center justify-center rounded-full bg-primary font-bold text-white`}>{(r.author_name ?? r.author)[0]?.toUpperCase()}</div>
                   )}
@@ -173,7 +174,7 @@ export function PostReplies({ postId, onCount, page = false }: { postId: string;
               <div key={r.id} className={`flex gap-2.5 ${child ? "pl-[42px]" : ""}`}>
                 {r.author_avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={r.author_avatar} alt="" className={`${child ? "size-6" : "size-8"} shrink-0 rounded-full object-cover`} />
+                  <img src={thumb(r.author_avatar, 64)} alt="" className={`${child ? "size-6" : "size-8"} shrink-0 rounded-full object-cover`} />
                 ) : (
                   <div className={`flex ${child ? "size-6 text-[10px]" : "size-8 text-xs"} shrink-0 items-center justify-center rounded-full bg-primary font-bold text-white`}>{(r.author_name ?? r.author)[0]?.toUpperCase()}</div>
                 )}

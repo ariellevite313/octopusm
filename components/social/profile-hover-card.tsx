@@ -4,6 +4,7 @@
  * Carte de profil au survol (ordinateur), comme sur X : photo, nom, @, « te suit », bio, communauté,
  * abonnements / abonnés, abonnés en commun, bouton Suivre. Rien sur téléphone (pas de survol).
  */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -79,7 +80,7 @@ export function ProfileHoverCard({ wallet, children, className = "" }: { wallet:
               <div className="flex items-start justify-between">
                 <Link href={`/profile/${card.wallet}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {card.avatar ? <img src={card.avatar} alt="" className="size-16 rounded-full object-cover" />
+                  {card.avatar ? <img src={thumb(card.avatar, 64)} alt="" className="size-16 rounded-full object-cover" />
                     : <span className="flex size-16 items-center justify-center rounded-full bg-muted text-xl font-bold">{name[0]?.toUpperCase()}</span>}
                 </Link>
                 {!card.mine && (
@@ -98,7 +99,7 @@ export function ProfileHoverCard({ wallet, children, className = "" }: { wallet:
               {card.community && (
                 <Link href={`/c/${card.community.slug}`} className="mt-2 flex items-center gap-2 text-[13px] font-semibold text-foreground hover:underline">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {card.community.logo_src && <img src={card.community.logo_src} alt="" className="size-5 rounded-md object-cover" />}
+                  {card.community.logo_src && <img src={thumb(card.community.logo_src, 20)} alt="" className="size-5 rounded-md object-cover" />}
                   <span className="truncate">{card.community.name}</span>
                 </Link>
               )}
@@ -110,7 +111,7 @@ export function ProfileHoverCard({ wallet, children, className = "" }: { wallet:
                 <div className="mt-2 flex items-center gap-2">
                   <span className="flex -space-x-1.5">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {card.mutual.filter((m) => m.avatar).map((m, i) => <img key={i} src={m.avatar!} alt="" className="size-5 rounded-full border border-background object-cover" />)}
+                    {card.mutual.filter((m) => m.avatar).map((m, i) => <img key={i} src={thumb(m.avatar!, 20)} alt="" className="size-5 rounded-full border border-background object-cover" />)}
                   </span>
                   <span className="line-clamp-2 text-[12px] text-muted-foreground">
                     {card.mutual_count > card.mutual.length

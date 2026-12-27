@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { AURA_COIN } from "@/lib/aura";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -120,7 +121,7 @@ export function NotificationsView() {
                     <img src="/omdot-icon.png" alt="" className="size-10 shrink-0 rounded-full bg-muted object-cover p-1" />
                   ) : n.actor_avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={n.actor_avatar} alt="" className="size-10 shrink-0 rounded-full object-cover" />
+                    <img src={thumb(n.actor_avatar, 40)} alt="" className="size-10 shrink-0 rounded-full object-cover" />
                   ) : (
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{name[0]?.toUpperCase()}</span>
                   )}

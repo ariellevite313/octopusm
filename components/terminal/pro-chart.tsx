@@ -6,6 +6,7 @@
  * envoie le prix au parent (onLevel) pour préparer un ordre limite. Les tracés sont gardés par token dans le navigateur.
  * Données GeckoTerminal (OHLCV), même source que le graphique mobile.
  */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CandlePulse, useCandlePulse } from "./chart-shake";
@@ -823,7 +824,7 @@ function OmBubbles({ trades, api, xOf, yOf, onPick }: { onPick: (wallet: string)
               <a key={t.tx} href={`/profile/${t.wallet}`} onClick={(e) => { e.preventDefault(); onPick(t.wallet); }} title={`${t.name} · ${t.side === "buy" ? "Buy" : "Sell"} ${usd(t.usd)}`}
                 className={`pointer-events-auto relative block size-[22px] overflow-hidden rounded-full bg-muted ring-2 ${t.side === "buy" ? "ring-[#22c55e]" : "ring-[#ef4444]"}`} style={{ marginLeft: i ? -7 : 0, zIndex: 3 - i }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {t.avatar ? <img src={t.avatar} alt="" className="size-full object-cover" /> : <span className="flex size-full items-center justify-center text-[10px] font-bold">{t.name.slice(0, 1).toUpperCase()}</span>}
+                {t.avatar ? <img src={thumb(t.avatar, 64)} alt="" className="size-full object-cover" /> : <span className="flex size-full items-center justify-center text-[10px] font-bold">{t.name.slice(0, 1).toUpperCase()}</span>}
               </a>
             ))}
             {g.list.length > 3 && <span className="num ml-0.5 rounded-full bg-background/90 px-1 text-[10px] font-bold">+{g.list.length - 3}</span>}

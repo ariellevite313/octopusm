@@ -1,6 +1,7 @@
 "use client";
 
 /** Avis et critiques des joueurs, pour améliorer les jeux. Un avis par jeu et par compte, modifiable. */
+import { thumb } from "@/lib/thumb";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Star } from "lucide-react";
@@ -103,7 +104,7 @@ export function GameReviews() {
             <li key={r.id} className="flex gap-3 py-4">
               {r.avatar
                 // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={r.avatar} alt="" loading="lazy" className="size-10 shrink-0 rounded-full object-cover" />
+                ? <img src={thumb(r.avatar, 40)} alt="" loading="lazy" className="size-10 shrink-0 rounded-full object-cover" />
                 : <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-[15px] font-bold text-foreground">{(r.name ?? r.wallet).slice(0, 1).toUpperCase()}</span>}
               <div className="min-w-0 flex-1">
                 <p className="flex items-baseline justify-between gap-2"><b className="truncate text-[15px] text-foreground">{r.name ?? shortAddress(r.wallet)}</b><span className="shrink-0 text-[12px] text-muted-foreground">{ago(r.at, tr)}</span></p>

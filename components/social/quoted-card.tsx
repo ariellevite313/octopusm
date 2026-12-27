@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { shortAddress } from "@/lib/format";
@@ -26,7 +27,7 @@ export function QuotedCard({ q, link = true }: { q: QuotedPost; link?: boolean }
       <div className="px-3 pt-2.5">
         <div className="flex min-w-0 items-center gap-1.5 text-[15px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={avatarOr(q.author_avatar)} alt="" className="size-5 shrink-0 rounded-full object-cover" />
+          <img src={thumb(avatarOr(q.author_avatar), 20)} alt="" className="size-5 shrink-0 rounded-full object-cover" />
           <span className="truncate font-bold text-foreground">{name}</span>
           <OctoBadge totalOcto={q.author_octo ?? 0} size={14} wallet={q.author} />
           {q.author_username && <span className="min-w-0 truncate text-muted-foreground">@{q.author_username}</span>}

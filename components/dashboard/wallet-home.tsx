@@ -5,6 +5,7 @@
  * identité avec le badge de niveau, solde du wallet sur 24 h, trois tuiles (Trader, Déposer, Réclamer)
  * et les onglets en texte. Les gains OM ne sont visibles que par la tuile Réclamer.
  */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -188,7 +189,7 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
         <button type="button" onClick={() => router.push(`/profile/${wallet}`)} aria-label={tr("My profile")} className="shrink-0 rounded-full">
           {avatar
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={avatar} alt="" className="size-14 rounded-full object-cover" />
+            ? <img src={thumb(avatar, 56)} alt="" className="size-14 rounded-full object-cover" />
             // eslint-disable-next-line @next/next/no-img-element
             : <img src="/omdot-icon.png" alt="" className="size-14 rounded-full bg-muted object-cover p-1.5" />}
         </button>

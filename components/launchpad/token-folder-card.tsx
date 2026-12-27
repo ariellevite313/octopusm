@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { useId, useRef } from "react";
 import Link from "next/link";
 import type { LaunchpadToken } from "@/services/launchpad-service";
@@ -56,7 +57,7 @@ export function TokenFolderCard({ token }: { token: LaunchpadToken }) {
         <span className="tok-fold-liq-fill">
           {token.logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={token.logo_url} alt="" loading="lazy" />
+            <img src={thumb(token.logo_url, 96)} alt="" loading="lazy" />
           )}
         </span>
       </span>
@@ -66,7 +67,7 @@ export function TokenFolderCard({ token }: { token: LaunchpadToken }) {
         <div className="tok-fold-sheet">
           {token.logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={token.logo_url} alt="" aria-hidden className="tok-fold-art" />
+            <img src={thumb(token.logo_url, 96)} alt="" aria-hidden className="tok-fold-art" />
           )}
           <div className="tok-fold-dots" />
           {pts && (
@@ -81,7 +82,7 @@ export function TokenFolderCard({ token }: { token: LaunchpadToken }) {
           )}
           {token.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={token.logo_url} alt={token.name} className="tok-fold-logo" />
+            <img src={thumb(token.logo_url, 96)} alt={token.name} className="tok-fold-logo" />
           ) : (
             <span className="tok-fold-logo flex items-center justify-center bg-black/40 text-[5cqw] font-bold">{token.ticker.slice(0, 3)}</span>
           )}
@@ -100,7 +101,7 @@ export function TokenFolderCard({ token }: { token: LaunchpadToken }) {
           <span>{tr("by")}</span>
           {token.creator_avatar_src && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={token.creator_avatar_src} alt="" />
+            <img src={thumb(token.creator_avatar_src, 64)} alt="" />
           )}
           <b>{creator}</b>
           {(token.creator_octo ?? 0) > 0 && <OctoBadge totalOcto={token.creator_octo ?? 0} size={12} />}

@@ -4,6 +4,7 @@
  * Réponses d'un post façon Threads : liste avec fil vertical entre les réponses, « + » pour suivre,
  * barre de réponse collée en bas (image, GIF, agrandir), éditeur « Répondre » plein écran et choix de GIF (GIPHY).
  */
+import { thumb } from "@/lib/thumb";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUp, BarChart2, Camera, ChevronRight, Hash, ImageIcon, Maximize2, MessageCircle, MoreHorizontal, Plus, Search, Send, X } from "lucide-react";
@@ -41,7 +42,7 @@ const MAX_MEDIA = 2;
 
 function Pic({ src, size }: { src: string | null; size: number }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={avatarOr(src)} alt="" style={{ width: size, height: size }} className="shrink-0 rounded-full bg-muted object-cover" />;
+  return <img src={thumb(avatarOr(src), size)} alt="" style={{ width: size, height: size }} className="shrink-0 rounded-full bg-muted object-cover" />;
 }
 
 export function ThreadReplies({ post, onCount, onActivity }: { post: FeedPost; onCount: (n: number) => void; onActivity: () => void }) {

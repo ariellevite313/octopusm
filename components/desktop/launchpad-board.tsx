@@ -1,5 +1,6 @@
 "use client";
 
+import { thumb } from "@/lib/thumb";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
@@ -32,7 +33,7 @@ export function LaunchpadBoard() {
               <Link key={`${e.walletAddress}-${i}`} href={`/profile/${e.walletAddress}`} className="flex shrink-0 items-center gap-2 text-sm">
                 {e.avatarSrc
                   // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={e.avatarSrc} alt="" className="size-5 rounded-[6px] object-cover" />
+                  ? <img src={thumb(e.avatarSrc, 20)} alt="" className="size-5 rounded-[6px] object-cover" />
                   : <span className="flex size-5 items-center justify-center rounded-[6px] bg-primary/20 text-[9px] font-bold text-primary">{(e.displayName ?? e.walletAddress).slice(0, 1)}</span>}
                 <span className="font-semibold text-foreground">@{e.displayName ?? short(e.walletAddress)}</span>
                 <span className="num font-bold text-up">+{e.usdValue != null ? `$${e.usdValue.toFixed(2)}` : e.currency === "USDC" ? `${(e.totalFee ?? 0).toFixed(2)} USDC` : `${sol(e.totalFeeSol)} SOL`}</span>

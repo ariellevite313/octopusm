@@ -3,6 +3,7 @@
  * Leaderboard des traders d'OM (comme les apps de trading) : onglets Abonnements / Classement, squads en « clans »,
  * filtre de réseau, période, rang de la personne connectée, puis le top 100 avec la squad de chacun.
  */
+import { thumb } from "@/lib/thumb";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, Share } from "lucide-react";
@@ -143,7 +144,7 @@ export function TraderBoard() {
       <div className="mx-4 mt-4 flex items-center gap-3.5 rounded-[22px] bg-card p-4">
         {d?.me
           // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={d.me.avatar} alt="" className="size-14 rounded-full object-cover" />
+          ? <img src={thumb(d.me.avatar, 56)} alt="" className="size-14 rounded-full object-cover" />
           : <span className="size-14 rounded-full bg-muted" />}
         <div className="min-w-0 flex-1">
           <p className="text-[14px] text-muted-foreground">{tr("Your rank")}</p>
@@ -165,7 +166,7 @@ export function TraderBoard() {
               <Link href={`/profile/${e.wallet}`} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30">
                 <span className="flex w-11 shrink-0 justify-center">{e.rank <= 3 ? <Laurel n={e.rank} /> : <span className="num text-[16px] font-bold text-muted-foreground">{e.rank}</span>}</span>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={e.avatar} alt="" className="size-12 shrink-0 rounded-full object-cover" />
+                <img src={thumb(e.avatar, 48)} alt="" className="size-12 shrink-0 rounded-full object-cover" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
                     <span className="truncate text-[16px] font-bold">{e.name}</span>
