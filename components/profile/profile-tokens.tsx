@@ -13,10 +13,10 @@ import { WarrenCard } from "@/components/warren/warren";
 import { isSol } from "@/lib/social/tip-kinds";
 import { WARREN_MINT } from "@/lib/warren";
 import { AURA_MINT } from "@/lib/aura";
+import { CLT_MINT } from "@/lib/clt";
 import { useT } from "@/lib/i18n";
 
 const KEY = "om-profile-token";
-const CLT_MINT = "DjdyfQGdtiejPhaSgraS1qaiWVhgrEFTSnd9bVnYBAGS";
 const MINT: Record<CardKind, string | null> = { omero: null, warren: WARREN_MINT, aura: AURA_MINT, clt: CLT_MINT };
 const short = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${(n / 1e3).toFixed(1)}K` : n >= 1 || n === 0 ? Math.floor(n).toLocaleString("en-US") : "<1");
 const money = (n: number) => `$${n >= 1 || n === 0 ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n.toFixed(4)}`;
@@ -45,7 +45,8 @@ export function ProfileTokens({ wallet, omero }: { wallet: string; omero: number
   }, [wallet, sol]);
 
   const of = (k: CardKind): Bal => (k === "omero" ? { amount: omero, usd: null } : bal[k] ?? { amount: null, usd: null });
-  const amount = (k: CardKind) => { const a = of(k).amount; return a == null ? "…" : short(a); };
+  // Token pas encore lancé : « Soon », jamais un solde
+  const amount = (k: CardKind) => { if (k !== "omero" && !MINT[k]) return tr("Soon"); const a = of(k).amount; return a == null ? "…" : short(a); };
   const pick = (k: CardKind) => { setKind(k); setList(false); setCard(true); try { localStorage.setItem(KEY, k); } catch { /* rien */ } };
   const close = () => setCard(false);
 

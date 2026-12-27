@@ -290,7 +290,7 @@ export function TokenBalances({
   cltActivity: TokenActivity[];
   octoActivity: OctoActivity[];
 }) {
-  const { lang } = useT();
+  const { lang, tr } = useT();
   const [open, setOpen] = useState<"usdc" | "clt" | "octo" | null>(null);
   const [withdrawToken, setWithdrawToken] = useState<"usdc" | "clawdtrust" | null>(null);
   const [usdcBalance, setUsdcBalance]     = useState(initialUsdcBalance);
@@ -402,9 +402,11 @@ export function TokenBalances({
           />
         </TokenRow>
 
+        {/* Ancien token CLT (Bags) : seulement s'il reste un solde à retirer */}
+        {cltBalance > 0 && (
         <TokenRow
           logo="/clawdtrust-coin.png"
-          name="ClawdTrust"
+          name={tr("Old CLT")}
           symbol="CLT"
           balance={fmtClt(cltBalance, lang)}
           open={open === "clt"}
@@ -417,6 +419,7 @@ export function TokenBalances({
             onWithdraw={withdraw ? () => setWithdrawToken("clawdtrust") : undefined}
           />
         </TokenRow>
+        )}
 
         <TokenRow
           logo="/octo-coin.png"

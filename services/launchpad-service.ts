@@ -55,12 +55,16 @@ export type LaunchpadToken = {
 
 // Noms protégés (côté serveur — source de vérité)
 export const PROTECTED_NAMES = new Set([
-  "OM", "OCTO", "CLAWDTRUST", "OCTOPUS MARKET",
+  "OM", "OCTO", "CLT", "CLAWDTRUST", "OCTOPUS MARKET",
   "OCTOMARKET", "OMDOTFUN", "OMFUN", "BYOM", "CLAWD", "TRUST",
   "OMERO", "OMEROINNU", "OMERO INU",
 ]);
 
-export function isProtectedName(value: string): boolean {
+/** Noms de ClawdTrust : réservés à l'équipe (admin), pour lancer le vrai $CLT. */
+const TEAM_LAUNCH = new Set(["CLT", "CLAWDTRUST"]);
+
+export function isProtectedName(value: string, admin = false): boolean {
+  if (admin && TEAM_LAUNCH.has(value.trim().toUpperCase())) return false;
   return PROTECTED_NAMES.has(value.trim().toUpperCase());
 }
 
@@ -219,7 +223,7 @@ export async function getLaunchpadTokenByMint(mint: string): Promise<LaunchpadTo
 
 // ─── Réservations ──────────────────────────────────────────────────────────
 
-export async function checkNameAvailability(name: string, ticker: string): Promise<{
+export async function checkNameAvailability(name: string, ticker: string, admin_ = false): Promise<{
   nameAvailable: boolean;
   tickerAvailable: boolean;
 }> {
@@ -227,7 +231,7 @@ export async function checkNameAvailability(name: string, ticker: string): Promi
   const now = new Date().toISOString();
 
   // Vérifier nom protégé
-  if (isProtectedName(name) || isProtectedName(ticker)) {
+  if (isProtectedName(name, admin_) || isProtectedName(ticker, admin_)) {
     return { nameAvailable: false, tickerAvailable: false };
   }
 

@@ -89,7 +89,7 @@ export const lowFeeTierEnabled = () => !!process.env.DBC_CONFIG_KEY_LOW;
 export const dogeLaunchEnabled = () => !!process.env.DBC_CONFIG_KEY_DOGE;
 
 /** Lancements avec une paire PEPE ou CLT possibles : leur config Meteora a été créée (scripts/create-pair-config.mjs). */
-export const pairLaunchEnabled = (q: PairQuote) => !!process.env[PAIR_QUOTES[q].configEnv];
+export const pairLaunchEnabled = (q: PairQuote) => !!PAIR_QUOTES[q].mint && !!process.env[PAIR_QUOTES[q].configEnv];
 
 /** Unités brutes de la monnaie de paire : lamports pour SOL, décimales du token sinon (DOGE 8, PEPE 4, CLT 9). */
 const quoteUnits = (amount: number, quote: "sol" | PairQuote = "sol") => Math.floor(amount * (quote === "sol" ? LAMPORTS_PER_SOL : 10 ** PAIR_QUOTES[quote].decimals));

@@ -1,12 +1,12 @@
 "use client";
 
+import { CLT_HREF, CLT_MINT } from "@/lib/clt";
 import Link from "next/link";
 import Image from "next/image";
 import { AppIcon } from "@/components/shared/app-icon";
 import { useT, Rich } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";
 
-const CLT_CA = "DjdyfQGdtiejPhaSgraS1qaiWVhgrEFTSnd9bVnYBAGS";
 
 export function Footer() {
   const { tr } = useT();
@@ -101,21 +101,12 @@ export function Footer() {
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link
-                  href="https://dexscreener.com/solana/egi97rat7zrxrqvvv7edb5tvxzzxwgdh8vwvkgpfzdfc"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 py-0.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <Image src="/dexscreener-badge.png" alt="Dexscreener" width={14} height={14} className="rounded-full" />
-                  Dexscreener
-                </Link>
-              </li>
             </ul>
-            <div className="mt-3 inline-block rounded-xl px-2 py-1 font-mono text-[10px] bg-muted border border-border text-muted-foreground">
-              {CLT_CA.slice(0, 6)}…{CLT_CA.slice(-4)}
-            </div>
+            {CLT_MINT && CLT_HREF && (
+              <Link href={CLT_HREF} className="mt-3 inline-block rounded-xl border border-border bg-muted px-2 py-1 font-mono text-[10px] text-muted-foreground">
+                {`$CLT ${CLT_MINT.slice(0, 6)}…${CLT_MINT.slice(-4)}`}
+              </Link>
+            )}
           </div>
 
           {/* Team */}

@@ -1,3 +1,4 @@
+import { isAdminCaller } from "@/lib/auth/is-admin";
 import { DEFAULT_SUPPLY, parseSupplyConfigs, suppliesFor } from "@/lib/launch-supply";
 import { NextResponse } from "next/server";
 import { DOGE_MINT } from "@/lib/solana/doge";
@@ -94,7 +95,9 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "This ticker is reserved for its DRC-20 team. Submit a request to launch it.", code: "reserved_ticker" }, { status: 403 });
       }
     }
-    if (isProtectedName(payload.name) || isProtectedName(payload.ticker)) {
+    // $CLT / ClawdTrust : seul un admin connecté peut le lancer
+    const team = isProtectedName(payload.name) || isProtectedName(payload.ticker) ? await isAdminCaller().catch(() => false) : false;
+    if (isProtectedName(payload.name, team) || isProtectedName(payload.ticker, team)) {
       return NextResponse.json({ error: "This name or ticker is reserved" }, { status: 409 });
     }
 
@@ -108,7 +111,7 @@ export async function POST(req: Request) {
     // puis butait sur la règle d'unicité de la base)
     payload.name = String(payload.name ?? "").trim();
     payload.ticker = String(payload.ticker ?? "").trim();
-    const { nameAvailable, tickerAvailable } = await checkNameAvailability(payload.name, payload.ticker);
+    const { nameAvailable, tickerAvailable } = await checkNameAvailability(payload.name, payload.ticker, team);
     if (!nameAvailable)   return NextResponse.json({ error: "Name is already taken" }, { status: 409 });
     if (!tickerAvailable) return NextResponse.json({ error: "Ticker is already taken" }, { status: 409 });
 

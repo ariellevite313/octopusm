@@ -1,5 +1,6 @@
+import { isAdminCaller } from "@/lib/auth/is-admin";
 import { NextResponse } from "next/server";
-import { checkNameAvailability } from "@/services/launchpad-service";
+import { checkNameAvailability, isProtectedName } from "@/services/launchpad-service";
 import { reservedTicker } from "@/lib/launch/reserved-tickers";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
 
@@ -16,7 +17,8 @@ export async function GET(req: Request) {
     return NextResponse.json({ nameAvailable: false, tickerAvailable: false });
   }
 
-  const result = await checkNameAvailability(name, ticker);
+  const team = isProtectedName(name) || isProtectedName(ticker) ? await isAdminCaller().catch(() => false) : false;
+  const result = await checkNameAvailability(name, ticker, team);
   // Ticker DRC-20 réservé : indiqué à part, pour proposer une demande
   const r = await reservedTicker(ticker, await getWalletAddress().catch(() => null));
   if (r.reserved && !r.allowed) return NextResponse.json({ ...result, tickerAvailable: false, tickerReserved: true });

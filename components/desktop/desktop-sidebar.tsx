@@ -1,5 +1,6 @@
 "use client";
 
+import { CLT_HREF } from "@/lib/clt";
 import { CoinsIcon } from "@/components/shared/coins-icon";
 import { StoreIcon } from "@/components/shared/store-icon";
 import { MessagesRailLink, NotificationBell } from "@/components/social/notification-bell";
@@ -56,7 +57,7 @@ const EXTRA = [
   { href: "/agents",                    label: T("AI agents"),      description: T("Connect Claude, ChatGPT or Grok"),            icon: Bot,  external: false },
   { href: "/developers",                label: T("Developers"),     description: T("API: earn on swaps from your app"),         icon: Code2, external: false },
   { href: "/archive",                    label: T("Archive"),        description: T("Past markets and tokens"),       icon: Archive,     external: false },
-  { href: "https://dexscreener.com/solana/egi97rat7zrxrqvvv7edb5tvxzzxwgdh8vwvkgpfzdfc", label: "$CLAWDTRUST", description: T("Our partner token on Solana"), icon: Coins, external: true },
+  ...(CLT_HREF ? [{ href: CLT_HREF, label: "$CLT", description: T("Our partner token on Solana"), icon: Coins, external: false }] : []),
   { href: "https://t.me/Omdotfun",       label: T("Support"),        description: T("Get help from the team"),        icon: Headset,     external: true  },
   { href: "/faq",                        label: T("FAQ"),            description: T("Frequently asked questions"),    icon: HelpCircle,  external: false },
   { href: "/guide",                      label: T("User guide"),     description: T("Learn how to use OMdotfun"),     icon: BookOpen,    external: false },

@@ -6,6 +6,7 @@
  *          les tokens OM gardent le nom, le logo et le prix de notre base.
  * Arc    : USDC natif + tokens lancés sur OM (table arc_holdings, mise à jour par le cron).
  */
+import { CLT_MINT } from "@/lib/clt";
 import { PublicKey } from "@solana/web3.js";
 import { createPublicClient, http } from "viem";
 import { solanaConnection } from "@/lib/solana/rpc";
@@ -52,16 +53,15 @@ export function splitBags(list: Bag[]): { main: Bag[]; small: Bag[]; total: numb
   return { main, small, total, change24h };
 }
 
-/** ClawdTrust (CLT, Solana) : toujours en tête des actifs, même sans en détenir */
-export const CLT_BAG_MINT = "DjdyfQGdtiejPhaSgraS1qaiWVhgrEFTSnd9bVnYBAGS";
 
-/** Place CLT en premier des actifs (Solana). S'il n'est pas détenu, une ligne à 0 est ajoutée pour pouvoir l'acheter. */
+/** Place CLT en premier des actifs (Solana). S'il n'est pas détenu, une ligne à 0 est ajoutée pour pouvoir l'acheter. Rien tant qu'il n'est pas lancé. */
 export function pinClt(v: { main: Bag[]; small: Bag[]; total: number; change24h: number }, price: number | null) {
-  const isClt = (b: Bag) => b.chain === "solana" && b.id === CLT_BAG_MINT;
+  if (!CLT_MINT) return v;
+  const isClt = (b: Bag) => b.chain === "solana" && b.id === CLT_MINT;
   const held = v.main.find(isClt) ?? v.small.find(isClt);
   const clt: Bag = held
     ? { ...held, name: "ClawdTrust", symbol: "CLT", logo: "/clawdtrust-coin.png", price: held.price ?? price }
-    : { chain: "solana", id: CLT_BAG_MINT, symbol: "CLT", name: "ClawdTrust", logo: "/clawdtrust-coin.png", amount: 0, price, value: 0, change24h: null, href: null };
+    : { chain: "solana", id: CLT_MINT, symbol: "CLT", name: "ClawdTrust", logo: "/clawdtrust-coin.png", amount: 0, price, value: 0, change24h: null, href: null };
   const wasSmall = !!held && v.small.some(isClt);
   return {
     ...v,

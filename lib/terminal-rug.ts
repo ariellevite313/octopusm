@@ -1,7 +1,8 @@
+import { CLT_MINT } from "@/lib/clt";
 import type { TerminalToken } from "@/lib/terminal";
 
 /** ClawdTrust ($CLT) : jamais marqué RUG ni analysé. */
-export const RUG_EXEMPT = new Set(["DjdyfQGdtiejPhaSgraS1qaiWVhgrEFTSnd9bVnYBAGS"]);
+export const RUG_EXEMPT = new Set<string>(CLT_MINT ? [CLT_MINT] : []);
 
 /**
  * Un token est marqué RUG quand son prix chute d'au moins 80 % en 1 h,

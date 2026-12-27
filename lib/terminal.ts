@@ -2,6 +2,7 @@
  * Terminal OM : listes de tokens Solana (tendance, nouveaux, recherche) depuis GeckoTerminal.
  * SOL et les stablecoins ne sont pas listés comme token à échanger.
  */
+import { CLT_LOGO, CLT_MINT } from "@/lib/clt";
 import { DOGE_MINT } from "@/lib/solana/doge";
 import { SOL_MINT, USDC_MINT } from "@/lib/swap/mints";
 import { isRemovedToken } from "@/lib/removed-tokens";
@@ -46,7 +47,7 @@ export const GT_NET: Record<TerminalChain, string | null> = { solana: "solana", 
 export const EXTRA_EXPLORERS: Partial<Record<TerminalChain, string>> = { robinhood: "https://robinhoodchain.blockscout.com" };
 /** Logos choisis par OM pour certains tokens (prioritaires sur ceux des sources) */
 export const LOGO_OVERRIDES: Record<string, string> = {
-  DjdyfQGdtiejPhaSgraS1qaiWVhgrEFTSnd9bVnYBAGS: "/clawdtrust-coin.png", // CLT, ClawdTrust (nouveau logo, décembre 2026)
+  ...(CLT_MINT ? { [CLT_MINT]: CLT_LOGO } : {}), // $CLT, ClawdTrust : par adresse, jamais par nom
   ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe: "/tokens/ant.png", // ANT, Anthropic (Backpack Securities)
 };
 /** Logo cherché par le serveur (contrat du token, GeckoTerminal…) quand la liste n'en a pas donné */

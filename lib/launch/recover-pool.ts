@@ -144,7 +144,7 @@ export async function findPoolOnChain(
     } catch { /* clé invalide */ }
   }
   // ── Pools PEPE et CLT : même schéma que DOGE ──
-  for (const pq of [PAIR_QUOTES.pepe, PAIR_QUOTES.clt]) {
+  for (const pq of [PAIR_QUOTES.pepe, PAIR_QUOTES.clt].filter((q) => q.mint)) {
     for (const k of [process.env[pq.configEnv], process.env[`${pq.configEnv}_LOW`]].filter(Boolean)) {
       try {
         const cfg = new PublicKey(k as string), q = new PublicKey(pq.mint);

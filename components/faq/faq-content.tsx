@@ -74,7 +74,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: T("Which tokens can be used?"),
-        a: [T("USDC and ClawdTrust ($CLAWDTRUST).")],
+        a: [T("USDC only.")],
       },
       {
         q: T("How do I create a market?"),

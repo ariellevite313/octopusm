@@ -23,13 +23,14 @@ import { fileURLToPath } from "url";
 
 const QUOTES = {
   pepe: { symbol: "PEPE", mint: "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m", decimals: 4, initial: 1_000_000_000, migration: 17_700_000_000 },
-  clt: { symbol: "CLT", mint: "DjdyfQGdtiejPhaSgraS1qaiWVhgrEFTSnd9bVnYBAGS", decimals: 9, initial: undefined, migration: undefined },
+  clt: { symbol: "CLT", mint: "", decimals: 6, initial: undefined, migration: undefined },
 };
 const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? Number(args[i + 1]) : d; };
 const qi = args.indexOf("--quote");
 const Q = QUOTES[qi >= 0 ? args[qi + 1] : ""];
 if (!Q) { console.error("Usage: node scripts/create-pair-config.mjs --quote pepe|clt [--initial N --migration N] [--dry-run]"); process.exit(1); }
+if (!Q.mint) { console.error(`${Q.symbol} is not launched yet: put its new address in this script first`); process.exit(1); }
 const DRY = args.includes("--dry-run");
 const INITIAL = arg("--initial", Q.initial);
 const MIGRATION = arg("--migration", Q.migration);

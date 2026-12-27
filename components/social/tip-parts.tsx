@@ -1,6 +1,7 @@
 "use client";
 
 /** Morceaux communs de la fenêtre de tip : le choix du token et la carte de la personne, avec son solde qui défile. */
+import { CLT_MINT } from "@/lib/clt";
 import { CountUp } from "@/components/shared/count-up";
 import { Aurora, HoloEmblem } from "@/components/shared/card-fx";
 import { AURA_COIN } from "@/lib/aura";
@@ -62,7 +63,7 @@ export function TipCard({ kind, balance, usd, wallet }: { kind: CardKind; balanc
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[.1em] opacity-80">{tr("Balance")}</p>
           <p className={`num whitespace-nowrap ${size} font-extrabold leading-tight tracking-tight tabular-nums`}>
-            {balance == null ? "…" : <CountUp value={balance} format={cardAmount} />} <span className="text-[14px] font-bold opacity-80">{TOKEN_INFO[kind].unit}</span>
+            {kind === "clt" && !CLT_MINT ? tr("Soon") : balance == null ? "…" : <CountUp value={balance} format={cardAmount} />} <span className="text-[14px] font-bold opacity-80">{TOKEN_INFO[kind].unit}</span>
           </p>
         </div>
         {owner && <p className="wc-emb shrink-0 pb-1 font-mono text-[12px] font-semibold">•••• {owner.slice(-4)}</p>}

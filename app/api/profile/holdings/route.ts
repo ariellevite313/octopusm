@@ -2,12 +2,13 @@
 import { NextResponse } from "next/server";
 import { PublicKey } from "@solana/web3.js";
 import { solanaConnection } from "@/lib/solana/rpc";
-import { CLT_BAG_MINT, jupTokens } from "@/lib/bags";
+import { jupTokens } from "@/lib/bags";
+import { CLT_MINT } from "@/lib/clt";
 import { WARREN_MINT } from "@/lib/warren";
 import { AURA_MINT } from "@/lib/aura";
 import { limited } from "@/lib/limit";
 
-const MINTS: [string, string | null][] = [["warren", WARREN_MINT], ["aura", AURA_MINT], ["clt", CLT_BAG_MINT]];
+const MINTS: [string, string | null][] = [["warren", WARREN_MINT], ["aura", AURA_MINT], ["clt", CLT_MINT]];
 type Acc = { account: { data: unknown } };
 const held = (l: Acc[]) => l.reduce((n, a) => n + Number((a.account.data as { parsed?: { info?: { tokenAmount?: { uiAmount?: number } } } }).parsed?.info?.tokenAmount?.uiAmount ?? 0), 0);
 

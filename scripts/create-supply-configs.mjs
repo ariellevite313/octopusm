@@ -55,7 +55,7 @@ const fees = (f) => [f.creatorTradingFeePercentage, f.migrationOption, f.migrati
 function copy(ref, supply) {
   const bad = (m) => { console.error(`STOP: ${m}. Nothing was sent for this supply.`); process.exit(1); };
   const base = ref.poolFees.baseFee;
-  if (ref.quoteMint.toBase58() !== WSOL || ref.tokenDecimal !== 6 || ref.tokenType !== 0) bad("the current config is not a plain SOL config");
+  if (ref.quoteMint.toBase58() !== WSOL || ref.tokenDecimal !== 6 || ![0, 1].includes(ref.tokenType)) bad("the current config is not a plain SOL config");
   if (base.baseFeeMode !== BaseFeeMode.FeeSchedulerLinear || base.firstFactor || n(base.secondFactor) || n(base.thirdFactor)) bad("the current fee is not a fixed fee");
   if (n(ref.lockedVestingConfig.amountPerPeriod) || n(ref.lockedVestingConfig.cliffUnlockAmount) || ref.partnerLiquidityVestingInfo.isInitialized || ref.creatorLiquidityVestingInfo.isInitialized) bad("the current config has vesting");
   if (ref.curve.filter((p) => n(p.sqrtPrice)).length > 2 || n(ref.preMigrationTokenSupply) !== 1e15) bad("the current curve is not the usual one");
@@ -96,16 +96,26 @@ const save = () => {
   writeFileSync(envFile, [...old, line, ""].join("\n"));
 };
 
+if (!env.DBC_CONFIG_KEY && opt("--tier") !== "low") console.log("Note: DBC_CONFIG_KEY is not in .env.local, the standard fee level is skipped.");
 const plan = [];
 for (const [tier, key] of tiers) {
   const ref = await client.state.getPoolConfig(new PublicKey(key));
   if (!ref) { console.error(`The current ${tier} config was not found on chain`); process.exit(1); }
+  // Adresse publique et règles de la config copiée, pour vérifier que c'est bien la bonne
+  console.log(`\nCurrent ${tier} config: ${key}\n  fee ${n(ref.poolFees.baseFee.cliffFeeNumerator) / 1e7}%, creator part ${ref.creatorTradingFeePercentage}%, token type ${ref.tokenType === 1 ? "Token-2022" : "SPL"}`);
   for (const s of supplies) {
     if (done[s]?.[tier]) { console.log(`${tier} ${s.toLocaleString("en-US")}: already created`); continue; }
     const p = copy(ref, s);
     plan.push({ tier, s, owner: ref.feeClaimer, ...p });
     console.log(`${tier} ${s.toLocaleString("en-US")}: fee ${p.bps / 100}%, creator part ${ref.creatorTradingFeePercentage}%, start ${p.initial.toFixed(1)} SOL, graduation ${p.sol.toFixed(2)} SOL raised`);
   }
+}
+const size = (await connection.getAccountInfo(new PublicKey(tiers[0][1]))).data.length;
+const cost = plan.length * (await connection.getMinimumBalanceForRentExemption(size) + 10_000) / 1e9;
+console.log(`\n${plan.length} config(s) to create, about ${cost.toFixed(4)} SOL in total.`);
+if (plan.length) {
+  const owner = await connection.getBalance(plan[0].owner) / 1e9;
+  if (owner < cost + 0.01) { console.log(`Platform wallet ${plan[0].owner.toBase58()} holds ${owner.toFixed(4)} SOL: send it at least ${(cost + 0.01 - owner).toFixed(3)} SOL first. Nothing was sent.`); process.exit(DRY ? 0 : 1); }
 }
 /** Répétition à blanc : la blockchain vérifie la config sans rien enregistrer ni dépenser. */
 const make = async (p, payer) => {
@@ -121,16 +131,11 @@ for (const p of plan) {
   if (r.value.err) { console.error(`STOP: Solana refuses the ${p.tier} config for ${p.s}: ${JSON.stringify(r.value.err)}`, (r.value.logs ?? []).filter((l) => /Error|error/.test(l)).join(" | ")); process.exit(1); }
 }
 if (plan.length) console.log("\nTested on Solana without sending: every config is accepted.");
-const size = (await connection.getAccountInfo(new PublicKey(tiers[0][1]))).data.length;
-const cost = plan.length * (await connection.getMinimumBalanceForRentExemption(size) + 10_000) / 1e9;
-console.log(`\n${plan.length} config(s) to create, about ${cost.toFixed(4)} SOL in total.`);
 if (DRY || !plan.length) process.exit(0);
 
 if (!env.PLATFORM_WALLET_SECRET) { console.error("PLATFORM_WALLET_SECRET is required in .env.local"); process.exit(1); }
 const platform = Keypair.fromSecretKey(bs58.decode(env.PLATFORM_WALLET_SECRET));
 if (plan.some((p) => p.owner.toBase58() !== platform.publicKey.toBase58())) { console.error("The platform wallet is not the owner of the current config. Nothing was sent."); process.exit(1); }
-const have = await connection.getBalance(platform.publicKey) / 1e9;
-if (have < cost + 0.01) { console.error(`Not enough SOL on the platform wallet: ${have.toFixed(4)} SOL. Nothing was sent.`); process.exit(1); }
 for (const p of plan) {
   const { cfg, tx } = await make(p, platform.publicKey);
   await sendAndConfirmTransaction(connection, tx, [platform, cfg]);
