@@ -169,12 +169,16 @@ async function cryptoList(chain: TerminalChain, net: string): Promise<TerminalTo
   return out.sort((x, y) => (y.mcap ?? 0) - (x.mcap ?? 0));
 }
 
+/** GeckoTerminal a refusé (trop de demandes) : on le laisse tranquille 45 s, puis on réessaie. */
+let gtPausedUntil = 0;
+const STALE_MS = 6 * 3_600_000;
+
 export async function terminalList(kind: ListKind, q = "", chain: TerminalChain = "solana"): Promise<TerminalToken[]> {
   const net = GT_NET[chain];
   if (!net) return [];
   const key = `${chain}:${kind}:${q.toLowerCase()}`;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < (kind === "crypto" ? 600_000 : 60_000)) return hit.v; // Crypto : 10 min (limite de GeckoTerminal)
+  if (hit && Date.now() - hit.at < (kind === "crypto" ? 600_000 : chain === "solana" ? 60_000 : 180_000)) return hit.v; // Crypto : 10 min (limite de GeckoTerminal)
   if (kind === "crypto") {
     if (!TRADABLE.includes(chain)) return [];
     const v = await cryptoList(chain, net);
@@ -185,9 +189,16 @@ export async function terminalList(kind: ListKind, q = "", chain: TerminalChain 
     : kind === "new" ? `${GT}/networks/${net}/new_pools?include=base_token`
     : kind === "volume" ? `${GT}/networks/${net}/pools?include=base_token&sort=h24_volume_usd_desc`
     : `${GT}/search/pools?network=${net}&include=base_token&query=${encodeURIComponent(q)}`;
-  const r = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000), cache: "no-store" });
-  if (!r.ok) throw new Error(`gecko ${r.status}`);
-  let v = mapPools(await r.json(), chain);
+  // Source en pause ou en panne : la dernière bonne liste reste affichée au lieu d'une liste vide
+  const stale = hit && Date.now() - hit.at < STALE_MS ? hit.v : null;
+  if (Date.now() < gtPausedUntil) { if (stale) return stale; throw new Error("gecko paused"); }
+  let v: TerminalToken[];
+  try {
+    const r = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000), cache: "no-store" });
+    if (r.status === 429) gtPausedUntil = Date.now() + 45_000;
+    if (!r.ok) throw new Error(`gecko ${r.status}`);
+    v = mapPools(await r.json(), chain);
+  } catch (e) { if (stale) return stale; throw e; }
   if (kind === "new") v = v.filter((t) => (t.liquidity ?? 0) >= 5000);
   cache.set(key, { at: Date.now(), v });
   if (cache.size > 300) cache.delete(cache.keys().next().value as string);

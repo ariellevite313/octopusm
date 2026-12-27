@@ -54,7 +54,7 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, token = "WA
   const aura = token === "AURA", mint = aura ? AURA_MINT : WARREN_MINT;
   const amounts = aura ? AURA_TIP_AMOUNTS : WARREN_TIP_AMOUNTS, Logo = aura ? AuraLogo : WarrenLogo;
   const { h: mine } = useWarrenHolding(walletAddress, aura);
-  const [amount, setAmount] = useState<number>(initial ?? amounts[0]);
+  const [amount, setAmount] = useState<number>(initial ?? (aura ? amounts[0] : 100));
   const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -136,7 +136,7 @@ export function WarrenTipSheet({ to, name, postId, replyId, initial, token = "WA
             <TipCard kind={aura ? "aura" : "warren"} balance={bal} usd={bal != null && price ? bal * price : null} />
             {pick && <TipPicker kinds={pick.kinds} kind={aura ? "aura" : "warren"} onKind={pick.onKind} disabled={busy} />}
             <p className="mb-2.5 truncate text-[13px] text-muted-foreground"><b className="text-[15px] text-foreground">{tr(aura ? "Tip in $AURA" : "Tip in $WARREN")}</b> {tr("to {name}, straight to their wallet", { name })}</p>
-            <div className="grid grid-cols-4 gap-2">
+            <div className={`grid gap-2 ${amounts.length === 5 ? "grid-cols-5" : "grid-cols-4"}`}>
               {amounts.map((a) => (
                 <button key={a} onClick={() => { setAmount(a); setCustom(""); }}
                   className={`num h-12 rounded-2xl text-[15px] font-bold transition-colors ${!custom && amount === a ? "bg-foreground text-background" : "border border-border text-foreground hover:bg-muted"}`}>

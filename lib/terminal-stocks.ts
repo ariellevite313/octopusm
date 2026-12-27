@@ -72,12 +72,39 @@ function toToken(t: Jup, iss: Issuer): TerminalToken {
   };
 }
 
+/**
+ * Toutes les actions en une seule demande : la liste des tokens vérifiés de Jupiter (environ 5 Mo), dont on garde les trois émetteurs.
+ * Avant, on cherchait entreprise par entreprise ; Jupiter en refusait la plupart et il en manquait beaucoup.
+ */
+let all: { at: number; v: Jup[] } | null = null;
+let allJob: Promise<Jup[]> | null = null;
+async function allStocks(): Promise<Jup[]> {
+  if (all && Date.now() - all.at < 600_000) return all.v;
+  allJob ??= (async () => {
+    try {
+      const r = await fetch("https://lite-api.jup.ag/tokens/v2/tag?query=verified", { signal: AbortSignal.timeout(25_000), cache: "no-store" });
+      const j = r.ok ? await r.json() : null;
+      const v = Array.isArray(j) ? (j as Jup[]).filter((t) => t.isVerified && issuerOf(t)) : [];
+      if (v.length) all = { at: Date.now(), v };
+      return v.length ? v : (all?.v ?? []);
+    } catch { return all?.v ?? []; } finally { allJob = null; }
+  })();
+  return allJob;
+}
+
 /** Liste des actions tokenisées (q : recherche d'une entreprise ou d'un ticker) */
 export async function stocksList(q = ""): Promise<TerminalToken[]> {
   const key = q.toLowerCase();
   const hit = cache.get(key);
   // La liste complète demande beaucoup de recherches : gardée 10 min ; une recherche précise, 60 s
   if (hit && Date.now() - hit.at < (q ? 60_000 : 600_000)) return hit.v;
+  const every = await allStocks();
+  if (every.length) {
+    const w = q.trim().toLowerCase();
+    const v = every.filter((t) => (w ? `${t.symbol} ${t.name} ${t.id}`.toLowerCase().includes(w) : (t.usdPrice ?? 0) > 0)) // sans prix : pas encore échangée, trouvée par la recherche
+      .map((t) => toToken(t, issuerOf(t)!)).sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0) || (b.volume24h ?? 0) - (a.volume24h ?? 0));
+    if (v.length) return w ? v.slice(0, 120) : v;
+  }
   const queries = q ? QUERIES.map(([w]) => `${q} ${w}`).concat([q]) : QUERIES.map(([w]) => w).concat(COMPANIES);
   const found = await searchAll(queries);
   const seen = new Set<string>();

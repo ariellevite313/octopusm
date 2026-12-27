@@ -11,7 +11,7 @@ import { arcList, dsolList, pairList, solToken, OMERO_SOON, findLogo, CHAINS, is
 import { jupVerified } from "@/lib/bags";
 import { WARREN_MINT } from "@/lib/warren";
 import { cryptoFromCoinGecko } from "@/lib/terminal-crypto";
-import { arcMarket, dexList, dexSearch, enrichDex } from "@/lib/dexscreener";
+import { dexMarket, arcMarket, dexList, dexSearch, enrichDex } from "@/lib/dexscreener";
 import { isMajorEvm, isMajorSolana } from "@/lib/swap/majors";
 import { createAdminClient } from "@/lib/supabase/server";
 import { attachTrack } from "@/lib/wallet-track";
@@ -79,6 +79,7 @@ export async function GET(req: Request) {
     await applyRealCaps(tokens).catch(() => {});
     return NextResponse.json({ tokens }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=10, stale-while-revalidate=30" } });
   }
+  const one = chains.length === 1; // un seul réseau choisi : on montre tout ce qu'on trouve
   const kind = q.length >= 2 ? "search" : list;
   // Crypto : classement CoinGecko (prix Binance), puis repli sur les pools GeckoTerminal si CoinGecko ne répond pas
   let cgList: TerminalToken[] = [];
@@ -95,9 +96,12 @@ export async function GET(req: Request) {
     : Promise.all(geckoChains.map(async (chain): Promise<TerminalToken[]> => {
         try { return await terminalList(kind, q, chain); } catch { return []; }
       }));
-  const [gecko, arc, dex, arcDex] = await Promise.all([geckoPromise, arcPromise, dexPromise, arcDexPromise]);
+  // Tokens de chaque réseau trouvés par leurs paires : la liste reste pleine même quand GeckoTerminal refuse de répondre
+  const marketPromise: Promise<TerminalToken[][]> = kind === "trending" || kind === "new" || kind === "volume"
+    ? Promise.all(geckoChains.map((c) => dexMarket(kind, c).catch(() => [] as TerminalToken[]))) : Promise.resolve([]);
+  const [market, gecko, arc, dex, arcDex] = await Promise.all([marketPromise, geckoPromise, arcPromise, dexPromise, arcDexPromise]);
   // Arc d'abord pour les recherches ciblées ; DexScreener en dernier (complète GeckoTerminal sans le remplacer)
-  const merged = mergeLists([...gecko, arc, arcDex, dex], kind, 120);
+  const merged = mergeLists([...gecko, arc, arcDex, ...market, dex], kind, one ? 200 : 160);
   const pinned = chains.includes("solana") && (kind === "trending" || kind === "crypto" || kind === "volume") && !["dex", "social", "site"].some((k) => u.searchParams.get(k));
   if (pinned) {
     const pins = await pinnedPairs();
@@ -110,7 +114,7 @@ export async function GET(req: Request) {
     .filter((t) => f.get("dex") !== "paid" || t.dex?.paid)
     .filter((t) => f.get("social") !== "1" || (t.dex?.socials.length ?? 0) > 0)
     .filter((t) => f.get("site") !== "1" || !!t.dex?.website)
-    .slice(0, 60);
+    .slice(0, one ? 150 : 100);
   // Pastille : tokens vérifiés sur Jupiter (Solana), majeurs, ou lancés sur OM (Arc)
   const sol = tokens.filter((t) => (t.chain ?? "solana") === "solana" && !t.href);
   const ver = await jupVerified(sol.map((t) => t.mint)).catch(() => new Set<string>());

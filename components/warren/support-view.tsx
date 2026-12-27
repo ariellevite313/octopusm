@@ -25,7 +25,7 @@ export function SupportView() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { const f = () => setTimeout(load, 5000); window.addEventListener("warren-sent", f); return () => window.removeEventListener("warren-sent", f); }, [load]);
 
-  const donate = (a: number = WARREN_TIP_AMOUNTS[1]) => { if (!isAuthenticated) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; } setOpen(a); };
+  const donate = (a: number = WARREN_TIP_AMOUNTS[2]) => { if (!isAuthenticated) { window.dispatchEvent(new CustomEvent("open-wallet-connect")); return; } setOpen(a); };
   const list = tab === "recent" ? d?.recent : d?.top;
 
   return (
@@ -45,7 +45,7 @@ export function SupportView() {
         </div>
         <p className="num mt-6 text-[36px] font-extrabold leading-none tracking-tight">{d ? fmt(d.total) : "…"} <span className="text-[15px] font-bold opacity-75">$WARREN</span></p>
         <p className="mt-2 text-[13px] font-semibold opacity-80">{d ? tr("{n} supporters", { n: fmt(d.donors) }) : " "}</p>
-        <div className="mt-5 grid grid-cols-4 gap-2">
+        <div className="mt-5 grid grid-cols-5 gap-2">
           {WARREN_TIP_AMOUNTS.map((a) => (
             <button key={a} onClick={() => donate(a)} className="num h-10 rounded-xl bg-white/40 text-[14px] font-bold text-[#2e2104] backdrop-blur-sm transition-colors hover:bg-white/60">{a >= 1000 ? `${a / 1000}K` : a}</button>
           ))}

@@ -261,7 +261,7 @@ function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }
       } catch { if (live && !silent) { setList([]); setErr(true); } }
     };
     const t = setTimeout(() => load(false), query ? 350 : 0);
-    const every = setInterval(() => { if (document.visibilityState === "visible") load(true); }, filter === "new" && !query ? 12_000 : 20_000);
+    const every = setInterval(() => { if (document.visibilityState === "visible") load(true); }, filter === "stocks" ? 120_000 : filter === "new" && !query ? 12_000 : 20_000);
     return () => { live = false; clearTimeout(t); clearInterval(every); };
   }, [tab, filter, q, onList, chainsQ, extra]);
 
@@ -275,7 +275,19 @@ function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }
   const TAB_ORDER = ["favs", "tokens", "positions", "updown"] as const;
   const swipeTab = useCallback((d: 1 | -1) => setTab((t) => TAB_ORDER[Math.min(TAB_ORDER.length - 1, Math.max(0, TAB_ORDER.indexOf(t as typeof TAB_ORDER[number]) + d))]), []);
   useSwipe(swipeTab, !wide);
+  // Longues listes (Stocks : plus de 700) : 60 lignes, puis la suite en descendant
+  const [count, setCount] = useState(60);
+  useEffect(() => { setCount(60); }, [tab, filter, q, chainsQ]);
+  const more = useRef<HTMLDivElement>(null);
   const rows = tab === "favs" ? favs.favs : list && list.filter(adv.pass);
+  const left = (rows?.length ?? 0) > count;
+  useEffect(() => {
+    const el = more.current;
+    if (!el || !left) return;
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) setCount((n) => n + 60); }, { rootMargin: "800px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [left, count, tab]);
   // Ordinateur : la liste en tableau plein écran, avec toutes les infos (comme GMGN)
   const closeWide = useCallback(() => onWide?.(false), [onWide]);
   const tableTabs = ([["trending", tr("Trending")], ["crypto", tr("Crypto")], ["stocks", tr("Stocks")], ["new", tr("New")], ["volume", tr("Top volume")]] as const).map(([k, label]) => ({ key: k, label, on: filter === k, pick: () => { setTab("tokens"); setFilter(k); } }));
@@ -366,7 +378,7 @@ function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }
             <p className="py-12 text-center text-sm text-muted-foreground">
               {tab === "favs" ? tr("No token in your watchlist yet") : err ? tr("Market data unavailable") : tr("No token found")}
             </p>
-          ) : rows.map((t) => (
+          ) : rows.slice(0, count).map((t) => (
             <TradeFlash key={`${t.chain ?? "solana"}:${t.mint}`} v={t.price} className="rounded-2xl">
             <button onClick={() => { if (!t.soon) open(t.mint, t); }} disabled={t.soon} aria-disabled={t.soon || undefined}
               className={`flex w-full items-center gap-3 rounded-2xl px-1 py-3 text-left transition-colors ${t.mint === active ? "bg-muted" : t.soon ? "cursor-default" : "hover:bg-muted/40"}`}>
@@ -388,6 +400,7 @@ function Home({ selected, favs, active, onList, initialQ, wide = false, onWide }
             </button>
             </TradeFlash>
           ))}
+        {rows && rows.length > count && <div ref={more} aria-hidden className="h-14 animate-pulse rounded-2xl bg-muted/40" />}
       </div>
       {advSheet && <Sheet wide title={tr("Filters")} onClose={() => setAdvSheet(false)}><AdvFiltersForm value={adv.f} pads={[...new Set((list ?? []).map((t) => t.dexId).filter((x): x is string => !!x))]} presets={adv.presets} onPresets={adv.savePresets} onApply={(v) => { adv.save(v); setAdvSheet(false); }} /></Sheet>}
       {netSheet && <NetworkSheet selected={selected} onClose={() => setNetSheet(false)} list={filter} onPickList={(k) => { setFilter(k); setNetSheet(false); }} />}

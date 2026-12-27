@@ -9,7 +9,7 @@ const API = "https://api.dexscreener.com";
 
 /** Réseau DexScreener → réseau du Terminal */
 export const DS_TO_CHAIN: Record<string, TerminalChain> = {
-  solana: "solana", base: "base", bsc: "bnb", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", ink: "ink", hyperevm: "hyperliquid", arc: "arc",
+  solana: "solana", base: "base", bsc: "bnb", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon", avalanche: "avalanche", ink: "ink", hyperevm: "hyperliquid", arc: "arc", elysium: "elysium", robinhood: "robinhood",
 };
 export const CHAIN_TO_DS: Partial<Record<TerminalChain, string>> = Object.fromEntries(Object.entries(DS_TO_CHAIN).map(([k, v]) => [v, k]));
 
@@ -32,6 +32,8 @@ async function dsJson<T>(path: string, ttlMs: number): Promise<T | null> {
     const r = await fetch(API + path, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000), cache: "no-store" });
     if (r.ok) v = await r.json();
   } catch { /* source indisponible : on garde null, les autres sources prennent le relais */ }
+  // En cas d'échec, la dernière bonne réponse (6 h au plus) vaut mieux qu'une liste vide
+  if (!v && hit?.v && Date.now() - hit.at < 6 * 3_600_000) { cache.set(path, { at: hit.at, v: hit.v }); return hit.v as T; }
   // Un échec est gardé 30 s seulement pour ne pas marteler l'API
   cache.set(path, { at: v ? Date.now() : Date.now() - ttlMs + 30_000, v });
   if (cache.size > 600) cache.delete(cache.keys().next().value as string);
@@ -160,6 +162,36 @@ export async function dexPaidCheck(chain: TerminalChain, address: string): Promi
   const orders = await dsJson<DsOrder[]>(`/orders/v1/${ds}/${address}`, 1_800_000);
   if (!Array.isArray(orders)) return null;
   return orders.some((o) => o.type === "tokenProfile" && o.status === "approved");
+}
+
+/** Monnaies contre lesquelles les tokens de chaque réseau sont cotés (0x0 : la monnaie du réseau dans les pools Uniswap V4). */
+const NATIVE = "0x0000000000000000000000000000000000000000";
+const QUOTED_IN: Partial<Record<TerminalChain, string[]>> = {
+  ink: [NATIVE, "0x4200000000000000000000000000000000000006", "0xe343167631d89b6ffc58b88d6b7fb0228795491d", "0x2d270e6886d130d724215a266106e6832161eaed"],
+  base: [NATIVE, "0x4200000000000000000000000000000000000006"],
+  bnb: [NATIVE, "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c"],
+  ethereum: [NATIVE, "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"],
+  arbitrum: [NATIVE, "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"],
+  polygon: [NATIVE, "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270"],
+  avalanche: [NATIVE, "0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7"],
+  hyperliquid: [NATIVE, "0x5555555555555555555555555555555555555555"],
+  elysium: [NATIVE], robinhood: [NATIVE],
+};
+/** Monnaies et stablecoins : jamais montrés comme des tokens à découvrir */
+const MONEY = /^(w?eth|w?bnb|w?avax|w?pol|w?matic|w?hype|usd.*|.?usd[ct₮]?0?|dai|frax|eur[ct]?)$/i;
+
+/** Tokens d'un réseau trouvés par leurs paires. Complète GeckoTerminal, et le remplace quand il refuse de répondre. */
+export async function dexMarket(kind: "trending" | "new" | "volume", chain: TerminalChain): Promise<TerminalToken[]> {
+  const ds = CHAIN_TO_DS[chain], quotes = QUOTED_IN[chain];
+  if (!ds || !quotes) return [];
+  const pairs = (await Promise.all(quotes.map((a) => dsJson<DsPair[]>(`/token-pairs/v1/${ds}/${a}`, 60_000)))).flatMap((x) => (Array.isArray(x) ? x : []));
+  const money = new Set(quotes);
+  const uniq = [...new Map(pairs.map((p) => [p.pairAddress, p])).values()];
+  const tokens = groupPairs(uniq.filter((p) => !money.has(p.baseToken?.address?.toLowerCase() ?? "") && !MONEY.test((p.baseToken?.symbol ?? "").trim())))
+    .map((g) => toToken(g)).filter((t) => (t.liquidity ?? 0) >= 2000);
+  const age = (t: TerminalToken) => (t.createdAt ? Date.parse(t.createdAt) : 0);
+  if (kind === "new") return tokens.filter((t) => Date.now() - age(t) < 7 * 86_400_000).sort((a, b) => age(b) - age(a));
+  return tokens.sort((a, b) => (b.volume24h ?? 0) - (a.volume24h ?? 0));
 }
 
 /** Native USDC d'Arc : presque toutes les paires y sont cotées contre lui. */
