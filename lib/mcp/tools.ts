@@ -469,9 +469,10 @@ export const TOOLS: McpTool[] = [
         ticker: { type: "string", description: "2-8 letters/digits" },
         description: { type: "string", maxLength: 1000 },
         category: { type: "string", enum: ["Meme", "Utility", "AI", "Gaming", "DeFi", "NFT", "x402"] },
-        logo_base64: { type: "string", description: "PNG/JPEG/WebP/GIF, max 5 MB" },
+        logo_base64: { type: "string", description: "PNG/JPEG/WebP/GIF, max 1 MB" },
         logo_mime: { type: "string", enum: ["image/png", "image/jpeg", "image/webp", "image/gif"] },
         website: { type: "string" }, twitter: { type: "string" }, telegram: { type: "string" },
+        supply: { type: "integer", enum: [500000, 1000000, 5000000, 10000000, 50000000, 100000000, 500000000, 1000000000], description: "Max supply, permanent. Default 1000000000. Only the supplies listed by get_platform_info are accepted" },
         first_buy_sol: { type: "number", minimum: 0, maximum: 100, description: "Optional first buy by the creator, in SOL" },
       },
       required: ["wallet", "name", "ticker"],
@@ -484,6 +485,7 @@ export const TOOLS: McpTool[] = [
         const v = str(a, k, { max: k === "logo_base64" ? 8_000_000 : 2000 });
         if (v !== undefined) body[k] = v;
       }
+      if (a.supply !== undefined) body.supply = num(a, "supply", 1_000_000_000, 500_000, 1_000_000_000);
       if (a.first_buy_sol !== undefined) body.first_buy_sol = num(a, "first_buy_sol", 0, 0, 100);
       return okJson(await launchRoute(post(ctx, "/api/v1/launch", body)));
     },

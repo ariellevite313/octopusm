@@ -59,6 +59,15 @@ const LEGAL: { id: string; title: string; text: string[] }[] = [
     ],
   },
   {
+    id: "fees-rewards", title: T("Fees and rewards"),
+    text: [
+      T("The fees of each action are shown in the FAQ and in the form before you confirm. The fees and the max supply of a token are fixed when it is launched and cannot be changed afterwards."),
+      T("Omero are points, not money. They cannot be withdrawn or exchanged for money. Card packs are paid and won in Omero only, their chances are shown in the FAQ, and on average they give back less than they cost."),
+      T("The bonuses and gifts of the earning levels are given on request, after a check by the team. Together they never exceed 5% of what the person earned."),
+      T("The name ClawdTrust and the ticker $CLT are reserved for the team. Only the address shown on OMdot.fun is the right one."),
+    ],
+  },
+  {
     id: "responsibility", title: T("Your responsibility"),
     text: [
       T("Whoever uses the platform is fully responsible for their actions, their wallet, their keys, their transactions and what they create or publish."),
@@ -167,7 +176,7 @@ export default function PolicyPage() {
         <article className="flex-1 min-w-0">
           <h1 className="text-3xl font-bold text-foreground mb-1">{tr("ŌM Policy")}</h1>
           <p className="text-sm text-muted-foreground">{tr("Rules, Prohibitions, Removals")}</p>
-          <p className="text-sm text-muted-foreground mb-12">{tr("Last updated: December 26, 2026")}</p>
+          <p className="text-sm text-muted-foreground mb-12">{tr("Last updated: December 27, 2026")}</p>
 
           <KnowByHeart className="mb-14" />
 

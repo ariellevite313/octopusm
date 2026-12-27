@@ -171,6 +171,8 @@ export default function AgentsPage() {
               ["get_trending_tokens", "Top tokens by 24h volume"],
               ["list_tokens", "Browse tokens (sort, chain, search, pagination)"],
               ["get_token", "One token: price, market cap, volume, creator"],
+              ["get_platform_info", "Current rules, fees, costs and limits of OMdotfun: launch, supplies, predictions, swaps, levels, Omero"],
+              ["get_earning_level / get_token_cards / list_games", "Public earning level of a wallet, its $WARREN, $AURA and $CLT, and the Sefaco games"],
               ["list_pool_markets / get_pool_market", "Open prediction pools"],
               ["list_updown_markets", "Open Up/Down rounds for a symbol"],
               ["get_trending_markets", "Trending prediction markets"],
@@ -224,7 +226,7 @@ export default function AgentsPage() {
       </p>
 
       <p className="mt-6 text-xs text-muted-foreground">
-        {tr("Categories: Meme, Utility, AI, Gaming, DeFi, NFT, x402. Logo: PNG, JPEG, WebP or GIF, 5 MB max, sent as base64. Creators earn 0.5% to 0.9% of trading volume depending on the fee level, as on the website.")}
+        {tr("Categories: Meme, Utility, AI, Gaming, DeFi, NFT, x402. Logo: PNG, JPEG, WebP or GIF, 1 MB max, sent as base64. Max supply: 1 billion by default, or one of the supplies shown on the website. Creators earn 0.5% to 0.8% of trading volume depending on the fee level, as on the website.")}
       </p>
     </main>
   );

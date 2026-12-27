@@ -390,6 +390,7 @@ export async function aiLaunch(w: AgentWallet, p: Record<string, unknown>, origi
   return guarded(w, "launch", usd, `launch $${String(p.ticker ?? "").slice(0, 10)}${firstBuy ? ` with a ${firstBuy} SOL first buy` : ""}`, async () => {
     const body: Record<string, unknown> = { wallet: w.sol_address };
     for (const k of ["name", "ticker", "description", "category", "logo_base64", "logo_mime", "website", "twitter", "telegram"]) if (p[k] !== undefined) body[k] = p[k];
+    if (p.supply !== undefined) body.supply = Number(p.supply);
     if (firstBuy > 0) body.first_buy_sol = firstBuy;
     const req = (path: string, b: unknown) => new Request(`${origin}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
     const prep = await json(await launchRoute(req("/api/v1/launch", body)));

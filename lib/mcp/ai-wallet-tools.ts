@@ -144,12 +144,13 @@ export const AI_WALLET_TOOLS: McpTool[] = [
       logo_base64: { type: "string", description: "PNG/JPEG/WebP/GIF, max 1 MB" },
       logo_mime: { type: "string", enum: ["image/png", "image/jpeg", "image/webp", "image/gif"] },
       website: { type: "string" }, twitter: { type: "string" }, telegram: { type: "string" },
+      supply: { type: "integer", enum: [500000, 1000000, 5000000, 10000000, 50000000, 100000000, 500000000, 1000000000], description: "Max supply, permanent. Default 1000000000. Only the supplies listed by get_platform_info are accepted" },
       first_buy_sol: { type: "number", minimum: 0, maximum: 100 },
     }, ["name", "ticker"]),
     run: async (a, ctx) => {
       const w = await mine(ctx);
       const p: Record<string, unknown> = {};
-      for (const k of ["name", "ticker", "description", "category", "logo_base64", "logo_mime", "website", "twitter", "telegram", "first_buy_sol"]) if (a[k] !== undefined) p[k] = a[k];
+      for (const k of ["name", "ticker", "description", "category", "logo_base64", "logo_mime", "website", "twitter", "telegram", "supply", "first_buy_sol"]) if (a[k] !== undefined) p[k] = a[k];
       return run(() => aiLaunch(w, p, ctx.origin));
     },
   },

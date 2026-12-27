@@ -1,5 +1,6 @@
 "use client";
 
+import { SOL_FEE_TIERS } from "@/lib/launch/fee-tiers";
 import { DEFAULT_SUPPLY, supplyLabel } from "@/lib/launch-supply";
 import { DOGE_LAUNCH_ENABLED } from "@/lib/solana/doge";
 import { ReservedTickerBox, useReservedTicker } from "@/components/launchpad/reserved-ticker";
@@ -177,11 +178,12 @@ function CoinForm({ data, set, errors, chain, onChainChange, openSocials, setOpe
   // Ticker DRC-20 réservé : seule l'équipe vérifiée peut le lancer
   const reserved = useReservedTicker(data.ticker);
   const [lowFeeEnabled, setLowFeeEnabled] = useState(false);
+  const [solFees, setSolFees] = useState(SOL_FEE_TIERS);
   const [supplies, setSupplies] = useState<{ standard: number[]; low: number[] }>({ standard: [], low: [] });
   useEffect(() => {
     if (chain !== "solana") return;
     let off = false;
-    fetch("/api/launchpad/fee-options").then((r) => r.json()).then((j) => { if (off) return; setLowFeeEnabled(!!j.low); if (j.supplies) setSupplies(j.supplies); }).catch(() => {});
+    fetch("/api/launchpad/fee-options").then((r) => r.json()).then((j) => { if (off) return; setLowFeeEnabled(!!j.low); if (j.supplies) setSupplies(j.supplies); if (j.fees?.standard?.total && j.fees?.low?.total) setSolFees(j.fees); }).catch(() => {});
     return () => { off = true; };
   }, [chain]);
 
@@ -447,22 +449,20 @@ function CoinForm({ data, set, errors, chain, onChainChange, openSocials, setOpe
         <div>
           <Label>{tr("Trading fee")}</Label>
           <p className="text-xs text-muted-foreground">
-            {data.sol_fee_tier === "low"
-              ? tr("1.25% trading fee per trade. 100% of your creator fees go to your wallet.")
-              : tr("2% trading fee per trade. 100% of your creator fees go to your wallet.")}
+            {tr("{fee} trading fee per trade. 100% of your creator fees go to your wallet.", { fee: solFees[data.sol_fee_tier].total })}
           </p>
           {lowFeeEnabled && (
             <div className="mt-4">
               <Label>{tr("Creator fee")}</Label>
               <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
-                {([["standard", "0.9%"], ["low", "0.5%"]] as const).map(([k, fee]) => (
+                {([["standard", solFees.standard.creator], ["low", solFees.low.creator]] as const).map(([k, fee]) => (
                   <button key={k} type="button" onClick={() => { set("sol_fee_tier", k); if (!supplies[k].includes(data.sol_supply)) set("sol_supply", DEFAULT_SUPPLY); }}
                     className={`rounded-xl py-2.5 text-sm font-semibold transition-colors ${data.sol_fee_tier === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
                     {fee}
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">{data.sol_fee_tier === "low" ? tr("You earn 0.5% of volume.") : tr("You earn 0.9% of volume.")} {tr("A lower fee attracts more traders; a higher fee pays you more per trade. This cannot be changed after launch.")}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{tr("You earn {pct} of volume.", { pct: solFees[data.sol_fee_tier].creator })} {tr("A lower fee attracts more traders; a higher fee pays you more per trade. This cannot be changed after launch.")}</p>
             </div>
           )}
           {/* Offre maximale : seulement en paire SOL, quand les configs existent */}

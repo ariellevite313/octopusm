@@ -174,3 +174,20 @@ describe("MCP trading tools", () => {
     expect((await call("trade_submit", { chain: "arc", signed_tx: "0x00" })).isError).toBe(true);
   });
 });
+
+describe("MCP info tools", () => {
+  it("get_platform_info gives the numbers of the site and no promise", async () => {
+    const r = await rpc({ jsonrpc: "2.0", id: 40, method: "tools/call", params: { name: "get_platform_info", arguments: {} } });
+    const j = JSON.parse((r.result as { content: { text: string }[] }).content[0].text);
+    expect(j.token_launch_solana.fee_levels.standard).toEqual({ trade_fee: "2.5%", creator_earns: "0.8%" });
+    expect(j.token_launch_solana.max_supplies.standard).toEqual([1_000_000_000]);
+    expect(j.predictions.currency).toBe("USDC");
+    expect(j.earning_levels.names).toHaveLength(16);
+  });
+  it("wallet tools refuse a bad address", async () => {
+    for (const name of ["get_token_cards", "get_earning_level"]) {
+      const r = await rpc({ jsonrpc: "2.0", id: 41, method: "tools/call", params: { name, arguments: { wallet: "nope" } } });
+      expect((r.result as { isError: boolean }).isError).toBe(true);
+    }
+  });
+});

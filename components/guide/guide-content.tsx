@@ -26,7 +26,7 @@ const GUIDE: Step[] = [
       T("Tap the + button, write your post and add up to 8 images."),
       T("Type $TICKER to attach a token, #hashtag to join a topic, @name to mention someone, or paste a market link to show it."),
       T("Like, reply, repost or quote. Tip a post you like with Omero bonbons: white = 10 OMERO, orange = 100 OMERO."),
-      T("Chill your bag: show a token you hold. When someone trades it from your post, you earn 40% of the platform fee."),
+      T("Chill your bag: show a token you hold. When someone trades it from your post, you earn 10% to 40% of the platform fee, depending on your Omero level."),
       T("Tap the bookmark under a post to save it in your Bookmarks."),
     ],
     link: { href: "/", label: T("Open the feed") },
@@ -57,6 +57,7 @@ const GUIDE: Step[] = [
     steps: [
       T("Open Launchpad, then Launch a token. Choose Solana or Arc."),
       T("Add a name, a ticker, an image and your links. You can make a first buy."),
+      T("On Solana with the SOL pair, choose the max supply among those shown. It cannot be changed later."),
       T("Sign the transaction. You receive 500 Omero and a share of every trade on your token."),
       T("Share it on the feed and claim your creator fees from My tokens."),
     ],
@@ -79,6 +80,7 @@ const GUIDE: Step[] = [
       T("Invite friends with your link: you get 10% to 30% of the platform fee on each of their trades."),
       T("Open the weekly box: your activity of the week gives Omero, and sometimes SOL, depending on your rank."),
       T("Climb the leaderboards: creators, traders, predicts and Chill your bag."),
+      T("Follow your earning level on your profile. A higher level can bring a bonus and a bigger referral share, never a promise of income."),
     ],
     link: { href: "/dashboard/tasks", label: T("See my tasks") },
   },
@@ -95,9 +97,10 @@ const GUIDE: Step[] = [
   {
     title: T("9. Discover, NFT and Studio"),
     steps: [
-      T("Discover shows trending tokens, new launches and hot predictions."),
-      T("NFT (Solana only) shows your NFTs and popular collections."),
+      T("Discover shows websites and apps with their page, ratings and reviews."),
+      T("NFT (Solana only): create a collection, sell, buy and make offers. OMdot.fun takes 1% on each sale."),
       T("Studio makes Omero memes and profile photos in your browser."),
+      T("Gaming opens the Sefaco games. $AURA is for playing, never for investing."),
       T("The hackathon is open: applications close at 50 registered projects."),
     ],
     link: { href: "/discover", label: T("Open Discover") },

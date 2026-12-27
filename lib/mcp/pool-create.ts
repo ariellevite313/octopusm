@@ -38,7 +38,7 @@ const str = (p: P, k: string, max: number, required = false): string | undefined
 
 function feeToken(p: P): "usdc" | "clawdtrust" {
   const t = str(p, "fee_token", 12) ?? "usdc";
-  if (t !== "usdc" && t !== "clawdtrust") throw new PoolError("params.fee_token must be usdc or clawdtrust");
+  if (t !== "usdc") throw new PoolError("params.fee_token must be usdc");
   return t;
 }
 
@@ -180,7 +180,7 @@ export async function requestPoolMarket(wallet: string, p: P, origin: string) {
   if (new Set(labels).size !== labels.length) throw new PoolError("Options must be unique");
   const cover = await storeImage(wallet, str(p, "cover_image_url", 2000), str(p, "cover_image_base64", 3_000_000));
   const bet = str(p, "bet_token", 12) ?? "usdc";
-  if (bet !== "usdc" && bet !== "clawdtrust") throw new PoolError("params.bet_token must be usdc or clawdtrust");
+  if (bet !== "usdc") throw new PoolError("params.bet_token must be usdc");
   const params = { title: title.trim().slice(0, 200), description: str(p, "description", 1000) ?? "", cover_image: cover, options, category: str(p, "category", 30) ?? "mentions", betting_closes_at: new Date(ms).toISOString(), bet_token: bet };
   // Programme actif avec marchés restants : création directe, sans validation humaine
   const direct = await createUnderMandate(wallet, params, origin);
@@ -195,7 +195,7 @@ export async function requestPoolMarket(wallet: string, p: P, origin: string) {
 
 /** Pool de football : titre « A vs B », options Domicile / Nul / Extérieur, logo de la compétition et écussons des équipes, clôture au coup d'envoi. */
 async function requestMatchPool(wallet: string, key: string, bet: string, origin: string) {
-  if (bet !== "usdc" && bet !== "clawdtrust") throw new PoolError("params.bet_token must be usdc or clawdtrust");
+  if (bet !== "usdc") throw new PoolError("params.bet_token must be usdc");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any;
   const { data: m } = await admin.from("live_matches").select("key, kickoff, status, league_logo, home, home_logo, away, away_logo").eq("key", key).maybeSingle();
