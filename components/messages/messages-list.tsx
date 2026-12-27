@@ -14,7 +14,6 @@ import { ArrowLeft, Camera, MailPlus, Plus, Search, Settings, X } from "lucide-r
 import { shrinkImage } from "@/lib/shrink-image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useSafeBack } from "@/hooks/use-safe-back";
 import { ChatAvatar } from "./chat-room";
 
 type ChatItem = { id: string; kind: "group" | "channel"; name: string; avatar_url?: string | null; member_count: number; last_message_at: string; last_text: string | null; last_sender_name?: string | null; unread: number };
@@ -75,7 +74,9 @@ export function MessagesList() {
     if (!r?.ok) setOpen(!next);
   }
 
-  const back = useSafeBack("/");
+  // Toujours vers l'accueil : revenir « à la page d'avant » rouvrait la discussion qu'on venait de quitter, sans fin
+  const router = useRouter();
+  const back = () => router.push("/");
   const [q, setQ] = useState("");
   const [settings, setSettings] = useState(false);
   const shown = (items ?? []).filter((c) => !q.trim() || (c.name ?? c.wallet).toLowerCase().includes(q.trim().toLowerCase()));
