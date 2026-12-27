@@ -1,7 +1,7 @@
 /** Gains comptés pour les niveaux, relus en base (et sur la blockchain pour les frais de tokens). Serveur uniquement. */
 import { allRows } from "@/lib/supabase/all-rows";
 import { proveClaim, type ClaimToken } from "@/lib/claim-proof";
-import { levelFor, shareOf } from "@/lib/earning-levels";
+import { LEVELS_START, levelFor, shareOf } from "@/lib/earning-levels";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
@@ -44,23 +44,22 @@ export async function earnedOf(db: Db, rawWallet: string): Promise<Earned> {
     allRows<Row>(() => db.from("mutuel_bets").select("id, payout_amount, created_at").eq("status", "creator_fee").eq("token", "usdc")[eq]("wallet_address", wallet).order("id")),
     allRows<Row>(() => db.from("referral_commissions").select("id, referred_wallet, amount_usdc, created_at").gt("amount_usdc", 0)[eq]("referrer_wallet", wallet).order("id")),
   ]);
-  const t0 = Date.parse(cfg.launched_at);
+  const t0 = Math.max(Date.parse(cfg.launched_at) || 0, Date.parse(LEVELS_START));
   const out = { tokens: 0, markets: 0, referral: 0, before: 0 };
   const add = (k: "tokens" | "markets" | "referral", v: unknown, at: unknown) => {
     const n = Number(v ?? 0);
     if (!(n > 0) || !Number.isFinite(n)) return;
-    out[k] += n;
-    const d = Date.parse(String(at ?? ""));
-    if (!(d >= t0)) out.before += n; // date inconnue : comptée comme ancienne
+    // Gagné avant le départ (ou date inconnue) : ne compte pas
+    if (Date.parse(String(at ?? "")) >= t0) out[k] += n; else out.before += n;
   };
   for (const c of claims) add("tokens", c.verified_usd, c.tx_at);
   for (const f of fees) add("markets", f.payout_amount, f.created_at);
   for (const r of refs) if (isDirectReferral(r.referred_wallet)) add("referral", r.amount_usdc, r.created_at);
   const total = out.tokens + out.markets + out.referral;
   const level = levelFor(total);
-  const base = levelFor(out.before);
+  const base = -1; // tout le monde part de zéro : chaque niveau atteint donne sa prime
   await db.from("level_cache").upsert({ wallet, level, base, earned_usd: total, tokens_usd: out.tokens, markets_usd: out.markets, referral_usd: out.referral, updated_at: new Date().toISOString() }, { onConflict: "wallet" });
-  return { ...out, total, level, base, launchedAt: cfg.launched_at, pending: claims.filter((c) => !c.verified_at).length };
+  return { ...out, total, level, base, launchedAt: new Date(t0).toISOString(), pending: claims.filter((c) => !c.verified_at).length };
 }
 
 /** Niveau affiché (badge) : dernier calcul, refait s'il a plus de `maxAgeMs`. -1 si indisponible. */

@@ -124,7 +124,7 @@ export function LevelsPage() {
         <ul>
           <li>{!l.gift ? tr("The bonus is paid once.") : i === LAST_LEVEL ? tr("This gift is arranged directly with the OM admin.") : tr("You receive the value of the gift in USDC or USDT, not the object. The photo is an example.")}</li>
           <li>{tr("Bonuses are paid from {amount}. Yours add up until then.", { amount: usd(PAY_FROM_USD) })}</li>
-          <li>{tr("Only levels reached after the launch of this page give a bonus.")}</li>
+          <li>{tr("Only what you earn from {date} counts. Everyone starts from zero that day.", { date: new Date("2026-12-27T12:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) })}</li>
           <li>{tr("From {amount}, the OM admin approves each bonus before payment.", { amount: usd(REVIEW_FROM_USD) })}</li>
           <li>{tr("Nothing to buy: everyone can reach it.")}</li>
         </ul>

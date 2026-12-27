@@ -3931,7 +3931,7 @@ const p: Record<string, string> = {
   "Nothing to buy: everyone can reach it.": "Satın alınacak bir şey yok: herkes ulaşabilir.",
   "One level only: the people they invite do not count": "Tek kademe: onların davet ettikleri sayılmaz",
   "Only claims read on the blockchain count": "Yalnızca blockchain'de okunan talepler sayılır",
-  "Only levels reached after the launch of this page give a bonus.": "Yalnızca bu sayfanın açılışından sonra ulaşılan seviyeler bonus verir.",
+  "Only what you earn from {date} counts. Everyone starts from zero that day.": "Yalnızca {date} tarihinden itibaren kazandıkların sayılır. O gün herkes sıfırdan başlar.",
   "Paid to the wallet you are connected with.": "Bağlı olduğun cüzdana ödenir.",
   "Part of your earnings": "Kazancındaki payı",
   "Prediction markets you created": "Oluşturduğun tahmin piyasaları",

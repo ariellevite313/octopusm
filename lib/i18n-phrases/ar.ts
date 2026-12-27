@@ -3933,7 +3933,7 @@ const p: Record<string, string> = {
   "Nothing to buy: everyone can reach it.": "لا شيء للشراء: يمكن للجميع بلوغه.",
   "One level only: the people they invite do not count": "مستوى واحد فقط: من يدعونهم لا يُحتسبون",
   "Only claims read on the blockchain count": "تُحتسب فقط المطالبات المقروءة على البلوكشين",
-  "Only levels reached after the launch of this page give a bonus.": "فقط المستويات التي تُبلغ بعد إطلاق هذه الصفحة تمنح مكافأة.",
+  "Only what you earn from {date} counts. Everyone starts from zero that day.": "لا يُحتسب إلا ما تكسبه ابتداءً من {date}. يبدأ الجميع من الصفر في ذلك اليوم.",
   "Paid to the wallet you are connected with.": "يُدفع إلى المحفظة المتصل بها.",
   "Part of your earnings": "حصتها من أرباحك",
   "Prediction markets you created": "أسواق التوقعات التي أنشأتها",

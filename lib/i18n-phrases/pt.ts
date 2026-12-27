@@ -3929,7 +3929,7 @@ const p: Record<string, string> = {
   "Nothing to buy: everyone can reach it.": "Nada para comprar: todos podem alcançar.",
   "One level only: the people they invite do not count": "Um só nível: as pessoas que eles convidam não contam",
   "Only claims read on the blockchain count": "Só contam os resgates lidos na blockchain",
-  "Only levels reached after the launch of this page give a bonus.": "Só os níveis atingidos depois do lançamento desta página dão bônus.",
+  "Only what you earn from {date} counts. Everyone starts from zero that day.": "Só conta o que você ganha a partir de {date}. Nesse dia todos começam do zero.",
   "Paid to the wallet you are connected with.": "Pago na carteira com que você está conectado.",
   "Part of your earnings": "Parte dos seus ganhos",
   "Prediction markets you created": "Mercados de previsão que você criou",

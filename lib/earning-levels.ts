@@ -25,6 +25,8 @@ export const EARNING_LEVELS: EarningLevel[] = [
   { name: "Titan", min: 11_200_000, reward: 350_000, share: 30, colors: ["#86a8ff", "#1f49e8"], gift: { name: T("Lamborghini Aventador LP 700-4 or Huracán LP 610-4"), photos: ["avent1", "avent2", "avent3", "avent4", "huracan1", "huracan2"], state: T("Used"), year: "Aventador: 2012-2015 · Huracán: 2018" } },
   { name: "Omero Legend", min: 53_200_000, reward: 0, share: 30, colors: ["#ffe066", "#c98a00"], gift: { name: T("Apartment in Paris"), photos: ["ap1", "ap2", "ap3", "ap4", "ap5", "ap6", "ap7", "ap8", "ap9", "appart"] } },
 ];
+/** Les gains comptent à partir du 27 décembre 2026 à 0 h, heure du Bénin : tout le monde part de zéro ce jour-là. */
+export const LEVELS_START = "2026-12-26T23:00:00Z";
 export const LAST_LEVEL = EARNING_LEVELS.length - 1;
 /** Valeur du dernier cadeau, réglé avec l'admin (fourchette affichée, plafond pour la règle des 5 %) */
 export const LEGEND_VALUE: [number, number] = [1_200_000, 2_100_000];
