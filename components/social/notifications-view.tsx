@@ -1,5 +1,7 @@
 "use client";
 
+import { EARNING_LEVELS } from "@/lib/earning-levels";
+import { PACKS } from "@/lib/packs";
 import { thumb } from "@/lib/thumb";
 import { AURA_COIN } from "@/lib/aura";
 import { useEffect, useState } from "react";
@@ -13,7 +15,7 @@ import { Mirage } from "@/components/shared/mirage";
 type Ann = { id: string; template: string; vars: Record<string, string | number>; href: string | null; publish_at: string; read: boolean };
 
 const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(2)}`);
-type N = { id: string; kind: "follow" | "mention" | "reply" | "like" | "repost" | "quote" | "reply_like" | "reply_reply" | "tip" | "chill" | "weekly_box" | "ambassador" | "price_alert" | "wallet_trade" | "rug_alert" | "referral_gain" | "referral_recap" | "nft" | "warren" | "security" | "payout"; actor: string; data?: { token?: string; reason?: string; before?: number; now?: number; soldPct?: number; symbol?: string | null; mcap?: number; value?: number; kind?: string; chain?: string; label?: string | null; side?: string; mint?: string; usd?: number | null; amount?: number; clt?: number; friends?: number; event?: string; price?: number; currency?: string; name?: string; cashback?: boolean } | null; actor_name: string | null; actor_avatar: string | null; post_id: string | null; excerpt: string | null; read: boolean; created_at: string };
+type N = { id: string; kind: "follow" | "mention" | "reply" | "like" | "repost" | "quote" | "reply_like" | "reply_reply" | "tip" | "chill" | "weekly_box" | "ambassador" | "price_alert" | "wallet_trade" | "rug_alert" | "referral_gain" | "referral_recap" | "nft" | "warren" | "security" | "payout" | "level_pack"; actor: string; data?: { token?: string; reason?: string; before?: number; now?: number; soldPct?: number; symbol?: string | null; mcap?: number; value?: number; kind?: string; chain?: string; label?: string | null; side?: string; mint?: string; usd?: number | null; amount?: number; clt?: number; friends?: number; event?: string; price?: number; currency?: string; name?: string; cashback?: boolean; level?: number; pack?: string } | null; actor_name: string | null; actor_avatar: string | null; post_id: string | null; excerpt: string | null; read: boolean; created_at: string };
 
 function ago(iso: string, tr: (s: string, v?: Record<string, string | number>) => string) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -73,6 +75,7 @@ export function NotificationsView() {
     : n.kind === "nft" ? (n.data?.event === "offer" ? tr("made an offer of {p} on {name}", { p: `${n.data?.price} ${n.data?.currency}`, name: n.data?.name ?? "NFT" })
       : n.data?.event === "offer_accepted" ? tr("accepted your offer on {name}. You have 24 hours to pay.", { name: n.data?.name ?? "NFT" })
       : tr("bought your NFT {name} for {p}", { name: n.data?.name ?? "NFT", p: `${n.data?.price} ${n.data?.currency}` }))
+    : n.kind === "level_pack" ? tr("you reached {level} and won a {name}. Open it now.", { level: EARNING_LEVELS[n.data?.level ?? 0]?.name ?? "", name: tr(PACKS.find((p) => p.id === n.data?.pack)?.name ?? "Starter Pack") })
     : n.kind === "payout" ? tr("sent you {v} in USDC for your ambassador earnings", { v: `$${Number(n.data?.usd ?? 0).toFixed(2)}` })
     : n.kind === "ambassador" ? tr("you are now an OMdotfun ambassador. You earn from 30% to 50% of the fees on your referrals, grade by grade.")
     : tr("liked your post");
@@ -105,14 +108,14 @@ export function NotificationsView() {
             );
           })}
           {list.map((n) => {
-            const box = n.kind === "weekly_box" || n.kind === "ambassador" || n.kind === "referral_recap" || n.kind === "price_alert" || n.kind === "rug_alert" || n.kind === "security";
+            const box = n.kind === "weekly_box" || n.kind === "ambassador" || n.kind === "referral_recap" || n.kind === "price_alert" || n.kind === "rug_alert" || n.kind === "security" || n.kind === "level_pack";
             const term = n.kind === "price_alert" || n.kind === "wallet_trade" || n.kind === "rug_alert";
             const name = n.kind === "price_alert" || n.kind === "rug_alert" ? `$${n.data?.symbol ?? "Token"}` : n.kind === "wallet_trade" ? (n.data?.label ?? shortAddress(n.actor)) : box ? "OMdotfun" : n.actor_name ?? shortAddress(n.actor);
             const tmint = n.kind === "price_alert" || n.kind === "rug_alert" ? n.actor : n.data?.mint ?? "";
             const tchain = n.data?.chain && n.data.chain !== "solana" ? `chain=${n.data.chain}&` : "";
             // Alerte de prix ou rug sur Solana : le lien ouvre directement la vente (stop-loss / take-profit en un geste)
             const sellQ = (n.kind === "price_alert" || n.kind === "rug_alert") && !tchain ? "&sell=1" : "";
-            const href = n.kind === "security" ? "/admin" : n.kind === "nft" ? `/nft/${n.data?.mint ?? ""}` : term ? `/terminal?${tchain}mint=${tmint}${sellQ}` : n.kind === "ambassador" ? "/ambassadors" : n.kind === "referral_gain" || n.kind === "referral_recap" || n.kind === "payout" ? "/dashboard/referrals" : box ? "/dashboard/box" : n.post_id ? `/post/${n.post_id}` : `/profile/${n.actor}`;
+            const href = n.kind === "level_pack" ? "/packs?tab=missions" : n.kind === "security" ? "/admin" : n.kind === "nft" ? `/nft/${n.data?.mint ?? ""}` : term ? `/terminal?${tchain}mint=${tmint}${sellQ}` : n.kind === "ambassador" ? "/ambassadors" : n.kind === "referral_gain" || n.kind === "referral_recap" || n.kind === "payout" ? "/dashboard/referrals" : box ? "/dashboard/box" : n.post_id ? `/post/${n.post_id}` : `/profile/${n.actor}`;
             return (
               <li key={n.id}>
                 <Link href={href} className={`flex gap-3 px-4 py-3.5 hover:bg-muted/40 ${n.read ? "" : "bg-muted/30"}`}>

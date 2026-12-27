@@ -124,7 +124,7 @@ export function Celebrations() {
           })}
           <div className="cel-pop relative text-center text-white" onClick={(e) => e.stopPropagation()}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/omero-coin-3d.png" alt="" className="cel-spin mx-auto size-28 object-contain drop-shadow-[0_14px_30px_rgba(0,0,0,.45)]" />
+            <span className="om-coin cel-pop mx-auto size-28 shadow-[0_14px_30px_rgba(0,0,0,.45)]"><img src="/omero-coin-3d.png" alt="" className="size-full object-contain" /></span>
             <p className="num mt-4 text-[44px] font-extrabold leading-none tracking-tight">+<Counter to={cur.amount} /></p>
             <p className="mt-1 text-[16px] font-bold opacity-90">OMERO</p>
             <p className="mt-2 text-[13px] opacity-80">{tr("Earned since your last visit")}</p>

@@ -1,14 +1,19 @@
 /**
  * GET /api/social/sidebar → colonne de droite du fil (ordinateur) :
  *   trending : hashtags et tokens les plus cités sur 7 jours
- *   who      : comptes à suivre (les plus suivis, hors soi-même et comptes déjà suivis)
+ *   who      : comptes à suivre : seulement les comptes avec une puce OM et actifs ces 14 derniers jours,
+ *              les plus suivis d'abord (hors soi-même et comptes déjà suivis)
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { normWallet } from "@/lib/social/posts";
+import { getOctoTier, isOfficialWallet } from "@/components/leaderboard/octo-tier-badge";
 
 export const dynamic = "force-dynamic";
+
+/** Un compte est actif s'il a fait quelque chose sur OM pendant ces jours */
+const ACTIVE_DAYS = 14;
 
 type Trend = { kind: "tag" | "token"; label: string; count: number; href: string; logo: string | null; name: string | null };
 type Who = { wallet: string; username: string | null; name: string | null; avatar: string | null; followers: number; octo: number };
@@ -48,20 +53,19 @@ export async function GET() {
   // Comptes à suivre
   const who: Who[] = [];
   try {
-    const [{ data: fs }, mine] = await Promise.all([
+    const active14 = new Date(Date.now() - ACTIVE_DAYS * 86400_000).toISOString();
+    const [{ data: fs }, mine, { data: rec }, { data: acts }] = await Promise.all([
       admin.from("follows").select("following").limit(5000),
       viewer ? admin.from("follows").select("following").eq("follower", viewer) : Promise.resolve({ data: [] }),
+      admin.from("posts").select("author").eq("hidden", false).gte("created_at", active14).order("created_at", { ascending: false }).limit(1000),
+      admin.from("octo_transactions").select("wallet_address").in("type", ["bet", "swap", "launch", "tip_sent", "pack"]).gte("created_at", active14).order("created_at", { ascending: false }).limit(1000),
     ]);
     const skip = new Set<string>([...(((mine.data ?? []) as { following: string }[]).map((x) => x.following)), ...(viewer ? [viewer] : [])]);
     const counts = new Map<string, number>();
-    for (const f of (fs ?? []) as { following: string }[]) if (!skip.has(f.following)) counts.set(f.following, (counts.get(f.following) ?? 0) + 1);
-    let ids = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([w]) => w);
-    // Complète avec les auteurs récents
-    if (ids.length < 12) {
-      const { data: rec } = await admin.from("posts").select("author").eq("hidden", false).order("created_at", { ascending: false }).limit(60);
-      for (const r of (rec ?? []) as { author: string }[]) if (!skip.has(r.author) && !ids.includes(r.author)) ids.push(r.author);
-      ids = ids.slice(0, 12);
-    }
+    for (const f of (fs ?? []) as { following: string }[]) counts.set(f.following, (counts.get(f.following) ?? 0) + 1);
+    // Actif : a publié, échangé, prédit, lancé un token, donné un tip ou ouvert un pack récemment
+    const active = new Set<string>([...((rec ?? []) as { author: string }[]).map((r) => r.author), ...((acts ?? []) as { wallet_address: string }[]).map((r) => normWallet(r.wallet_address))]);
+    const ids = [...active].filter((w) => w && !skip.has(w)).sort((x, y) => (counts.get(y) ?? 0) - (counts.get(x) ?? 0)).slice(0, 150);
     if (ids.length) {
       const [{ data: ws }, bans, lv] = await Promise.all([
         admin.from("wallets").select("address, username, display_name, avatar_src").in("address", ids),
@@ -75,6 +79,7 @@ export async function GET() {
       for (const id of ids) {
         const w = byW.get(id);
         if (!w || banned.has(id)) continue;
+        if (!isOfficialWallet(id) && !getOctoTier(octo.get(id) ?? 0)) continue; // sans puce : jamais proposé
         who.push({ wallet: id, username: w.username, name: w.display_name, avatar: w.avatar_src, followers: counts.get(id) ?? 0, octo: octo.get(id) ?? 0 });
         if (who.length === 10) break; // 3 à droite sur grand écran, 10 dans le carrousel du fil
       }

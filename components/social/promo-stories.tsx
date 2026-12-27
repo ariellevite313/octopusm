@@ -82,7 +82,7 @@ function Cover({ href, live, hello }: { href: string; live: string; hello: strin
     <>
       {/* Les sachets en éventail, comme une main de cartes */}
       {[["black", -24, "-30%", 1], ["blue", -12, "-15%", 2], ["red", 0, "0%", 4], ["yellow", 12, "15%", 3], ["green", 24, "30%", 2]].map(([c, r, x, z]) => (
-        <Img key={c as string} src={`/packs/${c}.webp`} className="left-1/2 top-0 h-[60%] w-auto drop-shadow-[0_18px_30px_rgba(0,0,0,.55)]"
+        <Img key={c as string} src={`/packs/3d/${c}.webp`} className="left-1/2 top-0 h-[60%] w-auto drop-shadow-[0_18px_30px_rgba(0,0,0,.55)]"
           style={{ transform: `translateX(calc(-50% + ${x})) rotate(${r}deg)`, transformOrigin: "50% 120%", zIndex: z as number }} />
       ))}
       <Big sub={live}>10x</Big>

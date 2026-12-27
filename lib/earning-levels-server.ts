@@ -1,6 +1,8 @@
 /** Gains comptés pour les niveaux, relus en base (et sur la blockchain pour les frais de tokens). Serveur uniquement. */
 import { allRows } from "@/lib/supabase/all-rows";
 import { proveClaim, type ClaimToken } from "@/lib/claim-proof";
+import { randomInt } from "node:crypto";
+import { giftFor } from "@/lib/packs";
 import { LEVELS_START, levelFor, shareOf } from "@/lib/earning-levels";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -59,6 +61,14 @@ export async function earnedOf(db: Db, rawWallet: string): Promise<Earned> {
   const level = levelFor(total);
   const base = -1; // tout le monde part de zéro : chaque niveau atteint donne sa prime
   await db.from("level_cache").upsert({ wallet, level, base, earned_usd: total, tokens_usd: out.tokens, markets_usd: out.markets, referral_usd: out.referral, updated_at: new Date().toISOString() }, { onConflict: "wallet" });
+  // Un pack tiré au sort pour chaque niveau atteint : la base ne le donne qu'une fois, les tirages suivants sont ignorés
+  if (level >= 0) {
+    // Un souci avec les packs ne doit jamais bloquer le calcul du niveau
+    try {
+      const { error: eg } = await db.rpc("grant_level_packs", { p_wallet: wallet, p_packs: Array.from({ length: level + 1 }, () => giftFor(randomInt(0, 100))) });
+      if (eg) console.error("[levels] packs", eg.message);
+    } catch (e) { console.error("[levels] packs", (e as Error).message); }
+  }
   return { ...out, total, level, base, launchedAt: new Date(t0).toISOString(), pending: claims.filter((c) => !c.verified_at).length };
 }
 
