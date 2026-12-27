@@ -4,8 +4,11 @@
  * GET  /api/v1/aido-link?address=… : le compte OM relié à ce wallet Aido (déjà public sur le profil OM), ou null
  * GET  /api/v1/aido-link?login=1   : identifiant public de connexion d'OM (X, GitHub, Twitch), pour que ces comptes retrouvent leur wallet dans Aido
  * POST /api/v1/aido-link { token, address } : même personne connectée dans Aido avec son compte OM, relie en un geste (le jeton prouve les deux wallets)
+ *      { token, address, check: true } : dit seulement si cette personne a déjà un compte OM
+ *      { token, address, create: true } : crée son compte OM (elle vient de l'accepter dans Aido), puis relie si son profil Aido existe
  * POST /api/v1/aido-link { code, message, signature } : confirme. Le code dit quel compte OM, la signature prouve le wallet Aido.
  */
+import { POST as openAccount } from "@/app/api/auth/privy/route";
 import { createAdminClient } from "@/lib/supabase/server";
 import { cleanCode } from "@/lib/aido-link";
 import { linkSigned, saveLink } from "@/lib/aido-link-server";
@@ -51,15 +54,25 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!(await rateHit(`aido-v1p:${getIp(req)}`, 15, 60_000))) return out({ error: "Too many requests, slow down" }, 429);
-  const b = (await req.json().catch(() => ({}))) as { code?: unknown; message?: unknown; signature?: unknown; token?: unknown; address?: unknown };
+  const b = (await req.json().catch(() => ({}))) as { code?: unknown; message?: unknown; signature?: unknown; token?: unknown; address?: unknown; check?: unknown; create?: unknown };
   if (b.token !== undefined) {
     const w = await privyWallets(b.token);
     if (!w?.sol || !w.evm || typeof b.address !== "string" || w.evm.toLowerCase() !== b.address.toLowerCase()) return out({ error: "Sign in again with your OMdotfun account" }, 401);
     const x = db(), { data: known, error: e } = await x.from("wallets").select("address").eq("address", w.sol).maybeSingle();
     if (e) return out({ error: "Try again" }, 503);
-    if (!known) return out({ error: "Open OMdotfun once with this account first" }, 404);
+    if (b.check === true) return out({ om: known ? await account(x, w.sol) : null });
+    if (!known) {
+      if (b.create !== true) return out({ error: "No OMdotfun account yet", code: "no_account" }, 404);
+      // Même création que la connexion sur OM (compte banni, adresse IP bloquée et liens vérifiés) ; la session ouverte n'est pas transmise à Aido
+      const h = new Headers({ "Content-Type": "application/json" });
+      for (const k of ["x-real-ip", "x-forwarded-for", "user-agent"]) { const v = req.headers.get(k); if (v) h.set(k, v); }
+      const c = await openAccount(new Request("https://omdot.fun/api/auth/privy", { method: "POST", headers: h, body: JSON.stringify({ token: b.token }) }));
+      if (!c.ok) return out({ error: ((await c.json().catch(() => ({}))) as { error?: string }).error ?? "Could not create the account" }, c.status);
+    }
     const r = await saveLink(x, w.sol, w.evm.toLowerCase(), { message: "same OM account", signature: "privy-session" });
-    return r.ok ? out({ ok: true, om: await account(x, w.sol), aido_handle: r.aido_handle }) : out({ error: r.error }, r.status);
+    if (r.ok) return out({ ok: true, linked: true, om: await account(x, w.sol), aido_handle: r.aido_handle });
+    // Compte créé, mais pas encore de profil Aido à relier : ce n'est pas un échec
+    return b.create === true ? out({ ok: true, linked: false, om: await account(x, w.sol) }) : out({ error: r.error }, r.status);
   }
   const code = cleanCode(b.code);
   if (!code) return out({ error: "Invalid code", code: "invalid" }, 400);

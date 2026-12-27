@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 const pv = vi.hoisted(() => ({ w: null as { sol: string | null; evm: string | null } | null }));
 vi.mock("@/lib/privy-wallets", () => ({ privyWallets: async () => pv.w }));
 const h = vi.hoisted(() => ({ wallet: "7KpHQZJFNtEH6z5rM3o7TMNJ7ezSpABgZyXG4dDPGBom", handle: "chefson" as string | null, t: { aido_links: [] as Record<string, unknown>[], aido_link_codes: [] as Record<string, unknown>[], wallets: [] as Record<string, unknown>[] } }));
+vi.mock("@/app/api/auth/privy/route", () => ({ POST: async () => { h.t.wallets.push({ address: h.wallet }); return Response.json({ access_token: "secret-session" }); } }));
 vi.mock("@/lib/social/session", () => ({ requireWallet: async () => ({ wallet: h.wallet }) }));
 vi.mock("@/lib/rate-limit", () => ({ rateHit: async () => true }));
 vi.mock("@/lib/profiles", () => ({ getProfiles: async () => new Map([[h.wallet, { name: "Cyrdoge", avatar_src: "/default-avatar.jpg" }]]) }));
@@ -94,6 +95,19 @@ describe("liaison OM et Aido", () => {
     expect((await post({ token: "x", address: "0x" + "9".repeat(40) })).status).toBe(401);
     expect((await post({ token: "x", address: me.address })).status).toBe(200);
     expect(h.t.aido_links[0]).toMatchObject({ wallet: SOL, aido_address: me.address.toLowerCase() });
+  });
+  it("personne sans compte OM : on le dit, et le compte n'est créé que si elle l'accepte", async () => {
+    h.t.wallets = []; pv.w = { sol: SOL, evm: me.address }; h.handle = null;
+    const b = { token: "x", address: me.address };
+    expect((await (await post({ ...b, check: true })).json()).om).toBeNull();
+    expect((await (await post(b)).json()).code).toBe("no_account");
+    expect(h.t.wallets).toHaveLength(0);
+    const txt = await (await post({ ...b, create: true })).text();
+    expect(JSON.parse(txt)).toMatchObject({ ok: true, linked: false });
+    expect(txt).not.toContain("secret-session");
+    expect(h.t.wallets).toHaveLength(1);
+    h.handle = "chefson";
+    expect((await (await post({ ...b, create: true })).json()).linked).toBe(true);
   });
   it("lit un code tapé à la main", () => {
     expect(cleanCode(" abcd-efgh ")).toBe("ABCDEFGH");
