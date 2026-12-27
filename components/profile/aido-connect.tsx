@@ -45,8 +45,14 @@ export function AidoConnect({ onLinked }: { onLinked: (l: AidoLink) => void }) {
   }, [finish]);
 
   useEffect(() => {
-    setEth((window as unknown as { ethereum?: Eth }).ethereum ?? null);
+    // Extension ou navigateur de wallet, sinon le wallet EVM du compte OM (X, GitHub, Twitch), le même que dans Aido
+    const w = window as unknown as { ethereum?: Eth; __omPrivyEvmProvider?: Eth };
+    const find = () => setEth(w.__omPrivyEvmProvider ?? w.ethereum ?? null);
+    find();
+    window.addEventListener("om-evm-address", find);
+    const late = setTimeout(find, 2500);
     if (!begun.current) { begun.current = true; void begin(); }
+    return () => { clearTimeout(late); window.removeEventListener("om-evm-address", find); };
   }, [begin]);
 
   // On regarde si la confirmation est arrivée : toutes les 3 s, et tout de suite quand la personne revient sur la page

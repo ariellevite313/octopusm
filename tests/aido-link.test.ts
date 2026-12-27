@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { privateKeyToAccount } from "viem/accounts";
 
 vi.mock("server-only", () => ({}));
-const h = vi.hoisted(() => ({ wallet: "7KpHQZJFNtEH6z5rM3o7TMNJ7ezSpABgZyXG4dDPGBom", handle: "chefson" as string | null, t: { aido_links: [] as Record<string, unknown>[], aido_link_codes: [] as Record<string, unknown>[] } }));
+const pv = vi.hoisted(() => ({ w: null as { sol: string | null; evm: string | null } | null }));
+vi.mock("@/lib/privy-wallets", () => ({ privyWallets: async () => pv.w }));
+const h = vi.hoisted(() => ({ wallet: "7KpHQZJFNtEH6z5rM3o7TMNJ7ezSpABgZyXG4dDPGBom", handle: "chefson" as string | null, t: { aido_links: [] as Record<string, unknown>[], aido_link_codes: [] as Record<string, unknown>[], wallets: [] as Record<string, unknown>[] } }));
 vi.mock("@/lib/social/session", () => ({ requireWallet: async () => ({ wallet: h.wallet }) }));
 vi.mock("@/lib/rate-limit", () => ({ rateHit: async () => true }));
 vi.mock("@/lib/profiles", () => ({ getProfiles: async () => new Map([[h.wallet, { name: "Cyrdoge", avatar_src: "/default-avatar.jpg" }]]) }));
@@ -10,7 +12,7 @@ vi.mock("viem", async (o) => ({ ...(await o<typeof import("viem")>()), createPub
 // Petite base en mémoire : assez pour les filtres utilisés par ces routes
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
-    from(name: "aido_links" | "aido_link_codes") {
+    from(name: "aido_links" | "aido_link_codes" | "wallets") {
       const f: ((r: Record<string, unknown>) => boolean)[] = [];
       let op: "select" | "delete" | "update" = "select", patch = {};
       const hit = () => h.t[name].filter((r) => f.every((x) => x(r)));
@@ -39,7 +41,7 @@ const post = (b: unknown) => POST(new Request("https://omdot.fun/api/v1/aido-lin
 const signed = async (om = SOL, at = new Date()) => { const message = aidoLinkMessage(om, me.address, at.toISOString()); return { message, signature: await me.signMessage({ message }) }; };
 const start = async () => (await (await PUT()).json()) as { code: string; url: string };
 
-beforeEach(() => { h.wallet = SOL; h.handle = "chefson"; h.t = { aido_links: [], aido_link_codes: [] }; });
+beforeEach(() => { h.wallet = SOL; h.handle = "chefson"; h.t = { aido_links: [], aido_link_codes: [], wallets: [{ address: SOL }] }; pv.w = null; });
 
 describe("liaison OM et Aido", () => {
   it("code créé sur OM, confirmé dans Aido, puis vu par les deux côtés", async () => {
@@ -85,6 +87,13 @@ describe("liaison OM et Aido", () => {
     h.wallet = "AutreCompteOM1111111111111111111111111111111";
     expect((await post({ code: (await start()).code, ...(await signed(h.wallet)) })).status).toBe(200);
     expect(h.t.aido_links.map((l) => l.wallet)).toEqual([h.wallet]);
+  });
+  it("connecté dans Aido avec son compte OM : relié sans code, seulement avec son propre wallet", async () => {
+    expect((await post({ token: "x", address: me.address })).status).toBe(401);
+    pv.w = { sol: SOL, evm: me.address };
+    expect((await post({ token: "x", address: "0x" + "9".repeat(40) })).status).toBe(401);
+    expect((await post({ token: "x", address: me.address })).status).toBe(200);
+    expect(h.t.aido_links[0]).toMatchObject({ wallet: SOL, aido_address: me.address.toLowerCase() });
   });
   it("lit un code tapé à la main", () => {
     expect(cleanCode(" abcd-efgh ")).toBe("ABCDEFGH");
