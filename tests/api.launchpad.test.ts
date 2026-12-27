@@ -539,8 +539,12 @@ describe("POST /api/launchpad/create", () => {
 
   // ── Edge cases ──────────────────────────────────────────────────────────────
 
-  it("accepts boundary supply values (10M and 1B)", async () => {
-    for (const supply of [10_000_000, 1_000_000_000]) {
+  it("accepts 1B always, and another supply only when its launch config exists", async () => {
+    delete process.env.DBC_SUPPLY_CONFIGS;
+    expect((await postCreate(makeCreateRequest({ ...VALID_PAYLOAD, supply: 500_000 }))).status).toBe(400);
+    vi.stubEnv("DBC_SUPPLY_CONFIGS", JSON.stringify({ 500000: { standard: "2yXGgvJnUCK439LXvxbJXMiTsspQA1mF9Gx1ZiDBPx52" } }));
+    expect((await postCreate(makeCreateRequest({ ...VALID_PAYLOAD, supply: 10_000_000 }))).status).toBe(400);
+    for (const supply of [500_000, 1_000_000_000]) {
       const NEW_ID = `uuid-supply-${supply}`;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const adminClient: any = {
@@ -557,6 +561,7 @@ describe("POST /api/launchpad/create", () => {
       const res = await postCreate(makeCreateRequest({ ...VALID_PAYLOAD, supply }));
       expect(res.status).toBe(200);
     }
+    vi.unstubAllEnvs();
   });
 });
 

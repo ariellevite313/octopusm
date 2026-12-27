@@ -14,7 +14,7 @@ import { Mirage } from "@/components/shared/mirage";
 type Status = { taken: number; max: number; application: { status: string } | null; ambassador: boolean; apply_until: string | null; results_at: string | null };
 
 export function AmbassadorsPage() {
-  const { tr } = useT();
+  const { tr, lang } = useT();
   const { isAuthenticated } = useAuth();
   const [st, setSt] = useState<Status | null>(null);
   const [f, setF] = useState({ x_handle: "", telegram: "", other_links: "", followers: "", country: "", language: "", crypto_since: "", communities: "", events: "", content_links: "", other_programs: "", motivation: "", target_month: "" });
@@ -41,10 +41,11 @@ export function AmbassadorsPage() {
   const { state, until } = ambassadorSession(st?.apply_until, now);
   const open = state === "open";
   const daysLeft = until ? Math.max(0, Math.ceil((until - now) / 86_400_000)) : null;
-  const opensOn = new Date(AMBASSADOR_OPENS_AT).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  // Dates dans la langue du site (celle du serveur au premier affichage), en heure UTC : jamais celle du téléphone, sinon React signale une erreur
+  const opensOn = new Date(AMBASSADOR_OPENS_AT).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   // L'annonce des résultats de la session précédente n'est plus montrée
   const results = st?.results_at && Date.parse(st.results_at) > Date.parse(AMBASSADOR_OPENS_AT) ? st.results_at : null;
-  const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long" }) : "");
+  const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(lang, { day: "numeric", month: "long", timeZone: "UTC" }) : "");
   const input = "w-full rounded-2xl border border-border bg-transparent px-3.5 py-3 text-[15px] outline-none focus:border-foreground/40";
   const perks = [
     { Icon: IconShare, title: tr("{min}% to {max}% of the fees", { min: AMBASSADOR_SHARE_PCT, max: AMBASSADOR_MAX_PCT }), text: tr("On every trade of the people you bring, instead of {n}% for a normal referral. Your share grows grade by grade. Credited automatically, trade by trade.", { n: NORMAL_REFERRAL_PCT }) },

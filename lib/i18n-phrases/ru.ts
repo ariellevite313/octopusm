@@ -3932,6 +3932,7 @@ const p: Record<string, string> = {
   "One level only: the people they invite do not count": "Только один уровень: приглашённые ими люди не считаются",
   "Only claims read on the blockchain count": "Учитываются только выплаты, прочитанные в блокчейне",
   "Tokens held": "Токены на балансе",
+  "{n} tokens. The starting market cap stays the same: with fewer tokens, each one costs more. This cannot be changed later.": "{n} токенов. Стартовая капитализация не меняется: чем меньше токенов, тем дороже каждый. Изменить это потом нельзя.",
   "Only what you earn from {date} counts. Everyone starts from zero that day.": "Учитывается только то, что вы заработали с {date}. В этот день все начинают с нуля.",
   "Paid to the wallet you are connected with.": "Оплата на кошелёк, с которым вы подключены.",
   "Part of your earnings": "Доля вашего заработка",

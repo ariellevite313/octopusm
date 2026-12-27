@@ -3932,6 +3932,7 @@ const p: Record<string, string> = {
   "One level only: the people they invite do not count": "Tek kademe: onların davet ettikleri sayılmaz",
   "Only claims read on the blockchain count": "Yalnızca blockchain'de okunan talepler sayılır",
   "Tokens held": "Sahip olunan tokenler",
+  "{n} tokens. The starting market cap stays the same: with fewer tokens, each one costs more. This cannot be changed later.": "{n} token. Başlangıç piyasa değeri aynı kalır: token sayısı azaldıkça her biri daha pahalı olur. Sonradan değiştirilemez.",
   "Only what you earn from {date} counts. Everyone starts from zero that day.": "Yalnızca {date} tarihinden itibaren kazandıkların sayılır. O gün herkes sıfırdan başlar.",
   "Paid to the wallet you are connected with.": "Bağlı olduğun cüzdana ödenir.",
   "Part of your earnings": "Kazancındaki payı",

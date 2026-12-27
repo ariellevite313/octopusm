@@ -1,3 +1,4 @@
+import { DEFAULT_SUPPLY, parseSupplyConfigs, suppliesFor } from "@/lib/launch-supply";
 import { NextResponse } from "next/server";
 import { DOGE_MINT } from "@/lib/solana/doge";
 import { PAIR_QUOTES, pairQuoteByMint } from "@/lib/solana/quotes";
@@ -114,14 +115,16 @@ export async function POST(req: Request) {
     if (!VALID_CATEGORIES.has(payload.category)) {
       return NextResponse.json({ error: "Invalid category" }, { status: 400 });
     }
-    if (payload.supply < 10_000_000 || payload.supply > 1_000_000_000) {
-      return NextResponse.json({ error: "Supply must be between 10M and 1B" }, { status: 400 });
-    }
     if (payload.sol_fee_tier !== undefined && payload.sol_fee_tier !== "standard" && payload.sol_fee_tier !== "low") {
       return NextResponse.json({ error: "Invalid fee level" }, { status: 400 });
     }
     if (payload.sol_fee_tier === "low" && (payload.chain === "arc" || !process.env.DBC_CONFIG_KEY_LOW)) {
       return NextResponse.json({ error: "This fee level is not available" }, { status: 400 });
+    }
+    // Offre : 1 milliard, ou une offre qui a sa config Meteora (Solana, paire SOL). Ailleurs, les contrats créent 1 milliard.
+    const plainSol = payload.chain !== "arc" && !payload.stock_symbol && (!payload.sol_quote || payload.sol_quote === "sol");
+    if (payload.supply !== DEFAULT_SUPPLY && !(plainSol && suppliesFor(parseSupplyConfigs(process.env.DBC_SUPPLY_CONFIGS), payload.sol_fee_tier === "low" ? "low" : "standard").includes(payload.supply))) {
+      return NextResponse.json({ error: "This max supply is not available" }, { status: 400 });
     }
     if (payload.creator_fee_pct !== 1) {
       return NextResponse.json({ error: "Creator fee must be 1%" }, { status: 400 });

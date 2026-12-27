@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_SUPPLY, supplyLabel } from "@/lib/launch-supply";
 import { DOGE_LAUNCH_ENABLED } from "@/lib/solana/doge";
 import { ReservedTickerBox, useReservedTicker } from "@/components/launchpad/reserved-ticker";
 import { PAIR_LAUNCH_ON, PAIR_QUOTES, isPairQuote, type PairQuote } from "@/lib/solana/quotes";
@@ -72,6 +73,7 @@ type WizardData = {
   sol_token_type: "sol" | "stock" | "doge" | "pepe" | "clt";
   sol_stock_symbol: string;      // ex: "xNVDA"
   sol_fee_tier: "standard" | "low";
+  sol_supply: number;
 };
 
 const INITIAL: WizardData = {
@@ -91,6 +93,7 @@ const INITIAL: WizardData = {
   sol_token_type: "sol",
   sol_stock_symbol: "xNVDA",
   sol_fee_tier: "standard",
+  sol_supply: DEFAULT_SUPPLY,
 };
 
 const CATEGORIES = [T("Meme"), T("Utility"), T("AI"), T("Gaming"), T("DeFi"), T("NFT"), "x402"];
@@ -174,10 +177,11 @@ function CoinForm({ data, set, errors, chain, onChainChange, openSocials, setOpe
   // Ticker DRC-20 réservé : seule l'équipe vérifiée peut le lancer
   const reserved = useReservedTicker(data.ticker);
   const [lowFeeEnabled, setLowFeeEnabled] = useState(false);
+  const [supplies, setSupplies] = useState<{ standard: number[]; low: number[] }>({ standard: [], low: [] });
   useEffect(() => {
     if (chain !== "solana") return;
     let off = false;
-    fetch("/api/launchpad/fee-options").then((r) => r.json()).then((j) => { if (!off) setLowFeeEnabled(!!j.low); }).catch(() => {});
+    fetch("/api/launchpad/fee-options").then((r) => r.json()).then((j) => { if (off) return; setLowFeeEnabled(!!j.low); if (j.supplies) setSupplies(j.supplies); }).catch(() => {});
     return () => { off = true; };
   }, [chain]);
 
@@ -452,13 +456,28 @@ function CoinForm({ data, set, errors, chain, onChainChange, openSocials, setOpe
               <Label>{tr("Creator fee")}</Label>
               <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
                 {([["standard", "0.9%"], ["low", "0.5%"]] as const).map(([k, fee]) => (
-                  <button key={k} type="button" onClick={() => set("sol_fee_tier", k)}
+                  <button key={k} type="button" onClick={() => { set("sol_fee_tier", k); if (!supplies[k].includes(data.sol_supply)) set("sol_supply", DEFAULT_SUPPLY); }}
                     className={`rounded-xl py-2.5 text-sm font-semibold transition-colors ${data.sol_fee_tier === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
                     {fee}
                   </button>
                 ))}
               </div>
               <p className="mt-2 text-xs text-muted-foreground">{data.sol_fee_tier === "low" ? tr("You earn 0.5% of volume.") : tr("You earn 0.9% of volume.")} {tr("A lower fee attracts more traders; a higher fee pays you more per trade. This cannot be changed after launch.")}</p>
+            </div>
+          )}
+          {/* Offre maximale : seulement en paire SOL, quand les configs existent */}
+          {data.sol_token_type === "sol" && supplies[data.sol_fee_tier].length > 1 && (
+            <div className="mt-4">
+              <Label>{tr("Max supply")}</Label>
+              <div className="grid grid-cols-4 gap-2">
+                {supplies[data.sol_fee_tier].map((n) => (
+                  <button key={n} type="button" aria-pressed={data.sol_supply === n} onClick={() => set("sol_supply", n)}
+                    className={`num h-11 rounded-2xl text-[14px] font-bold transition-colors ${data.sol_supply === n ? "bg-foreground text-background" : "border border-border text-foreground hover:bg-muted"}`}>
+                    {supplyLabel(n)}
+                  </button>
+                ))}
+              </div>
+              <p className="num mt-2 text-xs text-muted-foreground">{tr("{n} tokens. The starting market cap stays the same: with fewer tokens, each one costs more. This cannot be changed later.", { n: data.sol_supply.toLocaleString("en-US") })}</p>
             </div>
           )}
 
@@ -839,7 +858,7 @@ export function CreateTokenWizard({
       description: data.description, website: data.website,
       twitter: data.twitter, telegram: data.telegram,
       discord: data.discord, other_social: data.other_social,
-      supply: 1_000_000_000,
+      supply: data.sol_token_type === "sol" ? data.sol_supply : DEFAULT_SUPPLY,
       creator_fee_pct: data.creator_fee_pct,
       fee_recipients: [],
       share_top100: false,

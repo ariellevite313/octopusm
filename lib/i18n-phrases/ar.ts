@@ -3934,6 +3934,7 @@ const p: Record<string, string> = {
   "One level only: the people they invite do not count": "مستوى واحد فقط: من يدعونهم لا يُحتسبون",
   "Only claims read on the blockchain count": "تُحتسب فقط المطالبات المقروءة على البلوكشين",
   "Tokens held": "الرموز المملوكة",
+  "{n} tokens. The starting market cap stays the same: with fewer tokens, each one costs more. This cannot be changed later.": "{n} رمزًا. تبقى القيمة السوقية الأولية نفسها: كلما قل عدد الرموز زاد سعر كل رمز. لا يمكن تغيير ذلك لاحقًا.",
   "Only what you earn from {date} counts. Everyone starts from zero that day.": "لا يُحتسب إلا ما تكسبه ابتداءً من {date}. يبدأ الجميع من الصفر في ذلك اليوم.",
   "Paid to the wallet you are connected with.": "يُدفع إلى المحفظة المتصل بها.",
   "Part of your earnings": "حصتها من أرباحك",

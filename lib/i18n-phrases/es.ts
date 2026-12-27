@@ -3930,6 +3930,7 @@ const p: Record<string, string> = {
   "One level only: the people they invite do not count": "Un solo nivel: las personas que ellos invitan no cuentan",
   "Only claims read on the blockchain count": "Solo cuentan los reclamos leídos en la blockchain",
   "Tokens held": "Tokens que tiene",
+  "{n} tokens. The starting market cap stays the same: with fewer tokens, each one costs more. This cannot be changed later.": "{n} tokens. La capitalización inicial es la misma: con menos tokens, cada uno cuesta más. No se puede cambiar después.",
   "Only what you earn from {date} counts. Everyone starts from zero that day.": "Solo cuenta lo que ganas a partir del {date}. Ese día todos empiezan desde cero.",
   "Paid to the wallet you are connected with.": "Se paga a la wallet con la que estás conectado.",
   "Part of your earnings": "Parte de tus ganancias",

@@ -20,6 +20,7 @@ import {
 } from "@solana/web3.js";
 import bs58 from "bs58";
 import { getXStockMint } from "@/lib/solana/xstocks";
+import { DEFAULT_SUPPLY, parseSupplyConfigs, supplyConfig } from "@/lib/launch-supply";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -93,7 +94,13 @@ export const pairLaunchEnabled = (q: PairQuote) => !!process.env[PAIR_QUOTES[q].
 /** Unités brutes de la monnaie de paire : lamports pour SOL, décimales du token sinon (DOGE 8, PEPE 4, CLT 9). */
 const quoteUnits = (amount: number, quote: "sol" | PairQuote = "sol") => Math.floor(amount * (quote === "sol" ? LAMPORTS_PER_SOL : 10 ** PAIR_QUOTES[quote].decimals));
 
-function getSolConfigKey(tier: SolFeeTier = "standard", quote: "sol" | PairQuote = "sol"): PublicKey {
+function getSolConfigKey(tier: SolFeeTier = "standard", quote: "sol" | PairQuote = "sol", supply: number = DEFAULT_SUPPLY): PublicKey {
+  // Autre offre que 1 milliard : sa propre config, jamais celle d'une autre offre
+  if (Number(supply) !== DEFAULT_SUPPLY) {
+    const own = quote === "sol" ? supplyConfig(parseSupplyConfigs(process.env.DBC_SUPPLY_CONFIGS), Number(supply), tier) : null;
+    if (!own) throw new Error(`No launch config for a supply of ${supply}`);
+    return new PublicKey(own);
+  }
   const name = (quote === "sol" ? "DBC_CONFIG_KEY" : PAIR_QUOTES[quote].configEnv) + (tier === "low" ? "_LOW" : "");
   const key = process.env[name] ?? "";
   if (!key) throw new Error(`${name} is not set`);
@@ -442,7 +449,7 @@ export async function buildSplitPoolTransactions(params: DbcPoolParams): Promise
 
   const connection     = getConnection();
   const platformWallet = getPlatformWallet();
-  const configKey      = getSolConfigKey(params.feeTier, params.quote);
+  const configKey      = getSolConfigKey(params.feeTier, params.quote, params.totalSupply);
   let creator: PublicKey;
   try { creator = new PublicKey(params.creatorWallet); }
   catch { throw new Error(`Creator wallet "${params.creatorWallet}" is not a valid Solana address. Connect Phantom, Solflare or Backpack.`); }
@@ -555,7 +562,7 @@ export async function buildPoolOnlyTransaction(params: DbcPoolParams): Promise<{
   }
 
   const connection      = getConnection();
-  const configKey       = getSolConfigKey(params.feeTier, params.quote);
+  const configKey       = getSolConfigKey(params.feeTier, params.quote, params.totalSupply);
   const creator         = new PublicKey(params.creatorWallet);
   const firstBuyLamports = quoteUnits(params.firstBuySol, params.quote);
   const client = new DynamicBondingCurveClient(connection, "confirmed");
@@ -629,7 +636,7 @@ export async function buildCreatePoolTransaction(params: DbcPoolParams): Promise
 
   const connection     = getConnection();
   const platformWallet = getPlatformWallet();
-  const configKey      = getSolConfigKey(params.feeTier, params.quote);
+  const configKey      = getSolConfigKey(params.feeTier, params.quote, params.totalSupply);
   const creator        = new PublicKey(params.creatorWallet);
   console.log("[DBC] configKey:", configKey.toBase58(), "| firstBuySol:", params.firstBuySol);
   const firstBuyLamports = quoteUnits(params.firstBuySol, params.quote);
