@@ -19,3 +19,14 @@ export function parseAidoMessage(msg: string, omWallet: string, now = Date.now()
   if (!Number.isFinite(t) || t > now + 60_000 || now - t > MAX_AGE_MS) return { error: "The signature expired, sign again" };
   return { aido: m[2] };
 }
+
+/** Code de liaison : 8 caractères sans ceux qui se ressemblent (0/O, 1/I/L), affiché « XXXX-XXXX ». */
+export const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const CODE_MINUTES = 10;
+export const showCode = (c: string) => `${c.slice(0, 4)}-${c.slice(4)}`;
+export function cleanCode(v: unknown): string | null {
+  const c = typeof v === "string" ? v.toUpperCase().replace(/[\s-]/g, "") : "";
+  return c.length === 8 && [...c].every((x) => CODE_ALPHABET.includes(x)) ? c : null;
+}
+/** Ouvre Aido directement sur la demande de liaison. */
+export const aidoLinkUrl = (code: string) => `${AIDO_URL}/?om=${code}`;
