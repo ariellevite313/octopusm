@@ -1,5 +1,21 @@
 /** Programme ambassadeur : constantes partagées (page publique, API, admin). */
-export const AMBASSADOR_MAX = 20;
+/** 10 ambassadeurs déjà choisis + 5 nouveaux pour la session de janvier 2027. */
+export const AMBASSADOR_NEW = 5;
+export const AMBASSADOR_MAX = 15;
+/** Ouverture des candidatures : le 2 janvier 2027 à 0 h (UTC). */
+export const AMBASSADOR_OPENS_AT = "2027-01-02T00:00:00Z";
+
+/**
+ * État de la session. Une date limite d'avant l'ouverture appartient à la session précédente et ne compte plus :
+ * les candidatures restent alors ouvertes jusqu'à ce que les places soient prises, ou jusqu'à la date choisie dans l'admin.
+ */
+export function ambassadorSession(applyUntil: string | null | undefined, now: number): { state: "soon" | "open" | "closed"; until: number | null } {
+  const opens = Date.parse(AMBASSADOR_OPENS_AT);
+  if (now < opens) return { state: "soon", until: null };
+  const u = applyUntil ? Date.parse(applyUntil) : NaN;
+  if (Number.isNaN(u) || u <= opens) return { state: "open", until: null };
+  return { state: now <= u ? "open" : "closed", until: u };
+}
 export const AMBASSADOR_MIN_FOLLOWERS = 1000;
 export const AMBASSADOR_WELCOME_OMERO = 200;
 export const AMBASSADOR_SHARE_PCT = 30;

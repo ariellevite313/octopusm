@@ -170,7 +170,7 @@ async function art(s: Section): Promise<React.ReactNode> {
         <Card>
           <Row style={{ gap: 18 }}>
             {badge && <img src={badge} width={110} height={110} alt="" />}
-            <div style={{ display: "flex", flexDirection: "column" }}><span style={{ fontSize: 36, fontWeight: 800 }}>Ambassador</span><span style={{ fontSize: 22, color: MUTED }}>20 places only</span></div>
+            <div style={{ display: "flex", flexDirection: "column" }}><span style={{ fontSize: 36, fontWeight: 800 }}>Ambassador</span><span style={{ fontSize: 22, color: MUTED }}>5 new ambassadors</span></div>
           </Row>
           <Row style={{ gap: 14, marginTop: 30 }}>
             {[["Fee share", "20%"], ["Referrals", "128"], ["Earned", "$2.4K"]].map(([k, v]) => (

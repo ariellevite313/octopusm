@@ -2,7 +2,7 @@
  * GET  /api/admin/ambassadors  Candidatures et ambassadeurs.
  * POST /api/admin/ambassadors  { wallet, action: approve | reject | remove, community?: slug, note? }
  *                               { action: settings, apply_until, results_at }  (nouvelle session de candidatures)
- *   approve : 20 places au maximum ; community = communauté rejointe automatiquement par ses filleuls.
+ *   approve : AMBASSADOR_MAX places au maximum ; community = communauté rejointe automatiquement par ses filleuls.
  */
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth/require-admin";

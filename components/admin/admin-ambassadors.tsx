@@ -1,10 +1,10 @@
 "use client";
 
-/** Admin : candidatures ambassadeur, validation (20 places), retrait. */
+/** Admin : candidatures ambassadeur, validation (AMBASSADOR_MAX places), retrait. */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { AMBASSADOR_GRADES, earningsToReach } from "@/lib/ambassadors";
+import { AMBASSADOR_GRADES, AMBASSADOR_MAX, earningsToReach } from "@/lib/ambassadors";
 
 type App = {
   wallet: string; x_handle: string | null; telegram: string | null; other_links: string | null; followers: number; country: string | null; language: string | null;
@@ -18,12 +18,12 @@ const short = (w: string) => `${w.slice(0, 6)}…${w.slice(-4)}`;
 export function AdminAmbassadors() {
   const [apps, setApps] = useState<App[]>([]);
   const [ambs, setAmbs] = useState<Amb[]>([]);
-  const [max, setMax] = useState(20);
+  const [max, setMax] = useState(AMBASSADOR_MAX);
   const [community, setCommunity] = useState<Record<string, string>>({});
   const [until, setUntil] = useState(""), [results, setResults] = useState("");
   const toLocal = (iso: string | null | undefined) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
 
-  const load = () => fetch("/api/admin/ambassadors", { cache: "no-store" }).then((r) => r.json()).then((j) => { setApps(j.applications ?? []); setAmbs(j.ambassadors ?? []); setMax(j.max ?? 20); setUntil(toLocal(j.settings?.apply_until)); setResults(toLocal(j.settings?.results_at)); }).catch(() => {});
+  const load = () => fetch("/api/admin/ambassadors", { cache: "no-store" }).then((r) => r.json()).then((j) => { setApps(j.applications ?? []); setAmbs(j.ambassadors ?? []); setMax(j.max ?? AMBASSADOR_MAX); setUntil(toLocal(j.settings?.apply_until)); setResults(toLocal(j.settings?.results_at)); }).catch(() => {});
   useEffect(() => { load(); }, []);
 
   async function act(wallet: string, action: "approve" | "reject" | "remove") {

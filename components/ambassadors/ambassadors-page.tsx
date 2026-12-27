@@ -8,7 +8,7 @@ import { IconBadge, IconCommunity, IconFlag, IconGift, IconLink, IconSeek, IconS
 import { toast } from "sonner";
 import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
-import { AMBASSADOR_GRADES, AMBASSADOR_MAX, AMBASSADOR_MAX_PCT, AMBASSADOR_MIN_FOLLOWERS, AMBASSADOR_SHARE_PCT, AMBASSADOR_WELCOME_OMERO, NORMAL_REFERRAL_PCT, earningsToReach } from "@/lib/ambassadors";
+import { AMBASSADOR_GRADES, AMBASSADOR_MAX_PCT, AMBASSADOR_MIN_FOLLOWERS, AMBASSADOR_NEW, AMBASSADOR_OPENS_AT, AMBASSADOR_SHARE_PCT, AMBASSADOR_WELCOME_OMERO, NORMAL_REFERRAL_PCT, ambassadorSession, earningsToReach } from "@/lib/ambassadors";
 import { Mirage } from "@/components/shared/mirage";
 
 type Status = { taken: number; max: number; application: { status: string } | null; ambassador: boolean; apply_until: string | null; results_at: string | null };
@@ -37,10 +37,13 @@ export function AmbassadorsPage() {
     load();
   }
 
-  const left = st ? Math.max(0, st.max - st.taken) : AMBASSADOR_MAX;
-  const until = st?.apply_until ? new Date(st.apply_until).getTime() : 0;
-  const open = until > now;
-  const daysLeft = Math.max(0, Math.ceil((until - now) / 86_400_000));
+  const left = st ? Math.min(AMBASSADOR_NEW, Math.max(0, st.max - st.taken)) : AMBASSADOR_NEW;
+  const { state, until } = ambassadorSession(st?.apply_until, now);
+  const open = state === "open";
+  const daysLeft = until ? Math.max(0, Math.ceil((until - now) / 86_400_000)) : null;
+  const opensOn = new Date(AMBASSADOR_OPENS_AT).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  // L'annonce des résultats de la session précédente n'est plus montrée
+  const results = st?.results_at && Date.parse(st.results_at) > Date.parse(AMBASSADOR_OPENS_AT) ? st.results_at : null;
   const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long" }) : "");
   const input = "w-full rounded-2xl border border-border bg-transparent px-3.5 py-3 text-[15px] outline-none focus:border-foreground/40";
   const perks = [
@@ -65,13 +68,14 @@ export function AmbassadorsPage() {
         <img src="/ambassador-banner.jpg" alt="" width={1280} height={720} className="aspect-[16/9] w-full rounded-3xl object-cover" />
         <div className="space-y-3 text-center">
           <h1 className="text-[30px] font-bold leading-tight tracking-tight text-foreground sm:text-[40px]">{tr("OMdotfun Ambassador Program")}</h1>
-          <p className="mx-auto max-w-xl text-[16px] leading-relaxed text-muted-foreground">{tr("Turn your community into a rewarding partnership. {max} places only, and you earn only on real activity.", { max: AMBASSADOR_MAX })}</p>
+          <p className="mx-auto max-w-xl text-[16px] leading-relaxed text-muted-foreground">{tr("Turn your community into a rewarding partnership. Only {n} new ambassadors, and you earn only on real activity.", { n: AMBASSADOR_NEW })}</p>
           <p className="text-[15px] font-semibold text-foreground">
             {tr("{n} places left", { n: left })}
-            {open && <> · {daysLeft <= 1 ? tr("Last day to apply") : tr("{n} days left to apply", { n: daysLeft })}</>}
+            {open && daysLeft != null && <> · {daysLeft <= 1 ? tr("Last day to apply") : tr("{n} days left to apply", { n: daysLeft })}</>}
           </p>
-          {st?.results_at && <p className="text-[14px] text-muted-foreground">{tr("Selected ambassadors are announced on {date}.", { date: fmtDate(st.results_at) })}</p>}
-          <a href="#apply" className={cta}>{tr("Apply now")}</a>
+          {state === "soon" && <p className="text-balance text-[20px] font-bold text-foreground">{tr("Applications open on {date}", { date: opensOn })}</p>}
+          {results && <p className="text-[14px] text-muted-foreground">{tr("Selected ambassadors are announced on {date}.", { date: fmtDate(results) })}</p>}
+          {open && left > 0 && <a href="#apply" className={cta}>{tr("Apply now")}</a>}
         </div>
       </section>
 
@@ -147,7 +151,7 @@ export function AmbassadorsPage() {
       <section id="apply" className="scroll-mt-20 space-y-5">
         <div className="space-y-1 text-center">
           <H>{tr("Ready to be an OMdotfun ambassador?")}</H>
-          <p className="text-[15px] text-muted-foreground">{tr("Apply below and we will get back to you.")}{open && st?.apply_until ? ` ${tr("until {date}", { date: fmtDate(st.apply_until) })}` : ""}</p>
+          <p className="text-[15px] text-muted-foreground">{state === "soon" ? tr("Come back on {date} to send your application.", { date: opensOn }) : tr("Apply below and we will get back to you.")}{open && until && st?.apply_until ? ` ${tr("until {date}", { date: fmtDate(st.apply_until) })}` : ""}</p>
         </div>
       {!st ? <div className="flex justify-center py-8"><Mirage className="size-6 text-muted-foreground" /></div>
         : st.ambassador ? (
@@ -161,6 +165,8 @@ export function AmbassadorsPage() {
           <div className="rounded-3xl bg-muted/50 p-5 text-center text-[15px] text-muted-foreground">{tr("You already applied")}</div>
         ) : left === 0 ? (
           <div className="rounded-3xl bg-muted/50 p-5 text-center text-[15px] text-muted-foreground">{tr("All places are taken for now.")}</div>
+        ) : state === "soon" ? (
+          <div className="rounded-3xl bg-muted/50 p-5 text-balance text-center text-[17px] font-bold text-foreground">{tr("Applications open on {date}", { date: opensOn })}</div>
         ) : !open ? (
           <div className="rounded-3xl bg-muted/50 p-5 text-center text-[15px] text-muted-foreground">{tr("Applications are closed. Results soon.")}</div>
         ) : (

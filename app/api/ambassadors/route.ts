@@ -8,7 +8,7 @@ import { getWalletAddress } from "@/lib/auth/get-wallet";
 import { requireWallet } from "@/lib/social/session";
 import { normWallet } from "@/lib/social/posts";
 import { moderateText } from "@/lib/moderation";
-import { AMBASSADOR_MAX, AMBASSADOR_MIN_FOLLOWERS } from "@/lib/ambassadors";
+import { AMBASSADOR_MAX, AMBASSADOR_MIN_FOLLOWERS, ambassadorSession } from "@/lib/ambassadors";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +51,10 @@ export async function POST(req: Request) {
   const db = createAdminClient() as any;
   // Session ouverte ?
   const { data: set } = await db.from("ambassador_settings").select("apply_until").eq("id", 1).maybeSingle();
-  if (!set?.apply_until || Date.now() > new Date(set.apply_until).getTime()) return NextResponse.json({ error: "Applications are closed" }, { status: 403 });
+  const { state } = ambassadorSession(set?.apply_until, Date.now());
+  if (state !== "open") return NextResponse.json({ error: state === "soon" ? "Applications are not open yet" : "Applications are closed" }, { status: 403 });
+  const { count: taken } = await db.from("ambassadors").select("wallet", { count: "exact", head: true }).eq("active", true);
+  if ((taken ?? 0) >= AMBASSADOR_MAX) return NextResponse.json({ error: "All places are taken for now." }, { status: 409 });
   const { data: cur } = await db.from("ambassador_applications").select("status").eq("wallet", s.wallet).maybeSingle();
   if (cur && cur.status !== "rejected") return NextResponse.json({ error: cur.status === "pending" ? "Your application is being reviewed" : "You already applied" }, { status: 409 });
   const n = (v: string) => v || null;

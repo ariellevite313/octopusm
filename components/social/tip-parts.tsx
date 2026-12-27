@@ -31,17 +31,20 @@ export function TipPicker({ kinds, kind, onKind, disabled }: { kinds: TipKind[];
   );
 }
 
+/** Mesures écrites sur la carte elle-même : presque toute la largeur de la fenêtre, aux proportions d'une carte bancaire (iPhone compris). */
+const CARD_BOX = { position: "relative", left: "auto", right: "auto", boxSizing: "border-box", width: "calc(100% + 16px)", minWidth: "calc(100% + 16px)", marginLeft: -8, marginRight: -8, height: 196 } as const;
+
 export function TipCard({ kind, balance, usd }: { kind: TipKind; balance: number | null; usd?: number | null }) {
   const { tr } = useT();
   const { walletAddress } = useAuth();
   const size = balance != null && balance >= 1e8 ? "text-[27px]" : "text-[34px]";
   return (
-    <div className={`wc-card wc-static !relative mb-3 !h-[148px] shrink-0 wc-${kind}`}>
+    <div className={`wc-card wc-static mb-3 shrink-0 wc-${kind}`} style={CARD_BOX}>
       {kind === "omero" && <Aurora colors={["#ffc07a", "#ff4d1a", "#ffe2a8"]} />}
       {kind === "warren" && <Aurora colors={["rgba(255,250,225,.55)", "rgba(255,236,170,.4)", "rgba(255,255,255,.35)"]} />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {kind === "omero" && <img className="wc-deco" src="/profile/omero-peek.png" alt="" style={{ right: -26, bottom: -70, width: 180, opacity: .28, transform: "rotate(-12deg)" }} />}
-      {kind === "warren" && <HoloEmblem src="/warren.png" style={{ right: -4, top: 22, width: 118, height: 118 }} />}
+      {kind === "omero" && <img className="wc-deco" src="/profile/omero-peek.png" alt="" style={{ right: -24, bottom: -72, width: 224, opacity: .28, transform: "rotate(-12deg)" }} />}
+      {kind === "warren" && <HoloEmblem src="/warren.png" style={{ right: 2, top: 30, width: 142, height: 142 }} />}
       <div className="flex h-[34px] items-start justify-between">
         {kind === "aura"
           // eslint-disable-next-line @next/next/no-img-element
