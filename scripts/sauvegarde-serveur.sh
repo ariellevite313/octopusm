@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Sauvegarde complète du serveur : bases de données, sites, réglages, certificats. N'arrête rien, ne modifie aucun site.
-# Usage : bash scripts/sauvegarde-serveur.sh             sauvegarde maintenant
-#         bash scripts/sauvegarde-serveur.sh auto        sauvegarde, puis chaque nuit à 3 h 17
-#         bash scripts/sauvegarde-serveur.sh projet omdotfun [auto]   un seul projet : omdotfun ou aido (auto = aussi chaque nuit)
-#         bash scripts/sauvegarde-serveur.sh copie [projet]       fait un seul fichier chiffré de la dernière sauvegarde, à garder ailleurs
-#         bash scripts/sauvegarde-serveur.sh redemarrage regarde si tout repart seul après un redémarrage (ne change rien)
-# Les 7 dernières sont gardées dans /var/sauvegardes, lisibles par root seulement (elles contiennent les clés du serveur).
+# Sauvegarde d'un projet du serveur : base de données, site, réglages, certificats. N'arrête rien, ne modifie aucun site.
+# Usage : bash scripts/sauvegarde-serveur.sh projet omdotfun [auto]   sauvegarde OMdotfun (auto = aussi chaque nuit à 3 h 37)
+#         bash scripts/sauvegarde-serveur.sh projet aido [auto]       sauvegarde Aido (auto = aussi chaque nuit à 3 h 57)
+#         bash scripts/sauvegarde-serveur.sh copie omdotfun           un seul fichier chiffré de la dernière sauvegarde, à garder ailleurs
+#         bash scripts/sauvegarde-serveur.sh redemarrage              regarde si tout repart seul après un redémarrage (ne change rien)
+# Les 7 dernières de chaque projet sont gardées dans /var/sauvegardes/projets, lisibles par root seulement (elles contiennent les clés).
 set -euo pipefail
 export PATH="$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/node/bin"
 umask 077
-DEST="${SAUVE_DEST:-/var/sauvegardes}"; GARDE="${SAUVE_GARDE:-7}"; RACINE="${SAUVE_RACINE:-}"; MODE="${1:-}"; PROJET=""; SITE="${OM_DIR:-/opt/octopus-market-next}"; HEURE="17 3"; DIT="3 h 17"
-CRON="${SAUVE_CRON:-/etc/cron.d/sauvegarde-serveur}"; TOUT="$DEST"; ICI="${SAUVE_BIN:-/usr/local/sbin/sauvegarde-serveur}"
+DEST="${SAUVE_DEST:-/var/sauvegardes}"; GARDE="${SAUVE_GARDE:-7}"; RACINE="${SAUVE_RACINE:-}"; MODE="${1:-}"; PROJET=""; SITE="${OM_DIR:-/opt/octopus-market-next}"
+CRON="${SAUVE_CRON:-/etc/cron.d/sauvegarde-serveur}"; TOUT="$DEST"; VIEUX="$CRON"; ICI="${SAUVE_BIN:-/usr/local/sbin/sauvegarde-serveur}"
 [ "$(id -u)" = 0 ] || { echo "STOP : à lancer en root."; exit 1; }
 case "$MODE" in projet) PROJET="${2:-}"; MODE="${3:-}";; copie) PROJET="${2:-}";; esac
-if [ -n "$PROJET" ] || [ "${1:-}" = projet ]; then
+if [ "${1:-}" != redemarrage ]; then
+  case "${1:-}" in projet|copie) ;; *) echo "Choisis un projet : bash $0 projet omdotfun   (ou aido)"; exit 1;; esac
   case "$PROJET" in omdotfun) DOMAINE='omdot\.fun'; HEURE="37 3"; DIT="3 h 37";; aido) DOMAINE='aidocircle\.com'; HEURE="57 3"; DIT="3 h 57";; *) echo "STOP : projets connus : omdotfun, aido."; exit 1;; esac
   DEST="$DEST/projets/$PROJET"; CRON="$CRON-$PROJET"
 fi
@@ -39,7 +39,7 @@ fi
 
 if [ "$MODE" = copie ]; then
   D="$(find "$DEST" -mindepth 1 -maxdepth 1 -type d -name '20*' | sort | tail -1)"
-  [ -n "$D" ] || { echo "STOP : aucune sauvegarde. Lance d'abord le script sans rien."; exit 1; }
+  [ -n "$D" ] || { echo "STOP : aucune sauvegarde. Lance d'abord : bash scripts/sauvegarde-serveur.sh projet $PROJET"; exit 1; }
   F="$DEST/copie-$(basename "$D").tar.enc"
   [ "$(df -Pm "$DEST" | awk 'NR==2{print $4}')" -gt $(( $(mo "$D") + 1024 )) ] || { echo "STOP : pas assez de place."; exit 1; }
   echo "Choisis un mot de passe long et garde-le bien. Sans lui, la copie est inutilisable."
@@ -61,41 +61,36 @@ trap 'c=$?; rm -rf "$T"; [ "$c" = 0 ] || echo "PROBLÈME : sauvegarde NON termin
 renice -n 15 $$ >/dev/null 2>&1 || true; ionice -c3 -p $$ 2>/dev/null || true
 
 # Ce qui est copié, et ce qui se refait tout seul (modules, builds, blocs Dogecoin)
-DOSSIERS=(/opt /var/www /srv /home /root /etc /var/spool/cron /usr/local/bin /usr/local/sbin)
 SANS=(--exclude='*/node_modules' --exclude='*/.next' --exclude='*/.next.old' --exclude='*/.npm/_cacache' --exclude='*/.cache'
-      --exclude='*dogecoin*/blocks' --exclude='*dogecoin*/chainstate' --exclude='*dogecoin*/indexes' --exclude='./root/sauvegardes-aido' --exclude=".$TOUT" --exclude="$TOUT")
+      --exclude='*dogecoin*/blocks' --exclude='*dogecoin*/chainstate' --exclude='*dogecoin*/indexes' --exclude=".$TOUT" --exclude="$TOUT")
 PG=()
 if command -v docker >/dev/null && docker ps >/dev/null 2>&1; then
   for c in $(docker ps --format '{{.Names}}'); do
     if docker exec "$c" sh -c 'command -v pg_dump && command -v postgres || ls /usr/lib/postgresql/*/bin/postgres' >/dev/null 2>&1; then PG+=("$c"); fi
     while IFS='|' read -r src dst; do
       [ -n "$src" ] || continue
-      case "$dst" in */postgresql*/data*|/var/lib/postgresql*) SANS+=(--exclude=".$src" --exclude="$src"); continue;; esac
-      case "$src" in /proc*|/sys*|/dev*|/run*|/var/run*|/|/var/lib/docker|/var/lib/docker/containers*|/var/log*) continue;; esac
-      DOSSIERS+=("$src")
+      case "$dst" in */postgresql*/data*|/var/lib/postgresql*) SANS+=(--exclude=".$src" --exclude="$src");; esac
     done < <(docker inspect -f '{{range .Mounts}}{{.Source}}|{{.Destination}}{{"\n"}}{{end}}' "$c")
   done
 fi
-while read -r r; do [ -n "$r" ] && DOSSIERS+=("$r"); done < <(grep -RhsE '^[[:space:]]*root[[:space:]]' "$RACINE/etc/nginx/sites-enabled" "$RACINE/etc/nginx/conf.d" | sed -E 's/^[[:space:]]*root[[:space:]]+"?([^";]+)"?;.*/\1/' | sort -u)
-if [ -n "$PROJET" ]; then # seulement ce qui appartient au projet
-  DOSSIERS=(/etc/letsencrypt); mapfile -t CONFS < <(cd "${RACINE:-/}" && grep -RlsE "server_name[^;]*$DOMAINE" etc/nginx/sites-enabled etc/nginx/conf.d | while read -r f; do readlink -f "$f"; done | sed "s|^$RACINE||" | sort -u)
-  [ "${#CONFS[@]}" -gt 0 ] || { echo "STOP : réglage nginx de $PROJET introuvable."; exit 1; }
-  DOSSIERS+=("${CONFS[@]}" /etc/nginx/snippets /etc/nginx/nginx.conf)
-  while read -r d; do [ -z "$d" ] || DOSSIERS+=("$d"); done < <(sed -nE 's/^[[:space:]]*root[[:space:]]+"?([^";]+)"?;.*/\1/p' "${CONFS[@]/#/$RACINE}" | sort -u)
-  if [ "$PROJET" = omdotfun ]; then
-    [ -f "$RACINE$SITE/package.json" ] || { echo "STOP : dossier d'OM introuvable ($SITE)."; exit 1; }
-    DOSSIERS+=("$SITE" /opt/drc20-indexer /root/.pm2/dump.pm2 /var/spool/cron /etc/cron.d)
-    P2=(); for c in "${PG[@]}"; do case "$c" in supabase*) P2+=("$c");; esac; done; PG=("${P2[@]}")
-    [ "${#PG[@]}" -gt 0 ] || { echo "STOP : base de données d'OM introuvable."; exit 1; }
-    for c in $(docker ps --format '{{.Names}}' | grep -E '^(supabase|realtime)' || true); do
-      while IFS='|' read -r src dst; do
-        case "$src|$dst" in "|"*|/proc*|/sys*|/dev*|/run*|/var/run*|"/|"*|"/var/lib/docker|"*|/var/lib/docker/containers*|/var/log*|*"|/var/lib/postgresql"*) continue;; esac
-        DOSSIERS+=("$src")
-      done < <(docker inspect -f '{{range .Mounts}}{{.Source}}|{{.Destination}}{{"\n"}}{{end}}' "$c")
-      d="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$c" 2>/dev/null || true)"; case "$d" in /?*) DOSSIERS+=("$d");; esac
-    done
-  else PG=(); fi
-fi
+# Seulement ce qui appartient au projet
+DOSSIERS=(/etc/letsencrypt); mapfile -t CONFS < <(cd "${RACINE:-/}" && grep -RlsE "server_name[^;]*$DOMAINE" etc/nginx/sites-enabled etc/nginx/conf.d | while read -r f; do readlink -f "$f"; done | sed "s|^$RACINE||" | sort -u)
+[ "${#CONFS[@]}" -gt 0 ] || { echo "STOP : réglage nginx de $PROJET introuvable."; exit 1; }
+DOSSIERS+=("${CONFS[@]}" /etc/nginx/snippets /etc/nginx/nginx.conf)
+while read -r d; do [ -z "$d" ] || DOSSIERS+=("$d"); done < <(sed -nE 's/^[[:space:]]*root[[:space:]]+"?([^";]+)"?;.*/\1/p' "${CONFS[@]/#/$RACINE}" | sort -u)
+if [ "$PROJET" = omdotfun ]; then
+  [ -f "$RACINE$SITE/package.json" ] || { echo "STOP : dossier d'OM introuvable ($SITE)."; exit 1; }
+  DOSSIERS+=("$SITE" /opt/drc20-indexer /root/.pm2/dump.pm2 /var/spool/cron /etc/cron.d)
+  P2=(); for c in "${PG[@]}"; do case "$c" in supabase*) P2+=("$c");; esac; done; PG=("${P2[@]}")
+  [ "${#PG[@]}" -gt 0 ] || { echo "STOP : base de données d'OM introuvable."; exit 1; }
+  for c in $(docker ps --format '{{.Names}}' | grep -E '^(supabase|realtime)' || true); do
+    while IFS='|' read -r src dst; do
+      case "$src|$dst" in "|"*|/proc*|/sys*|/dev*|/run*|/var/run*|"/|"*|"/var/lib/docker|"*|/var/lib/docker/containers*|/var/log*|*"|/var/lib/postgresql"*) continue;; esac
+      DOSSIERS+=("$src")
+    done < <(docker inspect -f '{{range .Mounts}}{{.Source}}|{{.Destination}}{{"\n"}}{{end}}' "$c")
+    d="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$c" 2>/dev/null || true)"; case "$d" in /?*) DOSSIERS+=("$d");; esac
+  done
+else PG=(); fi
 mapfile -t DOSSIERS < <(printf '%s\n' "${DOSSIERS[@]}" | sort -u | while read -r d; do [ -e "$RACINE$d" ] && echo "${d%/}"; done | awk '{for(p in v) if(index($0"/",p"/")==1) next; v[$0]; print}')
 
 # Place libre
@@ -119,7 +114,6 @@ sauve_pg() { # nom, commande qui lance les outils postgres
 }
 echo "Bases de données :"
 for c in "${PG[@]}"; do sauve_pg "$c" docker exec -i "$c"; done
-if [ -z "$PROJET" ] && systemctl is-active --quiet postgresql 2>/dev/null && id postgres >/dev/null 2>&1; then sauve_pg serveur runuser -u postgres --; PG+=(serveur); fi
 [ "${#PG[@]}" -gt 0 ] || [ "$PROJET" = aido ] || { echo "STOP : aucune base trouvée, ce n'est pas normal."; exit 1; }
 
 # 2. Petites bases SQLite, copiées proprement même en cours d'utilisation
@@ -159,10 +153,10 @@ L
 (cd "$T" && find . -type f ! -name SOMMES -print0 | sort -z | xargs -0 sha256sum > SOMMES && sha256sum --quiet -c SOMMES)
 mv "$T" "$DEST/$NOM"; sync
 find "$DEST" -mindepth 1 -maxdepth 1 -type d -name '20*' | sort | head -n -"$GARDE" | xargs -r -d '\n' rm -rf
-echo "SAUVEGARDE BONNE${PROJET:+ ($PROJET)} : $DEST/$NOM ($(mo "$DEST/$NOM") Mo, $(wc -l < "$DEST/$NOM/listes/fichiers.txt") fichiers)"
+echo "SAUVEGARDE BONNE ($PROJET) : $DEST/$NOM ($(mo "$DEST/$NOM") Mo, $(wc -l < "$DEST/$NOM/listes/fichiers.txt") fichiers)"
 echo "Gardées : $(find "$DEST" -mindepth 1 -maxdepth 1 -type d -name '20*' | wc -l) sur $GARDE."
 if [ "$MODE" = auto ]; then
   [ "$(readlink -f "$0")" = "$(readlink -f "$ICI" 2>/dev/null)" ] || install -m 700 "$0" "$ICI"
-  printf '%s * * * root %s >> /var/log/sauvegarde-serveur.log 2>&1\n' "$HEURE" "$ICI${PROJET:+ projet $PROJET}" > "$CRON"; chmod 644 "$CRON"
+  printf '%s * * * root %s >> /var/log/sauvegarde-serveur.log 2>&1\n' "$HEURE" "$ICI projet $PROJET" > "$CRON"; chmod 644 "$CRON"; rm -f "$VIEUX"   # l'ancienne tâche « tout le serveur » n'existe plus
   echo "Sauvegarde automatique : chaque nuit à $DIT."
 fi
