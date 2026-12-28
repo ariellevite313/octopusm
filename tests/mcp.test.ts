@@ -179,7 +179,7 @@ describe("MCP info tools", () => {
   it("get_platform_info gives the numbers of the site and no promise", async () => {
     const r = await rpc({ jsonrpc: "2.0", id: 40, method: "tools/call", params: { name: "get_platform_info", arguments: {} } });
     const j = JSON.parse((r.result as { content: { text: string }[] }).content[0].text);
-    expect(j.token_launch_solana.fee_levels.standard).toEqual({ trade_fee: "2.5%", creator_earns: "0.8%" });
+    expect(j.token_launch_solana.fee_levels.standard).toEqual({ trade_fee: "2%", creator_earns: "0.9%" });
     expect(j.token_launch_solana.max_supplies.standard).toEqual([1_000_000_000]);
     expect(j.predictions.currency).toBe("USDC");
     expect(j.earning_levels.names).toHaveLength(16);

@@ -161,7 +161,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: T("How much does the token creator earn?"),
-        a: [T("500 Omero as soon as the token is created, plus a share of every trade on your token as long as it trades. On Solana you earn 0.8% of the volume at the standard level, or 0.5% at the reduced level. On Arc, your share depends on the fee tier you pick at creation.")],
+        a: [T("500 Omero as soon as the token is created, plus a share of every trade on your token as long as it trades. On Solana you earn 0.9% of the volume at the standard level, or 0.5% at the reduced level. On Arc, your share depends on the fee tier you pick at creation.")],
       },
       {
         q: T("Can I choose the max supply of my token?"),
@@ -173,11 +173,12 @@ const SECTIONS: Section[] = [
           T("On Solana you choose one of two fee levels when you create your token:"),
           {
             ul: [
-              T("Standard: 2.5% per trade, split 0.8% creator, 1.2% platform, 0.5% Meteora"),
+              T("Standard: 2% per trade, split 0.9% creator, 0.7% platform, 0.4% Meteora"),
               T("Reduced: 1.25% per trade, split 0.5% creator, 0.5% platform, 0.25% Meteora"),
             ],
             cls: "list-disc list-inside mt-1 space-y-0.5",
           },
+          T("Solana tokens created before December 28, 2026 keep their original standard fee: 2.5% per trade, with 0.8% for the creator."),
           T("Meteora's share (20% of the fee) is part of its standard model. On Arc, the fee is shown in the token's swap panel."),
         ],
       },

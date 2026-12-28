@@ -97,16 +97,19 @@ const save = () => {
 };
 
 if (!env.DBC_CONFIG_KEY && opt("--tier") !== "low") console.log("Note: DBC_CONFIG_KEY is not in .env.local, the standard fee level is skipped.");
+// Les nouvelles offres appartiennent toujours au wallet de la plateforme : c'est lui qui paie et qui encaisse les frais d'OM
+const platform = env.PLATFORM_WALLET_SECRET ? Keypair.fromSecretKey(bs58.decode(env.PLATFORM_WALLET_SECRET)) : null;
+if (platform) console.log(`New configs belong to the platform wallet ${platform.publicKey.toBase58()} (it pays, and receives OM's fees)`);
 const plan = [];
 for (const [tier, key] of tiers) {
   const ref = await client.state.getPoolConfig(new PublicKey(key));
   if (!ref) { console.error(`The current ${tier} config was not found on chain`); process.exit(1); }
   // Adresse publique et règles de la config copiée, pour vérifier que c'est bien la bonne
-  console.log(`\nCurrent ${tier} config: ${key}\n  fee ${n(ref.poolFees.baseFee.cliffFeeNumerator) / 1e7}%, creator part ${ref.creatorTradingFeePercentage}%, token type ${ref.tokenType === 1 ? "Token-2022" : "SPL"}`);
+  console.log(`\nCurrent ${tier} config: ${key}\n  fee ${n(ref.poolFees.baseFee.cliffFeeNumerator) / 1e7}%, creator part ${ref.creatorTradingFeePercentage}%, token type ${ref.tokenType === 1 ? "Token-2022" : "SPL"}\n  OM fees of this config go to ${ref.feeClaimer.toBase58()}`);
   for (const s of supplies) {
     if (done[s]?.[tier]) { console.log(`${tier} ${s.toLocaleString("en-US")}: already created`); continue; }
     const p = copy(ref, s);
-    plan.push({ tier, s, owner: ref.feeClaimer, ...p });
+    plan.push({ tier, s, owner: platform?.publicKey ?? ref.feeClaimer, ...p });
     console.log(`${tier} ${s.toLocaleString("en-US")}: fee ${p.bps / 100}%, creator part ${ref.creatorTradingFeePercentage}%, start ${p.initial.toFixed(1)} SOL, graduation ${p.sol.toFixed(2)} SOL raised`);
   }
 }
@@ -133,9 +136,7 @@ for (const p of plan) {
 if (plan.length) console.log("\nTested on Solana without sending: every config is accepted.");
 if (DRY || !plan.length) process.exit(0);
 
-if (!env.PLATFORM_WALLET_SECRET) { console.error("PLATFORM_WALLET_SECRET is required in .env.local"); process.exit(1); }
-const platform = Keypair.fromSecretKey(bs58.decode(env.PLATFORM_WALLET_SECRET));
-if (plan.some((p) => p.owner.toBase58() !== platform.publicKey.toBase58())) { console.error("The platform wallet is not the owner of the current config. Nothing was sent."); process.exit(1); }
+if (!platform) { console.error("PLATFORM_WALLET_SECRET is required in .env.local"); process.exit(1); }
 for (const p of plan) {
   const { cfg, tx } = await make(p, platform.publicKey);
   await sendAndConfirmTransaction(connection, tx, [platform, cfg]);

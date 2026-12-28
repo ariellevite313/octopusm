@@ -226,7 +226,7 @@ export default function AgentsPage() {
       </p>
 
       <p className="mt-6 text-xs text-muted-foreground">
-        {tr("Categories: Meme, Utility, AI, Gaming, DeFi, NFT, x402. Logo: PNG, JPEG, WebP or GIF, 1 MB max, sent as base64. Max supply: 1 billion by default, or one of the supplies shown on the website. Creators earn 0.5% to 0.8% of trading volume depending on the fee level, as on the website.")}
+        {tr("Categories: Meme, Utility, AI, Gaming, DeFi, NFT, x402. Logo: PNG, JPEG, WebP or GIF, 1 MB max, sent as base64. Max supply: 1 billion by default, or one of the supplies shown on the website. Creators earn 0.5% to 0.9% of trading volume depending on the fee level, as on the website.")}
       </p>
     </main>
   );
