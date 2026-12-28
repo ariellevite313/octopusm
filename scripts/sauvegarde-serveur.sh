@@ -66,7 +66,8 @@ SANS=(--exclude='*/node_modules' --exclude='*/.next' --exclude='*/.next.old' --e
 PG=()
 if command -v docker >/dev/null && docker ps >/dev/null 2>&1; then
   for c in $(docker ps --format '{{.Names}}'); do
-    if docker exec "$c" sh -c 'command -v pg_dump && command -v postgres || ls /usr/lib/postgresql/*/bin/postgres' >/dev/null 2>&1; then PG+=("$c"); fi
+# une vraie base garde ses données dans un dossier postgresql ; un relais (supabase-pooler) a les outils mais pas de données
+    if docker inspect -f '{{range .Mounts}}{{.Destination}}{{"\n"}}{{end}}' "$c" | grep -E '/postgresql.*/data|^/var/lib/postgresql' >/dev/null; then PG+=("$c"); fi
     while IFS='|' read -r src dst; do
       [ -n "$src" ] || continue
       case "$dst" in */postgresql*/data*|/var/lib/postgresql*) SANS+=(--exclude=".$src" --exclude="$src");; esac
