@@ -4125,5 +4125,10 @@ const p: Record<string, string> = {
   "Eleven circuits, eight rivals, real race cars. OMERO can take the wheel.": "On bir pist, sekiz rakip, gerçek yarış arabaları. OMERO direksiyona geçebilir.",
   "The first load can take a while on a phone. Use an up-to-date Chrome or Safari.": "Telefonda ilk yükleme uzun sürebilir. Güncel bir Chrome veya Safari kullan.",
   "Open city": "Açık şehir",
+  "Delete for everyone": "Herkes için sil",
+  "This message will be removed for everyone. This cannot be undone.": "Bu mesaj herkes için silinecek. Bu işlem geri alınamaz.",
+  "Message deleted": "Mesaj silindi",
+  "You cannot delete this message": "Bu mesajı silemezsin",
+  "Could not delete right now": "Şu anda silinemedi",
 };
 export default p;

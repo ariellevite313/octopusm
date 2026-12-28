@@ -1,6 +1,7 @@
 /**
  * GET  /api/messages/:wallet  : la conversation avec ce wallet (50 derniers messages, ou avant ?before=), marque mes reçus comme lus.
  * POST /api/messages/:wallet { text } ou { gif } (lien GIPHY) : envoie un message. Un GIF est gardé comme « gif:<lien> ». Seulement entre abonnés mutuels, et si le destinataire accepte les messages.
+ * DELETE /api/messages/:wallet?id= : retire un de MES messages pour les deux personnes.
  * Messages gardés dans la base d'OM (pas sur la blockchain).
  */
 import { NextResponse } from "next/server";
@@ -12,6 +13,7 @@ import { GIPHY_RE, normWallet } from "@/lib/social/posts";
 import { DM_MAX, dmBlock, dmPair, validWallet } from "@/lib/dm";
 import { encodeFile, parseFile, type ChatFile } from "@/lib/chat-files";
 import { encodeAudio, looksLikeReply, parseAudio, previewOf, splitReply, withReply, type ChatAudio } from "@/lib/chat-extras";
+import { deleteForEveryone } from "@/lib/chat-delete";
 import { UUID_RE } from "@/lib/chats";
 import { dangerousLinkIn } from "@/lib/link-safety-server";
 
@@ -97,4 +99,23 @@ export async function POST(req: Request, { params }: { params: Promise<{ wallet:
   const { data: msg, error } = await db.from("dm_messages").insert({ conversation_id: conv.id, sender: s.wallet, body: withReply(reply?.id, text) }).select("id, created_at").single();
   if (error || !msg) { console.error("[messages]", error?.message); return NextResponse.json({ error: "Could not send right now" }, { status: 500 }); }
   return NextResponse.json({ ok: true, message: { id: msg.id, mine: true, text, at: msg.created_at, read: false, reply } });
+}
+
+export async function DELETE(req: Request, { params }: { params: Promise<{ wallet: string }> }) {
+  { const lim = await limited(req, "dm-delete", 40, 60_000); if (lim) return lim; }
+  const s = await requireWallet();
+  if ("error" in s) return s.error;
+  const other = normWallet(decodeURIComponent((await params).wallet));
+  const id = new URL(req.url).searchParams.get("id") ?? "";
+  if (!validWallet(other) || other === s.wallet || !UUID_RE.test(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = createAdminClient() as any;
+  const [a, b] = dmPair(s.wallet, other);
+  const { data: conv } = await db.from("dm_conversations").select("id").eq("a", a).eq("b", b).maybeSingle();
+  if (!conv) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const { data: m } = await db.from("dm_messages").select("id, sender, body").eq("id", id).eq("conversation_id", conv.id).maybeSingle();
+  if (!m) return NextResponse.json({ ok: true }); // déjà supprimé
+  if (m.sender !== s.wallet) return NextResponse.json({ error: "You cannot delete this message" }, { status: 403 });
+  if (!(await deleteForEveryone(db, "dm", conv.id, m))) return NextResponse.json({ error: "Could not delete right now" }, { status: 500 });
+  return NextResponse.json({ ok: true });
 }

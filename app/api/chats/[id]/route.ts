@@ -1,7 +1,7 @@
 /**
  * GET  /api/chats/:id : le groupe ou la chaîne, ma place, et les 50 derniers messages (ou avant ?before=). Marque comme lu.
  *      Une chaîne se lit sans être abonné ; un groupe montre seulement sa fiche aux non-membres.
- * POST /api/chats/:id { action: "join" | "leave" | "send" | "edit" | "pin" | "react" | "promote" | "demote" | "kick", wallet?, text?, gif?, name?, description?, messageId?, kind? }
+ * POST /api/chats/:id { action: "join" | "leave" | "send" | "edit" | "pin" | "delete" | "react" | "promote" | "demote" | "kick", wallet?, text?, gif?, name?, description?, messageId?, kind? }
  * Messages système (« X a rejoint le groupe ») : corps « sys:joined ».
  */
 import { NextResponse } from "next/server";
@@ -15,6 +15,7 @@ import { encodeFile, parseFile, type ChatFile } from "@/lib/chat-files";
 import { encodeAudio, looksLikeReply, parseAudio, previewOf, splitReply, withReply, type ChatAudio } from "@/lib/chat-extras";
 import { allRows } from "@/lib/supabase/all-rows";
 import { dangerousLinkIn } from "@/lib/link-safety-server";
+import { canDelete, deleteForEveryone } from "@/lib/chat-delete";
 import { canPost, CHAT_DESC_MAX, CHAT_MSG_MAX, CHAT_NAME_MAX, GROUP_MAX, myRole, UUID_RE, type ChatKind } from "@/lib/chats";
 
 export const dynamic = "force-dynamic";
@@ -144,6 +145,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const mid = b.messageId && UUID_RE.test(b.messageId) ? b.messageId : null;
     if (mid) { const { data: m } = await db.from("chat_messages").select("id").eq("id", mid).eq("chat_id", id).maybeSingle(); if (!m) return NextResponse.json({ error: "Not found" }, { status: 404 }); }
     await db.from("chats").update({ pinned_id: mid }).eq("id", id);
+    return NextResponse.json({ ok: true });
+  }
+
+  // Supprimer pour tout le monde : l'auteur, le créateur ou un admin
+  if (b.action === "delete") {
+    if (!b.messageId || !UUID_RE.test(b.messageId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!role) return NextResponse.json({ error: "You cannot delete this message" }, { status: 403 });
+    const { data: m } = await db.from("chat_messages").select("id, sender, body").eq("id", b.messageId).eq("chat_id", id).maybeSingle();
+    if (!m) return NextResponse.json({ ok: true }); // déjà supprimé
+    if (!canDelete(s.wallet, m.sender, role)) return NextResponse.json({ error: "You cannot delete this message" }, { status: 403 });
+    if (!(await deleteForEveryone(db, "chat", id, m))) return NextResponse.json({ error: "Could not delete right now" }, { status: 500 });
     return NextResponse.json({ ok: true });
   }
 

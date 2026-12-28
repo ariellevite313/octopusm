@@ -4294,5 +4294,10 @@ const p: Record<string, string> = {
   "Eleven circuits, eight rivals, real race cars. OMERO can take the wheel.": "Onze circuits, huit rivaux, de vraies voitures de course. OMERO peut prendre le volant.",
   "The first load can take a while on a phone. Use an up-to-date Chrome or Safari.": "Sur téléphone, le premier chargement peut être long. Utilise un Chrome ou un Safari à jour.",
   "Open city": "Ville ouverte",
+  "Delete for everyone": "Supprimer pour tout le monde",
+  "This message will be removed for everyone. This cannot be undone.": "Ce message sera retiré pour tout le monde. C'est définitif.",
+  "Message deleted": "Message supprimé",
+  "You cannot delete this message": "Tu ne peux pas supprimer ce message",
+  "Could not delete right now": "Suppression impossible pour le moment",
 };
 export default p;

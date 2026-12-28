@@ -26,6 +26,7 @@ import { parseFile, type ChatFile } from "@/lib/chat-files";
 import { parseAudio, type ChatAudio } from "@/lib/chat-extras";
 import { QuotedBlock, ReplyBar, SwipeRow, type Quote } from "@/components/messages/reply";
 import { AudioBubble, MicButton, VoiceBar } from "@/components/messages/voice";
+import { DeleteRow } from "@/components/messages/delete-row";
 
 type Msg = { id: string; mine: boolean; text: string; at: string; read: boolean; reply?: { id: string; mine: boolean; text: string } };
 type Peer = { wallet: string; name: string | null; username?: string | null; avatar: string | null; lastSeen?: string | null };
@@ -63,7 +64,7 @@ export function Conversation({ wallet }: { wallet: string }) {
     html.style.overflow = "hidden";
     return () => { v?.removeEventListener("resize", on); v?.removeEventListener("scroll", on); html.style.overflow = prev; };
   }, []);
-  const count = useRef(0);
+  const lastAt = useRef("");
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -81,7 +82,9 @@ export function Conversation({ wallet }: { wallet: string }) {
   const toBottom = (smooth = false) => { const l = list.current; if (l) l.scrollTo({ top: l.scrollHeight, behavior: smooth ? "smooth" : "auto" }); };
   // Descend en bas quand un message arrive, sauf si on est en train de relire plus haut
   useEffect(() => {
-    if (msgs && msgs.length !== count.current) { const first = count.current === 0; count.current = msgs.length; if (first || !away) toBottom(); }
+    // Une suppression ne fait pas descendre : seulement un message plus récent
+    const at = msgs?.at(-1)?.at ?? "";
+    if (at > lastAt.current) { const first = !lastAt.current; lastAt.current = at; if (first || !away) toBottom(); }
   }, [msgs, away]);
 
   async function send(g?: Gif, file?: ChatFile, audio?: ChatAudio) {
@@ -96,6 +99,16 @@ export function Conversation({ wallet }: { wallet: string }) {
     setReplyTo(null);
     setAway(false);
     setMsgs((m) => [...(m ?? []), j.message]);
+  }
+
+  async function remove(m: Msg) {
+    const r = await fetch(`/api/messages/${encodeURIComponent(wallet)}?id=${m.id}`, { method: "DELETE" }).catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    if (!r?.ok) { toast.error(tr(j?.error ?? "Could not delete right now")); return; }
+    setPicked(null);
+    setMsgs((l) => l?.filter((x) => x.id !== m.id) ?? l);
+    if (replyTo?.id === m.id) setReplyTo(null);
+    toast.success(tr("Message deleted"));
   }
 
   const goTo = (mid: string) => {
@@ -247,7 +260,7 @@ export function Conversation({ wallet }: { wallet: string }) {
         )}
       </div>
 
-      {/* Toucher un message : copier */}
+      {/* Toucher un message : répondre, copier, supprimer */}
       {picked && (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setPicked(null)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-t-[22px] bg-card p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:rounded-[22px]">
@@ -255,6 +268,7 @@ export function Conversation({ wallet }: { wallet: string }) {
             {!block && <button onClick={() => { setReplyTo(quoteOf(picked)); setPicked(null); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><CornerUpLeft className="size-5" />{tr("Reply")}</button>}
             {gifOf(picked.text) && <SaveStickerRow url={gifOf(picked.text)!} onDone={() => setPicked(null)} />}
             {!gifOf(picked.text) && !parseAudio(picked.text) && <button onClick={() => { void navigator.clipboard?.writeText(picked.text); setPicked(null); toast.success(tr("Copied")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><Copy className="size-5" />{tr("Copy")}</button>}
+            {picked.mine && <DeleteRow key={picked.id} onDelete={() => remove(picked)} />}
             <button onClick={() => setPicked(null)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><X className="size-5" />{tr("Close")}</button>
           </div>
         </div>

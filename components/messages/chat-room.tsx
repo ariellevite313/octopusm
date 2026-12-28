@@ -5,7 +5,7 @@
  * - En-tête : retour, photo, nom, membres ou abonnés ; message épinglé juste dessous.
  * - Groupe : bulles avec le nom (et « Admin ») au-dessus, photo en bas de chaque série, « X a rejoint le groupe ».
  * - Chaîne : publications avec le nom de la chaîne, réactions, vues et heure ; seuls les admins publient.
- * - Toucher un message : réactions, épingler (admins), copier.
+ * - Toucher un message : réactions, épingler (admins), copier, supprimer (auteur et admins).
  */
 import { thumb } from "@/lib/thumb";
 import { SaveStickerRow } from "@/components/social/sticker-save";
@@ -26,6 +26,7 @@ import { parseFile, type ChatFile } from "@/lib/chat-files";
 import { parseAudio, type ChatAudio } from "@/lib/chat-extras";
 import { QuotedBlock, ReplyBar, SwipeRow, type Quote } from "@/components/messages/reply";
 import { AudioBubble, MicButton, VoiceBar } from "@/components/messages/voice";
+import { DeleteRow } from "@/components/messages/delete-row";
 
 type Rx = "heart" | "fire" | "laugh" | "up";
 type Msg = { id: string; sender: string; name: string | null; avatar: string | null; admin?: boolean; mine: boolean; text: string; at: string; reactions: Partial<Record<Rx, number>>; myReactions: Rx[]; views?: number; reply?: { id: string; name: string | null; sender: string; text: string } };
@@ -73,7 +74,7 @@ export function ChatRoom({ id }: { id: string }) {
   const [menu, setMenu] = useState(false);
   const [picked, setPicked] = useState<Msg | null>(null);
   const list = useRef<HTMLDivElement>(null);
-  const count = useRef(0);
+  const lastAt = useRef("");
   // Écran fixe comme les messages privés : la barre de saisie reste au-dessus du clavier
   const [vv, setVv] = useState<{ h: number; top: number } | null>(null);
   useEffect(() => {
@@ -103,7 +104,9 @@ export function ChatRoom({ id }: { id: string }) {
   }, [id, isAuthenticated]);
 
   useEffect(() => {
-    if (msgs && msgs.length !== count.current) { count.current = msgs.length; const l = list.current; if (l) l.scrollTop = l.scrollHeight; }
+    // Une suppression ne fait pas descendre : seulement un message plus récent
+    const at = msgs?.at(-1)?.at ?? "";
+    if (at > lastAt.current) { lastAt.current = at; const l = list.current; if (l) l.scrollTop = l.scrollHeight; }
   }, [msgs]);
 
   async function act(body: object) {
@@ -151,6 +154,14 @@ export function ChatRoom({ id }: { id: string }) {
   async function pin(m: Msg | null) {
     setPicked(null);
     if (await act({ action: "pin", messageId: m?.id ?? null })) setPinned(m ? { id: m.id, text: quoteOf(m).text } : null);
+  }
+  async function remove(m: Msg) {
+    if (!(await act({ action: "delete", messageId: m.id }))) return;
+    setPicked(null);
+    setMsgs((l) => l?.filter((x) => x.id !== m.id) ?? l);
+    if (pinned?.id === m.id) setPinned(null);
+    if (replyTo?.id === m.id) setReplyTo(null);
+    toast.success(tr("Message deleted"));
   }
   const quoteOf = (m: Msg): Quote => ({ id: m.id, name: m.mine ? tr("You") : m.name ?? shortAddress(m.sender), text: m.text.startsWith("gif:") ? "GIF" : m.text.startsWith("aud:") ? "Voice message" : parseFile(m.text)?.name ?? m.text.replace(/\s+/g, " ").slice(0, 120) });
   function goTo(mid: string) {
@@ -361,6 +372,7 @@ export function ChatRoom({ id }: { id: string }) {
               {!gifOf(picked.text) && !parseAudio(picked.text) && (
                 <button onClick={() => { void navigator.clipboard?.writeText(picked.text); setPicked(null); toast.success(tr("Copied")); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] hover:bg-muted"><Copy className="size-5" />{tr("Copy")}</button>
               )}
+              {chat?.role && (picked.mine || isAdmin) && <DeleteRow key={picked.id} onDelete={() => remove(picked)} />}
             </div>
           </div>
         </div>
