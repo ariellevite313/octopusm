@@ -2,15 +2,21 @@
 # Sauvegarde complète du serveur : bases de données, sites, réglages, certificats. N'arrête rien, ne modifie aucun site.
 # Usage : bash scripts/sauvegarde-serveur.sh             sauvegarde maintenant
 #         bash scripts/sauvegarde-serveur.sh auto        sauvegarde, puis chaque nuit à 3 h 17
-#         bash scripts/sauvegarde-serveur.sh copie       fait un seul fichier chiffré de la dernière sauvegarde, à garder ailleurs
+#         bash scripts/sauvegarde-serveur.sh projet omdotfun [auto]   un seul projet : omdotfun ou aido (auto = aussi chaque nuit)
+#         bash scripts/sauvegarde-serveur.sh copie [projet]       fait un seul fichier chiffré de la dernière sauvegarde, à garder ailleurs
 #         bash scripts/sauvegarde-serveur.sh redemarrage regarde si tout repart seul après un redémarrage (ne change rien)
 # Les 7 dernières sont gardées dans /var/sauvegardes, lisibles par root seulement (elles contiennent les clés du serveur).
 set -euo pipefail
 export PATH="$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/node/bin"
 umask 077
-DEST="${SAUVE_DEST:-/var/sauvegardes}"; GARDE="${SAUVE_GARDE:-7}"; RACINE="${SAUVE_RACINE:-}"; MODE="${1:-}"
-CRON="${SAUVE_CRON:-/etc/cron.d/sauvegarde-serveur}"; ICI="${SAUVE_BIN:-/usr/local/sbin/sauvegarde-serveur}"
+DEST="${SAUVE_DEST:-/var/sauvegardes}"; GARDE="${SAUVE_GARDE:-7}"; RACINE="${SAUVE_RACINE:-}"; MODE="${1:-}"; PROJET=""; SITE="${OM_DIR:-/opt/octopus-market-next}"; HEURE="17 3"; DIT="3 h 17"
+CRON="${SAUVE_CRON:-/etc/cron.d/sauvegarde-serveur}"; TOUT="$DEST"; ICI="${SAUVE_BIN:-/usr/local/sbin/sauvegarde-serveur}"
 [ "$(id -u)" = 0 ] || { echo "STOP : à lancer en root."; exit 1; }
+case "$MODE" in projet) PROJET="${2:-}"; MODE="${3:-}";; copie) PROJET="${2:-}";; esac
+if [ -n "$PROJET" ] || [ "${1:-}" = projet ]; then
+  case "$PROJET" in omdotfun) DOMAINE='omdot\.fun'; HEURE="37 3"; DIT="3 h 37";; aido) DOMAINE='aidocircle\.com'; HEURE="57 3"; DIT="3 h 57";; *) echo "STOP : projets connus : omdotfun, aido."; exit 1;; esac
+  DEST="$DEST/projets/$PROJET"; CRON="$CRON-$PROJET"
+fi
 mo() { du -sm "$1" | cut -f1; }
 
 if [ "$MODE" = redemarrage ]; then
@@ -47,7 +53,7 @@ if [ "$MODE" = copie ]; then
 fi
 [ -z "$MODE" ] || [ "$MODE" = auto ] || { echo "Je ne connais pas « $MODE »."; exit 1; }
 
-mkdir -p "$DEST"; chmod 700 "$DEST"
+mkdir -p "$DEST"; chmod 700 "$TOUT" "$DEST"
 exec 9>"$DEST/.verrou"; flock -n 9 || { echo "Une sauvegarde tourne déjà."; exit 1; }
 rm -rf "$DEST"/.encours-*
 T="$DEST/.encours-$$"; NOM="$(date +%Y%m%d-%H%M%S)"; mkdir -p "$T/bases" "$T/sqlite" "$T/listes"
@@ -57,7 +63,7 @@ renice -n 15 $$ >/dev/null 2>&1 || true; ionice -c3 -p $$ 2>/dev/null || true
 # Ce qui est copié, et ce qui se refait tout seul (modules, builds, blocs Dogecoin)
 DOSSIERS=(/opt /var/www /srv /home /root /etc /var/spool/cron /usr/local/bin /usr/local/sbin)
 SANS=(--exclude='*/node_modules' --exclude='*/.next' --exclude='*/.next.old' --exclude='*/.npm/_cacache' --exclude='*/.cache'
-      --exclude='*dogecoin*/blocks' --exclude='*dogecoin*/chainstate' --exclude='*dogecoin*/indexes' --exclude='./root/sauvegardes-aido' --exclude=".$DEST" --exclude="$DEST")
+      --exclude='*dogecoin*/blocks' --exclude='*dogecoin*/chainstate' --exclude='*dogecoin*/indexes' --exclude='./root/sauvegardes-aido' --exclude=".$TOUT" --exclude="$TOUT")
 PG=()
 if command -v docker >/dev/null && docker ps >/dev/null 2>&1; then
   for c in $(docker ps --format '{{.Names}}'); do
@@ -70,7 +76,26 @@ if command -v docker >/dev/null && docker ps >/dev/null 2>&1; then
     done < <(docker inspect -f '{{range .Mounts}}{{.Source}}|{{.Destination}}{{"\n"}}{{end}}' "$c")
   done
 fi
-while read -r r; do [ -n "$r" ] && DOSSIERS+=("$r"); done < <(grep -rhsE '^[[:space:]]*root[[:space:]]' "$RACINE/etc/nginx/sites-enabled" "$RACINE/etc/nginx/conf.d" | sed -E 's/^[[:space:]]*root[[:space:]]+"?([^";]+)"?;.*/\1/' | sort -u)
+while read -r r; do [ -n "$r" ] && DOSSIERS+=("$r"); done < <(grep -RhsE '^[[:space:]]*root[[:space:]]' "$RACINE/etc/nginx/sites-enabled" "$RACINE/etc/nginx/conf.d" | sed -E 's/^[[:space:]]*root[[:space:]]+"?([^";]+)"?;.*/\1/' | sort -u)
+if [ -n "$PROJET" ]; then # seulement ce qui appartient au projet
+  DOSSIERS=(/etc/letsencrypt); mapfile -t CONFS < <(cd "${RACINE:-/}" && grep -RlsE "server_name[^;]*$DOMAINE" etc/nginx/sites-enabled etc/nginx/conf.d | while read -r f; do readlink -f "$f"; done | sed "s|^$RACINE||" | sort -u)
+  [ "${#CONFS[@]}" -gt 0 ] || { echo "STOP : réglage nginx de $PROJET introuvable."; exit 1; }
+  DOSSIERS+=("${CONFS[@]}" /etc/nginx/snippets /etc/nginx/nginx.conf)
+  while read -r d; do [ -z "$d" ] || DOSSIERS+=("$d"); done < <(sed -nE 's/^[[:space:]]*root[[:space:]]+"?([^";]+)"?;.*/\1/p' "${CONFS[@]/#/$RACINE}" | sort -u)
+  if [ "$PROJET" = omdotfun ]; then
+    [ -f "$RACINE$SITE/package.json" ] || { echo "STOP : dossier d'OM introuvable ($SITE)."; exit 1; }
+    DOSSIERS+=("$SITE" /opt/drc20-indexer /root/.pm2/dump.pm2 /var/spool/cron /etc/cron.d)
+    P2=(); for c in "${PG[@]}"; do case "$c" in supabase*) P2+=("$c");; esac; done; PG=("${P2[@]}")
+    [ "${#PG[@]}" -gt 0 ] || { echo "STOP : base de données d'OM introuvable."; exit 1; }
+    for c in $(docker ps --format '{{.Names}}' | grep -E '^(supabase|realtime)' || true); do
+      while IFS='|' read -r src dst; do
+        case "$src|$dst" in "|"*|/proc*|/sys*|/dev*|/run*|/var/run*|"/|"*|"/var/lib/docker|"*|/var/lib/docker/containers*|/var/log*|*"|/var/lib/postgresql"*) continue;; esac
+        DOSSIERS+=("$src")
+      done < <(docker inspect -f '{{range .Mounts}}{{.Source}}|{{.Destination}}{{"\n"}}{{end}}' "$c")
+      d="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$c" 2>/dev/null || true)"; case "$d" in /?*) DOSSIERS+=("$d");; esac
+    done
+  else PG=(); fi
+fi
 mapfile -t DOSSIERS < <(printf '%s\n' "${DOSSIERS[@]}" | sort -u | while read -r d; do [ -e "$RACINE$d" ] && echo "${d%/}"; done | awk '{for(p in v) if(index($0"/",p"/")==1) next; v[$0]; print}')
 
 # Place libre
@@ -94,11 +119,11 @@ sauve_pg() { # nom, commande qui lance les outils postgres
 }
 echo "Bases de données :"
 for c in "${PG[@]}"; do sauve_pg "$c" docker exec -i "$c"; done
-if systemctl is-active --quiet postgresql 2>/dev/null && id postgres >/dev/null 2>&1; then sauve_pg serveur runuser -u postgres --; PG+=(serveur); fi
-[ "${#PG[@]}" -gt 0 ] || { echo "STOP : aucune base trouvée, ce n'est pas normal."; exit 1; }
+if [ -z "$PROJET" ] && systemctl is-active --quiet postgresql 2>/dev/null && id postgres >/dev/null 2>&1; then sauve_pg serveur runuser -u postgres --; PG+=(serveur); fi
+[ "${#PG[@]}" -gt 0 ] || [ "$PROJET" = aido ] || { echo "STOP : aucune base trouvée, ce n'est pas normal."; exit 1; }
 
 # 2. Petites bases SQLite, copiées proprement même en cours d'utilisation
-python3 - "$T/sqlite" "$RACINE" "${DOSSIERS[@]}" <<'P'
+[ "${#DOSSIERS[@]}" -gt 0 ]; python3 - "$T/sqlite" "$RACINE" "${DOSSIERS[@]}" <<'P'
 import os, sqlite3, sys, urllib.parse as u
 out, rac, *ds = sys.argv[1:]; n = 0
 for d in ds:
@@ -134,10 +159,10 @@ L
 (cd "$T" && find . -type f ! -name SOMMES -print0 | sort -z | xargs -0 sha256sum > SOMMES && sha256sum --quiet -c SOMMES)
 mv "$T" "$DEST/$NOM"; sync
 find "$DEST" -mindepth 1 -maxdepth 1 -type d -name '20*' | sort | head -n -"$GARDE" | xargs -r -d '\n' rm -rf
-echo "SAUVEGARDE BONNE : $DEST/$NOM ($(mo "$DEST/$NOM") Mo, $(wc -l < "$DEST/$NOM/listes/fichiers.txt") fichiers)"
+echo "SAUVEGARDE BONNE${PROJET:+ ($PROJET)} : $DEST/$NOM ($(mo "$DEST/$NOM") Mo, $(wc -l < "$DEST/$NOM/listes/fichiers.txt") fichiers)"
 echo "Gardées : $(find "$DEST" -mindepth 1 -maxdepth 1 -type d -name '20*' | wc -l) sur $GARDE."
 if [ "$MODE" = auto ]; then
   [ "$(readlink -f "$0")" = "$(readlink -f "$ICI" 2>/dev/null)" ] || install -m 700 "$0" "$ICI"
-  printf '17 3 * * * root %s >> /var/log/sauvegarde-serveur.log 2>&1\n' "$ICI" > "$CRON"; chmod 644 "$CRON"
-  echo "Sauvegarde automatique : chaque nuit à 3 h 17."
+  printf '%s * * * root %s >> /var/log/sauvegarde-serveur.log 2>&1\n' "$HEURE" "$ICI${PROJET:+ projet $PROJET}" > "$CRON"; chmod 644 "$CRON"
+  echo "Sauvegarde automatique : chaque nuit à $DIT."
 fi

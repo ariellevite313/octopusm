@@ -9,7 +9,7 @@ ZIP="$PWD/deploy/aido/aido-omdotfun.zip"
 APK="${AIDO_APK:-/root/aido.apk}"; APK_MD5=31343321f1f8cf4195c8da3c38d32d03
 URL="${AIDO_URL:-https://aidocircle.com}"; NGX="${AIDO_NGINX:-/etc/nginx}"
 DIR="${1:-}"; CONF=""
-for f in $(grep -rlE "server_name[^;]*[[:space:]](www\.)?aidocircle\.com" "$NGX/sites-enabled" "$NGX/conf.d" 2>/dev/null || true); do
+for f in $(grep -RlE "server_name[^;]*[[:space:]](www\.)?aidocircle\.com" "$NGX/sites-enabled" "$NGX/conf.d" 2>/dev/null || true); do
   while read -r d; do
     if [ -f "$d/js/ui-pin.js" ]; then CONF="$(readlink -f "$f")"; [ -n "$DIR" ] || DIR="$d"; break 2; fi
   done < <(sed -nE 's/^[[:space:]]*root[[:space:]]+"?([^";]+)"?;.*/\1/p' "$f" | sort -u)
