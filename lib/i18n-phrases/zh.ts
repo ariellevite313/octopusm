@@ -4132,5 +4132,11 @@ const p: Record<string, string> = {
   "Message deleted": "消息已删除",
   "You cannot delete this message": "你不能删除此消息",
   "Could not delete right now": "暂时无法删除",
+  "Address copied: paste it on the next page": "地址已复制：请粘贴到下一页",
+  "Add money with mobile money": "用移动钱包充值",
+  "Withdraw to mobile money": "提现到移动钱包",
+  "Pay in your local currency, receive USDC on Solana. Africa only.": "用本地货币付款，在 Solana 上收到 USDC。仅限非洲。",
+  "Sell USDC and receive your local currency. Africa only.": "卖出 USDC，收到本地货币。仅限非洲。",
+  "Service by Fonbnk, with its own fees and identity check. OM takes no commission.": "由 Fonbnk 提供服务，自有费用和身份验证。OM 不收取佣金。",
 };
 export default p;

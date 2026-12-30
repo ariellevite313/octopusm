@@ -4130,5 +4130,11 @@ const p: Record<string, string> = {
   "Message deleted": "Сообщение удалено",
   "You cannot delete this message": "Вы не можете удалить это сообщение",
   "Could not delete right now": "Сейчас не удалось удалить",
+  "Address copied: paste it on the next page": "Адрес скопирован: вставьте его на следующей странице",
+  "Add money with mobile money": "Пополнить через мобильные деньги",
+  "Withdraw to mobile money": "Вывести на мобильные деньги",
+  "Pay in your local currency, receive USDC on Solana. Africa only.": "Платите в местной валюте, получайте USDC в Solana. Только Африка.",
+  "Sell USDC and receive your local currency. Africa only.": "Продайте USDC и получите местную валюту. Только Африка.",
+  "Service by Fonbnk, with its own fees and identity check. OM takes no commission.": "Сервис Fonbnk со своими комиссиями и проверкой личности. OM не берёт комиссию.",
 };
 export default p;

@@ -25,6 +25,7 @@ import { WaveTexture } from "@/components/dashboard/creator-fees-dashboard";
 import { fetchCached, readCached } from "@/lib/wallet-cache";
 import { EvmAddress, useEvmAddress } from "@/components/dashboard/evm-address";
 import { SendSheetBody } from "@/components/dashboard/send-sheet";
+import { MobileMoney } from "@/components/dashboard/mobile-money";
 
 // Avant l'affichage (pas de saut entre cartes et classique) ; côté serveur, un simple effet
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -253,6 +254,7 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
           <button onClick={copy} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground text-[15px] font-bold text-background">
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? tr("Copied") : tr("Copy address")}
           </button>
+          {!wallet.startsWith("0x") && <MobileMoney mode="in" address={wallet} />}
           {/* Réseaux EVM : l'adresse EVM du même compte (ou celle de la session si elle est EVM) */}
           <div className="mt-5">
             {wallet.startsWith("0x") ? <EvmAddress /> : <><p className="mb-2 text-sm text-muted-foreground">{tr("To receive on EVM networks (Arc, HyperEVM, Base, BNB…):")}</p><EvmAddress /></>}
@@ -263,6 +265,7 @@ export function WalletHome({ wallet, name, avatar, octo, active, children }: { w
       {sheet === "send" && (
         <Sheet title={tr("Send")} onClose={() => setSheet(null)}>
           <SendSheetBody onDone={() => { setSheet(null); refresh(); }} />
+          {!wallet.startsWith("0x") && <MobileMoney mode="out" />}
         </Sheet>
       )}
 

@@ -4130,5 +4130,11 @@ const p: Record<string, string> = {
   "Message deleted": "Mesaj silindi",
   "You cannot delete this message": "Bu mesajı silemezsin",
   "Could not delete right now": "Şu anda silinemedi",
+  "Address copied: paste it on the next page": "Adres kopyalandı: sonraki sayfaya yapıştır",
+  "Add money with mobile money": "Mobil para ile para ekle",
+  "Withdraw to mobile money": "Mobil paraya çek",
+  "Pay in your local currency, receive USDC on Solana. Africa only.": "Yerel para biriminle öde, Solana'da USDC al. Yalnızca Afrika.",
+  "Sell USDC and receive your local currency. Africa only.": "USDC sat, yerel para birimini al. Yalnızca Afrika.",
+  "Service by Fonbnk, with its own fees and identity check. OM takes no commission.": "Fonbnk hizmeti; kendi ücretleri ve kimlik doğrulaması vardır. OM komisyon almaz.",
 };
 export default p;
