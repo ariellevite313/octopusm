@@ -4134,5 +4134,13 @@ const p: Record<string, string> = {
   "Pay in your local currency, receive USDC on Solana. Africa only.": "Pague na sua moeda local e receba USDC na Solana. Apenas África.",
   "Sell USDC and receive your local currency. Africa only.": "Venda USDC e receba a sua moeda local. Apenas África.",
   "Service by Fonbnk, with its own fees and identity check. OM takes no commission.": "Serviço da Fonbnk, com as suas próprias taxas e verificação de identidade. A OM não cobra comissão.",
+  "Sign in": "Entrar",
+  "I have a wallet": "Já tenho uma wallet",
+  "Launch tokens, predict events and talk about it in one place.": "Lança tokens, prevê eventos e fala sobre tudo num só lugar.",
+  "No wallet needed to start: sign in with X and one is created for you.": "Não precisas de wallet para começar: entra com o X e ela é criada para ti.",
+  "Connect your wallet to post, launch and predict.": "Liga a tua wallet para publicar, lançar e prever.",
+  "In a few minutes, on Solana or Arc": "Em poucos minutos, em Solana ou Arc",
+  "Sport, crypto, news: give your answer": "Desporto, cripto, notícias: dá a tua resposta",
+  "Until {date}. Up to {amount} USDC to win.": "Até {date}. Até {amount} USDC para ganhar.",
 };
 export default p;

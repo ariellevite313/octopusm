@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
+import { isRemovedToken } from "@/lib/removed-tokens";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/leaderboard/predictions`,     lastModified: new Date(), changeFrequency: "hourly",  priority: 0.7 },
     { url: `${siteUrl}/leaderboard/launchpad`,       lastModified: new Date(), changeFrequency: "hourly",  priority: 0.7 },
     { url: `${siteUrl}/archive`,                     lastModified: new Date(), changeFrequency: "daily",   priority: 0.6 },
-    { url: `${siteUrl}/feed`,                        lastModified: new Date(), changeFrequency: "hourly",  priority: 0.7 },
+    { url: `${siteUrl}/hackathon`,                   lastModified: new Date(), changeFrequency: "daily",   priority: 0.9 },
+    { url: `${siteUrl}/ambassadors`,                 lastModified: new Date(), changeFrequency: "weekly",  priority: 0.7 },
+    { url: `${siteUrl}/prediction`,                  lastModified: new Date(), changeFrequency: "hourly",  priority: 0.9 },
+    { url: `${siteUrl}/terminal`,                    lastModified: new Date(), changeFrequency: "hourly",  priority: 0.8 },
+    { url: `${siteUrl}/packs`,                       lastModified: new Date(), changeFrequency: "weekly",  priority: 0.6 },
+    { url: `${siteUrl}/discover`,                    lastModified: new Date(), changeFrequency: "daily",   priority: 0.6 },
+    { url: `${siteUrl}/guide`,                       lastModified: new Date(), changeFrequency: "weekly",  priority: 0.6 },
     { url: `${siteUrl}/live`,                        lastModified: new Date(), changeFrequency: "hourly",  priority: 0.7 },
     { url: `${siteUrl}/agents`,                      lastModified: new Date(), changeFrequency: "weekly",  priority: 0.5 },
     { url: `${siteUrl}/levels`,                      lastModified: new Date(), changeFrequency: "weekly",  priority: 0.6 },
@@ -61,14 +68,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Active launchpad tokens, indexed by mint address (canonical URL)
   const { data: tokens } = await admin
     .from("launchpad_tokens")
-    .select("mint_address, updated_at")
+    .select("mint_address, chain, updated_at")
     .in("status", ["active", "graduated"])
+    .not("is_hidden", "is", true)
     .not("mint_address", "is", null)
     .limit(500);
 
-  const tokenRoutes: MetadataRoute.Sitemap = (tokens ?? []).map(
-    (t: { mint_address: string; updated_at: string }) => ({
-      url: `${siteUrl}/launchpad/${t.mint_address}`,
+  // Sans les tokens de test retirés du site (leur page répond 404). Un token Solana s'ouvre dans le Terminal, un token Arc sur sa page.
+  const tokenRoutes: MetadataRoute.Sitemap = (tokens ?? []).filter((t: { mint_address: string }) => !isRemovedToken(t.mint_address)).map(
+    (t: { mint_address: string; chain: string | null; updated_at: string }) => ({
+      url: t.chain === "arc" ? `${siteUrl}/launchpad/${t.mint_address}` : `${siteUrl}/terminal?mint=${t.mint_address}`,
       lastModified: new Date(t.updated_at),
       changeFrequency: "hourly" as const,
       priority: 0.75,

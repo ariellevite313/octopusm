@@ -4138,5 +4138,13 @@ const p: Record<string, string> = {
   "Pay in your local currency, receive USDC on Solana. Africa only.": "ادفع بعملتك المحلية واستلم USDC على Solana. أفريقيا فقط.",
   "Sell USDC and receive your local currency. Africa only.": "بِع USDC واستلم عملتك المحلية. أفريقيا فقط.",
   "Service by Fonbnk, with its own fees and identity check. OM takes no commission.": "خدمة من Fonbnk برسومها الخاصة والتحقق من الهوية. لا تأخذ OM أي عمولة.",
+  "Sign in": "تسجيل الدخول",
+  "I have a wallet": "لدي محفظة",
+  "Launch tokens, predict events and talk about it in one place.": "أطلق الرموز وتوقّع الأحداث وتحدّث عنها في مكان واحد.",
+  "No wallet needed to start: sign in with X and one is created for you.": "لا تحتاج إلى محفظة للبدء: سجّل الدخول عبر X وسيتم إنشاء واحدة لك.",
+  "Connect your wallet to post, launch and predict.": "اربط محفظتك للنشر والإطلاق والتوقّع.",
+  "In a few minutes, on Solana or Arc": "خلال دقائق، على Solana أو Arc",
+  "Sport, crypto, news: give your answer": "الرياضة والكريبتو والأخبار: أعطِ إجابتك",
+  "Until {date}. Up to {amount} USDC to win.": "حتى {date}. جوائز تصل إلى {amount} USDC.",
 };
 export default p;

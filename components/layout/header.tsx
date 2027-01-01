@@ -1,5 +1,7 @@
 "use client";
 
+import { X_LOGIN_ENABLED, XLogo } from "@/components/auth/x-login";
+import { openSignIn } from "@/lib/wallet/open-sign-in";
 import { thumb } from "@/lib/thumb";
 import { StoreIcon } from "@/components/shared/store-icon";
 import { MessagesMenuLink, NotificationMenuLink, useUnreadNotifications } from "@/components/social/notification-bell";
@@ -219,13 +221,18 @@ export function Header() {
                   <span className="text-[15px] font-semibold text-foreground">{tr("My wallet")}</span>
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent("open-wallet-connect")); }}
-                  className="btn-primary flex h-12 w-full items-center justify-center rounded-2xl text-[15px]"
-                >
-                  {tr("Connect Wallet")}
-                </button>
+                <div className="space-y-2">
+                  {X_LOGIN_ENABLED && (
+                    <button type="button" onClick={() => { setOpen(false); openSignIn("x"); }}
+                      className="btn-primary flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-[15px]">
+                      <XLogo className="size-4" />{tr("Continue with X")}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => { setOpen(false); openSignIn(); }}
+                    className={`flex h-12 w-full items-center justify-center rounded-2xl text-[15px] ${X_LOGIN_ENABLED ? "border border-border font-semibold text-foreground hover:bg-muted" : "btn-primary"}`}>
+                    {tr("Connect Wallet")}
+                  </button>
+                </div>
               )}
             </div>
             <nav className="flex flex-col gap-1 p-3">

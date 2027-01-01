@@ -258,13 +258,13 @@ export function DesktopSidebar() {
       <div className={`mt-auto flex flex-col items-center gap-2 pt-2 ${wide ? "xl:flex-row xl:flex-wrap xl:justify-between" : ""}`}>
         <button
           type="button"
-          title={isAuthenticated ? tr("My wallet") : tr("Connect wallet")}
-          aria-label={isAuthenticated ? tr("My wallet") : tr("Connect wallet")}
+          title={isAuthenticated ? tr("My wallet") : tr("Sign in")}
+          aria-label={isAuthenticated ? tr("My wallet") : tr("Sign in")}
           onClick={() => window.dispatchEvent(new CustomEvent(isAuthenticated ? "open-wallet-profile" : "open-wallet-connect"))}
           className={`flex size-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-foreground hover:bg-muted/70 ${wide ? "xl:mb-1 xl:h-11 xl:w-full xl:justify-start xl:gap-3 xl:rounded-full xl:px-4" : ""}`}
         >
           <Wallet className="size-[20px] shrink-0" />
-          {wide && <span className="hidden text-[15px] font-semibold xl:inline">{isAuthenticated ? tr("My wallet") : tr("Connect wallet")}</span>}
+          {wide && <span className="hidden text-[15px] font-semibold xl:inline">{isAuthenticated ? tr("My wallet") : tr("Sign in")}</span>}
         </button>
         <DogeSwitchRail />
         <ThemeSwitchRail />

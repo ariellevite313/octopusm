@@ -19,7 +19,7 @@ import { useT } from "@/lib/i18n";
 import { useFiat } from "@/lib/use-fiat";
 import { FIAT } from "@/lib/fiat";
 import { connectWalletAndAuth, disconnectWallet } from "@/lib/wallet/auth";
-import { XLoginFlow } from "@/components/auth/x-login";
+import { XLoginFlow, X_LOGIN_ENABLED } from "@/components/auth/x-login";
 import type { SocialMethod } from "@/components/auth/x-login-flow";
 import { getAvailableWallets, type WalletType } from "@/lib/wallet/adapters";
 import { WalletSelectDialog } from "@/components/wallet/wallet-select-dialog";
@@ -549,7 +549,11 @@ function WalletButtonInner() {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    const handler = () => setShowDialog(true);
+    // « method: x » (accueil, menu) : on lance la connexion avec X sans passer par la liste des wallets
+    const handler = (e: Event) => {
+      if (X_LOGIN_ENABLED && (e as CustomEvent<{ method?: string } | undefined>).detail?.method === "x") { setSocial("twitter"); setXFlow(true); }
+      else setShowDialog(true);
+    };
     const openProfile = () => router.push("/dashboard"); // le wallet s'ouvre directement sur le dashboard
     window.addEventListener("open-wallet-connect", handler);
     window.addEventListener("open-wallet-profile", openProfile);

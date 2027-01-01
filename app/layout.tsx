@@ -49,25 +49,23 @@ export const metadata: Metadata = {
   keywords: ["prediction market", "solana", "crypto prediction", "pari mutuel", "USDC", "web3"],
   authors: [{ name: "OMdotfun" }],
   creator: "OMdotfun",
+  // Sans titre ici : l'aperçu d'un lien reprend le titre et la description de la page partagée
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: SITE_URL,
+    url: "./",
     siteName: "OMdotfun",
     images: [{ url: "/og-omdot.png", width: 1200, height: 630, alt: "OMdotfun, prediction markets & token launchpad" }],
-    title: "OMdotfun · Prediction markets & token launchpad",
-    description: "Trade real-world events and launch tokens in minutes. Prediction markets and a token launchpad on Solana and Arc.",
   },
   twitter: {
     card: "summary_large_image",
     images: ["/og-omdot.png"],
-    title: "OMdotfun · Prediction markets & token launchpad",
-    description: "Trade real-world events and launch tokens in minutes. Prediction markets and a token launchpad on Solana and Arc.",
   },
   icons: { icon: "/og-logo.png", apple: "/og-logo.png" },
   manifest: "/manifest.json",
   robots: { index: true, follow: true },
-  alternates: { canonical: SITE_URL },
+  // « ./ » : chaque page est sa propre adresse de référence (avant, toutes les pages sans réglage indiquaient l'accueil)
+  alternates: { canonical: "./" },
 };
 
 export default async function RootLayout({

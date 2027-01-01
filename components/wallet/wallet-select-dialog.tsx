@@ -79,7 +79,7 @@ export function WalletSelectDialog({ wallets, onSelect, onClose, onX }: Props) {
       <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl border border-border bg-card p-5 shadow-2xl">
         {/* Header */}
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-foreground">{tr("Connect your wallet")}</h2>
+          <h2 className="text-lg font-semibold text-foreground">{X_LOGIN_ENABLED && onX ? tr("Sign in") : tr("Connect your wallet")}</h2>
           <button
             type="button"
             onClick={onClose}
