@@ -12,6 +12,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { useT } from "@/lib/i18n";
 import { HACKATHON, hackathonPhase } from "@/lib/hackathon/config";
 import { X_LOGIN_ENABLED, XLogo } from "@/components/auth/x-login";
+import { OmeroLive } from "@/components/shared/omero-live";
 import { openSignIn } from "@/lib/wallet/open-sign-in";
 
 const OFF = "om_welcome_off", HACK_OFF = "om_hackathon_line_off";
@@ -28,7 +29,6 @@ export function WelcomeCard() {
 
   const live = hackathonPhase() === "live";
   const end = new Date(HACKATHON.endsAt).toLocaleDateString(lang, { day: "numeric", month: "long", timeZone: "UTC" });
-  const amount = HACKATHON.maxPrizeUsdc.toLocaleString(lang);
 
   if (isAuthenticated || off.card) {
     if (!live || off.hack) return null;
@@ -44,33 +44,77 @@ export function WelcomeCard() {
     );
   }
 
-  const start = [
-    ["/launchpad/create", tr("Launch a token"), tr("In a few minutes, on Solana or Arc")],
-    ["/prediction", tr("Predict"), tr("Sport, crypto, news: give your answer")],
-    ...(live ? [["/hackathon", tr("Join the hackathon"), tr("Until {date}. Up to {amount} USDC to win.", { date: end, amount })]] : []),
-  ] as [string, string, string][];
+  const days = Math.max(1, Math.ceil((Date.parse(HACKATHON.endsAt) - Date.now()) / 86_400_000));
+  const close = () => { write(OFF); setOff({ ...off, card: true }); };
 
   return (
-    <section aria-labelledby="om-welcome" className="relative mx-auto max-w-xl border-b border-border px-4 pb-3 pt-5">
-      <button type="button" aria-label={tr("Close")} onClick={() => { write(OFF); setOff({ ...off, card: true }); }} className="absolute right-1 top-2 flex size-11 items-center justify-center text-muted-foreground hover:text-foreground rtl:left-1 rtl:right-auto"><X className="size-5" /></button>
-      <h2 id="om-welcome" className="text-balance pr-10 text-[26px] font-extrabold leading-[1.12] tracking-tight text-foreground rtl:pl-10 rtl:pr-0">{tr("Launch tokens, predict events and talk about it in one place.")}</h2>
-      <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{X_LOGIN_ENABLED ? tr("No wallet needed to start: sign in with X and one is created for you.") : tr("Connect your wallet to post, launch and predict.")}</p>
-      <div className="mt-4 flex gap-2">
-        {X_LOGIN_ENABLED && (
-          <button type="button" onClick={() => openSignIn("x")} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-[15px] font-bold text-background hover:opacity-90"><XLogo className="size-4 shrink-0" />{tr("Continue with X")}</button>
-        )}
-        <button type="button" onClick={() => openSignIn()} className={`flex h-12 flex-1 items-center justify-center rounded-full px-4 text-[15px] font-bold ${X_LOGIN_ENABLED ? "border border-border text-foreground hover:bg-muted" : "bg-foreground text-background hover:opacity-90"}`}>{X_LOGIN_ENABLED ? tr("I have a wallet") : tr("Connect wallet")}</button>
+    <section aria-labelledby="om-welcome" className="mx-auto max-w-xl border-b border-border pb-5">
+      {/* Haut : le même champ de points que la page du hackathon, un grand titre et Omero qui salue, posé sur les boutons */}
+      <div className="relative isolate overflow-hidden px-4 pt-7">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_85%_90%_at_88%_55%,#000_0%,transparent_100%)]">
+          <div className="om-dots absolute inset-0 opacity-50" style={{ backgroundImage: "radial-gradient(circle, currentColor 1.1px, transparent 1.6px)", backgroundSize: "9px 9px", color: "var(--muted-foreground)" }} />
+          <div className="om-dots-wave absolute inset-0" style={{ backgroundImage: "radial-gradient(circle, currentColor 1.5px, transparent 2.1px)", backgroundSize: "9px 9px", color: "var(--foreground)" }} />
+        </div>
+        <button type="button" aria-label={tr("Close")} onClick={close} className="absolute right-1 top-1 z-20 flex size-11 items-center justify-center text-muted-foreground hover:text-foreground rtl:left-1 rtl:right-auto"><X className="size-5" /></button>
+        <div className="flex min-h-[292px] sm:min-h-[330px]">
+          <div className="relative z-10 flex max-w-[62%] flex-col">
+            <h2 id="om-welcome" className={`font-extrabold tracking-tight text-foreground ${lang === "ru" || lang === "tr" ? "text-[clamp(32px,9.4vw,56px)]" : "text-[clamp(42px,12.6vw,72px)]"} ${lang === "ar" ? "leading-[1.22]" : "leading-[0.98]"}`}>
+              <span className="block">{tr("Launch.")}</span><span className="block">{tr("Predict.")}</span><span className="block text-muted-foreground">{tr("Share.")}</span>
+            </h2>
+            <p className="mt-4 max-w-[11.5em] sm:max-w-[17em] text-[15px] leading-relaxed text-muted-foreground">{tr("Tokens, predictions and a community, on Solana and Arc.")}</p>
+          </div>
+          <OmeroLive className="!absolute bottom-0 right-0 h-[268px] sm:right-6 sm:h-[318px] rtl:left-0 rtl:right-auto" />
+        </div>
       </div>
-      <ul className="mt-3 divide-y divide-border">
-        {start.map(([href, label, sub]) => (
-          <li key={href}>
-            <Link href={href} className="flex items-center gap-3 py-3">
-              <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold text-foreground">{label}</span><span className="block text-[13px] text-muted-foreground">{sub}</span></span>
-              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+
+      {/* Mêmes boutons que la page du hackathon : plein, puis contour */}
+      <div className="relative z-10 flex flex-col gap-3 px-4 sm:flex-row">
+        {X_LOGIN_ENABLED && (
+          <button type="button" onClick={() => openSignIn("x")} className="flex h-12 items-center justify-center gap-2.5 rounded-2xl bg-foreground px-8 text-[15px] font-bold text-background sm:flex-1"><XLogo className="size-4 shrink-0" />{tr("Continue with X")}</button>
+        )}
+        <button type="button" onClick={() => openSignIn()} className={`flex h-12 items-center justify-center rounded-2xl px-8 text-[15px] font-bold sm:flex-1 ${X_LOGIN_ENABLED ? "border border-border text-foreground hover:bg-muted" : "bg-foreground text-background"}`}>{X_LOGIN_ENABLED ? tr("I have a wallet") : tr("Connect wallet")}</button>
+      </div>
+      {X_LOGIN_ENABLED && <p className="mt-3 px-4 text-center text-[13px] text-muted-foreground">{tr("No wallet? One is created for you.")}</p>}
+
+      {/* Par où commencer : trois affiches avec les vrais éléments d'OM */}
+      <div data-hscroll className="mt-5 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 [scrollbar-width:none] sm:grid sm:grid-cols-3 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+        {live && (
+          <Poster href="/hackathon" big="100K" sub={tr("USDC to win")} label={tr("Hackathon")} note={tr("{n} days left", { n: days })}>
+            <Img src="/profile/royal-crown.png" className="right-3 top-3 w-[92px] story-float2" />
+            <Img src="/usdc-coin.png" className="right-[92px] top-[62px] size-12 -rotate-12 story-float" />
+          </Poster>
+        )}
+        <Poster href="/launchpad/create" big={"\u200E2 min"} sub={tr("to launch a token")} label={tr("Launch a token")} note="Solana · Arc">
+          <Img src="/doge.png" className="right-[70px] top-3 size-11 rounded-full object-cover story-float" />
+          <Img src="/warren.png" className="right-3 top-2 size-14 rounded-full object-cover story-float2" />
+          <Img src="/pepe.png" className="right-9 top-[58px] size-12 rounded-full object-cover story-float" />
+        </Poster>
+        <Poster href="/prediction" big={tr("Yes / No")} sub={tr("give your answer")} label={tr("Predict")} note={tr("Sport · Crypto · News")}>
+          <div aria-hidden className="story-float2 absolute inset-x-3 top-3 rotate-[-4deg] rounded-[16px] bg-white/[.09] p-2.5">
+            <p className="flex items-center gap-2 text-[12px] font-bold leading-tight">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/bitcoin.png" alt="" className="size-6 rounded-full" />BTC &gt; $150K?</p>
+            <div className="mt-2 flex h-7 overflow-hidden rounded-full text-[11px] font-bold"><span className="flex w-3/5 items-center justify-center bg-white text-black">{tr("Yes")}</span><span className="flex flex-1 items-center justify-center bg-white/15">{tr("No")}</span></div>
+          </div>
+        </Poster>
+      </div>
     </section>
+  );
+}
+
+// eslint-disable-next-line @next/next/no-img-element
+const Img = ({ src, className }: { src: string; className: string }) => <img src={src} alt="" aria-hidden className={`pointer-events-none absolute select-none ${className}`} />;
+
+function Poster({ href, big, sub, label, note, children }: { href: string; big: string; sub: string; label: string; note: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="group w-[168px] shrink-0 snap-start sm:w-auto">
+      <div className="story-cover relative h-[204px] overflow-hidden rounded-[24px] text-white transition-transform group-active:scale-[.98]">
+        {children}
+        <div className="absolute inset-x-3.5 bottom-3.5">
+          <p dir="auto" className="num whitespace-nowrap rtl:text-right text-[34px] font-black leading-none tracking-[-.045em]">{big}</p>
+          <p className="mt-1 text-[13px] font-semibold text-white/70">{sub}</p>
+        </div>
+      </div>
+      <p className="mt-2 text-[15px] font-bold text-foreground">{label}</p>
+      <p className="text-[13px] text-muted-foreground">{note}</p>
+    </Link>
   );
 }
