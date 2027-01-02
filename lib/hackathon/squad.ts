@@ -1,11 +1,12 @@
 /**
  * Squad du hackathon : un projet, son équipe (le candidat + les autres wallets de l'équipe) et ceux qui votent pour lui
- * (1 $ investi = 1 vote). Voter, c'est rejoindre la squad : on reçoit une part du prix si le projet gagne.
+ * (1 $ investi = 1 vote). Voter, c'est rejoindre la squad : on reçoit une part de la récompense quand le projet est diplômé.
  */
 import { HACKATHON_WINDOW } from "./config";
 import { RULES } from "./rules";
 import { loadTrades, summarize } from "./ledger";
 import { loadBoard, type BoardRow } from "./leaderboard";
+import { loadRewards } from "./rewards";
 import { getProfiles } from "@/lib/profiles";
 import { avatarOr } from "@/lib/default-avatar";
 
@@ -34,7 +35,9 @@ export async function loadSquad(db: Db, id: string): Promise<Squad | null> {
   const teamSet = new Set(team);
   const win = HACKATHON_WINDOW;
   const sum = tok ? summarize(await loadTrades(db, tok), teamSet, win) : { votes: 0, votesByWallet: new Map<string, number>() };
-  const voterPoolUsd = (row.prizeUsd ?? 0) * RULES.voterShare;
+  // Récompense fixée : chacun garde le montant figé ce jour-là. Sinon, estimation au prorata.
+  const fixed = row.prizeUsd === null ? null : (await loadRewards(db)).get(id)?.voters ?? null;
+  const voterPoolUsd = (row.prizeUsd ?? row.estimateUsd) * RULES.voterShare;
   const voters = [...sum.votesByWallet.entries()].sort((a, b) => b[1] - a[1]).slice(0, 300);
   const all = [...new Set([...team, ...voters.map(([w]) => w)])];
   const profiles = await getProfiles(db, all).catch(() => new Map());
@@ -48,7 +51,7 @@ export async function loadSquad(db: Db, id: string): Promise<Squad | null> {
     const pr = profiles.get(wallet);
     return {
       wallet, role, votes,
-      gainUsd: role === "voter" && sum.votes > 0 ? Math.floor((voterPoolUsd * votes / sum.votes) * 100) / 100 : 0,
+      gainUsd: role !== "voter" ? 0 : fixed ? fixed[wallet] ?? 0 : sum.votes > 0 ? Math.floor((voterPoolUsd * votes / sum.votes) * 100) / 100 : 0,
       name: pr?.name ?? `${wallet.slice(0, 4)}…${wallet.slice(-4)}`, avatar: avatarOr(pr?.avatar_src ?? null), followers: followers.get(wallet) ?? 0,
     };
   };

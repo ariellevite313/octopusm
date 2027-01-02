@@ -7,11 +7,13 @@ export const RULES = {
   minHolderPct: 0.001,
   /** Vote minimum par projet, en dollars. */
   minVoteUsd: 1,
-  /** Part des prix d'un projet reversée à ses voteurs. */
+  /** Part de la récompense d'un projet reversée à ses voteurs. */
   voterShare: 0.2,
-  /** Part de la part de la plateforme sur les frais de trading qui alimente la cagnotte. */
-  poolShareOfPlatformFees: 0.5,
-  /** Santé du token à la fin du concours (valeurs à confirmer). */
+  /** Part des frais gagnés par la plateforme sur un token, rendue au projet quand il est diplômé. */
+  rewardShareOfPlatformFees: 0.5,
+  /** En dessous, la récompense n'est pas encore fixée (en dollars). */
+  minRewardUsd: 1,
+  /** Santé du token au moment où la récompense est fixée. */
   health: { minHolders: 100, maxTop10Pct: 40, maxBiggestPct: 5, maxBundlePct: 10, minPriceRatio: 0.3 },
   team: { maxSupplyPct: 10, minFreezeDays: 365 },
 } as const;

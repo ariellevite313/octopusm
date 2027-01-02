@@ -20,7 +20,7 @@ const TEXT: Record<Section, { tag: string; lines: [string, string, string] }> = 
   prediction: { tag: "Predictions", lines: ["Predict", "real-world", "events."] },
   launchpad: { tag: "Launchpad", lines: ["Launch", "your token", "in minutes."] },
   nft: { tag: "NFT", lines: ["Create.", "Collect.", "Trade NFTs."] },
-  hackathon: { tag: "Hackathon", lines: ["Build.", "Ship.", "Win."] },
+  hackathon: { tag: "Hackathon", lines: ["Build.", "Graduate.", "Earn."] },
   ambassadors: { tag: "Ambassadors", lines: ["Represent", "OMdotfun.", "Up to 50%."] },
   feed: { tag: "Feed", lines: ["Post.", "Share bags.", "Earn."] },
   agents: { tag: "AI agents", lines: ["Your AI", "trades", "for you."] },
@@ -152,9 +152,9 @@ async function art(s: Section): Promise<React.ReactNode> {
     case "hackathon":
       return (
         <Card>
-          <Row style={{ gap: 12 }}><Pill text="DEC 2026" bg="rgba(255,122,26,0.15)" color={ORANGE} /><span style={{ fontSize: 20, color: MUTED }}>Top 50 rewarded</span></Row>
-          <span style={{ display: "flex", fontSize: 92, fontWeight: 800, marginTop: 16, color: ORANGE }}>$500+</span>
-          <span style={{ display: "flex", fontSize: 24, color: MUTED }}>per winning project</span>
+          <Row style={{ gap: 12 }}><Pill text="ALWAYS OPEN" bg="rgba(255,122,26,0.15)" color={ORANGE} /><span style={{ fontSize: 20, color: MUTED }}>No limit</span></Row>
+          <span style={{ display: "flex", fontSize: 92, fontWeight: 800, marginTop: 16, color: ORANGE }}>50%</span>
+          <span style={{ display: "flex", fontSize: 24, color: MUTED }}>of the fees, back to the project</span>
           <div style={{ display: "flex", marginTop: 24, padding: 20, borderRadius: 20, background: "#0d0c10", fontFamily: "monospace", fontSize: 22, flexDirection: "column", gap: 8 }}>
             <span style={{ color: "#c084fc" }}>{"const project = await build({"}</span>
             <span style={{ color: "#fff", marginLeft: 28 }}>{"team: 4, chain: \"solana\","}</span>

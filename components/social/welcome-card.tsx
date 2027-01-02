@@ -2,7 +2,7 @@
 
 /**
  * Haut de l'accueil pour un visiteur pas encore connecté : ce qu'est OMdotfun en une phrase, la connexion avec X,
- * et par où commencer. Une fois connecté (ou la croix touchée), il ne reste que la ligne du hackathon tant qu'il est ouvert.
+ * et par où commencer. Une fois connecté (ou la croix touchée), il ne reste que la ligne du hackathon, que la croix ferme aussi.
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -28,7 +28,6 @@ export function WelcomeCard() {
   if (!off || isLoading || q.get("tag") || q.get("cashtag")) return null;
 
   const live = hackathonPhase() === "live";
-  const end = new Date(HACKATHON.endsAt).toLocaleDateString(lang, { day: "numeric", month: "long", timeZone: "UTC" });
 
   if (isAuthenticated || off.card) {
     if (!live || off.hack) return null;
@@ -36,7 +35,7 @@ export function WelcomeCard() {
       <div className="mx-auto flex max-w-xl items-center border-b border-border">
         <Link href="/hackathon" className="flex min-w-0 flex-1 items-center gap-2 py-3 pl-4 text-[14px] hover:bg-muted/40">
           <span aria-hidden className="size-2 shrink-0 rounded-full bg-up" />
-          <span className="truncate"><b className="font-bold text-foreground">{HACKATHON.name}</b> <span className="text-muted-foreground">{tr("until {date}", { date: end })}</span></span>
+          <span className="truncate"><b className="font-bold text-foreground">{HACKATHON.name}</b> <span className="text-muted-foreground">{tr("Always open")}</span></span>
           <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
         </Link>
         <button type="button" aria-label={tr("Close")} onClick={() => { write(HACK_OFF); setOff({ ...off, hack: true }); }} className="flex size-11 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
@@ -44,7 +43,6 @@ export function WelcomeCard() {
     );
   }
 
-  const days = Math.max(1, Math.ceil((Date.parse(HACKATHON.endsAt) - Date.now()) / 86_400_000));
   const close = () => { write(OFF); setOff({ ...off, card: true }); };
 
   return (
@@ -79,7 +77,7 @@ export function WelcomeCard() {
       {/* Par où commencer : trois affiches avec les vrais éléments d'OM */}
       <div data-hscroll className="mt-5 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 [scrollbar-width:none] sm:grid sm:grid-cols-3 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
         {live && (
-          <Poster href="/hackathon" big="100K" sub={tr("USDC to win")} label={tr("Hackathon")} note={tr("{n} days left", { n: days })}>
+          <Poster href="/hackathon" big="50%" sub={tr("of the fees back")} label={tr("Hackathon")} note={tr("Always open")}>
             <Img src="/profile/royal-crown.png" className="right-3 top-3 w-[92px] story-float2" />
             <Img src="/usdc-coin.png" className="right-[92px] top-[62px] size-12 -rotate-12 story-float" />
           </Poster>

@@ -3,7 +3,7 @@ import { HackathonLanding } from "@/components/hackathon/hackathon-landing";
 
 export const metadata: Metadata = {
   title: "OM Builders Hackathon",
-  description: "Up to 100,000 USDC to win. Launch your token on OM, build and get your community to vote. Open until January 26.",
+  description: "Always open. Launch your token on OM, build a real community and graduate: half of the fees your token brought to OM come back to your project.",
 };
 
 export default function HackathonPage() {

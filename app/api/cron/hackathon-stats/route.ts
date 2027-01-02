@@ -1,5 +1,5 @@
 /**
- * GET /api/cron/hackathon-stats, toutes les 5 minutes pendant le hackathon.
+ * GET /api/cron/hackathon-stats, toutes les 5 minutes.
  * Recalcule les chiffres du classement (voir lib/hackathon/refresh.ts). Sécurisé par CRON_SECRET (bearer).
  */
 import { NextResponse } from "next/server";

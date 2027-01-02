@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";
 import { HACKATHON, hackathonPhase } from "@/lib/hackathon/config";
 import type { BoardRow } from "@/lib/hackathon/leaderboard";
-import { useBoard, useMyVotes, usd0, usd2, compact, CATEGORY_LABEL } from "./use-hackathon";
+import { useBoard, useMyVotes, usd2, compact, CATEGORY_LABEL } from "./use-hackathon";
 import { VoteSheet } from "./vote-sheet";
 
 type Sort = "score" | "volume" | "votes" | "holders" | "new";
@@ -40,14 +40,10 @@ export function LeaderboardView() {
     return r;
   }, [board, sort]);
 
-  const pool = board?.poolUsd ?? 0;
-  const next = board?.nextTier ?? null;
-
   return (
     <div>
-      <p className="num text-[44px] font-extrabold leading-none text-foreground">{usd0(pool)}</p>
-      <p className="mt-1 text-[15px] text-muted-foreground">{tr("Live prize pool")}{next ? ` · ${tr("next tier {amount}", { amount: usd0(next) })}` : ""}</p>
-      {next && <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-up" style={{ width: `${Math.min(100, (pool / next) * 100)}%` }} /></div>}
+      <p className="num text-[44px] font-extrabold leading-none text-foreground">{board ? board.registered : "…"}</p>
+      <p className="mt-1 text-[15px] text-muted-foreground">{tr("projects registered")}{board ? ` · ${tr("{amount} of volume", { amount: `$${compact(board.totalVolumeUsd)}` })}` : ""}{board?.rewarded ? ` · ${tr("{n} rewarded", { n: board.rewarded })}` : ""}</p>
 
       <div className="mt-6 flex gap-5 overflow-x-auto text-[15px] [scrollbar-width:none]">
         {SORTS.map((s) => (
@@ -71,7 +67,7 @@ export function LeaderboardView() {
                   : <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted text-sm font-bold text-muted-foreground">{r.name.slice(0, 2).toUpperCase()}</span>}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[17px] font-semibold text-foreground">{r.name}</span>
-                  <span className="block truncate text-[13px] text-muted-foreground">{r.prizeUsd ? tr("Prize {amount}", { amount: usd0(r.prizeUsd) }) : r.eligible ? tr("Eligible") : r.graduated ? tr("To watch: {reason}", { reason: tr(REASON[r.reasons[0]] ?? "check") }) : tr("Not graduated yet")}</span>
+                  <span className="block truncate text-[13px] text-muted-foreground">{r.prizeUsd ? tr("Rewarded: {amount}", { amount: usd2(r.prizeUsd) }) : r.eligible ? tr("Eligible") : r.graduated ? tr("To watch: {reason}", { reason: tr(REASON[r.reasons[0]] ?? "check") }) : tr("Not graduated yet")}</span>
                 </span>
                 <span className="shrink-0 text-right"><b className="num block text-[16px] text-foreground">{r.score.toFixed(1)}</b><span className="text-[12px] text-muted-foreground">{tr("score")}</span></span>
               </button>
@@ -83,11 +79,12 @@ export function LeaderboardView() {
                     <Stat label={tr("Votes")} value={compact(r.votes)} />
                   </div>
                   <p className="text-[13px] text-muted-foreground">{tr(CATEGORY_LABEL[r.category] ?? r.category)}{r.ticker ? ` · $${r.ticker}` : ""}</p>
+                  <p className="mt-2 text-[14px] text-foreground">{r.prizeUsd ? tr("The reward is set: new votes no longer earn a share.") : tr("Reward if it graduated now: {amount}", { amount: usd2(r.estimateUsd) })}</p>
                   {my && <p className="mt-2 text-[14px] text-foreground">{tr("You invested {amount} · estimated gain {gain}", { amount: usd2(my.investedUsd), gain: usd2(my.estimatedGainUsd) })}</p>}
                   <div className="mt-3 flex gap-3">
-                    <button disabled={!live} onClick={() => setVoting(r)} className="flex h-11 items-center justify-center rounded-2xl bg-foreground px-6 text-[15px] font-bold text-background disabled:opacity-40">
+                    {!r.prizeUsd && <button disabled={!live} onClick={() => setVoting(r)} className="flex h-11 items-center justify-center rounded-2xl bg-foreground px-6 text-[15px] font-bold text-background disabled:opacity-40">
                       {my ? tr("Add votes") : tr("Vote")}
-                    </button>
+                    </button>}
                     {r.mint && <a href={`/launchpad/${r.mint}`} className="flex h-11 items-center justify-center rounded-2xl bg-muted px-5 text-[15px] font-bold text-foreground hover:bg-muted/70">{tr("Token page")}</a>}
                   </div>
                   {/* Admin : retirer ce projet du classement (ex. ancien enregistrement d'un projet relancé) */}

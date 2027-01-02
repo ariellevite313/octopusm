@@ -1,63 +1,29 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { HACKATHON, hackathonPhase } from "@/lib/hackathon/config";
-import { TIERS } from "@/lib/hackathon/scoring";
+import { HACKATHON } from "@/lib/hackathon/config";
+import { RULES } from "@/lib/hackathon/rules";
 import { useT } from "@/lib/i18n";
-import { useBoard, usd0, CATEGORY_LABEL } from "./use-hackathon";
+import { useBoard, CATEGORY_LABEL } from "./use-hackathon";
 import { ProjectCard } from "./project-card";
 
-/** Compteur qui monte de 0 jusqu'au montant maximum à l'arrivée sur la page. */
-function useCountUp(target: number, ms = 1600) {
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setV(target); return; }
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms);
-      setV(Math.round(target * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, ms]);
-  return v;
-}
-
-const dateFmt = (iso: string, loc: string) => new Date(iso).toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-
 export function HackathonHome() {
-  const { tr, lang } = useT();
-  const loc = lang === "fr" ? "fr-FR" : "en-US";
-  const amount = useCountUp(HACKATHON.maxPrizeUsdc);
-  const phase = hackathonPhase();
+  const { tr } = useT();
   const { data: board } = useBoard();
   const [cat, setCat] = useState("all");
 
-  const pool = board?.poolUsd ?? 0;
-  // La barre va jusqu'à 100 000 ; les paliers bonus apparaissent quand la cagnotte s'en approche
-  const top = pool >= 100_000 ? (board?.nextTier ?? TIERS[TIERS.length - 1]) : 100_000;
-  const marks = [0, ...TIERS.filter((t) => t >= 25_000 && t <= top && (t <= 100_000 || t === top))];
   const cats = useMemo(() => ["all", "graduated", ...new Set((board?.rows ?? []).map((r) => r.category))], [board]);
   const rows = (board?.rows ?? []).filter((r) => cat === "all" || (cat === "graduated" ? r.graduated : r.category === cat));
 
   return (
     <div>
-      <p className="text-[15px] text-muted-foreground">{HACKATHON.name} · {dateFmt(HACKATHON.startsAt, loc)} → {dateFmt(HACKATHON.endsAt, loc)}</p>
+      <p className="text-[15px] text-muted-foreground">{HACKATHON.name} · {tr("Always open")}</p>
       <div className="mt-5 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 flex-1">
-          <p className="text-[17px] text-muted-foreground">{tr("Up to")}</p>
-          <p className="num text-[clamp(40px,10vw,84px)] font-extrabold leading-none tracking-tight text-foreground">{amount.toLocaleString("fr-FR").replace(/ /g, " ")} USDC</p>
-          <p className="mt-4 max-w-xl text-[15px] text-muted-foreground">
-            {phase === "soon" ? tr("Applications are open. The hackathon and the votes start on {date}.", { date: dateFmt(HACKATHON.startsAt, loc) })
-              : phase === "live" ? tr("The hackathon is live. Apply, or back a project with your votes.")
-              : tr("The hackathon is over. Prizes are paid on {date}.", { date: dateFmt(HACKATHON.payoutAt, loc) })}
-          </p>
-          <div className="mt-6 h-2 w-full max-w-2xl overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-up" style={{ width: `${Math.min(100, (pool / top) * 100)}%` }} /></div>
-          <div className="mt-1.5 flex w-full max-w-2xl justify-between text-[12px] text-muted-foreground">{marks.map((m) => <span key={m}>{m === 0 ? "0" : usd0(m)}</span>)}</div>
-          <p className="mt-3 text-[15px] text-muted-foreground"><b className="num text-[22px] text-foreground">{usd0(pool)}</b> {tr("collected so far")}</p>
+          <p className="num text-[clamp(56px,15vw,112px)] font-extrabold leading-none tracking-tight text-foreground">{RULES.rewardShareOfPlatformFees * 100}%</p>
+          <p className="mt-3 max-w-xl text-[17px] text-foreground">{tr("Half of the fees your token brought to OM come back to your project, in USDC, when it graduates.")}</p>
+          <p className="mt-3 text-[15px] text-muted-foreground">{tr("The hackathon is live. Apply, or back a project with your votes.")}</p>
         </div>
         <div className="flex w-full flex-col gap-3 lg:w-72">
           <Link href="/hackathon/candidater" className="flex h-12 items-center justify-center rounded-2xl bg-foreground text-[15px] font-bold text-background">{tr("Apply")}</Link>

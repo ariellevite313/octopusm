@@ -101,7 +101,7 @@ const GUIDE: Step[] = [
       T("NFT (Solana only): create a collection, sell, buy and make offers. OMdot.fun takes 1% on each sale."),
       T("Studio makes Omero memes and profile photos in your browser."),
       T("Gaming opens the Sefaco games. $AURA is for playing, never for investing."),
-      T("The hackathon is open: applications close at 50 registered projects."),
+      T("The hackathon is always open: a project that graduates gets back half of its fees."),
     ],
     link: { href: "/discover", label: T("Open Discover") },
   },

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
-import { applicationsOpen, MAX_TEAM } from "@/lib/hackathon/config";
+import { MAX_TEAM } from "@/lib/hackathon/config";
 import { CATEGORY_LABEL, useBoard } from "./use-hackathon";
 import { signAction } from "./sign";
 
@@ -14,7 +14,6 @@ export function ApplyForm() {
   const { tr } = useT();
   const { isAuthenticated, walletAddress, walletType } = useAuth();
   const { data: board } = useBoard();
-  const open = applicationsOpen(board?.registered ?? 0);
   const [f, setF] = useState({ mintAddress: "", name: "", description: "", siteUrl: "", githubUrl: "", xHandle: "", videoUrl: "", discoverUrl: "", category: "ai_agents", team: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -57,8 +56,8 @@ export function ApplyForm() {
   return (
     <form onSubmit={submit} className="max-w-xl space-y-4">
       <h1 className="text-[28px] font-bold text-foreground">{tr("Apply to the hackathon")}</h1>
-      {board && <p className="text-[15px] font-semibold text-foreground">{tr("{n} of {max} projects registered", { n: board.registered, max: board.maxProjects })}</p>}
-      <p className="text-[15px] text-muted-foreground">{open ? tr("Applications stay open until 50 projects are registered. After that, only registered projects compete.") : tr("Applications are closed. Only registered projects compete.")}</p>
+      {board && <p className="text-[15px] font-semibold text-foreground">{`${board.registered} ${tr("projects registered")}`}</p>}
+      <p className="text-[15px] text-muted-foreground">{tr("When you want: applications never close.")}</p>
 
       <label className="block"><span className="mb-1.5 block text-[13px] font-semibold text-muted-foreground">{tr("Token contract address (CA)")}</span>
         <input required className={input} value={f.mintAddress} onChange={set("mintAddress")} placeholder="…om" /></label>
@@ -80,7 +79,7 @@ export function ApplyForm() {
       {!isAuthenticated ? (
         <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("open-wallet-connect"))} className="btn-primary flex h-12 w-full items-center justify-center rounded-2xl text-[15px]">{tr("Connect Wallet")}</button>
       ) : (
-        <button type="submit" disabled={busy || !open} className="flex h-12 w-full items-center justify-center rounded-2xl bg-foreground text-[15px] font-bold text-background disabled:opacity-50">
+        <button type="submit" disabled={busy} className="flex h-12 w-full items-center justify-center rounded-2xl bg-foreground text-[15px] font-bold text-background disabled:opacity-50">
           {busy ? tr("Signing and checking…") : tr("Sign and apply")}
         </button>
       )}

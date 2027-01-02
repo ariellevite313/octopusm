@@ -9,16 +9,17 @@ import { arcBalances } from "@/lib/holders";
 import { HACKATHON, HACKATHON_WINDOW, hackathonPhase } from "./config";
 import { RULES, PLATFORM_RATE } from "./rules";
 import { loadTrades, summarize } from "./ledger";
+import { lockReward } from "./rewards";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
 type Project = { id: string; token_id: string; team_wallets: string[]; applicant: string };
-type Tok = { id: string; chain: string | null; mint_address: string | null; arc_launch_id: string | null; sol_fee_tier: string | null; volume_total_usd: number | null; volume_24h_usd: number | null; hackathon_baseline_volume: number | null; creator_wallet: string | null };
+type Tok = { id: string; chain: string | null; mint_address: string | null; arc_launch_id: string | null; sol_fee_tier: string | null; volume_total_usd: number | null; volume_24h_usd: number | null; hackathon_baseline_volume: number | null; creator_wallet: string | null; status: string | null };
 
 const HOLDER_BATCH = 12;
 const STALE_MS = 5 * 60_000;
 const PROJECT = "id, token_id, team_wallets, applicant";
-const TOKEN = "id, chain, mint_address, arc_launch_id, sol_fee_tier, volume_total_usd, volume_24h_usd, hackathon_baseline_volume, creator_wallet";
+const TOKEN = "id, chain, mint_address, arc_launch_id, sol_fee_tier, volume_total_usd, volume_24h_usd, hackathon_baseline_volume, creator_wallet, status";
 const norm = (w: string) => (/^0x[0-9a-fA-F]{40}$/.test(w) ? w.toLowerCase() : w);
 
 async function refreshProject(db: Db, p: Project, t: Tok, withHolders: boolean): Promise<boolean> {
@@ -75,6 +76,8 @@ async function refreshProject(db: Db, p: Project, t: Tok, withHolders: boolean):
   }
   const { error } = await db.from("hackathon_stats").upsert(row, { onConflict: "project_id" });
   if (error) console.error("[hackathon-stats] upsert:", error.message);
+  // Diplômé et sain, avec des holders relus à l'instant : la récompense est fixée (une seule fois)
+  if (!error && row.holders_updated_at) await lockReward(db, p, t.status === "graduated", s.votesByWallet);
   return !error;
 }
 

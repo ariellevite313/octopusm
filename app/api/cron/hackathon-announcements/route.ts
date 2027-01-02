@@ -1,6 +1,6 @@
 /**
  * GET /api/cron/hackathon-announcements, une fois par heure.
- * Crée les annonces dues (annonce de la veille, rappel du jour, paliers, fin...). Idempotent : une annonce
+ * Crée les annonces dues (hackathon sans fin, projet récompensé, rappel de la semaine). Idempotent : une annonce
  * existe une seule fois par (series, key). Sécurisé par CRON_SECRET (bearer).
  * Une fois par jour, applique aussi la règle des ambassadeurs (2 mois sans nouvelle personne) : cette tâche tourne déjà
  * chaque heure sur le serveur, rien à ajouter au crontab.
@@ -24,10 +24,13 @@ export async function GET(req: Request) {
     try { const r = await checkInactiveAmbassadors(db); if (r.warned.length || r.ended.length) console.log("[ambassadors] inactivity", r.warned.length, "warned,", r.ended.length, "ended"); }
     catch (e) { console.error("[ambassadors] inactivity", e instanceof Error ? e.message : e); }
   }
-  let pool = 0; let top: string | null = null;
-  try { const b = await loadBoard(db); pool = b.poolUsd; top = b.rows[0]?.name ?? null; } catch { /* le rappel part sans chiffres */ }
+  let ctx: Parameters<typeof plannedAnnouncements>[1] = {};
+  try {
+    const b = await loadBoard(db);
+    ctx = { topProject: b.rows[0]?.name ?? null, registered: b.registered, rewarded: b.rows.filter((r) => r.prizeUsd !== null).map((r) => ({ id: r.projectId, name: r.name, amountUsd: r.prizeUsd as number })) };
+  } catch { /* le rappel attend la prochaine heure */ }
 
-  const plans = plannedAnnouncements(Date.now(), { poolUsd: pool, topProject: top });
+  const plans = plannedAnnouncements(Date.now(), ctx);
   let created = 0;
   for (const p of plans) {
     const { error, data } = await db.from("announcements")

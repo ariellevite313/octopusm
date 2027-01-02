@@ -294,7 +294,7 @@ const SECTIONS: Section[] = [
     items: [
       {
         q: T("Until when can I apply to the hackathon?"),
-        a: [T("Applications stay open until 50 projects are registered. After that, only registered projects compete."), T("The hackathon ends on January 26, and a countdown on the hackathon page shows the time left.")],
+        a: [T("At any time. The hackathon has no end date."), T("Every project that graduates gets back half of the fees its token brought to OM.")],
       },
     ],
   },

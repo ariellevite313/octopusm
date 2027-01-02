@@ -17,7 +17,7 @@ import { Mirage } from "@/components/shared/mirage";
 import { ChillBagsTab } from "@/components/terminal/chill-bags-tab";
 import type { Squad } from "@/lib/hackathon/squad";
 import { VoteSheet } from "./vote-sheet";
-import { CATEGORY_LABEL, compact, usd0 } from "./use-hackathon";
+import { CATEGORY_LABEL, compact, usd2 } from "./use-hackathon";
 
 type Me = { wallet: string | null; member: boolean; role: string | null; pinned: boolean };
 
@@ -77,7 +77,7 @@ export function SquadView({ id }: { id: string }) {
           <div className="min-w-0 text-right">
             <p className="num truncate text-[28px] font-extrabold leading-none">${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
             <p className="mt-2 flex items-center justify-end gap-1.5 text-[14px] font-semibold">
-              {r.prizeUsd ? <span className="num text-up">+{usd0(r.prizeUsd)}</span> : null}
+              {r.prizeUsd ? <span className="num text-up">+{usd2(r.prizeUsd)}</span> : null}
               <span className="num rounded-md bg-muted px-1.5 py-0.5 text-[13px]">{r.graduated ? tr("Graduated") : `#${r.rank}`}</span>
             </p>
           </div>
@@ -93,7 +93,9 @@ export function SquadView({ id }: { id: string }) {
         </p>
 
         {/* Bouton principal : rejoindre en votant, ou afficher la squad sur son profil */}
-        {!me.member ? (
+        {!me.member ? r.prizeUsd ? (
+          <p className="mt-4 text-[14px] text-muted-foreground">{tr("The reward is set: new votes no longer earn a share.")}</p>
+        ) : (
           <button onClick={() => setVote(true)} className="mt-4 h-12 w-full rounded-2xl bg-muted text-[15px] font-bold text-up">{tr("Join by voting")}</button>
         ) : (
           <div className="mt-4 flex gap-2">
@@ -101,7 +103,7 @@ export function SquadView({ id }: { id: string }) {
               {busy === "pin" || busy === "unpin" ? <Mirage className="size-4" /> : me.pinned ? <Check className="size-4" /> : null}
               {me.pinned ? tr("On my profile") : tr("Show on my profile")}
             </button>
-            {me.role === "voter" && <button onClick={() => setVote(true)} className="h-12 flex-1 rounded-2xl bg-muted text-[15px] font-bold">{tr("Add votes")}</button>}
+            {me.role === "voter" && !r.prizeUsd && <button onClick={() => setVote(true)} className="h-12 flex-1 rounded-2xl bg-muted text-[15px] font-bold">{tr("Add votes")}</button>}
           </div>
         )}
       </div>
@@ -191,7 +193,7 @@ function MemberRow({ m, tr }: { m: Squad["members"][number]; tr: (s: string, v?:
       {m.role === "voter" && (
         <span className="text-right">
           <span className="num block text-[16px] font-bold">${compact(m.votes)}</span>
-          {m.gainUsd > 0 && <span className="num block text-[12px] font-semibold text-up">+{usd0(m.gainUsd)}</span>}
+          {m.gainUsd > 0 && <span className="num block text-[12px] font-semibold text-up">+{usd2(m.gainUsd)}</span>}
         </span>
       )}
       <FollowDot wallet={m.wallet} />

@@ -4,6 +4,7 @@ import { RULES } from "./rules";
 import { computeVotes } from "./votes";
 import { loadTrades } from "./ledger";
 import { loadBoard } from "./leaderboard";
+import { loadRewards } from "./rewards";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
@@ -11,7 +12,9 @@ const norm = (w: string) => (/^0x[0-9a-fA-F]{40}$/.test(w) ? w.toLowerCase() : w
 
 export type MyVote = {
   projectId: string; tokenId: string; name: string; ticker: string | null; logoUrl: string | null; mint: string | null;
-  votes: number; investedUsd: number; rank: number; inPrizeRange: boolean; estimatedGainUsd: number;
+  votes: number; investedUsd: number; rank: number; 
+  /** Récompense déjà fixée pour ce projet */
+  rewarded: boolean; estimatedGainUsd: number;
 };
 export type MyVotes = { totalVotes: number; totalInvestedUsd: number; estimatedGainUsd: number; items: MyVote[];
   /** Projets dont ce wallet est dans l'équipe : ses achats n'y donnent pas de vote */
@@ -30,6 +33,7 @@ export async function loadMyVotes(db: Db, wallet: string): Promise<MyVotes> {
     for (const t of (data ?? []) as { id: string; chain: string | null; arc_launch_id: string | null }[]) toks.set(t.id, t);
   }
   const win = HACKATHON_WINDOW;
+  const rewards = await loadRewards(db);
 
   const items: MyVote[] = [];
   const teamOf: string[] = [];
@@ -41,11 +45,11 @@ export async function loadMyVotes(db: Db, wallet: string): Promise<MyVotes> {
     const trades = await loadTrades(db, t, w);
     const votes = Math.min(computeVotes(trades, win), RULES.voteCapPerWallet);
     if (votes < RULES.minVoteUsd) continue;
-    const prize = r.prizeUsd ?? 0;
-    const gain = r.votes > 0 ? Math.floor((prize * RULES.voterShare * votes / r.votes) * 100) / 100 : 0;
+    const fixed = rewards.get(r.projectId);
+    const gain = fixed ? fixed.voters[w] ?? 0 : r.votes > 0 ? Math.floor((r.estimateUsd * RULES.voterShare * votes / r.votes) * 100) / 100 : 0;
     items.push({
       projectId: r.projectId, tokenId: r.tokenId, name: r.name, ticker: r.ticker, logoUrl: r.logoUrl, mint: r.mint,
-      votes, investedUsd: votes, rank: r.rank, inPrizeRange: r.prizeUsd !== null, estimatedGainUsd: gain,
+      votes, investedUsd: votes, rank: r.rank, rewarded: !!fixed, estimatedGainUsd: gain,
     });
   }
   items.sort((a, b) => b.votes - a.votes);

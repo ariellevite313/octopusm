@@ -118,7 +118,7 @@ function Cover({ href, live, hello }: { href: string; live: string; hello: strin
       <Img src="/profile/royal-crown.png" className="inset-x-0 top-0 mx-auto w-[46%] story-float2" />
       <Img src="/usdc-coin.png" className="left-[6%] top-[30%] size-14 -rotate-12 story-float" />
       <Img src="/usdc-coin.png" className="right-[8%] top-[22%] size-20 rotate-12 story-float2" />
-      <Big sub={`USDC · ${live}`}>100K</Big>
+      <Big sub={live}>50%</Big>
     </>
   );
   return (

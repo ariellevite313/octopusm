@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { rankProjects, prizePool, tierReached, prizeTable, assignPrizes, splitVoterShare, evaluateHealth, nextTier, type ProjectMetrics } from "@/lib/hackathon/scoring";
+import { rankProjects, projectReward, splitVoterShare, evaluateHealth, type ProjectMetrics } from "@/lib/hackathon/scoring";
+import { lockReward, splitReward } from "@/lib/hackathon/rewards";
 
 const P = (id: string, o: Partial<ProjectMetrics> = {}): ProjectMetrics => ({ id, holders: 0, volumeUsd: 0, votes: 0, graduated: true, healthy: true, excluded: false, ...o });
 
@@ -24,42 +25,50 @@ describe("rankProjects", () => {
   });
 });
 
-describe("prize pool and tiers", () => {
-  it("is 50% of the platform fee on the volume", () => {
-    expect(prizePool([{ volumeUsd: 1_000_000, platformRate: 0.0068 }])).toBe(3400);
+describe("project reward", () => {
+  it("is half of the platform fees on the volume", () => {
+    expect(projectReward(1_000_000, 0.0068)).toBe(3400);
+    expect(projectReward(100_000, 0.0025)).toBe(125);
   });
-  it("needs ~28.6M of volume for 100k at 0.35%", () => {
-    expect(prizePool([{ volumeUsd: 28_600_000, platformRate: 0.007 }])).toBeGreaterThan(100_000);
+  it("is rounded down to the cent and never negative", () => {
+    expect(projectReward(1679.03, 0.0068)).toBe(5.7);
+    expect(projectReward(-50, 0.0068)).toBe(0);
   });
-  it("tier reached and next tier", () => {
-    expect(tierReached(9_999)).toBe(0); expect(tierReached(24_999)).toBe(10_000); expect(tierReached(100_000)).toBe(100_000);
-    expect(nextTier(14_820)).toBe(25_000); expect(nextTier(1_000_000)).toBeNull();
+});
+
+describe("splitReward", () => {
+  it("team and voters add up exactly to the reward", () => {
+    const r = splitReward(340, new Map([["w1", 1], ["w2", 1], ["w3", 1]]));
+    expect(r.voters.w1).toBe(22.66);
+    expect(Math.round((r.teamUsd + Object.values(r.voters).reduce((n, v) => n + v, 0)) * 100)).toBe(34000);
   });
-  it("every fixed tier pays exactly its amount", () => {
-    for (const t of [10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000]) {
-      const sum = prizeTable(t).reduce((s, v) => s + v, 0);
-      expect(Math.abs(sum - t)).toBeLessThanOrEqual(1);
-    }
+  it("without votes the team keeps everything", () => expect(splitReward(50, new Map())).toEqual({ teamUsd: 50, voters: {} }));
+});
+
+describe("lockReward", () => {
+  const good = { holders: 150, top10_pct: 20, biggest_pct: 3, bundle_pct: 0, volume_usd: 100_000, platform_rate: 0.0068, had_volume_7d: true, price_ratio: null, frozen_intact: true };
+  const fake = (stats: object | null) => {
+    const saved: Record<string, unknown>[] = [];
+    return { saved, from: (t: string) => t === "hackathon_stats"
+      ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: stats }) }) }) }
+      : { upsert: (r: Record<string, unknown>, o: { ignoreDuplicates?: boolean }) => ({ select: async () => {
+          if (o.ignoreDuplicates && saved.some((x) => x.project_id === r.project_id)) return { data: [], error: null };
+          saved.push(r); return { data: [r], error: null };
+        } }) } };
+  };
+  const p = { id: "p1", applicant: "team" };
+  it("locks once, then never changes", async () => {
+    const db = fake(good);
+    expect(await lockReward(db, p, true, new Map([["v", 10]]))).toBe(true);
+    expect(db.saved[0]).toMatchObject({ amount_usd: 340, team_usd: 272, voters: { v: 68 }, team_wallet: "team" });
+    expect(await lockReward(db, p, true, new Map())).toBe(false);
+    expect(db.saved).toHaveLength(1);
   });
-  it("100k table: 1st 5000, 50th 1380; 25k: 50 x 500; minimum 500 from 25k up", () => {
-    const t = prizeTable(100_000);
-    expect(t[0]).toBe(5000); expect(t[49]).toBe(1380); expect(t).toHaveLength(50);
-    expect(prizeTable(25_000)).toEqual(Array(50).fill(500));
-    expect(Math.min(...prizeTable(50_000))).toBeGreaterThanOrEqual(500);
-    expect(prizeTable(50_000)[0]).toBe(3500);
-  });
-  it("above 100k the table scales", () => {
-    expect(prizeTable(250_000)[0]).toBe(12_500);
-  });
-  it("below 10k pays 1000 per project while the pool lasts", () => {
-    expect(prizeTable(3_400)).toEqual([1000, 1000, 1000]);
-    expect(prizeTable(800)).toEqual([]);
-  });
-  it("only eligible projects receive a prize, in rank order", () => {
-    const ranked = rankProjects([P("a", { holders: 10, healthy: false }), P("b", { holders: 5 }), P("c", { holders: 1 })]);
-    const prizes = assignPrizes(ranked, 10_000);
-    expect(prizes.has("a")).toBe(false);
-    expect(prizes.get("b")).toBe(1000); expect(prizes.get("c")).toBe(1000);
+  it("nothing before graduation, when unhealthy, or under 1 dollar", async () => {
+    expect(await lockReward(fake(good), p, false, new Map())).toBe(false);
+    expect(await lockReward(fake({ ...good, holders: 99 }), p, true, new Map())).toBe(false);
+    expect(await lockReward(fake({ ...good, volume_usd: 100 }), p, true, new Map())).toBe(false);
+    expect(await lockReward(fake(null), p, true, new Map())).toBe(false);
   });
 });
 

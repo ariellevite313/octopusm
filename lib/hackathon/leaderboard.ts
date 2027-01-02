@@ -1,6 +1,7 @@
-/** Classement du hackathon : lit les chiffres mis à jour par le cron et applique le score et la cagnotte. */
+/** Classement du hackathon : lit les chiffres mis à jour par le cron et applique le score et la récompense. */
 import { HACKATHON } from "./config";
-import { evaluateHealth, nextTier, prizePool, rankProjects, assignPrizes, tierReached, type ProjectMetrics } from "./scoring";
+import { evaluateHealth, projectReward, rankProjects, type ProjectMetrics } from "./scoring";
+import { loadRewards } from "./rewards";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
@@ -8,14 +9,17 @@ type Db = any;
 export type BoardRow = {
   rank: number; projectId: string; tokenId: string; name: string; ticker: string | null; logoUrl: string | null; category: string;
   score: number; holders: number; volumeUsd: number; votes: number;
-  graduated: boolean; eligible: boolean; reasons: string[]; prizeUsd: number | null; mint: string | null;
+  graduated: boolean; eligible: boolean; reasons: string[]; 
+  /** Récompense fixée (projet diplômé et sain), sinon null */
+  prizeUsd: number | null;
+  /** La moitié des frais rapportés jusqu'ici : ce que le projet recevrait s'il était diplômé maintenant */
+  estimateUsd: number; mint: string | null;
   /** Ce qu'il faut pour ouvrir la fenêtre d'achat du token. */
   trade: TradeToken;
 };
 export type TradeToken = { id: string; name: string; ticker: string; logo_url: string | null; chain: "solana" | "arc"; market_cap_usd: number | null; mint_address: string | null; pool_address: string | null; arc_launch_id: string | null; stock_symbol: string | null; status: string };
 export type Board = {
-  poolUsd: number; tier: number; nextTier: number | null; totalVolumeUsd: number;
-  startsAt: string; endsAt: string; registered: number; maxProjects: number; rows: BoardRow[];
+  totalVolumeUsd: number; rewardsUsd: number; startsAt: string; registered: number; rewarded: number; rows: BoardRow[];
 };
 
 export async function loadBoard(db: Db): Promise<Board> {
@@ -48,23 +52,22 @@ export async function loadBoard(db: Db): Promise<Board> {
     };
   });
 
-  const pool = prizePool(list.map((p) => ({ volumeUsd: Number(stat(p).volume_usd), platformRate: Number(stat(p).platform_rate) })));
   const ranked = rankProjects(metrics);
-  const prizes = assignPrizes(ranked, pool);
+  const rewards = await loadRewards(db);
+  const won = list.map((p) => rewards.get(p.id)?.amountUsd ?? 0).filter((n) => n > 0);
   const byId = new Map(list.map((p) => [p.id, p]));
   const reasons = new Map(metrics.map((m) => [m.id, m.reasons]));
 
   return {
-    poolUsd: pool, tier: tierReached(pool), nextTier: nextTier(pool),
     totalVolumeUsd: list.reduce((n, p) => n + Number(stat(p).volume_usd), 0),
-    startsAt: HACKATHON.startsAt, endsAt: HACKATHON.endsAt, registered: list.length, maxProjects: HACKATHON.maxProjects,
+    rewardsUsd: won.reduce((n, v) => n + v, 0), startsAt: HACKATHON.startsAt, registered: list.length, rewarded: won.length,
     rows: ranked.map((r) => {
       const p = byId.get(r.id)!;
       const tok = toks.get(p.token_id);
       return {
         rank: r.rank, projectId: r.id, tokenId: p.token_id, name: p.name, ticker: tok?.ticker ?? null, logoUrl: tok?.logo_url ?? null,
         category: p.category, score: r.score, holders: r.holders, volumeUsd: r.volumeUsd, votes: r.votes,
-        graduated: r.graduated, eligible: r.eligible, reasons: reasons.get(r.id) ?? [], prizeUsd: prizes.get(r.id) ?? null, mint: tok?.mint_address ?? null,
+        graduated: r.graduated, eligible: r.eligible, reasons: reasons.get(r.id) ?? [], prizeUsd: rewards.get(r.id)?.amountUsd ?? null, estimateUsd: projectReward(r.volumeUsd, Number(stat(p).platform_rate)), mint: tok?.mint_address ?? null,
         trade: { id: p.token_id, name: tok?.name ?? p.name, ticker: tok?.ticker ?? "", logo_url: tok?.logo_url ?? null, chain: tok?.chain ?? "solana", market_cap_usd: null, mint_address: tok?.mint_address ?? null, pool_address: tok?.pool_address ?? null, arc_launch_id: tok?.arc_launch_id ?? null, stock_symbol: tok?.stock_symbol ?? null, status: tok?.status ?? "active" },
       };
     }),

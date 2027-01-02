@@ -6,12 +6,12 @@ import { ChevronDown } from "lucide-react";
 import { useT, Tr } from "@/lib/i18n";
 import { T } from "@/lib/i18n-mark";
 import { HACKATHON, MAX_TEAM } from "@/lib/hackathon/config";
-import { RULES } from "@/lib/hackathon/rules";
-import { prizeTable } from "@/lib/hackathon/scoring";
-import { HackathonCountdown } from "@/components/hackathon/hackathon-countdown";
+import { PLATFORM_RATE, RULES } from "@/lib/hackathon/rules";
+import { projectReward } from "@/lib/hackathon/scoring";
+import { useBoard } from "./use-hackathon";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const SHARE = `${RULES.rewardShareOfPlatformFees * 100}%`;
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{children}</p>;
@@ -20,13 +20,13 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 /** Page d'accueil du hackathon : mise en page inspirée de la série Build X d'OKX, avec le style et les règles d'OM. */
 export function HackathonLanding() {
   const { tr } = useT();
-  const t = prizeTable(100_000);
+  const { data: board } = useBoard();
   const [open, setOpen] = useState<number | null>(0);
   const faq = [
-    [T("Who can join?"), T("Anyone can join. A team has {n} members at most. Up to 50 projects are rewarded, depending on the prize pool.")],
-    [T("Until when can I apply to the hackathon?"), T("Applications stay open until 50 projects are registered. After that, only registered projects compete.")],
-    [T("Does my token need to be on OM?"), T("Yes. Launch it on OM before you apply. It must graduate by January 26 and stay healthy: real holders, no heavy concentration, no bundles.")],
-    [T("How are prizes paid?"), T("In USDC on January 27. The prize pool comes from the trading fees of the hackathon tokens, so it grows with your volume.")],
+    [T("Who can join?"), T("Anyone can join. A team has {n} members at most, and there is no limit on the number of projects.")],
+    [T("Until when can I apply to the hackathon?"), T("At any time. The hackathon has no end date.")],
+    [T("Does my token need to be on OM?"), T("Yes. Launch it on OM before you apply. To earn the reward it must graduate and be healthy: at least 100 real holders, no heavy concentration, no bundles.")],
+    [T("How is the reward paid?"), T("Once, in USDC. The amount is set the day your token is graduated and healthy, then OM checks the project and sends it. It comes from the fees of your own token, so it grows with your volume.")],
     [T("What can get a project excluded?"), T("Fake volume, bundles, wallets linked to the team and organized sniping. OM decides and shows the reason on the page.")],
   ] as const;
 
@@ -48,27 +48,25 @@ export function HackathonLanding() {
             Build<br />on OM<br /><span className="text-muted-foreground"><Tr>Hackathon</Tr></span>
           </h1>
           <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-muted-foreground">
-            {tr("Launch your token on OM, grow a real community and climb the leaderboard. Up to {amount} USDC to win.", { amount: HACKATHON.maxPrizeUsdc.toLocaleString("en-US") })}
+            {tr("Launch your token on OM, grow a real community and graduate. Every project that graduates gets back half of the fees its token brought to OM.")}
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/hackathon/candidater" className="flex h-12 items-center justify-center rounded-2xl bg-foreground px-8 text-[15px] font-bold text-background">{tr("Apply now")}</Link>
-            <Link href="/hackathon/classement" className="flex h-12 items-center justify-center rounded-2xl border border-border px-8 text-[15px] font-bold text-foreground hover:bg-muted">{tr("See the leaderboard")}</Link>
-            <Link href="/hackathon/projets" className="flex h-12 items-center justify-center rounded-2xl px-6 text-[15px] font-bold text-muted-foreground hover:text-foreground">{tr("Registered projects")}</Link>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link href="/hackathon/candidater" className="flex h-12 items-center justify-center whitespace-nowrap rounded-2xl bg-foreground px-8 text-[15px] font-bold text-background">{tr("Apply now")}</Link>
+            <Link href="/hackathon/classement" className="flex h-12 items-center justify-center whitespace-nowrap rounded-2xl border border-border px-8 text-[15px] font-bold text-foreground hover:bg-muted">{tr("See the leaderboard")}</Link>
+            <Link href="/hackathon/projets" className="flex h-12 items-center justify-center whitespace-nowrap rounded-2xl px-6 text-[15px] font-bold text-muted-foreground hover:text-foreground">{tr("Registered projects")}</Link>
           </div>
         </div>
       </section>
 
       {/* Chiffres clés */}
-      <HackathonCountdown />
-
-      <section className="grid grid-cols-2 border-b border-border md:grid-cols-4">
+      <section className="grid grid-cols-2 border-b border-border">
         {[
-          [`${HACKATHON.maxPrizeUsdc.toLocaleString("en-US")}`, T("USDC prize pool")],
-          ["50", T("rewarded projects")],
-          [`${day(HACKATHON.startsAt).replace(/, \d{4}/, "")} to ${day(HACKATHON.endsAt).replace(/, \d{4}/, "")}`, T("Hackathon dates")],
+          [SHARE, T("of the fees, for the project")],
+          [tr("Always open"), T("no end date")],
+          [board ? `${board.registered}` : "…", T("projects registered")],
           [`${MAX_TEAM}`, T("members per team, max")],
         ].map(([v, l], i) => (
-          <div key={l} className={`px-5 py-7 md:px-10 ${i % 2 === 1 ? "border-l border-border" : ""} ${i > 1 ? "border-t border-border md:border-t-0" : ""} ${i === 2 ? "md:border-l" : ""}`}>
+          <div key={l} className={`px-5 py-7 md:px-10 ${i % 2 === 1 ? "border-l border-border" : ""} ${i > 1 ? "border-t border-border" : ""}`}>
             <p className="num text-[clamp(22px,4vw,36px)] font-extrabold leading-tight text-foreground">{v}</p>
             <p className="mt-1 text-[14px] text-muted-foreground">{tr(l)}</p>
           </div>
@@ -84,20 +82,21 @@ export function HackathonLanding() {
         </p>
       </section>
 
-      {/* Cagnotte */}
+      {/* Récompense */}
       <section className="border-t border-border px-5 py-14 md:px-10 md:py-20">
-        <Eyebrow>{tr("Prize pool")}</Eyebrow>
-        <p className="num mt-3 text-[clamp(40px,9vw,88px)] font-extrabold leading-none tracking-tight text-foreground">{usd(HACKATHON.maxPrizeUsdc)} <span className="text-muted-foreground">USDC</span></p>
-        <div className="mt-8 grid gap-3 md:grid-cols-5">
-          {([["1st", t[0], 1], ["2nd and 3rd", t[1], 2], ["4th to 10th", t[3], 7], ["11th to 30th", t[10], 20], ["31st to 50th", t[30], 20]] as const).map(([r, v, n]) => (
-            <div key={r} className="rounded-2xl bg-muted p-5">
-              <p className="text-[14px] font-semibold text-muted-foreground">{tr(r)}</p>
-              <p className="num mt-2 text-[26px] font-extrabold text-foreground">{usd(v)}</p>
-              <p className="mt-1 text-[13px] text-muted-foreground">{n === 1 ? tr("1 winner") : tr("{n} winners, each", { n })}</p>
+        <Eyebrow>{tr("The reward")}</Eyebrow>
+        <p className="num mt-3 text-[clamp(64px,17vw,140px)] font-extrabold leading-none tracking-tight text-foreground">{SHARE}</p>
+        <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted-foreground">{tr("Half of the fees your token brought to OM come back to your project, in USDC, when it graduates.")}</p>
+        <div className="mt-8 grid grid-cols-2 gap-3">
+          {[50_000, 250_000, 1_000_000, 5_000_000].map((v) => (
+            <div key={v} className="rounded-2xl bg-muted p-5">
+              <p className="text-[14px] font-semibold text-muted-foreground">{tr("{amount} of volume", { amount: usd(v) })}</p>
+              <p className="num mt-2 text-[26px] font-extrabold text-foreground">{usd(Math.round(projectReward(v, PLATFORM_RATE.solanaStandard)))}</p>
             </div>
           ))}
         </div>
-        <p className="mt-4 text-[14px] text-muted-foreground">{tr("{pct}% of a winning project's prize goes to its voters.", { pct: RULES.voterShare * 100 })}</p>
+        <p className="mt-4 max-w-2xl text-[14px] text-muted-foreground">{tr("Examples for a standard Solana token. The real amount depends on the volume of your token and its fees, and no amount is promised.")}</p>
+        <p className="mt-2 text-[14px] text-muted-foreground">{tr("{pct}% of the reward goes to the voters of the project.", { pct: RULES.voterShare * 100 })}</p>
       </section>
 
       {/* Critères */}
@@ -114,35 +113,21 @@ export function HackathonLanding() {
         </div>
       </section>
 
-      {/* Calendrier */}
+      {/* Comment participer */}
       <section className="border-t border-border px-5 py-14 md:px-10 md:py-20">
-        <Eyebrow>{tr("Timeline")}</Eyebrow>
-        <ol className="mt-6 grid gap-6 md:grid-cols-4">
-          {([[day(HACKATHON.startsAt), T("Hackathon starts"), T("Purchases made on OM since November 24 already count.")], ["Dec 25 to Jan 26", T("Build and grow"), T("Launch, trade, hold, vote. The leaderboard is live.")], [day(HACKATHON.endsAt), T("Final snapshot"), T("Your token must have graduated and be healthy.")], [day(HACKATHON.payoutAt), T("Prizes paid"), T("In USDC, to the winning teams and their voters.")]] as const).map(([d, h, p], i) => (
-            <li key={h} className="border-l-2 border-border pl-5">
-              <p className="num text-[13px] font-bold text-muted-foreground">{String(i + 1).padStart(2, "0")}</p>
-              <p className="mt-1 text-[15px] font-semibold text-foreground">{d}</p>
-              <p className="mt-2 text-[17px] font-bold text-foreground">{tr(h)}</p>
+        <Eyebrow>{tr("How to join")}</Eyebrow>
+        <ol className="mt-6 grid gap-3 md:grid-cols-2">
+          {([[T("Launch your token on OM"), T("On Solana or Arc, in two minutes.")], [T("Apply with your team"), T("When you want: applications never close.")], [T("Grow holders and volume"), T("Launch, trade, hold, vote. The leaderboard is live.")], [T("Graduate and get rewarded"), T("Your token must be graduated and healthy. The reward is paid once, in USDC.")]] as const).map(([h, p], i) => (
+            <li key={h} className="rounded-2xl bg-muted p-6">
+              <p className="num text-[34px] font-extrabold text-muted-foreground">{i + 1}</p>
+              <p className="mt-6 text-[17px] font-bold leading-snug text-foreground">{tr(h)}</p>
               <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">{tr(p)}</p>
             </li>
           ))}
         </ol>
-      </section>
-
-      {/* Comment participer */}
-      <section className="border-t border-border px-5 py-14 md:px-10 md:py-20">
-        <Eyebrow>{tr("How to join")}</Eyebrow>
-        <div className="mt-6 grid gap-3 md:grid-cols-4">
-          {([T("Launch your token on OM"), T("Apply with your team"), T("Grow holders and volume"), T("Graduate before January 26")] as const).map((s, i) => (
-            <div key={s} className="rounded-2xl bg-muted p-6">
-              <p className="num text-[34px] font-extrabold text-muted-foreground">{i + 1}</p>
-              <p className="mt-6 text-[17px] font-bold leading-snug text-foreground">{tr(s)}</p>
-            </div>
-          ))}
-        </div>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <Link href="/hackathon/candidater" className="flex h-12 items-center justify-center rounded-2xl bg-foreground px-8 text-[15px] font-bold text-background">{tr("Apply now")}</Link>
-          <Link href="/launchpad/create" className="flex h-12 items-center justify-center rounded-2xl border border-border px-8 text-[15px] font-bold text-foreground hover:bg-muted">{tr("Launch my token on OM")}</Link>
+          <Link href="/hackathon/candidater" className="flex h-12 items-center justify-center whitespace-nowrap rounded-2xl bg-foreground px-8 text-[15px] font-bold text-background">{tr("Apply now")}</Link>
+          <Link href="/launchpad/create" className="flex h-12 items-center justify-center whitespace-nowrap rounded-2xl border border-border px-8 text-[15px] font-bold text-foreground hover:bg-muted">{tr("Launch my token on OM")}</Link>
         </div>
       </section>
 

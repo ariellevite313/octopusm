@@ -1,4 +1,4 @@
-/** Inscriptions ouvertes avant le début, et vérification du site tolérante aux protections anti-robots. */
+/** Hackathon ouvert sans fin, et vérification du site tolérante aux protections anti-robots. */
 import { describe, it, expect, vi, afterEach } from "vitest";
 
 vi.mock("node:dns/promises", () => ({ lookup: vi.fn(async () => [{ address: "93.184.216.34", family: 4 }]) }));
@@ -6,20 +6,16 @@ vi.mock("node:dns/promises", () => ({ lookup: vi.fn(async () => [{ address: "93.
 const safeHttps = vi.fn();
 vi.mock("@/lib/mcp/fetch-image", () => ({ safeHttps: (...a: unknown[]) => safeHttps(...a) }));
 
-import { applicationsOpen, hackathonPhase, HACKATHON } from "@/lib/hackathon/config";
+import { hackathonPhase, HACKATHON_WINDOW } from "@/lib/hackathon/config";
 import { siteIsReachable } from "@/lib/hackathon/apply";
 
-describe("applicationsOpen", () => {
-  it("ouvre jusqu'à 50 projets inscrits, ferme au 50e", () => {
-    const now = Date.parse("2026-12-26T12:00:00Z");
-    expect(applicationsOpen(0, now)).toBe(true);
-    expect(applicationsOpen(HACKATHON.maxProjects - 1, now)).toBe(true);
-    expect(applicationsOpen(HACKATHON.maxProjects, now)).toBe(false);
+describe("hackathon sans date de fin", () => {
+  it("reste ouvert après le 26 janvier et des années plus tard", () => {
+    for (const d of ["2026-12-26T12:00:00Z", "2027-01-27T00:00:01Z", "2030-06-01T00:00:00Z"]) expect(hackathonPhase(Date.parse(d))).toBe("live");
+    expect(Date.parse("2030-06-01T00:00:00Z") <= HACKATHON_WINDOW.endMs).toBe(true);
   });
-  it("le 26 janvier compte dedans, puis c'est fini", () => {
-    expect(hackathonPhase(Date.parse("2027-01-26T23:00:00Z"))).toBe("live");
-    expect(hackathonPhase(Date.parse("2027-01-27T00:00:01Z"))).toBe("ended");
-    expect(applicationsOpen(3, Date.parse("2027-01-27T00:00:01Z"))).toBe(false);
+  it("les achats d'avant le 24 novembre ne comptent pas", () => {
+    expect(hackathonPhase(Date.parse("2026-11-23T00:00:00Z"))).toBe("soon");
   });
 });
 
