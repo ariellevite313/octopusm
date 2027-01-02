@@ -45,4 +45,9 @@ describe("ambassadeur sans nouvelle personne", () => {
     await expect(checkInactiveAmbassadors(db, at("2027-03-01T00:00:00Z"))).rejects.toThrow();
     expect(db.t.ambassadors[0].active).toBe(true);
   });
+  it("permanent : jamais averti, jamais retiré", async () => {
+    const db = make(); db.t.ambassadors[0].permanent = true;
+    for (const d of ["2027-02-01", "2027-06-01", "2029-01-01"]) expect(await checkInactiveAmbassadors(db, at(`${d}T00:00:00Z`))).toEqual({ warned: [], ended: [] });
+    expect(db.t.ambassadors[0].active).toBe(true);
+  });
 });

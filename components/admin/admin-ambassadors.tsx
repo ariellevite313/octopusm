@@ -12,7 +12,7 @@ type App = {
   crypto_since: string | null; communities: string | null; events: string | null; content_links: string | null; other_programs: string | null;
   motivation: string | null; target_month: number | null; status: string; created_at: string;
 };
-type Amb = { wallet: string; active: boolean; community_id: string | null; approved_at: string; last_referral?: string | null; ends_on?: string | null; name?: string | null; username?: string | null; avatar?: string | null };
+type Amb = { wallet: string; active: boolean; community_id: string | null; approved_at: string; last_referral?: string | null; ends_on?: string | null; permanent?: boolean; name?: string | null; username?: string | null; avatar?: string | null };
 
 const short = (w: string) => `${w.slice(0, 6)}…${w.slice(-4)}`;
 
@@ -27,8 +27,8 @@ export function AdminAmbassadors() {
   const load = () => fetch("/api/admin/ambassadors", { cache: "no-store" }).then((r) => r.json()).then((j) => { setApps(j.applications ?? []); setAmbs(j.ambassadors ?? []); setMax(j.max ?? AMBASSADOR_MAX); setCall(j.settings ?? null); setUntil(toLocal(j.settings?.apply_until)); setResults(toLocal(j.settings?.results_at)); }).catch(() => {});
   useEffect(() => { load(); }, []);
 
-  async function act(wallet: string, action: "approve" | "reject" | "remove") {
-    if (action !== "approve" && !confirm(action === "remove" ? "Remove this ambassador?" : "Reject this application?")) return;
+  async function act(wallet: string, action: "approve" | "reject" | "remove" | "permanent" | "not_permanent") {
+    if ((action === "remove" || action === "reject") && !confirm(action === "remove" ? "Remove this ambassador?" : "Reject this application?")) return;
     const r = await fetch("/api/admin/ambassadors", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wallet, action, community: community[wallet] || undefined }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { toast.error(j.error ?? "Error"); return; }
@@ -158,15 +158,17 @@ export function AdminAmbassadors() {
       </section>
       <section>
         <h2 className="mb-2 font-bold">Active ambassadors ({active.length} / {max})</h2>
-        <p className="mb-2 text-sm text-muted-foreground">No new person for 2 months: the status stops by itself, after a warning 14 days before.</p>
+        <p className="mb-2 text-sm text-muted-foreground">No new person for 2 months: the status stops by itself, after a warning 14 days before. This never applies to permanent ambassadors.</p>
         <div className="divide-y divide-border rounded-2xl border border-border">
           {active.map((a) => (
             <div key={a.wallet} className="flex items-center gap-3 p-3 text-sm">
               {who(a)}
               <span className="ml-auto shrink-0 text-right text-xs text-muted-foreground">
                 <span className="block">{a.last_referral ? `Last person: ${new Date(a.last_referral).toLocaleDateString()}` : "Nobody yet"}</span>
+                {a.permanent && <span className="block font-bold text-foreground">Permanent</span>}
                 {a.ends_on && <span className={`block ${Date.parse(a.ends_on) - Date.now() < 14 * 86_400_000 ? "font-bold text-down" : ""}`}>Stops on {new Date(a.ends_on).toLocaleDateString()}</span>}
               </span>
+              <button onClick={() => act(a.wallet, a.permanent ? "not_permanent" : "permanent")} className="h-8 shrink-0 rounded-xl border border-border px-3 font-bold hover:bg-muted">{a.permanent ? "Undo permanent" : "Make permanent"}</button>
               <button onClick={() => act(a.wallet, "remove")} className="h-8 shrink-0 rounded-xl border border-down/40 px-3 font-bold text-down hover:bg-down/10">Remove</button>
             </div>
           ))}

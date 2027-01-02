@@ -1,7 +1,7 @@
 /**
  * Règle des ambassadeurs : sans nouvelle personne inscrite avec son lien pendant 2 mois, l'avantage s'arrête
  * (retour à la part normale, badge retiré, place libérée pour le prochain appel). Un avertissement part 14 jours avant.
- * Les gains déjà obtenus restent à lui. Il peut se représenter au prochain appel.
+ * Un ambassadeur permanent n'est jamais concerné. Les gains déjà obtenus restent à lui. Il peut se représenter au prochain appel.
  */
 export const AMBASSADOR_INACTIVE_MONTHS = 2;
 export const AMBASSADOR_WARN_DAYS = 14;
@@ -18,7 +18,7 @@ export function inactiveOn(approvedAt: string, lastReferralAt: string | null): n
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
-type Amb = { wallet: string; approved_at: string; warned_at?: string | null };
+type Amb = { wallet: string; approved_at: string; warned_at?: string | null; permanent?: boolean };
 
 /** Dernière personne amenée par ce wallet (null : aucune). Une erreur de lecture remonte : on ne retire jamais quelqu'un sur un doute. */
 export async function lastReferral(db: Db, wallet: string): Promise<string | null> {
@@ -29,9 +29,10 @@ export async function lastReferral(db: Db, wallet: string): Promise<string | nul
 
 export async function checkInactiveAmbassadors(db: Db, now = Date.now()): Promise<{ warned: string[]; ended: string[] }> {
   const out = { warned: [] as string[], ended: [] as string[] };
-  const { data, error } = await db.from("ambassadors").select("wallet, approved_at, warned_at").eq("active", true);
+  const { data, error } = await db.from("ambassadors").select("wallet, approved_at, warned_at, permanent").eq("active", true);
   if (error) throw new Error(error.message); // migration 20270163 pas encore passée : rien ne change
   for (const a of (data ?? []) as Amb[]) {
+    if (a.permanent) continue;
     const limit = inactiveOn(a.approved_at, await lastReferral(db, a.wallet));
     const note = (state: string) => db.from("notifications").insert({ wallet: a.wallet, kind: "ambassador", actor: a.wallet, data: { state, until: new Date(limit).toISOString() } });
     const warned = a.warned_at ? Date.parse(a.warned_at) : 0;

@@ -2,6 +2,7 @@
  * GET  /api/admin/ambassadors  Candidatures et ambassadeurs.
  * POST /api/admin/ambassadors  { wallet, action: approve | reject | remove, community?: slug, note? }
  *                               { action: settings, apply_until, results_at }  (nouvelle session de candidatures)
+ *                               { wallet, action: permanent | not_permanent }  (permanent : jamais retiré par la règle des 2 mois)
  *                               { action: open_call, places, days }  (nouvel appel : ouvre tout de suite, pour ce nombre de places)
  *                               { action: close_call }  (ferme l'appel maintenant)
  *   approve : places de l'appel en cours au maximum ; community = communauté rejointe automatiquement par ses filleuls.
@@ -23,15 +24,15 @@ export async function GET() {
   const db = createAdminClient() as any;
   const [apps, ambs, set] = await Promise.all([
     db.from("ambassador_applications").select("*").order("created_at", { ascending: false }).limit(300),
-    db.from("ambassadors").select("wallet, active, community_id, approved_at"),
+    db.from("ambassadors").select("*"),
     callSettings(db),
   ]);
   // Nom, @identifiant et photo de chaque ambassadeur (pour la liste)
-  const list = (ambs.data ?? []) as { wallet: string; active: boolean; approved_at: string }[];
+  const list = (ambs.data ?? []) as { wallet: string; active: boolean; approved_at: string; permanent?: boolean }[];
   // Dernière personne amenée, et date où l'avantage s'arrête sans nouvelle personne
   const last = await Promise.all(list.map((a) => (a.active ? lastReferral(db, a.wallet).catch(() => undefined) : Promise.resolve(undefined))));
   const prof = await getProfiles(db, list.map((a) => a.wallet)).catch(() => new Map());
-  const ambassadors = list.map((a, k) => ({ ...a, last_referral: last[k] ?? null, ends_on: a.active && last[k] !== undefined ? new Date(inactiveOn(a.approved_at, last[k] ?? null)).toISOString() : null, name: prof.get(a.wallet)?.name ?? null, username: prof.get(a.wallet)?.username ?? null, avatar: prof.get(a.wallet)?.avatar_src ?? null }));
+  const ambassadors = list.map((a, k) => ({ ...a, last_referral: last[k] ?? null, ends_on: a.active && !a.permanent && last[k] !== undefined ? new Date(inactiveOn(a.approved_at, last[k] ?? null)).toISOString() : null, name: prof.get(a.wallet)?.name ?? null, username: prof.get(a.wallet)?.username ?? null, avatar: prof.get(a.wallet)?.avatar_src ?? null }));
   return NextResponse.json({ applications: apps.data ?? [], ambassadors, max: set.max, settings: set });
 }
 
@@ -89,6 +90,11 @@ export async function POST(req: Request) {
     await db.from("ambassador_applications").update({ status: "approved", decided_at: now, note }).eq("wallet", wallet);
     await db.from("notifications").insert({ wallet, kind: "ambassador", actor: wallet }).then(() => {}, () => {});
     return NextResponse.json({ ok: true });
+  }
+  if (b.action === "permanent" || b.action === "not_permanent") {
+    const { data: row, error } = await db.from("ambassadors").update({ permanent: b.action === "permanent", warned_at: null }).eq("wallet", wallet).eq("active", true).select("wallet");
+    if (error) return NextResponse.json({ error: /column|schema/i.test(error.message) ? "Run the migration 20270163_ambassador_calls.sql first" : error.message }, { status: 500 });
+    return row?.length ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "This wallet is not an active ambassador" }, { status: 404 });
   }
   if (b.action === "reject") {
     await db.from("ambassador_applications").update({ status: "rejected", decided_at: now, note }).eq("wallet", wallet);
