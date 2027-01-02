@@ -57,7 +57,7 @@ export function AdminGames() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Games</h1>
-          <p className="text-sm text-muted-foreground">The Gaming page updates right away, no deployment needed. Only games on sefaco.xyz.</p>
+          <p className="text-sm text-muted-foreground">The Gaming page updates right away, no deployment needed. New Sefaco games arrive on their own; once you edit one here, your version is kept.</p>
         </div>
         <button onClick={() => setEdit({ ...EMPTY })} className="flex shrink-0 items-center gap-1.5 rounded-full bg-foreground px-4 py-2.5 text-sm font-bold text-background"><Plus className="size-4" />Add a game</button>
       </div>

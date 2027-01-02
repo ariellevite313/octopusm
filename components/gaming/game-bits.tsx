@@ -8,8 +8,8 @@ import { gameUrl, type Game } from "@/lib/games";
 
 export function useGames() {
   return useQuery({
-    queryKey: ["games"], staleTime: 30_000,
-    queryFn: async () => { const r = await fetch("/api/games"); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j.games as Game[]; },
+    queryKey: ["games"], staleTime: 15_000, refetchInterval: 30_000, refetchOnWindowFocus: true, // un nouveau jeu de Sefaco apparaît sans recharger la page
+    queryFn: async () => { const r = await fetch("/api/games", { cache: "no-store" }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j.games as Game[]; },
   });
 }
 
