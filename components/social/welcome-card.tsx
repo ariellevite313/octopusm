@@ -58,7 +58,7 @@ export function WelcomeCard() {
         <button type="button" aria-label={tr("Close")} onClick={close} className="absolute right-1 top-1 z-20 flex size-11 items-center justify-center text-muted-foreground hover:text-foreground rtl:left-1 rtl:right-auto"><X className="size-5" /></button>
         <div className="flex min-h-[292px] sm:min-h-[330px]">
           <div className="relative z-10 flex max-w-[62%] flex-col">
-            <h2 id="om-welcome" className={`font-extrabold tracking-tight text-foreground ${lang === "ru" || lang === "tr" ? "text-[clamp(32px,9.4vw,56px)]" : "text-[clamp(42px,12.6vw,72px)]"} ${lang === "ar" ? "leading-[1.22]" : "leading-[0.98]"}`}>
+            <h2 id="om-welcome" className={`font-extrabold tracking-tight text-foreground ${["es", "pt", "ru", "tr"].includes(lang) ? "text-[clamp(32px,9.5vw,56px)]" : "text-[clamp(42px,12.6vw,72px)]"} ${lang === "ar" ? "leading-[1.22]" : "leading-[0.98]"}`}>
               <span className="block">{tr("Launch.")}</span><span className="block">{tr("Predict.")}</span><span className="block text-muted-foreground">{tr("Share.")}</span>
             </h2>
             <p className="mt-4 max-w-[11.5em] sm:max-w-[17em] text-[15px] leading-relaxed text-muted-foreground">{tr("Tokens, predictions and a community, on Solana and Arc.")}</p>
@@ -109,7 +109,7 @@ function Poster({ href, big, sub, label, note, children }: { href: string; big: 
       <div className="story-cover relative h-[204px] overflow-hidden rounded-[24px] text-white transition-transform group-active:scale-[.98]">
         {children}
         <div className="absolute inset-x-3.5 bottom-3.5">
-          <p dir="auto" className="num whitespace-nowrap rtl:text-right text-[34px] font-black leading-none tracking-[-.045em]">{big}</p>
+          <p dir="auto" className={`num whitespace-nowrap font-black leading-none tracking-[-.045em] rtl:text-right ${big.length > 10 ? "text-[24px]" : big.length > 8 ? "text-[31px]" : "text-[34px]"}`}>{big}</p>
           <p className="mt-1 text-[13px] font-semibold text-white/70">{sub}</p>
         </div>
       </div>

@@ -485,7 +485,6 @@ const p: Record<string, string> = {
   "Ambassador badge": "大使徽章",
   "Ambassadors": "大使",
   "Amounts (SOL)": "金额（SOL）",
-  "An inactive ambassador (no new active user for 2 months) gives the place to someone else.": "不活跃的大使（2 个月内没有新增活跃用户）将名额让给他人。",
   "App website: {host}": "应用网站：{host}",
   "Application sent. We will get back to you.": "申请已提交。我们会回复你。",
   "Applications are closed.": "申请已截止。",
@@ -1863,7 +1862,6 @@ const p: Record<string, string> = {
   "What are the earning levels?": "什么是收益等级？",
   "There are 16 levels, from Puppy to Omero Legend. They count what you have earned on OMdot.fun since December 27, 2026 from the tokens you launched, the markets you created and your direct referrals. A level can bring a bonus and a bigger referral share. All bonuses together never exceed 5% of what you earned. Each request is checked by the team, and nothing here is a promise of income.": "共有 16 个等级，从 Puppy 到 Omero Legend。统计你自 2026 年 12 月 27 日起在 OMdot.fun 通过发行代币、创建市场和直接邀请获得的收益。等级可带来奖金和更高的邀请分成。所有奖金合计不超过你收益的 5%。每个申请由团队审核，这里没有任何收入承诺。",
   "How do I become an ambassador?": "如何成为大使？",
-  "Send your application on the [Ambassadors](/ambassadors) page. 5 new places open on January 2, 2027. An ambassador receives 30% to 50% of the platform fee on the buys of the people they invite. Nothing is paid in advance.": "在[大使](/ambassadors)页面提交申请。2027 年 1 月 2 日开放 5 个新名额。大使获得其邀请者买入时平台费用的 30% 至 50%。不预付任何费用。",
   "Discover is a showcase of websites and apps, each with its own page: description, images, ratings and reviews. Open a project from its page, never from a link sent by a stranger. A boosted project pays in Omero to appear in Recommended.": "Discover 是网站和应用的展示区，每个项目都有自己的页面：介绍、图片、评分和评论。请从项目页面打开，不要点陌生人发来的链接。被推广的项目用 Omero 付费出现在推荐中。",
   "The NFT section is for Solana only. You can see your NFTs, create a collection of up to 10,000 items, put an NFT on sale, buy and make offers. The NFT stays in the seller's wallet until it is sold, and OMdot.fun takes 1% on each sale.": "NFT 版块仅支持 Solana。你可以查看自己的 NFT、创建最多 10,000 件的系列、上架出售、购买和出价。NFT 在售出前留在卖家钱包中，OMdot.fun 对每笔销售收取 1%。",
   "What is the Gaming page?": "什么是 Gaming 页面？",
@@ -4150,5 +4148,11 @@ const p: Record<string, string> = {
   "Yes / No": "是 / 否",
   "give your answer": "给出你的答案",
   "Sport · Crypto · News": "体育 · 加密 · 新闻",
+  "Yes": "是",
+  "No": "否",
+  "An ambassador who brings no new person for 2 months loses the status and the share of the fees. The place goes to someone else at the next call. Earnings already received stay theirs.": "大使若连续 2 个月没有带来新用户，将失去大使身份和手续费分成。名额会在下一次招募时给其他人。已获得的收益仍归其所有。",
+  "bring at least one new person before {date}, or your ambassador status stops (2 months without a new person).": "请在 {date} 前至少带来一位新用户，否则你的大使身份将终止（2 个月没有新用户）。",
+  "your ambassador status has stopped after 2 months without a new person. Your earnings stay yours, and you can apply again at the next call.": "由于 2 个月没有新用户，你的大使身份已终止。你的收益仍归你所有，下一次招募时可以再次申请。",
+  "Send your application on the [Ambassadors](/ambassadors) page. The number of places and the closing date are shown there when a call is open. An ambassador receives 30% to 50% of the platform fee on the buys of the people they invite. Nothing is paid in advance.": "请在[大使](/ambassadors)页面提交申请。招募开放时，页面会显示名额和截止日期。大使可获得其邀请用户购买时平台手续费的 30% 至 50%。不会预先支付任何费用。",
 };
 export default p;

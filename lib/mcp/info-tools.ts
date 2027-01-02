@@ -6,7 +6,7 @@ import { ToolError, type McpTool } from "@/lib/mcp/tools";
 import { GET as gamesRoute } from "@/app/api/games/route";
 import { GET as holdingsRoute } from "@/app/api/profile/holdings/route";
 import { GET as levelsRoute } from "@/app/api/levels/route";
-import { AMBASSADOR_MAX_PCT, AMBASSADOR_OPENS_AT, AMBASSADOR_SHARE_PCT } from "@/lib/ambassadors";
+import { AMBASSADOR_MAX_PCT, AMBASSADOR_SHARE_PCT } from "@/lib/ambassadors";
 import { CLT_MINT } from "@/lib/clt";
 import { DEFAULT_SUPPLY, parseSupplyConfigs, suppliesFor } from "@/lib/launch-supply";
 import { EARNING_LEVELS, LEVELS_START, levelFor } from "@/lib/earning-levels";
@@ -45,7 +45,7 @@ export async function platformInfo() {
     },
     predictions: { currency: "USDC", creation_fee_usdc: POOL_CREATION_FEE_USDC, seeded_in_pool_usdc: POOL_SEED_USDC, creator_share_of_pool: "1%", platform_share_of_losing_stakes: "10%", withdrawal_fee: "5%" },
     swaps: { om_tokens: "0%", majors: "0.03%", other_tokens: "0.3%", omero_per_dollar: 1, tradable_networks: TRADABLE },
-    referral: { levels: 1, share_of_platform_fee: "10% to 30% depending on the earning level", ambassadors: `${AMBASSADOR_SHARE_PCT}% to ${AMBASSADOR_MAX_PCT}%`, ambassador_applications_open_at: AMBASSADOR_OPENS_AT },
+    referral: { levels: 1, share_of_platform_fee: "10% to 30% depending on the earning level", ambassadors: `${AMBASSADOR_SHARE_PCT}% to ${AMBASSADOR_MAX_PCT}%`, ambassador_rule: "no new person for 2 months: the status stops", ambassador_applications: "https://omdot.fun/ambassadors" },
     earning_levels: { counted_since: LEVELS_START, names: EARNING_LEVELS.map((l) => ({ name: l.name, from_usd: l.min, referral_share: `${l.share}%` })), note: "Bonuses are checked by the team and never exceed 5% of what the person earned." },
     omero: {
       what: "Reward points, not money: they cannot be withdrawn or sold.",

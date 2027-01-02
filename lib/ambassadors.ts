@@ -9,12 +9,24 @@ export const AMBASSADOR_OPENS_AT = "2027-01-02T00:00:00Z";
  * État de la session. Une date limite d'avant l'ouverture appartient à la session précédente et ne compte plus :
  * les candidatures restent alors ouvertes jusqu'à ce que les places soient prises, ou jusqu'à la date choisie dans l'admin.
  */
-export function ambassadorSession(applyUntil: string | null | undefined, now: number): { state: "soon" | "open" | "closed"; until: number | null } {
-  const opens = Date.parse(AMBASSADOR_OPENS_AT);
+export function ambassadorSession(applyUntil: string | null | undefined, now: number, opensAt?: string | null): { state: "soon" | "open" | "closed"; until: number | null } {
+  const opens = opensAt && !Number.isNaN(Date.parse(opensAt)) ? Date.parse(opensAt) : Date.parse(AMBASSADOR_OPENS_AT);
   if (now < opens) return { state: "soon", until: null };
   const u = applyUntil ? Date.parse(applyUntil) : NaN;
   if (Number.isNaN(u) || u <= opens) return { state: "open", until: null };
   return { state: now <= u ? "open" : "closed", until: u };
+}
+
+/** Réglages de l'appel en cours : ceux lancés depuis l'admin, sinon ceux de janvier 2027. */
+export type CallSettings = { apply_until: string | null; results_at: string | null; opens_at: string | null; max: number; places: number };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function callSettings(db: any): Promise<CallSettings> {
+  const def = { apply_until: null, results_at: null, opens_at: null, max: AMBASSADOR_MAX, places: AMBASSADOR_NEW };
+  let { data, error } = await db.from("ambassador_settings").select("apply_until, results_at, opens_at, max_places, new_places").eq("id", 1).maybeSingle();
+  // Avant la migration 20270163 : sans les colonnes des appels
+  if (error) ({ data, error } = await db.from("ambassador_settings").select("apply_until, results_at").eq("id", 1).maybeSingle());
+  if (error || !data) return def;
+  return { apply_until: data.apply_until ?? null, results_at: data.results_at ?? null, opens_at: data.opens_at ?? null, max: data.max_places ?? AMBASSADOR_MAX, places: data.new_places ?? AMBASSADOR_NEW };
 }
 export const AMBASSADOR_MIN_FOLLOWERS = 1000;
 export const AMBASSADOR_WELCOME_OMERO = 200;

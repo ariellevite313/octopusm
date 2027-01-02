@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n";
 import { AMBASSADOR_GRADES, AMBASSADOR_MAX_PCT, AMBASSADOR_MIN_FOLLOWERS, AMBASSADOR_NEW, AMBASSADOR_OPENS_AT, AMBASSADOR_SHARE_PCT, AMBASSADOR_WELCOME_OMERO, NORMAL_REFERRAL_PCT, ambassadorSession, earningsToReach } from "@/lib/ambassadors";
 import { Mirage } from "@/components/shared/mirage";
 
-type Status = { taken: number; max: number; application: { status: string } | null; ambassador: boolean; apply_until: string | null; results_at: string | null };
+type Status = { taken: number; max: number; places?: number; opens_at?: string | null; application: { status: string } | null; ambassador: boolean; apply_until: string | null; results_at: string | null };
 
 export function AmbassadorsPage() {
   const { tr, lang } = useT();
@@ -37,14 +37,16 @@ export function AmbassadorsPage() {
     load();
   }
 
-  const left = st ? Math.min(AMBASSADOR_NEW, Math.max(0, st.max - st.taken)) : AMBASSADOR_NEW;
-  const { state, until } = ambassadorSession(st?.apply_until, now);
+  const places = st?.places ?? AMBASSADOR_NEW;
+  const left = st ? Math.min(places, Math.max(0, st.max - st.taken)) : places;
+  const opensAt = st?.opens_at ?? AMBASSADOR_OPENS_AT;
+  const { state, until } = ambassadorSession(st?.apply_until, now, st?.opens_at);
   const open = state === "open";
   const daysLeft = until ? Math.max(0, Math.ceil((until - now) / 86_400_000)) : null;
   // Dates dans la langue du site (celle du serveur au premier affichage), en heure UTC : jamais celle du téléphone, sinon React signale une erreur
-  const opensOn = new Date(AMBASSADOR_OPENS_AT).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const opensOn = new Date(opensAt).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   // L'annonce des résultats de la session précédente n'est plus montrée
-  const results = st?.results_at && Date.parse(st.results_at) > Date.parse(AMBASSADOR_OPENS_AT) ? st.results_at : null;
+  const results = st?.results_at && Date.parse(st.results_at) > Date.parse(opensAt) ? st.results_at : null;
   const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(lang, { day: "numeric", month: "long", timeZone: "UTC" }) : "");
   const input = "w-full rounded-2xl border border-border bg-transparent px-3.5 py-3 text-[15px] outline-none focus:border-foreground/40";
   const perks = [
@@ -69,7 +71,7 @@ export function AmbassadorsPage() {
         <img src="/ambassador-banner.jpg" alt="" width={1280} height={720} className="aspect-[16/9] w-full rounded-3xl object-cover" />
         <div className="space-y-3 text-center">
           <h1 className="text-[30px] font-bold leading-tight tracking-tight text-foreground sm:text-[40px]">{tr("OMdotfun Ambassador Program")}</h1>
-          <p className="mx-auto max-w-xl text-[16px] leading-relaxed text-muted-foreground">{tr("Turn your community into a rewarding partnership. Only {n} new ambassadors, and you earn only on real activity.", { n: AMBASSADOR_NEW })}</p>
+          <p className="mx-auto max-w-xl text-[16px] leading-relaxed text-muted-foreground">{tr("Turn your community into a rewarding partnership. Only {n} new ambassadors, and you earn only on real activity.", { n: places })}</p>
           <p className="text-[15px] font-semibold text-foreground">
             {tr("{n} places left", { n: left })}
             {open && daysLeft != null && <> · {daysLeft <= 1 ? tr("Last day to apply") : tr("{n} days left to apply", { n: daysLeft })}</>}
@@ -143,7 +145,7 @@ export function AmbassadorsPage() {
             <li>{tr("At least {n} real followers on X or Telegram, with engagement.", { n: AMBASSADOR_MIN_FOLLOWERS.toLocaleString("en-US") })}</li>
             <li>{tr("You must be 18 or older.")}</li>
             <li>{tr("No self-referral, no fake volume, no promise of gains. Fraud removes the status and the rewards.")}</li>
-            <li>{tr("An inactive ambassador (no new active user for 2 months) gives the place to someone else.")}</li>
+            <li>{tr("An ambassador who brings no new person for 2 months loses the status and the share of the fees. The place goes to someone else at the next call. Earnings already received stay theirs.")}</li>
           </ul>
         </div>
       </section>

@@ -15,7 +15,7 @@ import { Mirage } from "@/components/shared/mirage";
 type Ann = { id: string; template: string; vars: Record<string, string | number>; href: string | null; publish_at: string; read: boolean };
 
 const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(2)}`);
-type N = { id: string; kind: "follow" | "mention" | "reply" | "like" | "repost" | "quote" | "reply_like" | "reply_reply" | "tip" | "chill" | "weekly_box" | "ambassador" | "price_alert" | "wallet_trade" | "rug_alert" | "referral_gain" | "referral_recap" | "nft" | "warren" | "security" | "payout" | "level_pack"; actor: string; data?: { token?: string; reason?: string; before?: number; now?: number; soldPct?: number; symbol?: string | null; mcap?: number; value?: number; kind?: string; chain?: string; label?: string | null; side?: string; mint?: string; usd?: number | null; amount?: number; clt?: number; friends?: number; event?: string; price?: number; currency?: string; name?: string; cashback?: boolean; level?: number; pack?: string } | null; actor_name: string | null; actor_avatar: string | null; post_id: string | null; excerpt: string | null; read: boolean; created_at: string };
+type N = { id: string; kind: "follow" | "mention" | "reply" | "like" | "repost" | "quote" | "reply_like" | "reply_reply" | "tip" | "chill" | "weekly_box" | "ambassador" | "price_alert" | "wallet_trade" | "rug_alert" | "referral_gain" | "referral_recap" | "nft" | "warren" | "security" | "payout" | "level_pack"; actor: string; data?: { token?: string; reason?: string; before?: number; now?: number; soldPct?: number; symbol?: string | null; mcap?: number; value?: number; kind?: string; chain?: string; label?: string | null; side?: string; mint?: string; usd?: number | null; amount?: number; clt?: number; friends?: number; event?: string; price?: number; currency?: string; name?: string; cashback?: boolean; level?: number; pack?: string; state?: string; until?: string } | null; actor_name: string | null; actor_avatar: string | null; post_id: string | null; excerpt: string | null; read: boolean; created_at: string };
 
 function ago(iso: string, tr: (s: string, v?: Record<string, string | number>) => string) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -26,7 +26,7 @@ function ago(iso: string, tr: (s: string, v?: Record<string, string | number>) =
 }
 
 export function NotificationsView() {
-  const { tr } = useT();
+  const { tr, lang } = useT();
   const { isAuthenticated } = useAuth();
   const [list, setList] = useState<N[] | null>(null);
   const [anns, setAnns] = useState<Ann[]>([]);
@@ -77,6 +77,8 @@ export function NotificationsView() {
       : tr("bought your NFT {name} for {p}", { name: n.data?.name ?? "NFT", p: `${n.data?.price} ${n.data?.currency}` }))
     : n.kind === "level_pack" ? tr("you reached {level} and won a {name}. Open it now.", { level: EARNING_LEVELS[n.data?.level ?? 0]?.name ?? "", name: tr(PACKS.find((p) => p.id === n.data?.pack)?.name ?? "Starter Pack") })
     : n.kind === "payout" ? tr("sent you {v} in USDC for your ambassador earnings", { v: `$${Number(n.data?.usd ?? 0).toFixed(2)}` })
+    : n.kind === "ambassador" && n.data?.state === "warning" ? tr("bring at least one new person before {date}, or your ambassador status stops (2 months without a new person).", { date: n.data.until ? new Date(n.data.until).toLocaleDateString(lang, { day: "numeric", month: "long" }) : "" })
+    : n.kind === "ambassador" && n.data?.state === "ended" ? tr("your ambassador status has stopped after 2 months without a new person. Your earnings stay yours, and you can apply again at the next call.")
     : n.kind === "ambassador" ? tr("you are now an OMdotfun ambassador. You earn from 30% to 50% of the fees on your referrals, grade by grade.")
     : tr("liked your post");
 

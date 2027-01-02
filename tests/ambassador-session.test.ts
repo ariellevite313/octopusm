@@ -18,4 +18,10 @@ describe("session des candidatures ambassadeur", () => {
     expect(ambassadorSession(new Date(u).toISOString(), u - 1)).toEqual({ state: "open", until: u });
     expect(ambassadorSession(new Date(u).toISOString(), u + 1).state).toBe("closed");
   });
+  it("nouvel appel lancé depuis l'admin : suit sa propre date d'ouverture", () => {
+    const o = opens + 90 * day, u = o + 14 * day;
+    expect(ambassadorSession(new Date(u).toISOString(), o - 1, new Date(o).toISOString()).state).toBe("soon");
+    expect(ambassadorSession(new Date(u).toISOString(), o + 1, new Date(o).toISOString())).toEqual({ state: "open", until: u });
+    expect(ambassadorSession(new Date(u).toISOString(), u + 1, new Date(o).toISOString()).state).toBe("closed");
+  });
 });

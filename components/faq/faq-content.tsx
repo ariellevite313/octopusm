@@ -281,7 +281,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: T("How do I become an ambassador?"),
-        a: [T("Send your application on the [Ambassadors](/ambassadors) page. 5 new places open on January 2, 2027. An ambassador receives 30% to 50% of the platform fee on the buys of the people they invite. Nothing is paid in advance.")],
+        a: [T("Send your application on the [Ambassadors](/ambassadors) page. The number of places and the closing date are shown there when a call is open. An ambassador receives 30% to 50% of the platform fee on the buys of the people they invite. Nothing is paid in advance."), T("An ambassador who brings no new person for 2 months loses the status and the share of the fees. The place goes to someone else at the next call. Earnings already received stay theirs.")],
       },
       {
         q: T("What is the weekly box?"),

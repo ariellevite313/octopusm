@@ -1381,7 +1381,6 @@ const p: Record<string, string> = {
   "What are the earning levels?": "Que sont les niveaux de gains ?",
   "There are 16 levels, from Puppy to Omero Legend. They count what you have earned on OMdot.fun since December 27, 2026 from the tokens you launched, the markets you created and your direct referrals. A level can bring a bonus and a bigger referral share. All bonuses together never exceed 5% of what you earned. Each request is checked by the team, and nothing here is a promise of income.": "Il y a 16 niveaux, de Puppy à Omero Legend. Ils comptent ce que tu as gagné sur OMdot.fun depuis le 27 décembre 2026 avec les tokens lancés, les marchés créés et tes filleuls directs. Un niveau peut donner une prime et une plus grande part de parrainage. Toutes les primes réunies ne dépassent jamais 5 % de tes gains. Chaque demande est vérifiée par l'équipe, et rien ici n'est une promesse de revenu.",
   "How do I become an ambassador?": "Comment devenir ambassadeur ?",
-  "Send your application on the [Ambassadors](/ambassadors) page. 5 new places open on January 2, 2027. An ambassador receives 30% to 50% of the platform fee on the buys of the people they invite. Nothing is paid in advance.": "Envoie ta candidature sur la page [Ambassadeurs](/ambassadors). 5 nouvelles places ouvrent le 2 janvier 2027. Un ambassadeur reçoit 30 % à 50 % des frais de la plateforme sur les achats des personnes qu'il invite. Rien n'est payé d'avance.",
   "Discover is a showcase of websites and apps, each with its own page: description, images, ratings and reviews. Open a project from its page, never from a link sent by a stranger. A boosted project pays in Omero to appear in Recommended.": "Discover est une vitrine de sites et d'applications, chacun avec sa page : description, images, notes et avis. Ouvre un projet depuis sa page, jamais depuis le lien d'un inconnu. Un projet boosté paie en Omero pour apparaître dans Recommandés.",
   "The NFT section is for Solana only. You can see your NFTs, create a collection of up to 10,000 items, put an NFT on sale, buy and make offers. The NFT stays in the seller's wallet until it is sold, and OMdot.fun takes 1% on each sale.": "La section NFT est pour Solana seulement. Tu peux voir tes NFT, créer une collection jusqu'à 10 000 pièces, mettre un NFT en vente, acheter et faire des offres. Le NFT reste dans le wallet du vendeur jusqu'à la vente, et OMdot.fun prend 1 % sur chaque vente.",
   "What is the Gaming page?": "Qu'est-ce que la page Gaming ?",
@@ -2354,7 +2353,6 @@ const p: Record<string, string> = {
   "Ambassador badge": "Badge Ambassadeur",
   "Ambassador program": "Programme ambassadeur",
   "Ambassadors": "Ambassadeurs",
-  "An inactive ambassador (no new active user for 2 months) gives the place to someone else.": "Un ambassadeur inactif (aucun nouvel utilisateur actif pendant 2 mois) laisse sa place à quelqu'un d'autre.",
   "Application sent. We will get back to you.": "Candidature envoyée. On revient vers toi.",
   "Applications are closed. Results soon.": "Les candidatures sont fermées. Résultats bientôt.",
   "At least {n} real followers on X or Telegram, with engagement.": "Au moins {n} vrais abonnés sur X ou Telegram, avec de l'engagement.",
@@ -4317,5 +4315,9 @@ const p: Record<string, string> = {
   "Yes / No": "Oui / Non",
   "give your answer": "donne ta réponse",
   "Sport · Crypto · News": "Sport · Crypto · Actualité",
+  "An ambassador who brings no new person for 2 months loses the status and the share of the fees. The place goes to someone else at the next call. Earnings already received stay theirs.": "Un ambassadeur qui n'amène aucune nouvelle personne pendant 2 mois perd son statut et sa part des frais. La place va à quelqu'un d'autre au prochain appel. Les gains déjà reçus restent à lui.",
+  "bring at least one new person before {date}, or your ambassador status stops (2 months without a new person).": "amène au moins une nouvelle personne avant le {date}, sinon ton statut d'ambassadeur s'arrête (2 mois sans nouvelle personne).",
+  "your ambassador status has stopped after 2 months without a new person. Your earnings stay yours, and you can apply again at the next call.": "ton statut d'ambassadeur s'est arrêté après 2 mois sans nouvelle personne. Tes gains restent à toi, et tu peux te représenter au prochain appel.",
+  "Send your application on the [Ambassadors](/ambassadors) page. The number of places and the closing date are shown there when a call is open. An ambassador receives 30% to 50% of the platform fee on the buys of the people they invite. Nothing is paid in advance.": "Envoie ta candidature sur la page [Ambassadeurs](/ambassadors). Le nombre de places et la date limite y sont affichés quand un appel est ouvert. Un ambassadeur reçoit 30 % à 50 % des frais de la plateforme sur les achats des personnes qu'il invite. Rien n'est payé d'avance.",
 };
 export default p;

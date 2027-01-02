@@ -483,7 +483,6 @@ const p: Record<string, string> = {
   "Ambassador badge": "Insignia de embajador",
   "Ambassadors": "Embajadores",
   "Amounts (SOL)": "Importes (SOL)",
-  "An inactive ambassador (no new active user for 2 months) gives the place to someone else.": "Un embajador inactivo (sin ningún usuario activo nuevo en 2 meses) cede su plaza a otra persona.",
   "App website: {host}": "Sitio web de la app: {host}",
   "Application sent. We will get back to you.": "Solicitud enviada. Te responderemos.",
   "Applications are closed.": "Las solicitudes están cerradas.",
@@ -1861,7 +1860,6 @@ const p: Record<string, string> = {
   "What are the earning levels?": "¿Qué son los niveles de ganancias?",
   "There are 16 levels, from Puppy to Omero Legend. They count what you have earned on OMdot.fun since December 27, 2026 from the tokens you launched, the markets you created and your direct referrals. A level can bring a bonus and a bigger referral share. All bonuses together never exceed 5% of what you earned. Each request is checked by the team, and nothing here is a promise of income.": "Hay 16 niveles, de Puppy a Omero Legend. Cuentan lo que has ganado en OMdot.fun desde el 27 de diciembre de 2026 con los tokens lanzados, los mercados creados y tus referidos directos. Un nivel puede dar una prima y una mayor parte de referidos. Todas las primas juntas nunca superan el 5 % de lo ganado. El equipo revisa cada solicitud y nada aquí es una promesa de ingresos.",
   "How do I become an ambassador?": "¿Cómo puedo ser embajador?",
-  "Send your application on the [Ambassadors](/ambassadors) page. 5 new places open on January 2, 2027. An ambassador receives 30% to 50% of the platform fee on the buys of the people they invite. Nothing is paid in advance.": "Envía tu solicitud en la página [Embajadores](/ambassadors). 5 nuevas plazas abren el 2 de enero de 2027. Un embajador recibe del 30 % al 50 % de la comisión de la plataforma en las compras de sus invitados. No se paga nada por adelantado.",
   "Discover is a showcase of websites and apps, each with its own page: description, images, ratings and reviews. Open a project from its page, never from a link sent by a stranger. A boosted project pays in Omero to appear in Recommended.": "Discover es un escaparate de sitios y apps, cada uno con su página: descripción, imágenes, notas y reseñas. Abre un proyecto desde su página, nunca desde el enlace de un desconocido. Un proyecto impulsado paga en Omero para salir en Recomendados.",
   "The NFT section is for Solana only. You can see your NFTs, create a collection of up to 10,000 items, put an NFT on sale, buy and make offers. The NFT stays in the seller's wallet until it is sold, and OMdot.fun takes 1% on each sale.": "La sección NFT es solo para Solana. Puedes ver tus NFT, crear una colección de hasta 10 000 piezas, poner un NFT a la venta, comprar y hacer ofertas. El NFT queda en la wallet del vendedor hasta la venta, y OMdot.fun cobra el 1 % de cada venta.",
   "What is the Gaming page?": "¿Qué es la página Gaming?",
@@ -4146,5 +4144,11 @@ const p: Record<string, string> = {
   "Yes / No": "Sí / No",
   "give your answer": "da tu respuesta",
   "Sport · Crypto · News": "Deporte · Cripto · Actualidad",
+  "Yes": "Sí",
+  "No": "No",
+  "An ambassador who brings no new person for 2 months loses the status and the share of the fees. The place goes to someone else at the next call. Earnings already received stay theirs.": "Un embajador que no trae a ninguna persona nueva durante 2 meses pierde el estatus y su parte de las comisiones. La plaza pasa a otra persona en la próxima convocatoria. Las ganancias ya recibidas son suyas.",
+  "bring at least one new person before {date}, or your ambassador status stops (2 months without a new person).": "trae al menos a una persona nueva antes del {date} o tu estatus de embajador se detendrá (2 meses sin una persona nueva).",
+  "your ambassador status has stopped after 2 months without a new person. Your earnings stay yours, and you can apply again at the next call.": "tu estatus de embajador se ha detenido tras 2 meses sin una persona nueva. Tus ganancias siguen siendo tuyas y puedes volver a postularte en la próxima convocatoria.",
+  "Send your application on the [Ambassadors](/ambassadors) page. The number of places and the closing date are shown there when a call is open. An ambassador receives 30% to 50% of the platform fee on the buys of the people they invite. Nothing is paid in advance.": "Envía tu candidatura en la página [Embajadores](/ambassadors). El número de plazas y la fecha límite aparecen allí cuando hay una convocatoria abierta. Un embajador recibe del 30 % al 50 % de la comisión de la plataforma en las compras de las personas que invita. No se paga nada por adelantado.",
 };
 export default p;
